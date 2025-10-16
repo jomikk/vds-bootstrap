@@ -1,0 +1,149 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">
+<HTML>
+<HEAD>
+<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=windows-1252" />
+<META HTTP-EQUIV="Content-Language" CONTENT="en-gb" />
+<STYLE TYPE="text/css">
+<!--
+small {font-size: 90%;}
+
+h2 {border-top: 1px solid black;
+    padding-top: 6pt;}
+
+h3 {border: 1px solid #BBBBBB;
+    background-color: #E0E0E0;
+    padding-right: 6pt;
+    display: inline;
+    text-align: left;
+   }
+
+ul {margin-left: 12pt;}
+
+pre {margin-left: 18pt;}
+
+td {padding-left: 3px;
+    padding-right: 3px;}
+
+li {margin-bottom: 6pt;}
+
+.nowrap	{white-space: nowrap;}
+
+-->
+</STYLE>
+<TITLE>Erland Sommarskog's home page</TITLE>
+</HEAD>
+<BODY TEXT="#000000" LINK="#0000ff" BGCOLOR="#FFFFFF" LEFTMARGIN="25">
+<IMG BORDER="0" SRC="mvplogo.jpg" ALIGN=RIGHT width="108" height="89" />
+<H1>Erland Sommarskog's home page</H1>
+<P>I'm an independent consultant who provides expert consulting in the SQL 
+Server area. I'm  passionate about sharing my expertise with the community and the main purpose of this site is exactly that: Here you find articles, information about my past and upcoming presentations, links to videos of my talks and a few more things, all free for the community. I was first awarded <A HREF="https://mvp.microsoft.com/en-us/PublicProfile/5440?fullName=Erland%20Sommarskog" TARGET="_blank">Most Valuable
+  Professional</A> on <A HREF="http://www.microsoft.com/sql" TARGET="_blank">SQL Server</A> by
+Microsoft in April 2001, and I am very grateful to have been in the MVP programme since then.</P>
+<H1 ID="largeones">Quick Links</H1>
+<UL>
+  <LI><A HREF="weblog.html"><B>My web log</B></A>. Gives you an update on what has happened on this site since your last visit.</LI>
+  <LI><B>Articles</B>. They fall into four groups:</LI>
+  <UL>
+    <LI><A HREF="#largeones"><B>The Large Ones</B></A>. Long in-depth articles on programming techniques, performance and security.</LI>
+    <LI><A HREF="#shortstories"><B>The Short Stories</B></A>. Shorter articles about specific topics.</LI>
+    <LI><A HREF="#tips"><B>A Tip on</B></A>. Articles written for the SQLServerGeeks Magazine and hosted on their blog.</LI>
+    <LI><A HREF="#other"><B>Other Material</B></A>. Miscellaneous items that don't fit in elsewhere.</LI>
+  </UL>
+  <LI><A HREF="present/index.html"><B>List of My Presentations</B></A>. This page has slides and scripts from my  presentations, and it is also here you find my upcoming engagements.</LI>
+  <LI><B><A HREF="#video">The Video Section</A></B>. Links to YouTube recordings of my presentations.</LI>
+  <LI><B><A HREF="#utilities">Utilities and Code</A></B>. A small collection of free utilities and modules.</LI>
+  <LI><B>The Commercial Part</B>. Information about my consultancy services <A HREF="konsult.html">in Swedish</A> and <A HREF="about_me.html">in English</A>.</LI>
+  <LI><B><A HREF="my-pictures.html">My Photo Gallery</A></B>. Completely unrelated to SQL. Direkt l&auml;nk till den <A HREF="minabilder.html">svenska versionen</A>.</LI>
+  <LI><B>Contact</B>. You can reach me on <A HREF="mailto:esquel@sommarskog.se">esquel@sommarskog.se</A>. </LI>
+</UL>
+<H2>&quot;A Small Collection of Large Articles&quot;</H2>
+<P>Through the years I have written a number of in-depth articles about specific topics related to SQL Server, mainly from a development perspective. I try to keep the articles up-to-date, and I very much welcome feedback, both about contents and spelling/grammar errors!</P>
+<UL>
+  <LI><A HREF="dynamic_sql.html"><I>The Curse and Blessings of Dynamic SQL</I></A>.
+  How you use dynamic SQL, when you should &#8211; and when you should not. <SMALL>Latest revision: <A HREF="dynamic_sql.html#Revisions"><NOBR>2022-08-30</NOBR></A></SMALL>.</LI>
+  <LI><I><A HREF="dyn-search.html">Dynamic Search Conditions</A>. </I>How to
+     write a stored procedure that permits users to select among many search
+  conditions, using both dynamic and static SQL. <SMALL>Latest revision: <A HREF="dyn-search.html#revision"><SPAN CLASS="nowrap">2023-05-01</SPAN></A>.</SMALL></LI>
+  <LI><I><A HREF="query-plan-mysteries.html">Slow in the Application, Fast in 
+    SSMS?</A></I> Ever experienced the situation that your query runs slow in your 
+    application, but when you try it in SQL Server Management Studio, the response 
+    is immediate? This article explains why this may happen, what <I>parameter 
+      sniffing</I> is and suggests methods to analyse and address your performance 
+    problem. <SMALL>Latest revision: <A HREF="query-plan-mysteries.html#Revisions"> <SPAN CLASS="nowrap">2023-01-09</SPAN></A>. <A HREF="http://www.somewheresomehow.ru/fast-in-ssms-slow-in-app-part1/" TARGET="_blank">Russian</A> translation available.</SMALL></LI>
+  <LI><I><A HREF="grantperm.html">Packaging Permissions in Stored Procedures</A></I>. How you can package a permission inside a stored procedure, so that users can perform privileged actions in a way you have control over. The main article covers the three techniques available: ownership chaining, certificate signing and impersonation with <SPAN CLASS="keyword">EXECUTE AS</SPAN> in three contexts: database-local, server-level and cross-database access. The article has an <A HREF="grantperm-appendix.html">appendix</A> where I show how these techniques can be used to solve specific problems. <SMALL>Latest 
+  revision: <A HREF="grantperm.html#revision"><SPAN CLASS="nowrap">2023-06-13</SPAN></A></SMALL>.</LI>
+  <LI><I><A HREF="perm-hijack.html">Don't Let Your Permissions Be Hijacked!</A></I> How a user with  permissions to deploy triggers and stored procedures could get you to unknowingly execute malicious code that performs actions to the benefit of the attacker &#8211; and how you can defend yourself against these attacks. <SMALL>Latest revision: <A HREF="perm-hijack.html#revision"><SPAN CLASS="nowrap">2024-08-10</SPAN></A></SMALL>.</LI>
+  <LI><I><A HREF="error_handling/Part1.html">Error and Transaction Handling in SQL Server</A></I>. A series in three parts and three appendixes that discuss the bewildering topic of what may happen when an error occurs in SQL Server and how you should implement your error handling. The first part is a short jumpstart for everyone, while Parts Two and Three are in-depth articles. The appendixes cover special topics: linked servers, the CLR and Service Broker. There are also two old articles for SQL&nbsp;2000. <SMALL>Latest revision: <SPAN CLASS="nowrap">2024-08-04</SPAN>. <A HREF="http://www.geohernandez.net/wordpress/gestion-de-errores-y-transacciones-en-sql-server/" TARGET="_blank">Spanish</A> and <A HREF="https://habr.com/post/358936/" TARGET="_blank">Russian</A> translations of Part One available</SMALL>.</LI>
+  <LI><I><A HREF="share_data.html">How to Share Data between Stored Procedures</A></I>.
+  Different ways of passing sets of data between stored procedures. <SMALL> Latest revision: <A HREF="share_data.html#revision"><SPAN CLASS="nowrap">2021-09-03</SPAN></A></SMALL>.</LI>
+  <LI><I><A HREF="arrays-in-sql-2008.html">Using Table-Valued Parameters in SQL Server and .NET</A></I>. A primer on how to pass data through table-valued parameters from a .NET program to SQL Server with practical examples of how to load a comma-separated list and a file with master-detail data. <SMALL>Latest 
+  revision: <A HREF="arrays-in-sql-2008.html#Revisions"><SPAN CLASS="nowrap">2023-07-04</SPAN></A>.</SMALL></LI>
+  <LI><I><A HREF="bulkload.html">Using the Bulk-Load Tools in SQL Server</A></I>. An article that covers BCP, <SPAN CLASS="keyword">BULK INSERT</SPAN> and <SPAN CLASS="keyword">OPENROWSET (BULK)</SPAN> from a functional point of view. You will learn about format files and how you can use them to tackle various file formats, but you will also learn what formats they are not able to handle. <SMALL>Latest revision: <SPAN CLASS="nowrap"><A HREF="bulkload.html#revision">2023-07-04</A></SPAN></SMALL>.</LI>
+  <LI><A HREF="collation-change.html"><I>Changing the Server and Database Collation in SQL Server</I></A>. An article with tips on to perform one of the most challenging tasks that you can undertake as SQL Server DBA. The aritcle presents to script that can help you this task. <SMALL>Latest revision: <SPAN CLASS="nowrap"><A HREF="bulkload.html#revision">2024-01-14</A></SPAN></SMALL>.</LI>
+</UL>
+<H2 ID="shortstories">SQL Short Stories</H2>
+<P>This is a section of articles that are shorter than the ones above and which are more focused on a specific problem. As with the articles above, I try to keep them updated. </P>
+<UL>
+  <LI><I><A HREF="arrays-in-sql.html">Arrays and Lists in SQL Server</A></I>. This short story discusses how to handle comma-separated lists in SQL Server. There is also a longer article that discusses many methods for splitting lists into tables, which is a little more on the geeky side. <SMALL>Latest 
+  revision: <A HREF="arrays-in-sql.html#revhist"><SPAN CLASS="nowrap">2023-03-11</SPAN></A>.</SMALL></LI>
+  <LI><A HREF="Short Stories/trace-exceptions.html"><I>Monitor Exceptions in Your Database</I></A>. Describes how you can monitor and view exceptions in your database with help of an extended-events session that collects them, and a view and a stored procedure that permits you to easily view the data. <SMALL>Latest revision: <SPAN STYLE="nowrap">2020-05-28</SPAN></SMALL>.</LI>
+  <LI><A HREF="Short Stories/generate_series.html"><I>The Power of Generate_series</I></A> and <A HREF="Short Stories/table-of-numbers.html"><I>Using a Table of Numbers</I></A>. These two accompanying articles show how a one-column table sourc with consecutive numbers can be useful with many problems, not the least related to date and time. The first article is for readers who work SQL 2022 and compatibility level 160 where this is a built-in function for this purpose. This article also covers the function <B>date_bucket</B>. The second article is for users on older versions of SQL Server where you need to use different solutions. <SMALL>Latest revision: <SPAN CLASS="nowrap">2023-04-14</SPAN></SMALL>.</LI>
+  <LI><A HREF="sqlutil/SearchCode.html"><I>Where Is That Table Used?</I></A> This short story discusses various ways to find references to tables, columns etc in a database, but one of these ways is a simple utility to store your SQL code into a full-text indexed table, so that you can search the code efficiently. <SMALL>Latest revision: <SPAN CLASS="nowrap">2022-09-18</SPAN></SMALL>.</LI>
+</UL>
+<H2 ID="tips">Tips from SQLServerGeeks Magazine</H2>
+<P>These are shorter articles that I originally wrote for the SQLServerGeeks Magazine, and which the very nice people at SQLServerGeeks later  republished on their blog. Thus, these articles have a sleeker design, but on the other hand, I don't make updates to these articles. Some of these tips are extracts from my other articles and presentations.</P>
+<UL>
+  <LI><A HREF="https://sqlservergeeks.com/a-tip-to-optimise-like-searches-by-erland-sommarskog/" TARGET="_blank"><I>A Tip to Optimise LIKE Searches</I></A>. How you can make your LIKE queries run a little faster. <SMALL>Published <SPAN CLASS="nowrap">2021-07-07</SPAN></SMALL>.</LI>
+  <LI><A HREF="https://sqlservergeeks.com/a-tip-on-writing-union-by-erland-sommarskog/" TARGET="_blank"><I>A Tip on Writing UNION</I></A>. A style tip on how you should write your UNION queries. <SMALL>Published <SPAN CLASS="nowrap">2021-08-17</SPAN>.</SMALL></LI>
+  <LI><A HREF="https://sqlservergeeks.com/a-tip-about-using-python-for-regular-expressions-in-t-sql-by-erland-sommarskog/" TARGET="_blank"><I>A Tip about Using Python for Regular Expressions</I></A>. How you can run regular expressions from T-SQL with help of Python. <SMALL>Published <SPAN CLASS="nowrap">2021-11-15</SPAN>.</SMALL></LI>
+  <LI><A HREF="https://sqlservergeeks.com/a-tip-about-packaging-permissions-in-stored-procedures-by-erland-sommarskog/" TARGET="_blank"><I>A Tip about Packaging Permissions in Stored Procedures</I></A>. An introduction to my much longer article above. <SMALL>Published <SPAN CLASS="nowrap">2021-12-20</SPAN>.</SMALL></LI>
+  <LI><A HREF="https://sqlservergeeks.com/a-tip-about-full-outer-by-erland-sommarskog/" TARGET="_blank"><I>A Tip about Full Outer Join</I></A>. Learn how to write full outer joins without getting lost in a maze of confusion. <SMALL>Published <SPAN CLASS="nowrap">2022-01-14</SPAN></SMALL>.</LI>
+  <LI><A HREF="https://sqlservergeeks.com/a-tip-about-intersect/" TARGET="_blank"><I>A tip about INTERSECT</I></A>. Learn how you can use INTERSECT to compare NULL with NULL. <SMALL>Published 2022-05-12</SMALL>.</LI>
+</UL>
+<H2 ID="video">The Video Section</H2>
+<P>I don't have my own YouTube channel, but several of my presentations have been recorded and uploaded to YouTube by others. Here you find links to a selection of these videos. For some sessions there is more than one link, because I have given the session in different versions with regards to the length. For all videos, there is also a link for downloading slides and scripts for the presentation. </P>
+<UL>
+  <LI><I>All You Wanted to Know About Collations</I>. Learn lots about collations and titbits about human languages, for entertainment and enlightenment. but also for your practical work with SQL Server. For instance: when does the collation have a big impact on  performance? </LI>
+ <UL> 
+  <LI><A HREF="https://www.youtube.com/watch?v=rfguGBy_exw" TARGET="_blank">Long version</A>. Presented at the GroupBy conference on <SPAN CLASS="nowrap">2021-05-26</SPAN>. 75 minutes + Q&amp;A at the end. <A HREF="present/Collations (Group By).zip">Slides and scripts</A>.</LI>  <LI><A HREF="https://www.youtube.com/watch?v=pfxEM0426OA" TARGET="_blank">Extra long version</A>. Originally recorded for the Data Platform Summit and presented <SPAN CLASS="nowrap">2021-09-13</SPAN>. 105 minutes. <A HREF="present/Collations (DPS).zip">Slides and scripts</A>.</LI>
+  </UL>
+  <LI><A HREF="https://www.youtube.com/watch?v=jZW4_MLLRdM" TARGET="_blank"><I>Deadlocks &#8211; Analysing, Preventing and Mitigating</I></A>. In order to deal with a deadlock, you need to find the deadlock XML and know what to look for in it. This is the first half of this session. The second part discusses various approaches you can take to prevent deadlocks or at least mitigate the consequences of them. Be warned that this is a packed sesssion, which assumes that you have some basic understanding of locking alread. Recorded for the Data Platform Summit and presented on 2022-09-20. 60 minutes. <A HREF="https://www.sommarskog.se/present/Deadlocks%20(DPS).zip">Slides and Scripts</A>.</LI>
+  <LI><A HREF="https://www.youtube.com/watch?v=fCme4dTgCsc" TARGET="_blank"><I>Don't Bite Off More Than You Can Chew - Take it in Chunks</I></A>. Techniques to split up very large operations in chunks or batches to make them more efficient and to avoid explosions of the transaction log or tempdb. Recorded for the Data Platform Summit and presented on <SPAN CLASS="nowrap">2020-12-04</SPAN>. 60 minutes. <A HREF="present/Don't Bite Off (DPS).zip">Slides and scripts</A>.</LI>
+  <LI><A HREF="https://www.youtube.com/watch?v=aMYzx3LUI5E" TARGET="_blank"><I>Don't Use Cursors or Why You Maybe Should Use a Cursor After All</I></A>. A session for relatively inexperienced SQL programmers to learn why you should avoid loops in SQL, why set-based statements generally are faster. But also how you should write loops in the few cases where loops is the best choice. Originally presented at SQL Friday #79 on 2022-04-01. 60 minutes + some chat before and after. <A HREF="https://www.sommarskog.se/present/Dont%20Use%20Cursors%20(SqlFriday).zip">Slides and scripts</A>.</LI>
+  <LI><A HREF="https://www.youtube.com/watch?v=oaRq0mt0xv0"><I>Don't Let Your Permissions Be Hijacked!.</I></A> A session drawn from the article with the same name. how a developer or an application admin can make you run unknowingly code that abuses your permissions. Originally presented for the Database Professionals Virtual Group on 2023-06-14. 65 minutes including a quick intro, some questions. <A HREF="PermHijack (dbavug).zip">Slides and scripts</A>.</LI>
+  <LI><I>Dynamic Search Conditions</I>. How to write a stored procedure that permits users to select among many search conditions, using both dynamic and static SQL.Drawn from my article with the same name. </LI>
+  <UL>
+    <LI><A HREF="https://www.youtube.com/watch?v=4H9eE1-28yg" TARGET="_blank">Normal version</A>. Presented on SQL Friday #63 on <SPAN CLASS="nowrap">2021-10-22</SPAN>. 60 minutes + some chat before and after. <A HREF="present/Dynamic Search Conditions (SQL Friday).zip">Slides and scripts</A>.</LI>
+    <LI><A HREF="https://www.youtube.com/watch?v=8fSZGxymCoo" TARGET="_blank">Long version</A>. Presented for SQL UG Croatia on <SPAN CLASS="nowrap">2021-06-08</SPAN>. 85 minutes. <A HREF="present/Dynamic Search Conditions (Croatia UG).zip">Slides and scripts</A>.</LI>
+    
+  </UL>  
+  <LI><A HREF="https://www.youtube.com/watch?v=8DiXTK4_5mA" TARGET="_blank"><I>Looping Abreast</I></A>. How to combine loops and set-based processing for problems that are difficult to express in T-SQL. Presented for DataMinutes #1 on <SPAN CLASS="nowrap">2021-06-11</SPAN>. Lightning talk, 10 minutes. <A HREF="present/Looping Abreast (DataMinutes).zip">Slides and scripts</A>.</LI>
+<LI><A HREF="https://www.youtube.com/watch?v=Z1OCwqGKMmg" TARGET="new"><I>Packaging Permissions in Stored Procedures</I></A>.  How you can package a permission inside a stored procedure, so that users can perform privileged actions in a way you have control over. Drawn from my article with the same name. Presented for the DBA Fundamentals Virtual User Group on <SPAN CLASS="nowrap">2021-04-13</SPAN>. 75 minutes. <A HREF="present/Packaging Permissions (DBA Fundamentals).zip">Slides and scripts</A>.</LI>
+<LI><A HREF="https://www.youtube.com/watch?v=JXVlQnDVmng" TARGET="_blank"><I>SQL Titbits for the Inexperienced</I></A>. Some tips for people who have been using T-SQL left-handedly a year or two. From the DataPlatformGeeks Virtual Symposium, <SPAN CLASS="nowrap">2020-05-08</SPAN>. 65 minutes + Q&amp;A at the end. <A HREF="present/SQL titbits (DPG).zip">Slides and scripts</A>.</LI>
+<LI><A HREF="https://www.youtube.com/watch?v=eWMDiMmktgQ" TARGET="_blank"><I>Using Python to Find and Replace with Regular Expressions from T-SQL</I></A>. A lightning talk from DataMinutes #2, <SPAN CLASS="nowrap">2022-01-22</SPAN>. 10 minutes. <A HREF="present/Python Regexps (DataMinutes).zip">Slides and scripts</A>.</LI>
+<LI><A HREF="https://www.youtube.com/watch?v=sD06HkNmB68" TARGET="_blank"><I>When Things go Wrong - Error and Transaction Handling in SQL Server</I></A>. Condenses the most important points in my long series <I>Error and Transaction Handling in SQL Server</I>. Presented at SQL Friday #49 on <SPAN CLASS="nowrap">2021-05-21</SPAN>. 60 minutes + some chat afterwards. <A HREF="present/WhenThingsGoWrong (SQL Friday).zip">Slides and scripts</A>.</LI>
+</UL>
+<H2 ID="utilities">Utilities and Code</H2>
+<P>All of this code is in the public domain.</P>
+<UL>
+  <LI><A HREF="sqlutil/beta_lockinfo.html">beta_lockinfo</A>. This is a stored procedure for lock-monitoring, giving 
+  you a good snapshot so you can see who is blocking whom and what their current command is.     <SMALL>Latest version: Version 28, <SPAN CLASS="nowrap">2024-05-01</SPAN></SMALL>.</LI>
+   <LI><A HREF="mssqlperl/index.html">Win32::SqlServer</A>. Access SQL Server from Perl through OLE DB. Current version is 2.015, released 
+	in July 2024.</LI>
+   <LI><A HREF="sqlutil/sqltrace.html">sp_sqltrace</A>. A stored 
+    procedure that takes an SQL batch as a parameter, sets up a trace, runs the batch, and then summarises the trace. 
+    On SQL&nbsp;2008 and later, you also get wait-stats information per statement. Optionally, you can get the execution plans for the statements. Rather than tracing your own process, you can snoop another spid. It is also possible to reanalyse a previously collected trace. A very useful tool for performance tuning developed by Lee Tudor that I am proud to host on my site. <SMALL>Latest version: Version  9, <SPAN CLASS="nowrap">2018-08-09.</SPAN></SMALL></LI>
+   <LI><A HREF="AbaPerls/index.html">AbaPerls</A>. A collection of tools for developing and deploying stored procedures, 
+     tables and other SQL Server objects. You get a preprocessor, the ability to load stored procedures and get full object 
+     checking directly. You will be able to build to update scripts from Team Foundation Server or SourceSafe and a lot more. This is something I originally wrote for the system I worked with at my previous employer and later client. Sadly, I have not been able to keep it up to date with all new features in SQL Server, and today it is more a showcase of things you can do. <SMALL>Current label is 1.0.0402, released April 2022.</SMALL></LI>
+</UL>
+<H2 ID="other">Other Written Material</H2>
+<P>A mixed bag of items that don't fit in elsewhere.</P>
+<UL>
+  <LI><A HREF="wishlist.html"><I>My SQL Server Wishlist</I></A>. I've compiled a list of feedback items related to development that I wish to see implemented in SQL Server, the sooner the better. Read it and vote for the suggestions you like! <SMALL>Latest revision: 2024-03-26</SMALL>.</LI>
+  <LI><A HREF="yourownindex.html"><I>Build Your Own Index</I></A>. How you can make your LIKE searches run a lot faster - but with quite a bit of work. This page is a plug for the only book project I've been involved in. (And where our royalties go to War Child International.)</LI>
+  <LI><A HREF="blobload.txt">Code sample for how to load an image or other binary file from VB .NET</A>. A very simple example I put up many years ago, but which still may be useful.</LI>
+</UL>
+<P>&nbsp;</P>
+</BODY>
+</HTML>

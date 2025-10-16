@@ -1,0 +1,13 @@
+diff --git a/src/backend/utils/misc/guc_tables.c b/src/backend/utils/misc/guc_tables.c
+index 360241c18eb..9cf4685b336 100644
+--- a/src/backend/utils/misc/guc_tables.c
++++ b/src/backend/utils/misc/guc_tables.c
+@@ -4421,7 +4421,7 @@ struct config_int ConfigureNamesInt[] =
+ 			GUC_NOT_IN_SAMPLE
+ 		},
+ 		&max_wal_segments_prealloc,
+-		0, 0, 64,
++		64, 0, 64,
+ 		NULL, NULL, NULL
+ 	},
+ 

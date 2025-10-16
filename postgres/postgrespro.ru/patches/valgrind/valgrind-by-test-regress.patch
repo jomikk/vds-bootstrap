@@ -1,0 +1,36 @@
+diff --git a/src/test/regress/GNUmakefile b/src/test/regress/GNUmakefile
+index 9003435aabe..2d4955f0244 100644
+--- a/src/test/regress/GNUmakefile
++++ b/src/test/regress/GNUmakefile
+@@ -115,13 +115,13 @@ REGRESS_OPTS = --dlpath=. --max-concurrent-tests=20 \
+        $(EXTRA_REGRESS_OPTS)
+
+ check: all
+-       $(pg_regress_check) $(REGRESS_OPTS) --schedule=$(srcdir)/parallel_schedule $(MAXCONNOPT) $(EXTRA_TESTS)
++       ${with_temp_install} $(pg_regress_check) $(REGRESS_OPTS) --schedule=$(srcdir)/parallel_schedule $(MAXCONNOPT) $(EXTRA_TESTS)
+
+ check-tests: all | temp-install
+        $(pg_regress_check) $(REGRESS_OPTS) $(MAXCONNOPT) $(TESTS) $(EXTRA_TESTS)
+
+ installcheck: all
+-       $(pg_regress_installcheck) $(REGRESS_OPTS) --schedule=$(srcdir)/parallel_schedule --max-connections=1 $(EXTRA_TESTS)
++       ${with_temp_install} $(pg_regress_installcheck) $(REGRESS_OPTS) --schedule=$(srcdir)/parallel_schedule --max-connections=1 $(EXTRA_TESTS)
+
+ installcheck-parallel: all
+        $(pg_regress_installcheck) $(REGRESS_OPTS) --schedule=$(srcdir)/parallel_schedule $(MAXCONNOPT) $(EXTRA_TESTS)
+@@ -129,6 +129,15 @@ installcheck-parallel: all
+ installcheck-tests: all
+        $(pg_regress_installcheck) $(REGRESS_OPTS) $(TESTS) $(EXTRA_TESTS)
+
++ifdef USE_VALGRIND
++override with_temp_install = PGCTLTIMEOUT=3000 \
++        valgrind --quiet --exit-on-first-error=yes --error-exitcode=1 \
++        --leak-check=no --time-stamp=yes --gen-suppressions=all \
++        --trace-children=yes --suppressions=/home/test/postgrespro/src/tools/valgrind.supp
++else
++override with_temp_install = PGCTLTIMEOUT=900
++endif
++
+ # old interfaces follow...
+
+ runcheck: check

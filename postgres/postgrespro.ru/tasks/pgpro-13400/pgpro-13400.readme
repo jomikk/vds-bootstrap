@@ -1,0 +1,35 @@
+
+
+pgbld && cd .. && git apply --check .jomikk/tasks/pgpro-13400/set_max_wal_segments_prealloc_64.patch && cd build
+
+pgbld && cd .. && git apply    .jomikk/tasks/pgpro-13400/set_max_wal_segments_prealloc_64.patch && cd build
+pgbld && cd .. && git apply -R .jomikk/tasks/pgpro-13400/set_max_wal_segments_prealloc_64.patch && cd build
+
+
+pgbld && \
+mpg delete && echo '[Ok] mpg delete' && \
+make clean -s && echo '[OK] make clean' && \
+CFLAGS='-std=c17' ./../configure --prefix=/home/jomikk/Development/Postgres/${DEFAULT_PG_VERSION}/Server --quiet && echo '[Ok] configure' && \
+make all -s && echo '[Ok] make all' && \
+make install -s && echo '[Ok] make install' && \
+mpg init2 && echo '[Ok] mpg init2' && \
+pgdat && sed -i -E 's/^[#[:space:]]*log_min_messages[[:space:]]*=[[:space:]]*\w+/log_min_messages = debug/' postgresql.conf && echo '[Ok] set log_min_messages = debug' && \
+mpg + && pgbin && echo '[Ok] go test'
+
+
+
+pgbld && cp -f ../.jomikk/tasks/pgpro-13400/pgpro-13400.* /home/jomikk/Development/Postgres/${DEFAULT_PG_VERSION}/Server/bin/ && echo '[Ok] copy test' && pgbin
+
+./pgpro-13400.sh
+
+
+
+
+
+
+
+# Show log_min_messages into postgresql.conf
+pgdat && sed -n -E '/^[#[:space:]]*log_min_messages[[:space:]]*=[[:space:]]*\w+/p' postgresql.conf
+
+# Set  log_min_messages = debug into postgresql.conf
+pgdat && sed -i -E 's/^[#[:space:]]*log_min_messages[[:space:]]*=[[:space:]]*\w+/log_min_messages = debug/' postgresql.conf

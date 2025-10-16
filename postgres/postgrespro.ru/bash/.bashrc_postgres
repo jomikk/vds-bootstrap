@@ -1,0 +1,59 @@
+# ---------------------------------------------------------------------------------------------------------------------
+# .bashrc_postgres
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+# Prompt
+# ---------------------------------------------------------------------------------------------------------------------
+export PS1='\[\e]0;\u@\h: \w\a\]\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]\W\[\033[00m\]\$ '
+
+
+# Export
+# ---------------------------------------------------------------------------------------------------------------------
+export PG_GIT=$HOME/Development/Repo/github.com/postgres/postgres
+
+export PPG_GIT=$HOME/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro
+
+export PATCHES=$HOME/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches
+
+export MAKEFILES2=$HOME/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/makefiles
+
+
+# Alias
+# ---------------------------------------------------------------------------------------------------------------------
+alias vanilla-git="export GIT=${PG_GIT}"
+
+alias pgpro-git="export GIT=${PPG_GIT}"
+
+alias go-git='cd ${GIT}'
+
+alias node-d='cd ${GIT}; cd "build/$(git rev-parse HEAD)/$(cat .node)/Data"'
+alias node-s='cd ${GIT}; cd "build/$(git rev-parse HEAD)/$(cat .node)/Server"'
+
+alias copy-mk='cd ${GIT}; echo -e "{git.mk, note.mk} copy to:\n   --> $(pwd)"; cp -f ${MAKEFILES2}/*.mk . '
+
+alias guid='cat /proc/sys/kernel/random/uuid'
+
+# Alias as Token ( because aliases are literals i.e. text in quotation marks ' )
+# ---------------------------------------------------------------------------------------------------------------------
+alias git-m1='cd $(env | grep ^GIT=); make -f git.mk -s'
+
+# git-m -> do-git; node-m -> do-node; node-make -> do-make
+
+alias do-git='cd ${GIT}; make -f git.mk -s'
+alias do-node='cd ${GIT}; cd "build/$(git rev-parse HEAD)/$(cat .node)/Code"; make -f node.mk -s'
+alias do-make='cd ${GIT}; cd "build/$(git rev-parse HEAD)/$(cat .node)/Code"; make -s'
+
+alias up-node='do-git up-node'
+alias go-node='do-git go-node'
+
+alias node-cat='cd ${GIT}; cd "build/$(git rev-parse HEAD)/$(cat .node)/Server"; cat'
+alias node-sql='cd ${GIT}; cd "build/$(git rev-parse HEAD)/$(cat .node)/Server"; cat'
+
+
+# Welcome
+# ---------------------------------------------------------------------------------------------------------------------
+echo;
+echo '=========================================================================';
+echo;
+cal; echo; date; echo;

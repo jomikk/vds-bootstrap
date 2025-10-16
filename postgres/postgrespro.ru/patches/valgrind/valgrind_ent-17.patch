@@ -1,0 +1,125 @@
+diff --git a/install-vrunner.sh b/install-vrunner.sh
+new file mode 100755
+index 00000000000..21881d4c729
+--- /dev/null
++++ b/install-vrunner.sh
+@@ -0,0 +1,31 @@
++#!/bin/bash
++set -e
++
++SRCDIR=$1
++PGPREFIX=$SRCDIR/tmp_install/usr/local/pgsql
++
++cd $PGPREFIX/bin
++cp $SRCDIR/src/tools/valgrind.supp ./
++
++echo ""
++cat << 'EOF' > vrunner
++#!/bin/bash
++set -e
++BD="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
++SN="$(basename "${BASH_SOURCE[0]}")"
++OBIN="_$SN"
++[[ $LD_PRELOAD = *"valgrind"* ]] && exec $BD/$OBIN "$@"
++
++exec valgrind --quiet  --exit-on-first-error=yes --error-exitcode=1 --leak-check=no --time-stamp=yes \
++ --gen-suppressions=all --suppressions=$BD/valgrind.supp \
++ --trace-children=yes --trace-children-skip="/bin/*,/usr/bin/*" \
++ $BD/$OBIN "$@"
++EOF
++chmod a+x vrunner
++
++for f in *; do
++    if [ "$f" = "vrunner" ] || [ ! -x "$f" ]; then continue; fi
++    mv "$f" "_$f"
++    ln -s vrunner "$f"
++    chmod a+x "$f"
++done
+diff --git a/src/Makefile.global.in b/src/Makefile.global.in
+index 114799cab11..897dfc3002c 100644
+--- a/src/Makefile.global.in
++++ b/src/Makefile.global.in
+@@ -463,7 +463,7 @@ ifeq ($(MAKELEVEL),0)
+        $(MKDIR_P) '$(abs_top_builddir)'/tmp_install/log
+        $(MAKE) -C '$(top_builddir)' DESTDIR='$(abs_top_builddir)'/tmp_install install >'$(abs_top_builddir)'/tmp_install/log/install.log 2>&1
+        $(MAKE) -j1 $(if $(CHECKPREP_TOP),-C $(CHECKPREP_TOP),) checkprep >>'$(abs_top_builddir)'/tmp_install/log/install.log 2>&1
+-
++       '$(abs_top_builddir)'/install-vrunner.sh '$(abs_top_builddir)'
+        $(with_temp_install) initdb --auth trust --no-sync --no-instructions --lc-messages=C --no-clean --tune=regress -x 1249835483136 -m 2422361554944 -o 3594887626752 '$(abs_top_builddir)'/tmp_install/initdb-template >>'$(abs_top_builddir)'/tmp_install/log/initdb-template.log 2>&1
+ endif
+ endif
+diff --git a/src/bin/pg_ctl/pg_ctl.c b/src/bin/pg_ctl/pg_ctl.c
+index 3a33fd528ed..391033126ff 100644
+--- a/src/bin/pg_ctl/pg_ctl.c
++++ b/src/bin/pg_ctl/pg_ctl.c
+@@ -620,12 +620,7 @@ wait_for_postmaster_start(pid_t pm_pid, bool do_checkpoint)
+ 			pmpid = atol(optlines[LOCK_FILE_LINE_PID - 1]);
+ 			pmstart = atoll(optlines[LOCK_FILE_LINE_START_TIME - 1]);
+ 			if (pmstart >= start_time - 2 &&
+-#ifndef WIN32
+-				pmpid == pm_pid
+-#else
+-			/* Windows can only reject standalone-backend PIDs */
+-				pmpid > 0
+-#endif
++				pmpid == pm_pid  && kill(pmpid, 0) == 0
+ 				)
+ 			{
+ 				/*
+diff --git a/src/tools/valgrind.supp b/src/tools/valgrind.supp
+index af19206bfc6..2dd4c013ad8 100644
+--- a/src/tools/valgrind.supp
++++ b/src/tools/valgrind.supp
+@@ -190,3 +190,51 @@
+    fun:EVP_DecryptFinal_ex
+    fun:decrypt_relation_block
+ }
++{
++   comp_crc32c_sb8
++   Memcheck:Value8
++   fun:pg_comp_crc32c_sb8
++}
++{
++   comp_crc32c_sb8_v4
++   Memcheck:Value4
++   fun:pg_comp_crc32c_sb8
++}
++{
++   memory_overlap
++   Memcheck:Overlap
++   fun:__memcpy_chk
++   fun:memmove
++   fun:RE_compile_and_cache
++}
++{
++   memory_overlap
++   Memcheck:Overlap
++   fun:__memcpy_chk
++   fun:memmove
++   fun:URE_compile_and_cache
++}
++{
++   icu_ucol_uninitialized
++   Memcheck:Cond
++
++   ...
++   fun:ucol_open_66
++   fun:open_collator
++   fun:get_collation_actual_version
++}
++{
++   icu_ucol_uninitialized2
++   Memcheck:Cond
++
++   ...
++   fun:ucol_open_66
++   fun:get_collation_actual_version
++   fun:pg_import_system_collations
++}
++{
++   epoll_ctl
++   Memcheck:Param
++   epoll_ctl(event)
++   fun:epoll_ctl
++}
+\ No newline at end of file

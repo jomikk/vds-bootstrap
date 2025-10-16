@@ -1,0 +1,381 @@
+
+<!-- saved from url=(0044)https://www.sommarskog.se/arrays-in-sql.html -->
+<html><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta http-equiv="Content-Language" content="en-gb">
+<style type="text/css">
+<!--
+@import url("sommarskog.css");
+-->
+</style>
+
+<title>Arrays and Lists in SQL Server (Short version)</title>
+</head>
+<body>
+<h1 align="center">Arrays and Lists in SQL Server
+<p align="center">The Short Version</p></h1>
+<p class="ansqltextby">An SQL text by <a href="https://www.sommarskog.se/index.html">Erland Sommarskog</a>, SQL Server 
+MVP. <a href="https://www.sommarskog.se/arrays-in-sql.html#revhist">Latest Revision</a> 2023-03-11.<br>
+<a href="https://www.sommarskog.se/copyright.html">Copyright</a> applies to this text. See here for <a href="https://www.sommarskog.se/conventions.html">font conventions</a> used in this article.</p>
+<h2 id="Introduction">Introduction</h2>
+<p>This is a short article directed to readers with a limited experience of SQL Server programming that discusses how to handle a list of values delimited by commas or some other separator. There is an accompanying article, <a href="https://www.sommarskog.se/arrays-in-sql-2005.html" class="quote">Arrays and Lists in SQL Server, The Long Version</a>, which includes many more ways to crack lists in to tables – and you could argue too many. This longer article is intended for an audience with a little more experience. Most likely, this short story should tell you all you need, but in a few places I will refer to the longer article for users with special needs.</p>
+<div class="toc"><p class="tocheader">Table of Contents</p>
+<p class="toc1"><a href="https://www.sommarskog.se/arrays-in-sql.html#Introduction">Introduction</a></p>
+<p class="toc1"><a href="https://www.sommarskog.se/arrays-in-sql.html#IN">The IN Misconception </a></p>
+<p class="toc1"><a href="https://www.sommarskog.se/arrays-in-sql.html#crackthelist">How to Handle the List</a></p>
+<p class="toc2"><a href="https://www.sommarskog.se/arrays-in-sql.html#TVP">Table-Valued Parameters</a></p>
+<p class="toc2"><a href="https://www.sommarskog.se/arrays-in-sql.html#string_split">string_split – The Built-in Solution </a></p>
+<p class="toc2"><a href="https://www.sommarskog.se/arrays-in-sql.html#UDF">Two Simple Multi-Statement Functions</a></p>
+<p class="toc2"><a href="https://www.sommarskog.se/arrays-in-sql.html#nofunction">What If You Cannot Use a Function?</a></p>
+<p class="toc2"><a href="https://www.sommarskog.se/arrays-in-sql.html#anti">An Anti-Pattern</a></p>
+<p class="toc1"><a href="https://www.sommarskog.se/arrays-in-sql.html#tablecol">Delimited Lists in a Table Column</a></p>
+<p class="toc1"><a href="https://www.sommarskog.se/arrays-in-sql.html#performance">Performance Tip</a></p>
+<p class="toc1"><a href="https://www.sommarskog.se/arrays-in-sql.html#revhist">Revision History</a></p>
+</div>
+<h2 id="IN">The IN Misconception </h2>
+<p id="misconception">I frequently see people asking in SQL forums <span class="quote">why does this not work?</span></p>
+<pre>DECLARE @list varchar(23) = '1,2,3,4'
+SELECT ... FROM tbl WHERE col IN (@list)</pre>
+<p>The answer is that it does work: just look at this:</p>
+<pre>CREATE TABLE #test (id   int         NOT NULL,
+                    col varchar(23)  NOT NULL)
+INSERT #test(id, col)
+   VALUES(1, 'Something'), (2, '1,2,3,4'), (3, 'Anything')
+DECLARE @list varchar(23) = '1,2,3,4'
+SELECT id FROM #test WHERE col IN (@list)</pre>
+<p>The <span class="keyword">SELECT</span> returns the row with <span class="objectname">id</span> = 2, not the others. </p>
+<p>People who ask why <span class="keyword">IN</span> does not work have a misconception about <span class="keyword">IN</span>. <span class="keyword">IN</span> is not a function. <span class="keyword">IN</span> is an operator and the expression</p>
+<pre>col IN (val1, val2, val3, ...) </pre>
+<p>is simply a shortcut for:</p>
+<pre>col = val1 OR col = val2 OR col = val3 OR ...</pre>
+<p><i>val1</i> etc here can be table columns, variables or constants. The parser rewrites the <span class="keyword">IN</span> expression to a list of <span class="keyword">OR</span> as soon as it sees it. (This explains why you get multiple error messages when you happen to misspell the name of the column left of <span class="keyword">IN</span>.) There is no magical expansion of a variable values. The value <code>'1,2,3,4'</code> means exactly that string, not a list of numbers.</p>
+<h2 id="crackthelist">How to Handle the List</h2>
+<p>Now you know why <code>IN (@list)</code> does not work as you hoped for, but if you have a comma-separated list you still need to know how to work with it. That is what you will learn in this chapter.</p>
+<h3 id="TVP">Table-Valued Parameters</h3>
+<p>The best approach in my opinion is to reconsider having a delimited list at all. After all, you are in a relational database, so why not use a table? That is, you should pass the data in a table-valued parameter (TVP) instead of a delimited list. If you have never used TVPs before, I have an article, <a href="https://www.sommarskog.se/arrays-in-sql-2008.html"><span class="quote">Using Table-Valued Parameters in SQL Server and .NET</span></a><span class="quote"></span>, where I give a tutorial of passing TVPs from .NET to SQL Server., The article includes a detailed description of passing a comma-separated list to a TVP. You will find that it is astonishingly simple.</p>
+<p>Unfortunately, not all environments  support TVPs, so using a TVP is not always an option. In that case you need to split the list into table format, and that is what we will look at in the rest of this chapter.</p>
+<h3 id="string_split">string_split – The Built-in Solution </h3>
+<p>If you are on SQL&nbsp;2016 or later, there is a very quick solution:</p>
+<pre>SELECT ...
+FROM   tbl 
+WHERE  col IN (SELECT convert(int, value) FROM string_split('1,2,3,4', ','))</pre>
+<p><span class="builtin">string_split</span> is a built-in table-valued function that accepts two parameters. The first is a delimited list, and the second is the delimiter. </p>
+<p>There are two forms of <span class="builtin">string_split</span>. Used as in the example above, it returns a result set with a single column <span class="builtin">value</span>. Take this query:</p>
+<pre>SELECT * FROM string_split ('a|b|v', '|')</pre>
+<p>You get back this result set:</p>
+<div class="output">
+  <p>value</p>
+  <p> -----</p>
+  <p> a</p>
+  <p> b</p>
+  <p> v</p>
+</div>
+<p>There are situations where you want to know the order of the elements in the list. For instance, you may have two lists that you want to keep in sync.  (We will see an example of this at the end of the article.) To achieve this, you can add a third parameter which you specify as 1. This will add a second column, <span class="builtin">ordinal</span>, to the result set. Here is an example:</p>
+<p>For instance:</p>
+<pre>SELECT * FROM string_split('a|b|v', '|', 1)</pre>
+<p>This is the output:</p>
+<div class="output">
+  <p>value ordinal</p>
+  <p> ----- ----------</p>
+  <p> a&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1</p>
+  <p> b&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2</p>
+  <p> v&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3</p>
+</div>
+<p>Beware that this parameter is not available in SQL&nbsp;2019 and earlier, but only in SQL&nbsp;2022 and later. It is also available in Azure SQL Database and Azure Managed Instance.</p>
+<p>While <span class="builtin">string_split</span> certainly is useful, it has a couple of shortcomings, so it does not always meet your needs:</p>
+<ul>
+  <li>The delimiter can only be a single character. Multi-character delimiters are not that common, but they do occur. </li>
+  <li>As noted above, in SQL&nbsp;2019 and earlier, <span class="builtin">string_split</span> is only able to return the values, but you cannot get the position of the values in the list.</li>
+  <li><span class="builtin">string_split</span> can only return strings, and if the input list is <span class="builtin nowrap">(n)varchar(MAX)</span>, the type of the returned strings will also be <span class="keyword">MAX</span>, despite that they are typically short, and the <span class="keyword">MAX</span> types come with a performance overhead. If you have a list of numbers, you need to convert to <span class="builtin">int</span> like I do in the example above.</li>
+  <li>Say that the list is like this: <code>'1,2,,4'</code>. What do you want to happen in this case? <span class="builtin">string_split</span> will return an empty string and when you apply the <span class="builtin">convert</span> above, this will produce a 0 which is unlikely to be correct. You may prefer to get <span class="keyword">NULL</span> back.</li>
+  <li>If there are spaces around the values, <span class="builtin">string_split</span> will not trim the spaces, but split blindly on the delimiter. This may or may not be what you want.</li>
+  <li>If your database has compatibility level &lt; 130, <span class="builtin">string_split</span> is not available, even if you are on SQL&nbsp;2016 or later.</li>
+</ul>
+<p>In the following sections we will look at alternatives to <span class="builtin">string_split</span>.</p>
+<h3 id="UDF">Two Simple Multi-Statement Functions</h3>
+<p>If you search the web, there is no end of functions to split strings into table format. Here, I will present  two simple functions that run on SQL&nbsp;2008 or later, one for a list of integers and one for a list of strings. I should immediately warn you that these functions are not the most efficient and therefore not suitable if you have long lists with thousands of elements. But they are perfectly adequate if you are passing  the contents of a multi-choice checkbox from a client where you  rarely have as many as 50 elements. </p>
+<p>I opted to share these functions because they are simple and you can easily adapt them if you want different behaviour with regards to the choices that I have made. In my <a href="https://www.sommarskog.se/arrays-in-sql-2005.html">long article</a>, I describe methods that are faster, but they all require extra setup than just a function.</p>
+<p>Below is a function to split a delimited list of integers. The function accepts a parameter for the delimiter which can be up to 10 characters long. The function returns the list positions for the elements. An empty element is returned as <span class="keyword">NULL</span>. If there is a non-numeric value in the list, there will be a conversion error. </p>
+<pre>CREATE FUNCTION intlist_to_tbl (@list  nvarchar(MAX),
+                                @delim nvarchar(10))
+   RETURNS @tbl TABLE (listpos int NOT NULL IDENTITY(1,1),
+                       n       int NULL) AS
+BEGIN
+   DECLARE @pos       int = 1,
+           @nextpos   int = 1,
+           @valuelen  int,
+           @delimlen  int = datalength(@delim) / 2
+
+   WHILE @nextpos &gt; 0
+   BEGIN
+      SELECT @nextpos = charindex(@delim COLLATE Czech_BIN2, @list, @pos)
+      SELECT @valuelen = CASE WHEN @nextpos &gt; 0 THEN @nextpos
+                              ELSE len(@list) + 1
+                         END - @pos
+      INSERT @tbl (n)
+         VALUES (convert(int, nullif(substring(@list, @pos, @valuelen), '')))
+      SELECT @pos = @nextpos + @delimlen
+   END
+   RETURN
+END</pre>
+<p>You are likely to be puzzled by the <span class="keyword">COLLATE</span> clause. This is a small speed booster. By forcing a binary collation, we avoid that SQL Server employs the full Unicode rules when searching for the delimiter. This pays off when scanning long strings. Why Czech? The language does not matter here, so I just picked one with a short name.</p>
+<p>And why <span class="builtin">datalength</span> divided by 2 and not <span class="builtin">len</span>? <span class="builtin">datalength</span> returns the length in bytes, whence the division. <span class="builtin">len</span> does not count trailing spaces, so it does not work if the delimiter is a space.</p>
+<p>Here are two examples:</p>
+<pre>SELECT * FROM intlist_to_tbl('1,2,3, 677,7 , ,-1', ',')
+SELECT * FROM intlist_to_tbl('1&lt;-&gt;2&lt;-&gt;3&lt;-&gt; 677&lt;-&gt;7&lt;-&gt;&lt;-&gt;-1', '&lt;-&gt;')
+</pre>
+<p>Since the values are the same in both lists, the output is the same:</p>
+<div class="output">
+  <p>listpos&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;n</p>
+  <p> -----------&nbsp;-----------</p>
+  <p> 1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1</p>
+  <p> 2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2</p>
+  <p> 3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3</p>
+  <p> 4&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;677</p>
+  <p> 5&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;7</p>
+  <p>6 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;NULL </p>
+  <p> 7&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-1</p>
+</div>
+<p>Here is an example of how you would use it in a simple query:</p>
+<pre>SELECT ...
+FROM   tbl 
+WHERE  col IN (SELECT n FROM intlist_to_tbl('1,2,3,4', ','))</pre>
+<p>If you find that you are only using comma-separated lists, you may grow tired of having to specify the delimiter every time. To that end, this wrapper can be handy:</p>
+<pre>CREATE FUNCTION intlisttotbl (@list nvarchar(MAX)) RETURNS TABLE AS
+RETURN (
+   SELECT listpos, n FROM intlist_to_tbl(@list, ',')
+)</pre>
+<p>I leave it as an exercise to the reader to come up with a better name.</p>
+<p>Here is a function for a list of strings. It accepts an input parameter of the type <span class="builtin nowrap">nvarchar(MAX)</span>, but the return table has both a <span class="builtin">varchar</span> and an <span class="builtin">nvarchar</span> column. I will return to why in a second. Like <span class="objectname">intlist_to_tbl</span> it returns the list position. It trims leading and trailing spaces. In contrast to <span class="objectname">intlist_to_tbl</span>, empty elements are returned as empty strings and not as <span class="keyword">NULL</span>.</p>
+<pre>CREATE FUNCTION strlist_to_tbl (@list  nvarchar(MAX),
+                                @delim nvarchar(10))
+   RETURNS @tbl TABLE (listpos int NOT NULL IDENTITY(1,1),
+                       str     varchar(4000) NOT NULL,
+                       nstr    nvarchar(4000) NOT NULL) AS
+BEGIN
+   DECLARE @pos       int = 1,
+           @nextpos   int = 1,
+           @valuelen  int,
+           @nstr      nvarchar(4000),
+           @delimlen  int = datalength(@delim) / 2
+
+   WHILE @nextpos &gt; 0
+   BEGIN
+      SELECT @nextpos = charindex(@delim COLLATE Czech_BIN2, @list, @pos)
+      SELECT @valuelen = CASE WHEN @nextpos &gt; 0 THEN @nextpos
+                              ELSE len(@list) + 1
+                         END - @pos
+      SELECT @nstr = ltrim(rtrim(substring(@list, @pos, @valuelen)))
+      INSERT @tbl (str, nstr)
+         VALUES (@nstr, @nstr)
+      SELECT @pos = @nextpos + @delimlen
+   END
+   RETURN
+END</pre>
+<p>Here are two examples:</p>
+<pre>SELECT * FROM strlist_to_tbl(N'Alpha (α) | Beta (β)|Gamma (γ)|Delta (δ)|', '|')
+SELECT * FROM strlist_to_tbl(N'a///b///c///v///x', '///')</pre>
+<p>Here is the output:</p>
+<div class="output">
+  <p>listpos&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;str&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;nstr</p>
+  <p> -----------&nbsp;----------&nbsp;----------&nbsp;</p>
+  <p> 1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Alpha&nbsp;(a)&nbsp;&nbsp;Alpha&nbsp;(α)</p>
+  <p> 2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Beta&nbsp;(ß)&nbsp;&nbsp;&nbsp;Beta&nbsp;(β)</p>
+  <p> 3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Gamma&nbsp;(?)&nbsp;&nbsp;Gamma&nbsp;(γ)</p>
+  <p> 4&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Delta&nbsp;(d)&nbsp;&nbsp;Delta&nbsp;(δ)</p>
+  <p> 5&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</p>
+  <p>&nbsp;</p>
+  <p>listpos&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;str&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;nstr</p>
+  <p> -----------&nbsp;----------&nbsp;-----------</p>
+  <p> 1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a</p>
+  <p> 2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b</p>
+  <p> 3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;c&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;c</p>
+  <p> 4&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v</p>
+  <p> 5&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x</p>
+</div>
+<p>Note in the first result set that the Greek characters has been replaced by fallback characters in the <span class="objectname">str</span> column. They are unchanged in the <span class="objectname">nstr</span> column. (If you have a Greek or a UTF‑8 collation, the two columns will be identical, though.)</p>
+<p>Here  are two examples of using this function:</p>
+<pre>SELECT ...
+FROM   tbl 
+WHERE  varcharcol IN (SELECT str FROM strlist_to_tbl('a,b,c', ','))
+
+SELECT ...
+FROM   tbl 
+WHERE  nvarcharcol IN (SELECT nstr FROM strlist_to_tbl('a,b,c', ','))</pre>
+<p>These examples illustrate why there are two columns. If you are going to use the list against a <span class="builtin">varchar</span> column, you need to use the <span class="objectname">str</span> column. This is important because of the type-conversion rules in SQL Server. If you mistakenly compare <span class="objectname">varcharcol</span> to <span class="objectname">nstr</span>, <span class="objectname">varcharcol</span> will be converted to <span class="builtin">nvarchar</span>, and this can render any index on <span class="objectname">varcharcol</span> ineligible for the query, leading to a performance disaster as the table must be scanned. And conversely, if you have a <span class="builtin">nvarchar</span> column, you need to compare it to the <span class="builtin">nvarchar</span> value, since else the result can be incorrect because of the character replacement with the conversion to <span class="builtin">varchar</span>.</p>
+<p>I like to point out that these functions are by no means cast in stone, but see them as suggestions. Feel free to modify them according to your preferences and needs.</p>
+<h3 id="nofunction">What If You Cannot Use a Function?</h3>
+<p>If you are in the unfortunate situation that <span class="builtin">string_split</span> does not work for you and you don't have the permission or authorisation to create  functions, what can you do? One option is of course to incorporate the function body in your code, but that is not really appealing.</p>
+<p>An alternative that is popular with some people is to convert the list into an XML document. This works on all versions from SQL&nbsp;2005 and up:</p>
+<pre>DECLARE @list nvarchar(MAX) = '1&lt;-&gt;99&lt;-&gt;22&lt;-&gt;33&lt;-&gt;45',
+        @xml  xml
+SELECT @xml = '&lt;x&gt;' + replace(@list COLLATE Czech_BIN2, '&lt;-&gt;', '&lt;/x&gt;&lt;x&gt;') + '&lt;/x&gt;'
+SELECT X.x.value('.', 'int') AS val
+       --, row_number() OVER(ORDER BY X.x) AS listpos
+FROM   @xml.nodes('/x/text()') X(x)</pre>
+<p>To give you an idea of what is going on, here is the resulting XML:</p>
+<pre>&lt;x&gt;1&lt;/x&gt;&lt;x&gt;99&lt;/x&gt;&lt;x&gt;22&lt;/x&gt;&lt;x&gt;33&lt;/x&gt;&lt;x&gt;45&lt;/x&gt;</pre>
+<p>You can use the XML query in your main query directly, but it is probably easier to stick the result in a temp table and work from there.</p>
+<p>As you can see, there is a <span class="objectname">listpos</span> column in the query, but I have commented it out. This is because while seems to give the desired result, it is to my knowing not something which is documented and you can rely on. That is, it could stop working at some point.</p>
+<p>If you on are SQL&nbsp;2016, SQL&nbsp;2017 or SQL&nbsp;2019, and you need the list position but you cannot write your own function, there is an option that is easier to use than XML, to wit JSON:</p>
+<pre>DECLARE @list nvarchar(MAX) = '1,99,22,33,45'
+SELECT convert(int, [key]) + 1 AS listpos, convert(int, value) AS n
+FROM   OPENJSON('[' + @list + ']')</pre>
+<p>That is, just wrap the list in brackets and off you go. Would you have another delimiter than comma, you will need to replace that delimiter with a comma to adhere to the JSON syntax.</p>
+<p><span class="keyword">OPENJSON</span> returns a result set with three columns, but only <span class="builtin">key</span> and <span class="builtin">value</span> are of interest to you. Both are <span class="builtin nowrap">nvarchar(4000)</span>, so you need to cast them to <span class="builtin">int</span>. Note that the values in  <span class="builtin">key</span> are zero-based.</p>
+<p>In these examples, I  used integer lists. I need to raise a word of warning if you are considering to use XML or JSON for lists of strings. If the values are strictly alphanumeric, no sweat. But if there are characters that are special to XML or JSON, the method above will fall apart. It possible to save the show with help of <span class="keyword">CDATA</span> sections that protects special characters as in this example I got from Yitzhak Khabinsky:</p>
+<pre>DECLARE @list nvarchar(MAX),
+        @xml  xml
+SET @list = 'Dog &amp; [Pony],Always &lt; then,Glenn &amp; Co. &gt; 100';
+SELECT @xml = '&lt;x&gt;&lt;![CDATA[' + 
+                   replace(@list COLLATE Czech_BIN2, ',', ']]&gt;&lt;/x&gt;&lt;x&gt;&lt;![CDATA[') + 
+                ']]&gt;&lt;/x&gt;';
+SELECT @xml
+SELECT X.x.value('.', 'nvarchar(30)') AS val
+       --, row_number() OVER(ORDER BY X.x) AS listpos
+FROM   @xml.nodes('/x/text()') X(x);</pre>
+<p>The output is:</p>
+<div class="output">
+  <p>val</p>
+  <p> ------------------------------</p>
+  <p> Dog &amp; [Pony]</p>
+  <p> Always &lt; then</p>
+  <p> Glenn &amp; Co. &gt; 100</p>
+</div>
+<p>If you feel that your head is starting to spin at this moment, you have my sympathy. Despite its complexity, it is probably the best solution when you cannot write a function. If you want an alternative, you can look at the <a href="https://www.sommarskog.se/arrays-in-sql-2005.html#CTEs">CTE method</a> that I describe in my longer article. This method can give you the list position in a guaranteed way.</p>
+<p>When it comes to speed, XML and JSON are faster than the functions that I showed you in the previous section, and they should work well with lists with thousands of values. Particularly, pay attention to the addition of the <span class="builtin">text()</span> function in the <span class="builtin">.nodes</span> method. Without it, shredding the XML takes about 50&nbsp;% more time. (I owe this trick to Yitzhak Khabinsky.)</p>
+<h3 id="anti">An Anti-Pattern</h3>
+<p>Amazingly enough, I still occasionally see people who use or propose dynamic SQL. That is, something like this:</p>
+<pre>SELECT @sql = 'SELECT ...FROM tbl WHERE col IN (' + @list + ')'</pre>
+<p>There are all sorts of problems here. Risk for SQL injection. It makes the code more difficult to read and maintain. (Just imagine that this is a large query spanning fifty lines that someone wrapped in dynamic SQL only because of the list). Permissions can be a problem. It leads to cache littering. On top of that performance is poor. Above I cautioned you that the functions I presented are not good for long lists – but they are certainly better than dynamic SQL. It takes SQL Server a long time to parse a long list of values for <span class="keyword">IN</span>.</p>
+<p>Do absolutely not use this!</p>
+<h2 id="tablecol">Delimited Lists in a Table Column</h2>
+<p>Sometimes you may encounter a table column which holds a delimited list of values. This is an anti-pattern that appears to have become rather more popular over the years, despite that relational databases are designed from the principle that a cell (that is, a column in a row) is supposed to hold one single atomic value. Storing delimited lists goes against that principle, and if you store data this way, you will have to pay a dear price in terms of performance and complex programming. The proper way is to store the data in the list in a child table.</p>
+<p>Nevertheless, you may encounter a comma-separated list that someone else has designed. And even if you have the power to change the design, you still need to how to handle it. Let's first get an example to work with:</p>
+<pre>CREATE TABLE orders (orderid    int          NOT NULL,
+                     custid     int          NOT NULL,
+                     orderdate  date         NOT NULL,
+                     products   varchar(MAX) NOT NULL,
+                     quantities varchar(MAX) NOT NULL,
+                     prices     varchar(MAX) NOT NULL,
+                     CONSTRAINT pk_orders PRIMARY KEY (orderid)
+)
+go
+INSERT orders (orderid, custid, orderdate, products, quantities, prices)
+   VALUES (1, 108, '20201215', 
+           'A16769,B1234,B2679,DL123', '1,2,1,1', '100,123,9000,450'),
+          (2, 985, '20201216', 
+           'A16769,A8744,B1233,CBGB2,E98767', '3,4,1,1,7', '100,560,400,600,320'),
+          (3, 254, '20201217', 
+           'X5277', '19', '300')
+go
+SELECT * FROM orders</pre>
+<p>This is an unusually bad example with three comma-separated lists that are synchronised with each other. (Thankfully, I rarely something  this crazy in the wild!) To keep it simple, we first ignore the <span class="objectname">quantities</span> and <span class="objectname">prices</span> columns and run a query that lists the orders with one product per row:</p>
+<pre>SELECT o.orderid, o.custid, p.str AS prodid
+FROM   orders o
+CROSS  APPLY strlist_to_tbl(o.products, ',') AS p
+ORDER  BY o.orderid, prodid</pre>
+<p>The key is the <span class="keyword">CROSS APPLY</span> operator. <span class="keyword">APPLY</span> is a kind of a join operator. When you say A <span class="keyword">JOIN</span> B, you add conditions with <span class="keyword">ON</span> that correlate A and B, but B itself cannot refer to A. For instance, B cannot be a call to a table-valued function that takes a column from A as parameter. But this is exactly what <span class="keyword">APPLY</span> permits you. On the other hand, there is no <span class="keyword">ON</span> clause with <span class="keyword">APPLY</span> as the relation between A and B is inside B. (B can also be a subquery).</p>
+<p>Here is the result set:</p>
+<div class="output">
+  <p>orderid&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;custid&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;prodid</p>
+  <p> -----------&nbsp;-----------&nbsp;---------</p>
+  <p> 1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;108&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A16769</p>
+  <p> 1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;108&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;B1234</p>
+  <p> 1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;108&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;B2679</p>
+  <p> 1&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;108&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;DL123</p>
+  <p> 2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;985&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A16769</p>
+  <p> 2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;985&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A8744</p>
+  <p> 2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;985&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;B1233</p>
+  <p> 2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;985&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;CBGB2</p>
+  <p> 2&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;985&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;E98767</p>
+  <p> 3&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;254&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X5277</p>
+  <p>&nbsp;</p>
+</div>
+<p class="note"><b>Note</b>: There is also OUTER APPLY. The difference between CROSS APPLY and OUTER APPLY is outside the scope of this article, though.</p>
+<p>The normal design is of course to have two tables, <span class="objectname">orders</span> and <span class="objectname">orderdetails</span>. Here is a script to create a new table and move the data in the columns <span class="objectname">products</span>, <span class="objectname">quantities</span> and <span class="objectname">prices</span> columns to this new table:</p>
+<pre>CREATE TABLE orderdetails (orderid   int NOT NULL,
+                           prodid    varchar(10) NOT NULL,
+                           qty       int         NOT NULL,
+                           price     int         NOT NULL,
+                           CONSTRAINT pk_orderdetails PRIMARY KEY (orderid, prodid)
+)
+
+INSERT orderdetails (orderid, prodid, qty, price)
+   SELECT o.orderid, p.str AS prodid, q.n AS qty, c.n AS price
+   FROM   orders o
+   CROSS  APPLY strlist_to_tbl(o.products, ',') AS p
+   CROSS  APPLY intlist_to_tbl(o.quantities, ',') AS q
+   CROSS  APPLY intlist_to_tbl(o.prices, ',') AS c 
+   WHERE  p.listpos = q.listpos
+     AND  p.listpos = c.listpos
+
+ALTER TABLE orders DROP COLUMN products, quantities, prices</pre>
+<p>To pair the values from the lists, we synchronise them on the <span class="objectname">listpos</span> column.</p>
+<p>Here is the same operation, but using <span class="builtin">string_split</span> and making use of the third parameter to get the list position. As noted above, this requires SQL&nbsp;2022 or later.</p>
+<pre>SELECT o.orderid, p.value AS prodid, 
+       convert(int, q.value) AS qty, convert(int, c.value) AS price
+FROM   orders o
+CROSS  APPLY string_split(o.products, ',', 1) AS p
+CROSS  APPLY string_split(o.quantities, ',', 1) AS q
+CROSS  APPLY string_split(o.prices, ',', 1) AS c 
+WHERE  p.ordinal = q.ordinal
+  AND  p.ordinal = c.ordinal</pre>
+<p>Say now that you need to update one of the values in the list. Well, didn't I tell you: you need to change the design so that the delimited list becomes a child table? But, OK, you are stuck with the design, so what do you do? Answer: you will have to unpack the data into a temp table, perform your updates and then reconstruct the list(s). As I said, relational databases are not designed for this pattern.</p>
+<p>Here is how you would rebuild a list if you are on SQL&nbsp;2017 or later. For brevity, I only show how to build the <span class="objectname">products</span> column. The other two are left as an exercise to the reader.</p>
+<pre>SELECT orderid, string_agg(prodid, ',') WITHIN GROUP (ORDER BY prodid)
+FROM   orderdetails
+GROUP  BY orderid</pre>
+<p>The <span class="builtin">string_agg</span> function is an aggregate function like <span class="keyword">SUM</span> or <span class="keyword">COUNT</span> and it builds a concatenated list of all the input values delimited by the string you specify in the second parameter. The <span class="keyword">WITHIN GROUP</span> clause permits you to specify the order of the list.</p>
+<p>If you are on SQL&nbsp;2016 or earlier, you can use <span class="keyword">FOR XML PATH</span> which is a more roundabout way and the syntax is not very intuitive:</p>
+<pre>; WITH CTE AS (
+   SELECT orderid, p.products.value('.', 'nvarchar(MAX)') AS products
+   FROM   orders o
+   CROSS  APPLY (SELECT od.prodid + ','
+                 FROM   orderdetails od
+                 WHERE  o.orderid = od.orderid
+                 ORDER  BY od.prodid
+                 FOR XML PATH(''), TYPE) AS p(products)
+)
+SELECT orderid, substring(products, 1, len(products) - 1)
+FROM   CTE</pre>
+<p>I refrain from trying to explain how it works. Just try to mimic the pattern if you need this. Or redesign the table after all...</p>
+<h2 id="performance">Performance Tip</h2>
+<p>As long as you have only a handful of elements, the method you use to crack the list does not have any significant impact on performance. What is more important is how you get the values from the list into the rest of the query. For simplicity's sake, I have shown you examples like this:</p>
+<pre>SELECT ...
+FROM   tbl 
+WHERE  col IN (SELECT n FROM intlist_to_tbl('1,2,3,4', ','))</pre>
+<p>However, the optimizer has a hard time to come up with the best plan, since it does not know much about what is coming out of the function. This gets more pronounced if the query is  complex and includes a couple of joins and whatnots. This can result in poor performance, because the optimizer settles on a table scan where it should  use an index or vice versa. This applies regardless if you use your own function, <span class="builtin">string_split</span> or something with XML or JSON. </p>
+<p>For this reason, I recommend that you unpack the list of values into a temp table and then use that temp table in your query like this:</p>
+<pre>CREATE TABLE #values (n int NOT NULL PRIMARY KEY)
+INSERT #values(n)
+   SELECT number FROM intlist_to_tbl('1,2,3,4', ',')
+
+SELECT ...
+FROM   tbl 
+WHERE  col IN (SELECT n FROM #values)</pre>
+<p>Because a temp table has statistics, the optimizer has knowledge about the actual values in the list, and therefore the chances are better that it will come up with a good plan.</p>
+<h2 id="revhist">Revision History</h2>
+<dl class="revhist">
+<dt>2023-03-11</dt>
+<dd>Updated the article to reflect that <span class="builtin">string_split</span> with the third argument to get the list position is now mainstream since it is available in SQL&nbsp;2022, and added some more examples using this new parameter. Also changed one of the XML examples to use a multi-string delimiter.
+</dd>
+<dt>2021-12-04</dt>
+<dd>
+  <p> Extended the section on <a href="https://www.sommarskog.se/arrays-in-sql.html#string_split" class="builtin">string_split</a> to describe the new third parameter that is now available in Azure SQL Database.</p>
+</dd>
+<dt>2021-02-27</dt>
+<dd> Revised the section 
+  <a href="https://www.sommarskog.se/arrays-in-sql.html#nofunction" class="quote">What If You Cannot Use a Function?</a> after useful input from Yitzhak Khabinsky.</dd>
+ <dt>2021-02-15</dt>
+ <dd>Fixed an embarrassing bug in the <a href="https://www.sommarskog.se/arrays-in-sql.html#UDF">functions</a> <span class="objectname">intlist_to_tbl</span> and <span class="objectname">strlist_to_tbl</span>. They would get stuck in an infinite loop if the delimiter was a space.</dd>
+ <dt>2021-01-09</dt>
+  <dd> Revised the article to be about twice in length to include more example functions and solutions for situations where you cannot create functions. I also added some quick examples of the reverse operation: build comma-separated lists from table values.</dd>
+  <dt>2018-08-26</dt>
+  <dd>Added a section <a href="https://www.sommarskog.se/arrays-in-sql.html#performance" class="quote">Performance Tip</a> about the most important performance aspect when using list-to-table functions.</dd>
+  <dt>2016-08-21</dt>
+<dd>Previously this article was just a  contents holder that pointed to the various other articles I have on the topic. It is now a short introduction for people who are in need of a quick solution and don't need (and nor should) read the long article with all the performance considerations etc.</dd>
+</dl>
+<p align="right"><i><a href="https://www.sommarskog.se/index.html">Back to my home page</a></i>.</p>
+
+</body></html>

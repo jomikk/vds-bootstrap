@@ -1,0 +1,392 @@
+#!/bin/bash
+
+# Print the version of mpg - manager of postgres: do $ sed -n 4,4p devops
+# Info: devops version 0.0.2
+
+set -euo pipefail  # Strict mode for better error handling
+
+###################################################################################################
+# Configuration
+# -------------------------------------------------------------------------------------------------
+
+OS="Unknown"
+
+[ $(uname -o | grep -e ".*[Ww]in.*") ] && OS="Windows"
+[ $(uname -o | grep -e ".*[Ll]in.*") ] && OS="Linux"
+
+echo "Info: Environment of apply devops practice it is OS: ${OS}"
+
+[ "${OS}" = "Unknown" ] && return 0
+
+# Versions
+# -------------------------------------------------------------------------------------------------
+
+# PostgreSQL
+[ -z "${DEFAULT_PG_VERSION+x}" ] && DEFAULT_PG_VERSION="17.4"
+[ -z "${DEFAULT_PG_VERSION}" ] && DEFAULT_PG_VERSION="17.4"
+
+if [ $# -ge 2 ]; 
+then
+  PG_VERSION="${1}"
+  shift || true  # Remove version parameter if it was provided
+else
+  PG_VERSION="${DEFAULT_PG_VERSION}"
+fi
+
+echo "Info: Management of postgres version: ${PG_VERSION}"
+
+# Port for X.Y echo "17.4" | grep -v "b"
+# echo "17.4" | grep -E '^[1-9]{1}[0-9]*[.][0-9]+[b]?'
+if [[ ! "$PG_VERSION" =~ ^[1-9]{1}[0-9]*[.][0-9]+[b]?$ ]]; then
+    echo "Error: Invalid PostgreSQL version format. Use X.Y or X.Yb (e.g., 17.4 or 17.4b)"
+    return 0;
+fi
+
+if [[ "$PG_VERSION" =~ [b]$ ]]; then
+    PG_PORT="51${PG_VERSION//[.b]/}"
+else
+    PG_PORT="50${PG_VERSION//./}"
+fi
+
+
+# JetBrains
+DG_VERSION="DataGrip-2024.3.3"
+CL_VERSION="CLion-2024.3.2"
+
+# Paths
+# -------------------------------------------------------------------------------------------------
+
+## Base paths
+BASE_DIR=~/Development
+
+## PostgreSQL paths
+PG_SRV="${BASE_DIR}/Postgres/${PG_VERSION}/Server"
+PG_DAT="${BASE_DIR}/Postgres/${PG_VERSION}/Data"
+PG_BIN="${PG_SRV}/bin"
+
+## Repo paths
+REPO_BASE="${BASE_DIR}/Repo"
+
+## JetBrains paths
+JB_BASE="${BASE_DIR}/JetBrains"
+JB_BIN_DG="${JB_BASE}/DataGrip/${DG_VERSION}/bin"
+JB_BIN_CL="${JB_BASE}/CLion/${CL_VERSION}/bin"
+
+# Files
+# -------------------------------------------------------------------------------------------------
+
+## PostgreSQL files
+
+[ "${OS}" = "Windows" ] && PG_TARGET="pc-windows-msvc"
+[ "${OS}" = "Linux"   ] && PG_TARGET="unknown-linux-gnu"
+
+PG_PKG="postgresql-${PG_VERSION}.0-x86_64-${PG_TARGET}.tar.gz"
+PASS_FILE=".init_passwd"
+
+PG_LOG="${PG_BIN}/pg.log"
+
+## Other
+LABEL_FILE='<Replace this text with your password, save and exit to continue>'
+
+###################################################################################################
+# Functions
+# -------------------------------------------------------------------------------------------------
+
+create_base_folder() {
+    if [ ! -d "${BASE_DIR}" ]
+    then
+        cd ~ && mkdir "${BASE_DIR}" && \
+        cd "${BASE_DIR}" && mkdir -p JetBrains/CLion JetBrains/DataGrip Postgres/Upload Repo/github.com && \
+        cd ~
+    else
+        echo "Info: Base directory is exist, need check it structure."
+    fi
+}
+
+# Validations
+# -------------------------------------------------------------------------------------------------
+
+validate_pg_version() {
+    if [[ ! "$PG_VERSION" =~ ^[1-9]{1}[0-9]*[.][0-9]+[b]?$ ]]; then
+        echo "Error: Invalid PostgreSQL version format. Use X.Y (e.g., 17.4)"
+        return 0
+    fi
+}
+
+validate_pg_bin() {
+    if [ ! -f "${PG_BIN}/pg_ctl" ] && [ ! -f "${PG_BIN}/initdb" ] && [ "${PG_TARGET}" = "unknown-linux-gnu" ];
+    then
+        echo "Error: PostgreSQL ${PG_VERSION} is not installed on Linux"
+        return 0
+    fi
+
+    if [ ! -f "${PG_BIN}/pg_ctl.exe" ] && [ ! -f "${PG_BIN}/initdb.exe" ] && [ "${PG_TARGET}" = "pc-windows-msvc" ];
+    then
+        echo "Error 2: PostgreSQL ${PG_VERSION} is not installed on Windows"
+        return 0
+    fi
+}
+
+validate_pg_dat() {
+    if [ -d "${PG_DAT}" ] && [ "$(ls -A ${PG_DAT})" ]; then
+        echo "Error: Data directory ${PG_DAT} already exists and is not empty"
+        return 0
+    fi
+}
+
+validate_pg_pkg() {
+    if [ ! -f ~/Downloads/"${PG_PKG}" ]; then
+        echo "Error: PostgreSQL ${PG_PKG} not found in ~/Downloads!"
+        return 0
+    fi
+}
+
+validate_pg_dirs() {
+    if [ -d "${PG_BIN}" ] && [ -d "${PG_DAT}" ]; then
+        echo "Error: Directories ${PG_BIN} and ${PG_DAT} already exists"
+        return 0
+    fi
+}
+
+validate_pg_running() {
+    if [ -f "${PG_DAT}/postmaster.pid" ]; then
+        echo "Info: PostgreSQL ${PG_VERSION} is running."
+        return 0
+    fi
+}
+
+validate_pg_not_running() {
+    if [ ! -f "${PG_DAT}/postmaster.pid" ]; then
+        echo "Info: PostgreSQL ${PG_VERSION} is not running." 
+        return 0
+    fi
+}
+
+validate_pg_port() {
+    echo "Info: Function of validation the port PG is development."
+    # ~ $ netstat -ano | grep -q ":50" && echo "Ok" || echo "No"
+    # Ok
+    # ~ $ netstat -ano | grep -q ":5033" && echo "Ok" || echo "No"
+    # No
+}
+
+# Commands
+# -------------------------------------------------------------------------------------------------
+
+## PostgreSQL =====================================================================================
+start_postgres() {
+    validate_pg_bin
+    validate_pg_running
+    
+    cd "${PG_BIN}" && ./pg_ctl start -D "${PG_DAT}" -l "${PG_LOG}"  --timeout=120 --options="-p ${PG_PORT}"
+}
+
+stop_postgres() {
+    validate_pg_bin
+    validate_pg_not_running
+
+    cd "${PG_BIN}" && ./pg_ctl stop -D "${PG_DAT}"
+}
+
+restart_postgres() {
+    validate_pg_bin
+    validate_pg_not_running
+
+    cd "${PG_BIN}" && ./pg_ctl restart -D "${PG_DAT}" -l "${PG_LOG}"  --timeout=120 --options="-p ${PG_PORT}"
+}
+
+status_postgres() {
+    validate_pg_bin
+
+    cd "${PG_BIN}" && ./pg_ctl status -D "${PG_DAT}"
+}
+
+install_postgres() {
+    validate_pg_pkg
+    validate_pg_dirs
+    
+    cd ~ && \
+    mkdir -p "${PG_SRV}" "${PG_DAT}" && \
+    tar -zxf ~/Downloads/"${PG_PKG}" -C "${PG_SRV}" --strip-components=1 && \
+    echo "Info: PostgreSQL ${PG_VERSION} installed to ${PG_SRV}, init it"
+}
+
+delete_postgres() {
+    validate_pg_bin
+    validate_pg_running
+    
+    read -rp "Delete PostgreSQL ${PG_VERSION}? (y/n): " confirm
+    if [[ "$confirm" =~ ^[Yy]$ ]]; then
+        rm -rf "$PG_DAT" "$PG_SRV"
+        echo -e "Info: PostgreSQL ${PG_VERSION} deleted from:\n${PG_SRV}\n${PG_DAT}"  
+    fi    
+}
+
+init_postgres() {
+    validate_pg_bin
+
+    if [[ "$PG_VERSION" =~ [b]$ ]]; then
+        mkdir -p "${PG_DAT}" || validate_pg_dat
+    else
+        validate_pg_dat
+    fi
+   
+    cd ${PG_BIN} && \
+    echo "${LABEL_FILE}" > "${PASS_FILE}" && vi "${PASS_FILE}" && \
+    #chmod 600 "${PASS_FILE}"
+    cd "${PG_BIN}" && ./initdb -D "${PG_DAT}" --username='test' --pwfile="${PASS_FILE}" && \
+    rm -f "${PASS_FILE}" && \
+    echo "Info: Cluster initialized in ${PG_DAT}"
+}
+
+goto_server() {
+   validate_pg_bin
+
+   if [ -d "${PG_BIN}" ] && [ "$(ls -A ${PG_BIN})" ]; then
+      cd ${PG_BIN}
+   fi
+}
+
+goto_data() {
+   if [ -d "${PG_DAT}" ] && [ "$(ls -A ${PG_DAT})" ]; then
+        cd ${PG_DAT}
+   else
+        echo "Error: Data directory ${PG_DAT} already exists and is not empty"
+   fi
+}
+
+## Git ============================================================================================
+clone_notes(){
+    if [ ! -d "${REPO_BASE}/github.com" ]; then
+        cd "${REPO_BASE}" && mkdir -p "${REPO_BASE}/github.com" && cd ~
+    fi
+
+    cd "${REPO_BASE}/github.com"
+    
+}
+
+## JetBrains ======================================================================================
+run_datagrip() {
+    if [ ! -f "${JB_BIN_DG}/datagrip" ]; then
+        echo "Error: DataGrip not found at ${JB_BIN_DG}"
+        return 1
+    fi
+    "${JB_BIN_DG}/datagrip" &>/dev/null & disown
+}
+
+run_clion() {
+    if [ ! -f "${JB_BIN_CL}/clion" ]; then
+        echo "Error: CLion not found at ${JB_BIN_CL}"
+        return 1
+    fi
+    "${JB_BIN_CL}/clion" &>/dev/null & disown
+}
+
+
+reset_trial() {
+  rm -rf ~/.cache/JNA && \
+  rm -rf ~/.cache/JetBrains && \
+  rm -rf ~/.cache/mozilla/firefox/* && \
+  rm -rf ~/.config/JetBrains && \
+  rm -rf ~/.local/share/JetBrains &&\
+  rm -rf ~/.java &&\
+  rm -rf ~/.mozilla/firefox/*
+}
+
+reset_trial2() {
+    echo "Resetting JetBrains trial period..."
+    
+    # Проверка и удаление каждой директории по отдельности (без массивов)
+    [ -d "$HOME/.cache/JetBrains" ] && rm -rf "$HOME/.cache/JetBrains"
+    [ -d "$HOME/.config/JetBrains" ] && rm -rf "$HOME/.config/JetBrains"
+    [ -d "$HOME/.local/share/JetBrains" ] && rm -rf "$HOME/.local/share/JetBrains"
+    [ -d "$HOME/.java/.userPrefs/jetbrains" ] && rm -rf "$HOME/.java/.userPrefs/jetbrains"
+    
+    echo "Trial period reset complete"
+}
+
+show_help() {
+    cat <<EOF
+PostgreSQL and JetBrains IDE Management Script
+
+Usage: $0 [PG_VERSION] [COMMAND]
+
+Arguments:
+  PG_VERSION   Optional: PostgreSQL version in X.Y format (default: ${DEFAULT_PG_VERSION})
+
+Commands:
+  v          Version devops script
+  folder     Create base folder structure
+  
+  PostgreSQL ----------------------------------------------
+  +          Start PostgreSQL server
+  -          Stop PostgreSQL server
+  s          Check PostgreSQL status
+  r          Restart PostgreSQL server
+  init       Initialize new PostgreSQL cluster
+  install    Install PostgreSQL binaries
+  delete     Delete PostgreSQL binaries
+  gs         Goto folder Server/bin of PostgreSQL
+  gd         Goto folder Data of PostgreSQL
+
+  JetBrains  -----------------------------------------------
+  d          Launch DataGrip IDE
+  c          Launch CLion IDE
+  trial      Reset JetBrains trial period
+
+Examples:
+  mpg 17.4 +      # Start PostgreSQL 17.4
+  mpg 16.2 s      # Check status of PostgreSQL 16.2
+  mpg d           # Launch DataGrip (using default PostgreSQL version)
+
+  The dot forces the script to be executed in the current context
+    . mpg gs        # Goto folder Server/bin of PostgreSQL
+    . mpg gd        # Goto folder Data of PostgreSQL
+EOF
+}
+
+###################################################################################################
+# Main Execution
+# -------------------------------------------------------------------------------------------------
+
+main() {
+    validate_pg_version
+    
+    if [[ $# -eq 0 ]]; then
+        show_help
+        return 0
+    fi
+
+    case "$1" in
+        # Structure
+        # -----------------------------------------------------------------------------------------
+        v) echo "$(sed -n 4,4'{s/# //;p}' $0)" ;;
+        folder) create_base_folder ;;
+
+        # Postgres
+        # -----------------------------------------------------------------------------------------
+        +) start_postgres ;;
+        -) stop_postgres ;;
+        s) status_postgres ;;
+        r) restart_postgres ;;
+        install) install_postgres ;;
+        delete) delete_postgres ;;
+        init) init_postgres ;;
+        gs) goto_server ;;
+        gd) goto_data ;;
+
+        # JetBrains
+        # -----------------------------------------------------------------------------------------
+        d) run_datagrip ;;
+        c) run_clion ;;
+        trial) reset_trial ;;
+        *) 
+            echo "Error: Unknown command '$1'"
+            show_help
+            # return 0
+            ;;
+    esac
+}
+
+# Run script
+main "$@"

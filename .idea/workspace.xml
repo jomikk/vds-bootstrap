@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="BackendCodeEditorMiscSettings">
+    <option name="/Default/Housekeeping/FeatureSuggestion/FeatureSuggestionManager/DisabledSuggesters/=SwitchToGoToActionSuggester/@EntryIndexedValue" value="true" type="bool" />
+    <option name="/Default/Housekeeping/GlobalSettingsUpgraded/IsUpgraded/@EntryValue" value="true" type="bool" />
+    <option name="/Default/RiderDebugger/RiderRestoreDecompile/RestoreDecompileSetting/@EntryValue" value="false" type="bool" />
+  </component>
+  <component name="CMakeProjectFlavorService">
+    <option name="flavorId" value="CMakePlainProjectFlavor" />
+  </component>
+  <component name="CMakeSettings">
+    <configurations>
+      <configuration PROFILE_NAME="Debug" ENABLED="true" CONFIG_NAME="Debug" />
+    </configurations>
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="" />
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="ClangdSettings">
+    <option name="formatViaClangd" value="false" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 3
+}</component>
+  <component name="ProjectId" id="30aUvB5S1meEwsp8CJWJbGxrwl9" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Makefile Target.checkout (1).executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.checkout.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.git-pg-version.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.gitstatus.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.print-cc.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.print-cxx.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;SHELLCHECK.PATH&quot;: &quot;I do mind&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches/valgrind&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;terminal&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  },
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;postgresql&quot;
+    ]
+  }
+}</component>
+  <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/patches/valgrind" />
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/make" />
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash" />
+    </key>
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru" />
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/patch/tasks/pgpro-13400" />
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13785" />
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/.jomikk/tasks/pgpro-13785" />
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/.jomikk/tasks/pgpro-13400" />
+    </key>
+  </component>
+  <component name="RunManager" selected="Makefile Target.print-cxx">
+    <configuration name="checkout (1)" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
+      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/git.mk" target="checkout" workingDirectory="" arguments="">
+        <envs />
+      </makefile>
+      <method v="2" />
+    </configuration>
+    <configuration name="checkout" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
+      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/.jomikk/addon/PG_GNUmakefile_Addon.mk" target="checkout" workingDirectory="" arguments="">
+        <envs />
+      </makefile>
+      <method v="2" />
+    </configuration>
+    <configuration name="git-pg-version" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
+      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/make/PG_GNUmakefile_Addon.mk" target="git-pg-version" workingDirectory="" arguments="">
+        <envs />
+      </makefile>
+      <method v="2" />
+    </configuration>
+    <configuration name="print-cc" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
+      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/test.mk" target="print-cc" workingDirectory="" arguments="">
+        <envs />
+      </makefile>
+      <method v="2" />
+    </configuration>
+    <configuration name="print-cxx" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
+      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/test.mk" target="print-cxx" workingDirectory="" arguments="">
+        <envs />
+      </makefile>
+      <method v="2" />
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Makefile Target.print-cxx" />
+        <item itemvalue="Makefile Target.print-cc" />
+        <item itemvalue="Makefile Target.checkout (1)" />
+        <item itemvalue="Makefile Target.git-pg-version" />
+        <item itemvalue="Makefile Target.checkout" />
+      </list>
+    </recent_temporary>
+  </component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="" />
+      <created>1753865405107</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1753865405107</updated>
+      <workItem from="1753865406141" duration="52000" />
+      <workItem from="1756379885125" duration="10164000" />
+      <workItem from="1756403314053" duration="8624000" />
+      <workItem from="1756445532562" duration="27163000" />
+      <workItem from="1756659599667" duration="11511000" />
+      <workItem from="1756702603903" duration="24225000" />
+      <workItem from="1756747993393" duration="7513000" />
+      <workItem from="1756790930034" duration="27073000" />
+      <workItem from="1756831999536" duration="4791000" />
+      <workItem from="1756877315865" duration="26006000" />
+      <workItem from="1756963682207" duration="22056000" />
+      <workItem from="1756996009150" duration="10807000" />
+      <workItem from="1757019748565" duration="1796000" />
+      <workItem from="1757049790133" duration="1749000" />
+      <workItem from="1757054039691" duration="17055000" />
+      <workItem from="1757102398715" duration="3200000" />
+      <workItem from="1757229583091" duration="10883000" />
+      <workItem from="1757311706283" duration="11034000" />
+      <workItem from="1757504641451" duration="4582000" />
+      <workItem from="1757568433225" duration="3417000" />
+      <workItem from="1757586258602" duration="7719000" />
+      <workItem from="1757602298371" duration="4843000" />
+      <workItem from="1757653505769" duration="3277000" />
+      <workItem from="1757661144122" duration="2992000" />
+      <workItem from="1757701232935" duration="5153000" />
+      <workItem from="1757829293805" duration="33985000" />
+      <workItem from="1757951168081" duration="17516000" />
+      <workItem from="1757970547972" duration="188000" />
+      <workItem from="1757999002734" duration="16143000" />
+      <workItem from="1758024085154" duration="9611000" />
+      <workItem from="1758046373779" duration="7196000" />
+      <workItem from="1758057298729" duration="1750000" />
+      <workItem from="1758084790041" duration="15924000" />
+      <workItem from="1758109838844" duration="10102000" />
+      <workItem from="1758140724690" duration="4673000" />
+      <workItem from="1758175327378" duration="2464000" />
+      <workItem from="1758178030053" duration="18970000" />
+      <workItem from="1758260697248" duration="14728000" />
+      <workItem from="1758520880267" duration="20974000" />
+      <workItem from="1758603554800" duration="26430000" />
+      <workItem from="1758691685938" duration="9893000" />
+      <workItem from="1758709105280" duration="6531000" />
+      <workItem from="1758779756263" duration="21940000" />
+      <workItem from="1758827893913" duration="7451000" />
+      <workItem from="1758863517205" duration="25532000" />
+      <workItem from="1759123554632" duration="23602000" />
+      <workItem from="1759173405746" duration="4440000" />
+      <workItem from="1759212576548" duration="17465000" />
+      <workItem from="1759297950839" duration="20452000" />
+      <workItem from="1759384385287" duration="22249000" />
+      <workItem from="1759472270605" duration="19323000" />
+      <workItem from="1759732555876" duration="18294000" />
+      <workItem from="1759818498023" duration="18617000" />
+      <workItem from="1759904249399" duration="14070000" />
+      <workItem from="1759987528683" duration="22118000" />
+      <workItem from="1760077110391" duration="14822000" />
+      <workItem from="1760333831574" duration="10752000" />
+      <workItem from="1760422463445" duration="5426000" />
+      <workItem from="1760474643494" duration="627000" />
+      <workItem from="1760510902830" duration="4707000" />
+      <workItem from="1760592265845" duration="1331000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="UnknownFeatures">
+    <option featureType="com.intellij.fileTypeFactory" implementationName=".bashrc" />
+  </component>
+  <component name="XSLT-Support.FileAssociations.UIState">
+    <expand />
+    <select />
+  </component>
+</project>

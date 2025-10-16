@@ -1,0 +1,23 @@
+config_version: 2
+ssh:
+    timeout: 30s
+    retry_count: "3"
+    user: root
+    password: ""
+    private_key: "/home/jomikk/.ssh/id-mikhaylovskiy-proxmox"
+log:
+    level: DEBUG
+    target: 'stderr:'
+inventory:
+    - node-1: "10.5.51.132"
+product:
+    vanilla:
+        type: postgresql
+        version: 16
+setup:
+    vanilla16:
+        node*:
+            roles: vanilla
+            set_hosts: false
+
+
