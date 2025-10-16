@@ -11,13 +11,8 @@ import subprocess, os, PgPro
 # kill -9 <pid>
 
 def check_env():
-    # проверка переменных основной директории
     if not os.environ.get("WORK_DIR"):
         print(f"WORK_DIR not found! Run the environment initialization script using 'source setup_env.sh'.")
-        exit(1)
-
-    if os.environ.get("WORK_DIR") == None:
-        print("Не обнаружено WORK_DIR! Запустите скрипт инициализации окружения через 'source setup_env.sh'")
         exit(1)
 
     # проверка переменных рабочей директории
@@ -42,27 +37,20 @@ def get_available_extension_versions():
 
     for ent_version in list(range(9, 18 + 1)):
 
-        print(f"Ent version: {ent_version}  -->")
+        print(f"\n\nEnt version: {ent_version}  ==========================================================================")
 
-        pg_ver = f"select version();"
-
-        pg_ext = f"select extversion from pg_extension  where extname = 'pageinspect';"
-
-        ext_avail = f'''
-            select name, default_version, comment 
-              from pg_available_extensions 
-             where name = 'pageinspect';
-        '''
-
-        ext_vers = f'''
-            select array_agg(version order by 
-                                     (string_to_array(version, '.'))[1]::int,
-                                     (string_to_array(version, '.'))[2]::int NULLS FIRST,
-                                     (string_to_array(version, '.'))[3]::int NULLS FIRST
-                            ) as versions_array
-             from pg_available_extension_versions 
-            where name = 'pageinspect';
-        '''
+        # Чтобы результат был читаемым, полезно перед ним \x сделать. Я у себя вот как-то так делаю ручками, но ты в скрипте делай, как тебе удобно
+        # bin/psql postgres -c '\x' -c "SELECT p.proname, p.pronamespace, p.proowner, p.prolang, p.procost,
+        #         p.prorows, p.provariadic, p.prosupport, p.prokind, p.prosecdef,
+        #         p.proleakproof, p.proisstrict, p.proretset, p.provolatile,
+        #         p.proparallel, p.pronargs, p.pronargdefaults, p.prorettype,
+        #         p.proargtypes, p.proallargtypes, p.proargmodes, p.proargnames,
+        #         p.proargdefaults, p.protrftypes, p.prosrc, p.probin,
+        #         pg_get_functiondef(p.oid), p.proconfig, p.proacl
+        #  FROM pg_catalog.pg_extension AS e INNER JOIN
+        #       pg_catalog.pg_depend AS d ON (d.refobjid = e.oid) INNER JOIN
+        #       pg_catalog.pg_proc AS p ON (p.oid = d.objid)
+        #  WHERE d.deptype = 'e' AND e.extname = 'pageinspect' ORDER BY proname;"  > ../pageinspect_1_13_1_functions_18_new.txt
 
         ext_func_1 = '''
             SELECT p.proname, p.pronamespace, p.proowner, p.prolang, p.procost,
@@ -80,35 +68,18 @@ def get_available_extension_versions():
              ORDER BY proname;
         '''
 
-        ext_func_2 = '''
-            SELECT p.proname as function_name,
-                   pg_get_function_arguments(p.oid) as arguments,
-                   pg_get_function_result(p.oid) as return_type
-              FROM pg_proc p
-              JOIN pg_depend d ON p.oid = d.objid
-              JOIN pg_extension e ON d.refobjid = e.oid
-             WHERE e.extname =  'pageinspect'
-               AND d.deptype = 'e'
-             ORDER BY p.proname, pg_get_function_arguments(p.oid);
-        '''
-
         create = f"create extension pageinspect version '1.6';"
 
+        console = PgPro.CommandManager(ent_version, 0)
 
         (
-            PgPro.CommandManager(ent_version, 0)
-                .start()
-                .sleep(2)
-                .psql_x(pg_ver)
-                .print("pg version")
-                .psql_t(pg_ext)
-                .print("Installed version of the pageinspect extension")
-                .psql(ext_avail)
-                .print()
-                .psql_t(ext_vers)
-                .print("Available versions of the extension for installation")
-                # .psql_x(query_func_min)
-                # .print()
+            console
+                .start().sleep(2)
+                .psql_x(PgPro.Queries.Version).print().write('output.txt')
+                .psql_t(PgPro.Queries.PageInspectVersion).print("Installed version of the pageinspect extension")
+                .psql_t(PgPro.Queries.PageInspectDefault).print("Default version of the pageinspect extension")
+                .psql_t(PgPro.Queries.PageInspectAvailable).print("Available versions of the extension for installation").write('output.txt')
+                .psql_x(PgPro.Queries.PageInspectFuncs).write(f"func_ent_{ent_version}.txt")
                 .stop()
         )
 

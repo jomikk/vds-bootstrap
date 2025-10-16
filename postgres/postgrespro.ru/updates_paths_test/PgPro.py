@@ -1,4 +1,5 @@
 import subprocess, os, time
+from types import SimpleNamespace
 
 from typing import Self
 
@@ -6,6 +7,39 @@ from typing import Self
 
 # ss -xlp | grep .s.PGSQL.
 # kill -9 <pid>
+
+Queries = SimpleNamespace(
+    Version = "select version();",
+    ExtVersion = lambda extname : f"select * from pg_extension where extname = '{extname}';",
+    PageInspectVersion = "select extversion from pg_extension where extname = 'pageinspect';",
+    PageInspectDefault='''
+        select default_version 
+          from pg_available_extensions 
+         where name = 'pageinspect';   
+    ''',
+    PageInspectAvailable='''
+        select array_agg(version order by 
+                                 (string_to_array(version, '.'))[1]::int,
+                                 (string_to_array(version, '.'))[2]::int NULLS FIRST,
+                                 (string_to_array(version, '.'))[3]::int NULLS FIRST
+                        ) as versions_array
+         from pg_available_extension_versions 
+        where name = 'pageinspect';
+    ''',
+    PageInspectFuncs = '''
+            SELECT p.proname as function_name,
+                   pg_get_function_arguments(p.oid) as arguments,
+                   pg_get_function_result(p.oid) as return_type
+              FROM pg_proc p
+              JOIN pg_depend d ON p.oid = d.objid
+              JOIN pg_extension e ON d.refobjid = e.oid
+             WHERE e.extname =  'pageinspect'
+               AND d.deptype = 'e'
+             ORDER BY p.proname, pg_get_function_arguments(p.oid);
+    '''
+
+)
+
 
 class CommandManager:
     def __init__(self, ent_version : int, ext_version : int):
@@ -81,4 +115,10 @@ class CommandManager:
     def print(self, message: str = "") -> "CommandManager":
         print(f"{message}\nSTDOUT:\n{self.stdout}")
         return self
+
+    def write(self, file: str = "") -> "CommandManager":
+        with open(file, 'a+', encoding='utf-8') as f:
+            f.write(self.stdout)
+        return self
+
 

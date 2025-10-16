@@ -19,28 +19,37 @@
 # PGPRO-14028
 # PGPRO-15508
 
-
-
 # PGPRO-11599
 # rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+WORK_DIR=$HOME/work_dir
+# ---------------------------------------------------------------------------------------------------------------------
+
 if [ -z "$1" ]; then
-    echo "Ошибка: аргумент с исходным кодом пустой"
+    echo 'Error: arg $1 is empty. It is local source code repository directory'
     return 0
 fi
 
-if [ -d "$HOME/work_dir" ]; then
-    echo "Ошибка: директория work_dir существует, удалите work_dir."
+if [ -d "${WORK_DIR}" ]; then
+    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
+    export WORK_DIR
+    export PROC_DIR=$WORK_DIR/process_dir
+    for version in $(seq 9 18); do
+      export PG${version}=$WORK_DIR/"pg${version}"
+    done
+    echo 'Warn: update environment by $WORK_DIR'
     return 0
 fi
 
 if [ -d "$1" ] && [ -f "$1/configure" ] && [ -n $(sed -n -e "s/^PACKAGE_VERSION='\(.*\)'$/\1-build/p" $1/configure) ];
 then
-  echo -e "Переход в репозиторий ПГ ПРО: \n$1"
+  echo -e "Info: Go to the PG PRO repository: \n$1"
   # SOURCE_DIR
   cd $1
 else
-  echo -e "Ошибка: указанный аргумент:\n  $1 \nне соответствует репозиторию ПГ ПРО."
+  echo -e "Error: The specified argument:\n$1\ndoes not match the PG PRO repository."
   return 0
 fi
 
@@ -69,7 +78,7 @@ if [ -f "./setup_env.sh" ]; then
     exit 1
 fi
 
-export WORK_DIR=$HOME/work_dir
+export WORK_DIR
 # директория копий собранных по гиту кластеров и их обновления
 export PROC_DIR=$WORK_DIR/process_dir
 
