@@ -114,19 +114,8 @@ def get_available_extension_versions():
 
     print(f"\n-- END --")
 
-def mini_test():
-    ent_version = 16
-    path = {
-        "pg": os.environ.get(f"PG{ent_version}"),
-        "dat": os.environ.get(f"PG{ent_version}") + f"/data{ent_version}",
-        "pg_ctl": os.environ.get(f"PG{ent_version}") + "/bin/pg_ctl",
-
-    }
-    print(path["pg"], path["dat"])
-
 def main():
     check_env()
-    # mini_test()
     get_available_extension_versions()
 
 if __name__ == "__main__":
