@@ -36,7 +36,7 @@ if [ -d "${WORK_DIR}" ]; then
     echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
     export WORK_DIR
     export PROC_DIR=$WORK_DIR/process_dir
-    for version in $(seq 9 18); do
+    for version in $(seq 9 19); do
       export PG${version}=$WORK_DIR/"pg${version}"
     done
     echo 'Warn: update environment by $WORK_DIR'
@@ -61,6 +61,7 @@ branch() {
   case $version in
        9) echo "ent-9.6" ;;
        18) echo "ent-master" ;;
+       19) echo "ent-master" ;;
        *) echo "ent-$1" ;;
   esac
 }
@@ -85,7 +86,8 @@ export PROC_DIR=$WORK_DIR/process_dir
 mkdir $WORK_DIR 
 mkdir $PROC_DIR
 
-for version in $(seq 9 18); do
+# Версию 19 условно считаем эталонной у нее только одна версия расширения 1.13 как эталон.
+for version in $(seq 9 19); do
     export PG${version}=$WORK_DIR/"pg${version}"
     mkdir "PG$version"
 
