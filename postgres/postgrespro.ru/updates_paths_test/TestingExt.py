@@ -90,9 +90,11 @@ def setup_minimum_version_extension():
         .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *before* the change")
         .psql_t(PgPro.Queries.PageInspectCreate(ext_target)).print()
         .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *after* the change")
+        .psql_x(PgPro.Queries.PageInspectTargetFunc).write('target_func_extension_1v13.txt')
         .stop()
     )
 
+    # function of the target extension function target extension
     # print(f"\n\nEnt-{PgPro.EntVersion.MAX}")
     # # Для версии 18 нельзя перейти из 1.13 -> 1.6, можно перейти 1.6 -> 1.13
     # (
