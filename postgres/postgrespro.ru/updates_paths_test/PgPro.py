@@ -1,4 +1,4 @@
-import os, subprocess, time
+import sys, os, subprocess, time
 
 from types import SimpleNamespace
 from typing import Self, Literal
@@ -40,6 +40,7 @@ Queries = SimpleNamespace(
         where name = 'pageinspect';
     ''',
     # create extension pageinspect version '1.6';
+    PageInspectCreate = lambda extversion : f"create extension if not exists pageinspect version '{extversion}'",
     PageInspectUpdate = lambda extversion : f"alter extension pageinspect update to {extversion}",
     PageInspectFuncs = '''
             SELECT p.proname as function_name,
@@ -130,8 +131,6 @@ class CommandManager:
         ]
         return self.__execute()
 
-
-
     def __execute(self) -> "CommandManager":
         try:
             result = subprocess.run(
@@ -145,10 +144,17 @@ class CommandManager:
             # print(f"STDOUT: {result.stdout}")
             self.stdout = result.stdout
         except subprocess.CalledProcessError as ex:
+            self.stop().print("The server was stopped by error.")
             print(f"STDERR: {ex.stderr}")
+            if ex.process:
+                ex.process.kill()
             exit(1)
         except subprocess.TimeoutExpired as ex:
+            self.stop().print("The server was stopped by error.")
             print("Waiting timeout expired")
+            print(f"STDERR: {ex.stderr}")
+            if ex.process:
+                ex.process.kill()
             exit(1)
         return self
 

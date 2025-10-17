@@ -23,7 +23,8 @@ ext_versions = {
     15: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.11.2'],
     16: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.12.2'],
     17: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.12.2'],
-    18: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.13', '1.13.1']
+    18: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.13', '1.13.1'],
+    19: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.13', '1.13.1']
 }
 
 counts = {ent_version: len(versions) for ent_version, versions in ext_versions.items()}
@@ -65,29 +66,42 @@ def get_available_extension_versions():
 
     print(f"\n-- End --")
 
-def setup_ext_min():
+def setup_minimum_version_extension():
     print(f"\n-- setup the minimum version of the extension --")
 
-    for ent_version in list(range(PgPro.EntVersion.MIN, PgPro.EntVersion.MAX)):
+    for ent_version in list(range(PgPro.EntVersion.MIN, PgPro.EntVersion.MAX + 1)):
         print(f"\n\nEnt-{ent_version}")
         (
             PgPro.CommandManager(ent_version, 0)
-                .start().sleep(2)
+                .start().sleep(2).print(" ! ")
                 .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *before* the change")
-                .psql_t(PgPro.Queries.PageInspectUpdate("'1.6'")).print()
+                .psql_t(PgPro.Queries.PageInspectCreate(ext_versions[ent_version][0])).print()
                 .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *after* the change")
                 .stop()
         )
 
-    print(f"\n\nEnt-{PgPro.EntVersion.MAX}")
     # Для версии 18 нельзя перейти из 1.13 -> 1.6, можно перейти 1.6 -> 1.13
+
+    ext_target = '1.13'
+    print(f"\n\nEnt-{PgPro.EntVersion.REF} with extension version target '{ext_target}'")
     (
-        PgPro.CommandManager(PgPro.EntVersion.MAX, 0)
-            .start().sleep(2)
-            .psql_t(PgPro.Queries.PageInspectVersion).print("Installed version of the pageinspect extension")
-            .psql(PgPro.Queries.PageInspectUpdatePath).print("Possible updates to the minimum and full versions of the extension")
-            .stop()
+        PgPro.CommandManager(PgPro.EntVersion.REF, 0)
+        .start().sleep(2)
+        .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *before* the change")
+        .psql_t(PgPro.Queries.PageInspectCreate(ext_target)).print()
+        .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *after* the change")
+        .stop()
     )
+
+    # print(f"\n\nEnt-{PgPro.EntVersion.MAX}")
+    # # Для версии 18 нельзя перейти из 1.13 -> 1.6, можно перейти 1.6 -> 1.13
+    # (
+    #     PgPro.CommandManager(PgPro.EntVersion.MAX, 0)
+    #         .start().sleep(2)
+    #         .psql_t(PgPro.Queries.PageInspectVersion).print("Installed version of the pageinspect extension")
+    #         .psql(PgPro.Queries.PageInspectUpdatePath).print("Possible updates to the minimum and full versions of the extension")
+    #         .stop()
+    # )
 
     print(f"\n-- End --")
 
@@ -126,6 +140,7 @@ def simple_test():
 def main():
     check_env()
     get_available_extension_versions()
+    setup_minimum_version_extension()
     # simple_test()
     # setup_ext_min()
 
