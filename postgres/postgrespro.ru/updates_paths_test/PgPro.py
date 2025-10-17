@@ -41,7 +41,7 @@ Queries = SimpleNamespace(
     ''',
     # create extension pageinspect version '1.6';
     PageInspectCreate = lambda extversion : f"create extension if not exists pageinspect version '{extversion}'",
-    PageInspectUpdate = lambda extversion : f"alter extension pageinspect update to {extversion}",
+    PageInspectUpdate = lambda extversion : f"alter extension pageinspect update to '{extversion}'",
     PageInspectFuncs = '''
             SELECT p.proname as function_name,
                    pg_get_function_arguments(p.oid) as arguments,
@@ -85,11 +85,12 @@ class CommandManager:
 
         self.path = {
                 "pg": pg_base,
-                "dat": os.path.join(pg_base, f"data{ent_version}"),
                 "pg_ctl": os.path.join(pg_base, "bin", "pg_ctl"),
                 "psql": os.path.join(pg_base, "bin", "psql"),
                 "initdb": os.path.join(pg_base, "bin", "initdb"),
-                "pg_config" : os.path.join(os.environ.get(f"PG{ent_version}"), "bin", "pg_config")
+                "pg_config" : os.path.join(os.environ.get(f"PG{ent_version}"), "bin", "pg_config"),
+                # Поменяется после копирования, сделать
+                "dat": os.path.join(pg_base, f"data{ent_version}"),
         }
 
         self.command = []

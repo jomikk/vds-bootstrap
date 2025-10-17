@@ -108,32 +108,43 @@ def setup_minimum_version_extension():
     print(f"\n-- End --")
 
 def simple_test():
-    print(f"\n-- Begin --")
+    print(f"\n-- simple test --")
 
-    console = PgPro.CommandManager(18, 0).start().sleep(2)
+    ent_version = 18
 
-    install_version = (
+    ext_target = '1.13'
+
+    # метод set(ent_version) - на базовую версию с которой начинаем,
+    # добавить метод switch(term-guid) - делаем копию, переключаемся на нее
+    # добавить метода update(ent_version) - обновить копию, по терму это фактически одна папка
+    console = PgPro.CommandManager(ent_version, 0).start().sleep(2)
+
+    install_ext_version = (
          console.psql_t(PgPro.Queries.PageInspectVersion).stdout.strip()
     )
 
-    index_version = ext_versions[18].index(install_version)
-    index_target = ext_versions[18].index('1.13')
-    count_version = counts[18]
+    index_ext_version = ext_versions[ent_version].index(install_ext_version)
+    index_ext_target = ext_versions[ent_version].index(ext_target)
+    count_ext_version = counts[ent_version]
 
-    if not index_version == index_target:
-        (
-            console
-               .psql_t(PgPro.Queries.PageInspectUpdate("'1.13'"))
-               .psql_x(PgPro.Queries.PageInspectKarina).write('target_func.txt')
-               .psql_t(PgPro.Queries.PageInspectUpdate(f"'{install_version}'"))
-        )
+    # if not index_version == index_target:
+    #     (
+    #         console
+    #            .psql_t(PgPro.Queries.PageInspectUpdate("'1.13'"))
+    #            .psql_x(PgPro.Queries.PageInspectKarina).write('target_func.txt')
+    #            .psql_t(PgPro.Queries.PageInspectUpdate(f"'{install_version}'"))
+    #     )
 
+    print(f"count_ext_version = {count_ext_version}; install_ext_version = {install_ext_version};", index_ext_version)
 
-    if index_version < index_target:
-        for step in list(range(1, 10 + 1)):
-            next_version = random.randint(index_version, index_target)
-            print(f"install_version = {install_version}; (i,c,n) : ", index_version, count_version, next_version)
-            index_version = next_version
+    while index_ext_version < index_ext_target:
+        index_next_ext_version = random.randint(index_ext_version, index_ext_target)
+        next_ext_version = ext_versions[ent_version][index_next_ext_version]
+        console.psql_t(PgPro.Queries.PageInspectUpdate(next_ext_version))
+        print(f"next : index; version = ", index_next_ext_version, "; ", next_ext_version)
+        index_ext_version = index_next_ext_version
+
+    console.psql_x(PgPro.Queries.PageInspectTargetFunc).write('target_func_extension_path.txt')
 
     console.stop()
 
@@ -141,9 +152,9 @@ def simple_test():
 
 def main():
     check_env()
-    get_available_extension_versions()
-    setup_minimum_version_extension()
-    # simple_test()
+    # get_available_extension_versions()
+    # setup_minimum_version_extension()
+    simple_test()
     # setup_ext_min()
 
 if __name__ == "__main__":
