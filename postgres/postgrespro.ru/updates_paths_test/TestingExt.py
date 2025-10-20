@@ -1,4 +1,9 @@
-import random, subprocess, os, PgPro
+import random, os, subprocess, sympy, PgPro
+from datetime import datetime
+
+from operator import truediv
+
+
 
 from PgPro import EntVersion
 
@@ -36,7 +41,7 @@ def check_env():
 
     for ent_version in range(PgPro.EntVersion.MIN, PgPro.EntVersion.MAX + 1):
         if os.environ.get(f"PG{ent_version}"):
-            PgPro.CommandManager(ent_version, 0).config()
+            PgPro.CommandManager(ent_version).config()
         else:
             print(f"PG{ent_version} not found! Run the environment initialization script using 'source setup_env.sh'.")
             exit(1)
@@ -47,7 +52,7 @@ def get_available_extension_versions():
     for ent_version in list(range(PgPro.EntVersion.MIN, PgPro.EntVersion.REF + 1)):
         print(f"\nEnt-{ent_version}")
 
-        console = PgPro.CommandManager(ent_version, 0).start().sleep(2)
+        console = PgPro.CommandManager(ent_version).start().sleep(2)
 
         (
             console
@@ -56,7 +61,7 @@ def get_available_extension_versions():
                 .psql_t(PgPro.Queries.PageInspectDefault).print("Default version of the pageinspect extension")
                 .psql_t(PgPro.Queries.PageInspectAvailable).print("Available versions of the extension for installation")
                 .psql_t(PgPro.Queries.PageInspectAvailable2).print("Available ... 2").write('available_versions.txt', 'a+')
-                .psql_x(PgPro.Queries.PageInspectFuncs).write(f"func_ent_{ent_version}.txt")
+                # .psql_x(PgPro.Queries.PageInspectFuncs).write(f"func_ent_{ent_version}.txt")
         )
 
         if ent_version == PgPro.EntVersion.MAX:
@@ -66,13 +71,13 @@ def get_available_extension_versions():
 
     print(f"\n-- End --")
 
-def setup_minimum_version_extension():
+def setup_on_pg_base_min_ver_extension():
     print(f"\n-- setup the minimum version of the extension --")
 
     for ent_version in list(range(PgPro.EntVersion.MIN, PgPro.EntVersion.MAX + 1)):
         print(f"\n\nEnt-{ent_version}")
         (
-            PgPro.CommandManager(ent_version, 0)
+            PgPro.CommandManager(ent_version)
                 .start().sleep(2).print(" ! ")
                 .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *before* the change")
                 .psql_t(PgPro.Queries.PageInspectCreate(ext_versions[ent_version][0])).print()
@@ -82,10 +87,26 @@ def setup_minimum_version_extension():
 
     # Для версии 18 нельзя перейти из 1.13 -> 1.6, можно перейти 1.6 -> 1.13
 
+    # function of the target extension function target extension
+    # print(f"\n\nEnt-{PgPro.EntVersion.MAX}")
+    # # Для версии 18 нельзя перейти из 1.13 -> 1.6, можно перейти 1.6 -> 1.13
+    # (
+    #     PgPro.CommandManager(PgPro.EntVersion.MAX)
+    #         .start().sleep(2)
+    #         .psql_t(PgPro.Queries.PageInspectVersion).print("Installed version of the pageinspect extension")
+    #         .psql(PgPro.Queries.PageInspectUpdatePath).print("Possible updates to the minimum and full versions of the extension")
+    #         .stop()
+    # )
+
+    print(f"\n-- End --")
+
+def get_target_func_extension():
+    print(f"\n-- get the target functionally of the extension --")
+
     ext_target = '1.13'
     print(f"\n\nEnt-{PgPro.EntVersion.REF} with extension version target '{ext_target}'")
     (
-        PgPro.CommandManager(PgPro.EntVersion.REF, 0)
+        PgPro.CommandManager(PgPro.EntVersion.REF)
         .start().sleep(2)
         .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *before* the change")
         .psql_t(PgPro.Queries.PageInspectCreate(ext_target)).print()
@@ -94,16 +115,105 @@ def setup_minimum_version_extension():
         .stop()
     )
 
-    # function of the target extension function target extension
-    # print(f"\n\nEnt-{PgPro.EntVersion.MAX}")
-    # # Для версии 18 нельзя перейти из 1.13 -> 1.6, можно перейти 1.6 -> 1.13
-    # (
-    #     PgPro.CommandManager(PgPro.EntVersion.MAX, 0)
-    #         .start().sleep(2)
-    #         .psql_t(PgPro.Queries.PageInspectVersion).print("Installed version of the pageinspect extension")
-    #         .psql(PgPro.Queries.PageInspectUpdatePath).print("Possible updates to the minimum and full versions of the extension")
-    #         .stop()
-    # )
+    print(f"\n-- End --")
+
+def test():
+    print(f"\n-- Test --")
+
+    try:
+        # rm -rfv "${PROC_DIR}/*"
+        result = subprocess.run(
+            ["rm", "-rfv", f"{os.environ.get("PROC_DIR")}/*"],
+            timeout=30,
+            capture_output=True,  # Захватывает stdout и stderr
+            text=True,  # Возвращает строки вместо bytes
+            encoding='utf-8',  # Кодировка (опционально с text=True)
+            check=True
+        )
+        print(f"STDOUT: {result.stdout}")
+    except subprocess.CalledProcessError as ex:
+        print(f"STDERR: {ex.stderr}")
+        exit(1)
+
+    tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+
+    current_ent_version = 9
+    current_ext_version = '1.6'
+
+    key: bool = sympy.true
+    init: bool = sympy.true
+
+    while key:
+
+        print(f"[1] ent, ext : ", current_ent_version, current_ext_version)
+
+        console = PgPro.CommandManager(current_ent_version)
+
+        if init:
+            console.setup()
+            ext_install = sympy.true
+
+        (
+            console
+                .switch('proc')
+                .start()
+                .sleep(2)
+                # .psql_t(PgPro.Queries.PageInspectVersion).print("[2] Version of the pageinspect extension")
+        )
+
+        if ext_install:
+            (
+                console
+                    .psql_t(PgPro.Queries.PageInspectCreate(current_ext_version)) # .print("[3] Install ext")
+                    .psql_t(PgPro.Queries.PageInspectVersion) # .print("[3] Version of the pageinspect extension")
+            )
+            ext_install = sympy.false
+        else:
+            (
+                console
+                    .psql_t(PgPro.Queries.PageInspectUpdate(current_ext_version)) #.print("[3] Update ext")
+                    .psql_t(PgPro.Queries.PageInspectVersion) # .print("[3] Version of the pageinspect extension")
+            )
+
+
+        if current_ent_version == PgPro.EntVersion.MAX and (current_ext_version == '1.13' or current_ext_version == '1.13.1'):
+            (
+                console
+                    .psql_x(PgPro.Queries.PageInspectTargetFunc).write(f"target_func_extension_{tp}.txt")
+                    .diff(f"target_func_extension_1v13.txt", f"target_func_extension_{tp}.txt")
+            )
+            key = sympy.false
+
+        console.stop()
+
+        # print("[4] Get next ent")
+
+        if current_ent_version < PgPro.EntVersion.MAX:
+            next_ent_version = random.randint(current_ent_version, PgPro.EntVersion.MAX)
+        else:
+            next_ent_version = PgPro.EntVersion.MAX
+
+        # /home/jomikk/work_dir/pg13/bin/pg_upgrade -D /home/jomikk/work_dir/process_dir/data13 -d /home/jomikk/work_dir/process_dir/data9 -B /home/jomikk/work_dir/pg13/bin -b /home/jomikk/work_dir/pg9/bin
+        if not current_ent_version == next_ent_version:
+            console.upgrade(next_ent_version) # .print("[4.1] Upgrade")
+            ext_install = sympy.true
+
+        index_current_ext_version = ext_versions[current_ent_version].index(current_ext_version) # by_next_ent_version
+        count_next_ext_version = counts[next_ent_version]
+
+        # print("[5] Get next ext")
+
+        if index_current_ext_version < count_next_ext_version - 1:
+            index_next_ext_version = random.randint(index_current_ext_version, count_next_ext_version - 1)
+        else:
+            index_next_ext_version = index_current_ext_version
+
+        # current_ent_version = next_ent_version
+        # index_current_ext_version index_next_ext_version
+
+        current_ent_version = next_ent_version
+        current_ext_version = ext_versions[next_ent_version][index_next_ext_version]
+
 
     print(f"\n-- End --")
 
@@ -117,7 +227,7 @@ def simple_test():
     # метод set(ent_version) - на базовую версию с которой начинаем,
     # добавить метод switch(term-guid) - делаем копию, переключаемся на нее
     # добавить метода update(ent_version) - обновить копию, по терму это фактически одна папка
-    console = PgPro.CommandManager(ent_version, 0).start().sleep(2)
+    console = PgPro.CommandManager(ent_version).start().sleep(2)
 
     install_ext_version = (
          console.psql_t(PgPro.Queries.PageInspectVersion).stdout.strip()
@@ -154,7 +264,7 @@ def main():
     check_env()
     # get_available_extension_versions()
     # setup_minimum_version_extension()
-    simple_test()
+    test()
     # setup_ext_min()
 
 if __name__ == "__main__":

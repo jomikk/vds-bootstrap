@@ -78,34 +78,86 @@ class EntVersion(IntEnum):
     REF = 19 # Эталонная весия, по факту совпадает с MAX
 
 class CommandManager:
-    def __init__(self, ent_version : int, ext_version : int):
+    def __init__(self, ent_version : int):
         pg_base = os.environ.get(f"PG{ent_version}")
         if not pg_base:
             raise ValueError(f"Environment variable PG{ent_version} not found.")
 
+        pg_proc = os.environ.get("PROC_DIR")
+        if not pg_proc:
+            raise ValueError(f"Environment variable PROC_DIR not found.")
+
+        self.edition: Literal['base', 'proc'] = 'base'
+
         self.path = {
-                "pg": pg_base,
+                # Edition
+                "pg_base": pg_base,
+                "pg_proc": pg_proc,
+                # Bin
+                "pg_bin": os.path.join(pg_base, "bin"),
                 "pg_ctl": os.path.join(pg_base, "bin", "pg_ctl"),
-                "psql": os.path.join(pg_base, "bin", "psql"),
                 "initdb": os.path.join(pg_base, "bin", "initdb"),
-                "pg_config" : os.path.join(os.environ.get(f"PG{ent_version}"), "bin", "pg_config"),
-                # Поменяется после копирования, сделать
-                "dat": os.path.join(pg_base, f"data{ent_version}"),
+                "psql": os.path.join(pg_base, "bin", "psql"),
+                "pg_config" : os.path.join(pg_base, "bin", "pg_config"),
+                # Directory of data
+                "dat_base": os.path.join(pg_base, f"data{ent_version}"),
+                "dat_proc": os.path.join(pg_proc, f"data{ent_version}")
         }
 
         self.command = []
         self.stdout = ""
 
-    def start(self) -> "CommandManager":
+
+    def switch(self, edition: Literal['base', 'proc'] = 'base') -> "CommandManager":
+        self.edition = edition
+        return self
+
+    def setup(self) -> "CommandManager":
         self.command = [
-            self.path['pg_ctl'], "-D", self.path['dat'], "-l", self.path['dat'] + "/logfile", "start"
+            "cp", "-r", self.path['dat_base'], self.path['pg_proc']
         ]
         return self.__execute()
 
-    def stop(self) -> "CommandManager":
+    def upgrade(self, next_ent_version) -> "CommandManager":
+        next_pg_base = os.environ.get(f"PG{next_ent_version}")
+        next_dat_base = os.path.join(next_pg_base, f"data{next_ent_version}")
         self.command = [
-            self.path['pg_ctl'], "-D", self.path['dat'], "-l", self.path['dat'] + "/logfile", "stop"
+            "cp", "-r", f"{next_dat_base}", self.path['pg_proc']
         ]
+        self.__execute()
+
+        next_pg_bin = os.path.join(next_pg_base, "bin")
+        next_pg_upgrade = os.path.join(next_pg_base, "bin", "pg_upgrade")
+        next_dat_proc = os.path.join(self.path['pg_proc'], f"data{next_ent_version}")
+        self.command = [
+            next_pg_upgrade, "-D", next_dat_proc, "-d", self.path['dat_proc'], "-B", next_pg_bin, "-b", self.path['pg_bin']
+        ]
+        # subprocess.run(
+        #     [f"{new_bin_dir}/pg_upgrade", "-D", new_data_dir, "-d", old_data_dir, "-B", new_bin_dir, "-b", old_bin_dir])
+
+        return self.__execute()
+
+    def start(self) -> "CommandManager":
+        if self.edition == 'base':
+            self.command = [
+                self.path['pg_ctl'], "-D", self.path['dat_base'], "-l", self.path['dat_base'] + "/logfile", "start"
+            ]
+        if self.edition == 'proc':
+            self.command = [
+                self.path['pg_ctl'], "-D", self.path['dat_proc'], "-l", self.path['dat_base'] + "/logfile", "start"
+            ]
+        return self.__execute()
+
+    def stop(self) -> "CommandManager":
+        if self.edition == 'base':
+            self.command = [
+                self.path['pg_ctl'], "-D", self.path['dat_base'], "-l", self.path['dat_base'] + "/logfile", "stop"
+            ]
+        if self.edition == 'proc':
+            self.command = [
+                self.path['pg_ctl'], "-D", self.path['dat_proc'], "-l", self.path['dat_base'] + "/logfile", "stop"
+            ]
+
         return self.__execute()
 
     def psql(self, sql_command: str) -> "CommandManager":
@@ -174,6 +226,31 @@ class CommandManager:
     def write(self, file: str = "", mode: Literal['w', 'a+'] = 'w') -> "CommandManager":
         with open(file, mode, encoding='utf-8') as f:
             f.write(self.stdout)
+        return self
+
+    def diff(self, file1, file2):
+        """Использование системной утилиты diff"""
+        try:
+            result = subprocess.run(
+                ['diff', file1, file2],
+                capture_output=True,
+                text=True,
+                check=False
+            )
+
+            if result.returncode == 0:
+                print("✅ Файлы идентичны")
+            elif result.returncode == 1:
+                print("❌ Найдены различия:")
+                print(result.stdout)
+            else:
+                print(f"Ошибка выполнения diff: {result.stderr}")
+
+        except FileNotFoundError:
+            print("Утилита diff не найдена. Установите её в системе.")
+        except Exception as e:
+            print(f"Ошибка: {e}")
+
         return self
 
 
