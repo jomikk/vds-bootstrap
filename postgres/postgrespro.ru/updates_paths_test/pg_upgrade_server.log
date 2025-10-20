@@ -1,0 +1,86 @@
+
+-----------------------------------------------------------------
+  pg_upgrade run on Mon Oct 20 17:02:55 2025
+-----------------------------------------------------------------
+
+command: "/home/jomikk/work_dir/pg9/bin/pg_ctl" -w -l "pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data9" -o "-p 50432 -c autovacuum=off -c autovacuum_freeze_max_age=2000000000  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test'" start >> "pg_upgrade_server.log" 2>&1
+waiting for server to start....LOG:  Start CFS version 0.53 compression algorithm zlib encryption disabled GC enabled
+LOG:  database system was shut down at 2025-10-20 17:02:54 MSK
+LOG:  database system is ready to accept connections
+LOG:  Start 1 background garbage collection workers for CFS
+ done
+server started
+
+
+command: "/home/jomikk/work_dir/pg9/bin/pg_ctl" -w -D "/home/jomikk/work_dir/process_dir/data9" -o "" -m smart stop >> "pg_upgrade_server.log" 2>&1
+waiting for server to shut down....LOG:  received smart shutdown request
+LOG:  worker process: cfs-worker-0 (PID 209227) exited with exit code 1
+LOG:  shutting down
+LOG:  database system is shut down
+ done
+server stopped
+
+
+command: "/home/jomikk/work_dir/pg14/bin/pg_ctl" -w -l "pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data14" -o "-p 50432 -c autovacuum=off -c autovacuum_freeze_max_age=2000000000 -c synchronous_commit=off -c fsync=off -c full_page_writes=off -c vacuum_defer_cleanup_age=0  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test'" start >> "pg_upgrade_server.log" 2>&1
+waiting for server to start....2025-10-20 17:02:57.181 MSK [209235] LOG:  Start 1 background garbage collection workers for CFS
+2025-10-20 17:02:57.194 MSK [209235] LOG:  Start CFS version 0.55 supported compression algorithms pglz,zlib GC enabled
+2025-10-20 17:02:57.194 MSK [209235] LOG:  starting PostgreSQL 14.19 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 13.4.0, 64-bit
+2025-10-20 17:02:57.195 MSK [209235] LOG:  listening on Unix socket "/home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test/.s.PGSQL.50432"
+2025-10-20 17:02:57.196 MSK [209236] LOG:  database system was shut down at 2025-10-20 16:38:42 MSK
+2025-10-20 17:02:57.198 MSK [209235] LOG:  database system is ready to accept connections
+ done
+server started
+
+
+command: "/home/jomikk/work_dir/pg14/bin/pg_ctl" -w -D "/home/jomikk/work_dir/process_dir/data14" -o "" -m smart stop >> "pg_upgrade_server.log" 2>&1
+waiting for server to shut down....2025-10-20 17:02:57.307 MSK [209235] LOG:  received smart shutdown request
+2025-10-20 17:02:57.307 MSK [209235] LOG:  background worker "logical replication launcher" (PID 209242) exited with exit code 1
+2025-10-20 17:02:57.308 MSK [209237] LOG:  shutting down
+2025-10-20 17:02:57.317 MSK [209235] LOG:  database system is shut down
+ done
+server stopped
+
+
+
+-----------------------------------------------------------------
+  pg_upgrade run on Mon Oct 20 17:12:05 2025
+-----------------------------------------------------------------
+
+command: "/home/jomikk/work_dir/pg9/bin/pg_ctl" -w -l "pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data9" -o "-p 50432 -c autovacuum=off -c autovacuum_freeze_max_age=2000000000  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test'" start >> "pg_upgrade_server.log" 2>&1
+waiting for server to start....LOG:  Start CFS version 0.53 compression algorithm zlib encryption disabled GC enabled
+LOG:  database system was shut down at 2025-10-20 17:12:04 MSK
+LOG:  database system is ready to accept connections
+LOG:  Start 1 background garbage collection workers for CFS
+ done
+server started
+
+
+command: "/home/jomikk/work_dir/pg9/bin/pg_ctl" -w -D "/home/jomikk/work_dir/process_dir/data9" -o "" -m smart stop >> "pg_upgrade_server.log" 2>&1
+waiting for server to shut down....LOG:  received smart shutdown request
+LOG:  worker process: cfs-worker-0 (PID 211080) exited with exit code 1
+LOG:  shutting down
+LOG:  database system is shut down
+ done
+server stopped
+
+
+command: "/home/jomikk/work_dir/pg12/bin/pg_ctl" -w -l "pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data12" -o "-p 50432 -c autovacuum=off -c autovacuum_freeze_max_age=2000000000 -c synchronous_commit=off -c fsync=off -c full_page_writes=off -c vacuum_defer_cleanup_age=0  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test'" start >> "pg_upgrade_server.log" 2>&1
+waiting for server to start....2025-10-20 17:12:07.796 MSK [211088] LOG:  Start 1 background garbage collection workers for CFS
+2025-10-20 17:12:07.796 MSK [211088] LOG:  starting PostgreSQL 12.22 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 13.4.0, 64-bit
+2025-10-20 17:12:07.796 MSK [211088] LOG:  listening on Unix socket "/home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test/.s.PGSQL.50432"
+2025-10-20 17:12:07.811 MSK [211088] LOG:  Start CFS version 0.54 supported compression algorithms pglz,zlib encryption disabled GC enabled
+2025-10-20 17:12:07.812 MSK [211089] LOG:  database system was shut down at 2025-10-20 16:38:10 MSK
+2025-10-20 17:12:07.814 MSK [211088] LOG:  database system is ready to accept connections
+ done
+server started
+
+
+command: "/home/jomikk/work_dir/pg12/bin/pg_ctl" -w -D "/home/jomikk/work_dir/process_dir/data12" -o "" -m smart stop >> "pg_upgrade_server.log" 2>&1
+waiting for server to shut down....2025-10-20 17:12:07.920 MSK [211088] LOG:  received smart shutdown request
+2025-10-20 17:12:07.920 MSK [211088] LOG:  background worker "logical replication launcher" (PID 211095) exited with exit code 1
+2025-10-20 17:12:07.921 MSK [211090] LOG:  shutting down
+2025-10-20 17:12:07.928 MSK [211088] LOG:  database system is shut down
+ done
+server stopped
+
+

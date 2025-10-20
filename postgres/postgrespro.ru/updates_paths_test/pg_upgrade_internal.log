@@ -1,0 +1,20 @@
+
+-----------------------------------------------------------------
+  pg_upgrade run on Mon Oct 20 17:02:55 2025
+-----------------------------------------------------------------
+
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                   ok
+Checking cluster editions                                   ok
+The old cluster supports ICU default collations, while the new cluster does not.
+
+-----------------------------------------------------------------
+  pg_upgrade run on Mon Oct 20 17:12:05 2025
+-----------------------------------------------------------------
+
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                   ok
+Checking cluster editions                                   ok
+The old cluster supports ICU default collations, while the new cluster does not.

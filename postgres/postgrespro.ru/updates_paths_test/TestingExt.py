@@ -121,13 +121,13 @@ def test():
     print(f"\n-- Test --")
 
     try:
-        # rm -rfv "${PROC_DIR}/*"
         result = subprocess.run(
-            ["rm", "-rfv", f"{os.environ.get("PROC_DIR")}/*"],
+            [f"rm -rf {os.environ.get("PROC_DIR")}/*"],
+            shell=True,
             timeout=30,
-            capture_output=True,  # Захватывает stdout и stderr
-            text=True,  # Возвращает строки вместо bytes
-            encoding='utf-8',  # Кодировка (опционально с text=True)
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
             check=True
         )
         print(f"STDOUT: {result.stdout}")
@@ -137,7 +137,7 @@ def test():
 
     tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
 
-    current_ent_version = 9
+    current_ent_version = 10
     current_ext_version = '1.6'
 
     key: bool = sympy.true
