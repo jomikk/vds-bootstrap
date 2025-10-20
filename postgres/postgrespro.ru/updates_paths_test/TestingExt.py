@@ -39,6 +39,10 @@ def check_env():
         print(f"WORK_DIR not found! Run the environment initialization script using 'source setup_env.sh'.")
         exit(1)
 
+    if not os.environ.get("PROC_DIR"):
+        print(f"PROC_DIR not found! Run the environment initialization script using 'source setup_env.sh'.")
+        exit(1)
+
     for ent_version in range(PgPro.EntVersion.MIN, PgPro.EntVersion.MAX + 1):
         if os.environ.get(f"PG{ent_version}"):
             PgPro.CommandManager(ent_version).config()
@@ -103,17 +107,28 @@ def setup_on_pg_base_min_ver_extension():
 def get_target_func_extension():
     print(f"\n-- get the target functionally of the extension --")
 
-    ext_target = '1.13'
+    ext_target = {
+        1: '1.13',
+        2: '1.13.1'
+    }
     print(f"\n\nEnt-{PgPro.EntVersion.REF} with extension version target '{ext_target}'")
+
+    console = PgPro.CommandManager(PgPro.EntVersion.REF)
+
     (
-        PgPro.CommandManager(PgPro.EntVersion.REF)
+        console
         .start().sleep(2)
         .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *before* the change")
-        .psql_t(PgPro.Queries.PageInspectCreate(ext_target)).print()
+        .psql_t(PgPro.Queries.PageInspectCreate(ext_target[1]))
         .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *after* the change")
-        .psql_x(PgPro.Queries.PageInspectTargetFunc).write('target_func_extension_1v13.txt')
-        .stop()
+        .psql_x(PgPro.Queries.PageInspectTargetFunc).write('target_func_extension_1.13.txt')
+        .psql_t(PgPro.Queries.PageInspectDrop)
+        .psql_t(PgPro.Queries.PageInspectCreate(ext_target[2]))
+        .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *after* the change")
+        .psql_x(PgPro.Queries.PageInspectTargetFunc).write('target_func_extension_1.13.1.txt')
     )
+
+    console.stop()
 
     print(f"\n-- End --")
 
@@ -137,7 +152,7 @@ def test():
 
     tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
 
-    current_ent_version = 10
+    current_ent_version = 9
     current_ext_version = '1.6'
 
     key: bool = sympy.true
@@ -145,7 +160,7 @@ def test():
 
     while key:
 
-        print(f"[1] ent, ext : ", current_ent_version, current_ext_version)
+        print(f"ent, ext : ", current_ent_version, current_ext_version)
 
         console = PgPro.CommandManager(current_ent_version)
 
@@ -176,11 +191,12 @@ def test():
             )
 
 
-        if current_ent_version == PgPro.EntVersion.MAX and (current_ext_version == '1.13' or current_ext_version == '1.13.1'):
+        if current_ent_version == PgPro.EntVersion.MAX and current_ext_version in ('1.13', '1.13.1'):
             (
+
                 console
                     .psql_x(PgPro.Queries.PageInspectTargetFunc).write(f"target_func_extension_{tp}.txt")
-                    .diff(f"target_func_extension_1v13.txt", f"target_func_extension_{tp}.txt")
+                    .diff(f"target_func_extension_{current_ext_version}.txt", f"target_func_extension_{tp}.txt")
             )
             key = sympy.false
 
@@ -193,7 +209,10 @@ def test():
         else:
             next_ent_version = PgPro.EntVersion.MAX
 
-        # /home/jomikk/work_dir/pg13/bin/pg_upgrade -D /home/jomikk/work_dir/process_dir/data13 -d /home/jomikk/work_dir/process_dir/data9 -B /home/jomikk/work_dir/pg13/bin -b /home/jomikk/work_dir/pg9/bin
+        print("*",current_ent_version,next_ent_version)
+        # /home/jomikk/work_dir/pg18/bin/pg_upgrade -D /home/jomikk/work_dir/process_dir/data18 -d /home/jomikk/work_dir/process_dir/data9 -B /home/jomikk/work_dir/pg18/bin -b /home/jomikk/work_dir/pg9/bin
+        # /home/jomikk/work_dir/pg18/bin/pg_upgrade -D /home/jomikk/work_dir/process_dir/data18 -d /home/jomikk/work_dir/process_dir/data17 -B /home/jomikk/work_dir/pg18/bin -b /home/jomikk/work_dir/pg17/bin
+
         if not current_ent_version == next_ent_version:
             console.upgrade(next_ent_version) # .print("[4.1] Upgrade")
             ext_install = sympy.true
@@ -262,9 +281,11 @@ def simple_test():
 
 def main():
     check_env()
+    # get_target_func_extension()
     # get_available_extension_versions()
     # setup_minimum_version_extension()
-    test()
+    for i in range(50):
+        test()
     # setup_ext_min()
 
 if __name__ == "__main__":

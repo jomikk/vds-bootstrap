@@ -67,11 +67,11 @@ branch() {
 }
 
 with-icu() {
+  # $(with-icu ${version})
   version=$1
   case $version in
-       9) ;;
-#       *) --with-icu ;;
-       *) ;;
+      9) echo '' ;;
+      *) echo '--with-icu' ;;
   esac
 }
 
@@ -97,6 +97,7 @@ for version in $(seq 9 19); do
     git checkout $(branch ${version})
 
     PG_PATH="PG$version"
+
     CPPFLAGS="-Og" ./configure --prefix="${!PG_PATH}" --enable-debug --enable-cassert $(with-icu ${version}) --quiet
 
     make install -sj$(nproc)

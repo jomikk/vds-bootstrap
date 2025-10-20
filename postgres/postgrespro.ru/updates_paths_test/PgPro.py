@@ -40,8 +40,9 @@ Queries = SimpleNamespace(
         where name = 'pageinspect';
     ''',
     # create extension pageinspect version '1.6';
-    PageInspectCreate = lambda extversion : f"create extension if not exists pageinspect version '{extversion}'",
-    PageInspectUpdate = lambda extversion : f"alter extension pageinspect update to '{extversion}'",
+    PageInspectCreate = lambda extversion : f"create extension if not exists pageinspect version '{extversion}';",
+    PageInspectUpdate = lambda extversion : f"alter extension pageinspect update to '{extversion}';",
+    PageInspectDrop = f"drop extension if exists pageinspect;",
     PageInspectFuncs = '''
             SELECT p.proname as function_name,
                    pg_get_function_arguments(p.oid) as arguments,
@@ -132,8 +133,6 @@ class CommandManager:
         self.command = [
             next_pg_upgrade, "-D", next_dat_proc, "-d", self.path['dat_proc'], "-B", next_pg_bin, "-b", self.path['pg_bin']
         ]
-        # subprocess.run(
-        #     [f"{new_bin_dir}/pg_upgrade", "-D", new_data_dir, "-d", old_data_dir, "-B", new_bin_dir, "-b", old_bin_dir])
 
         return self.__execute()
 
@@ -198,6 +197,7 @@ class CommandManager:
             self.stdout = result.stdout
         except subprocess.CalledProcessError as ex:
             self.stop().print("The server was stopped by error.")
+            print(f"ARGS: {ex.args}")
             print(f"STDERR: {ex.stderr}")
             if ex.process:
                 ex.process.kill()
