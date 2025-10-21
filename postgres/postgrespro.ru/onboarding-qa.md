@@ -869,6 +869,13 @@ $ cd && cd Development/Repo/git.postgrespro.ru
 $ git clone git@git.postgrespro.ru:pgpro-pkg/makefiles.git ./pgpro-pkg/makefiles
 ```
 
+#### [PostgresPro](https://git.postgrespro.ru/pgpro-dev/postgrespro)
+
+```
+$ cd && cd Development/Repo/github.com/
+$ git clone git@github.com:postgrespro/rum.git ./postgrespro/rum
+```
+
 ## IDE and Env.
 
 ### tmux.

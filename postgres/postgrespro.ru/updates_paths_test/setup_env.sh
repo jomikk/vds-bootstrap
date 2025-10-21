@@ -1,28 +1,12 @@
 #!/bin/bash
 
-
 # rsync -av --exclude='.idea' --exclude='.git' --exclude='.gitignore' . ${PPG_NOTES}/updates_paths_test
 
 # cd ~/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test/
 
 # source setup_env.sh  ${PPG_GIT}
 
-# PGPRO-13785
-# Секционирование по ссылке (PARTITION BY REFERENCE)
 
-
-# Postgres Pro PGPRO-12968
-# pageinpect: начать новую жизнь в Ent 18
-
-# Заасанил на тебя
-# PGPRO-11700
-# PGPRO-14028
-# PGPRO-15508
-
-# PGPRO-11599
-# rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
-#15430
-#14650
 # ---------------------------------------------------------------------------------------------------------------------
 WORK_DIR=$HOME/work_dir
 # ---------------------------------------------------------------------------------------------------------------------
@@ -103,7 +87,15 @@ for version in $(seq 9 19); do
     make install -sj$(nproc)
     make install -sj$(nproc) -C contrib/pageinspect
 
-    ${!PG_PATH}/bin/initdb -D ${!PG_PATH}/data$version -k --no-locale
+    ${!PG_PATH}/bin/initdb -D ${!PG_PATH}/data$version -k --locale=C \
+    --lc-collate=C \
+    --lc-ctype=C \
+    --lc-messages=C \
+    --lc-monetary=C \
+    --lc-numeric=C \
+    --lc-time=C \
+    --encoding=UTF8
+    # --no-locale
 done;
 
 # Fix: ошибка неизветный параметр partition_backend

@@ -1,4 +1,4 @@
-import random, os, subprocess, sympy, PgPro
+import random, os, subprocess, sympy, uuid, PgPro
 from datetime import datetime
 
 from operator import truediv
@@ -13,6 +13,7 @@ from PgPro import EntVersion
 # https://postgrespro.ru/docs/postgresql/current/extend-extensions#EXTEND-EXTENSIONS-UPDATES
 
 # python3 TestingExt.py
+# >>> exec(open('TestingExt.py').read())
 
 # ss -xlp | grep .s.PGSQL.
 # kill -9 <pid>
@@ -151,6 +152,9 @@ def test():
         exit(1)
 
     tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    ud = str(uuid.uuid4())
+
+    print(f"{tp}; {ud}")
 
     current_ent_version = 9
     current_ext_version = '1.6'
@@ -209,9 +213,13 @@ def test():
         else:
             next_ent_version = PgPro.EntVersion.MAX
 
-        print("*",current_ent_version,next_ent_version)
-        # /home/jomikk/work_dir/pg18/bin/pg_upgrade -D /home/jomikk/work_dir/process_dir/data18 -d /home/jomikk/work_dir/process_dir/data9 -B /home/jomikk/work_dir/pg18/bin -b /home/jomikk/work_dir/pg9/bin
-        # /home/jomikk/work_dir/pg18/bin/pg_upgrade -D /home/jomikk/work_dir/process_dir/data18 -d /home/jomikk/work_dir/process_dir/data17 -B /home/jomikk/work_dir/pg18/bin -b /home/jomikk/work_dir/pg17/bin
+        print("         * ",current_ent_version, ' -> ', next_ent_version)
+
+
+        # cp -r  ~/work_dir/pg16/data16 ~/work_dir/process_dir/data16
+        # cp -r  ~/work_dir/pg18/data18 ~/work_dir/process_dir/data18
+        # ~/work_dir/pg18/bin/pg_upgrade -D ~/work_dir/process_dir/data18 -d ~/work_dir/process_dir/data17 -B ~/work_dir/pg18/bin -b ~/work_dir/pg17/bin
+        # ~/work_dir/pg18/bin/pg_upgrade -D ~/work_dir/process_dir/data18 -d ~/work_dir/process_dir/data16 -B ~/work_dir/pg18/bin -b ~/work_dir/pg16/bin
 
         if not current_ent_version == next_ent_version:
             console.upgrade(next_ent_version) # .print("[4.1] Upgrade")

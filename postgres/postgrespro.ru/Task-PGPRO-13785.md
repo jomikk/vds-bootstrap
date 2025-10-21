@@ -2265,19 +2265,25 @@ $ vi src/test/regress/log
 # -----------------------------------------------------------------------------
 pgpro-git; go-git; copy-mk; 
 
-make clean
-make distclean
+make -s clean distclean
 
-do-git up COMMIT='ref-QA3' NODE=ref-sched-QA3 \
+do-git up COMMIT='ref-QA3' NODE=ref-sched-QA3-istch \
           PORT=13785 \
           PATCH='prep' \
           CC='/usr/bin/gcc' \
           CFLAGS='-std=gnu17' \
           CONFIGURE_PARAMS='--enable-debug --enable-tap-tests --enable-cassert --with-icu --enable-crash-info --with-libunwind'
+          
+# Base server 
+do-node prefix stop delete all check install
 
-do-node prefix stop delete all check
+# make -s -k check
 
-make -s -k check
+# Extensions of server
+do-make -C contrib all check install
+# Launch
+do-node init start status installcheck PGUSER=test
+
 
 echo; echo "> $(id -un)"; echo;
 ```
