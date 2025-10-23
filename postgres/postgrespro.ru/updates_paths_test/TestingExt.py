@@ -13,6 +13,9 @@ from PgPro import EntVersion
 # https://postgrespro.ru/docs/postgresql/current/extend-extensions#EXTEND-EXTENSIONS-UPDATES
 
 # python3 TestingExt.py
+# >>> import os
+# >>> _ = os.system('clear')
+# >>> _ = os.system('pwd')
 # >>> exec(open('TestingExt.py').read())
 
 # ss -xlp | grep .s.PGSQL.
@@ -133,6 +136,15 @@ def get_target_func_extension():
 
     print(f"\n-- End --")
 
+def test_upgrade():
+    print(f"\n-- Test upgrade --")
+
+    # два вложенных цикла old -> new old < new. проверить два вида инициализации,
+
+
+
+    print(f"\n-- End --")
+
 def test():
     print(f"\n-- Test --")
 
@@ -206,17 +218,16 @@ def test():
 
         console.stop()
 
-        # print("[4] Get next ent")
-
+        # Next version ent
         if current_ent_version < PgPro.EntVersion.MAX:
-            next_ent_version = random.randint(current_ent_version, PgPro.EntVersion.MAX)
+            next_ent_version = 15 # random.randint(current_ent_version, PgPro.EntVersion.MAX)
         else:
             next_ent_version = PgPro.EntVersion.MAX
 
         print("         * ",current_ent_version, ' -> ', next_ent_version)
 
-
         # cp -r  ~/work_dir/pg16/data16 ~/work_dir/process_dir/data16
+        # cp -r  ~/work_dir/pg17/data17 ~/work_dir/process_dir/data17
         # cp -r  ~/work_dir/pg18/data18 ~/work_dir/process_dir/data18
         # ~/work_dir/pg18/bin/pg_upgrade -D ~/work_dir/process_dir/data18 -d ~/work_dir/process_dir/data17 -B ~/work_dir/pg18/bin -b ~/work_dir/pg17/bin
         # ~/work_dir/pg18/bin/pg_upgrade -D ~/work_dir/process_dir/data18 -d ~/work_dir/process_dir/data16 -B ~/work_dir/pg18/bin -b ~/work_dir/pg16/bin
@@ -225,22 +236,19 @@ def test():
             console.upgrade(next_ent_version) # .print("[4.1] Upgrade")
             ext_install = sympy.true
 
+        print("point exec 123456")
+
         index_current_ext_version = ext_versions[current_ent_version].index(current_ext_version) # by_next_ent_version
         count_next_ext_version = counts[next_ent_version]
 
-        # print("[5] Get next ext")
-
+        # Next version ext
         if index_current_ext_version < count_next_ext_version - 1:
             index_next_ext_version = random.randint(index_current_ext_version, count_next_ext_version - 1)
         else:
             index_next_ext_version = index_current_ext_version
 
-        # current_ent_version = next_ent_version
-        # index_current_ext_version index_next_ext_version
-
         current_ent_version = next_ent_version
         current_ext_version = ext_versions[next_ent_version][index_next_ext_version]
-
 
     print(f"\n-- End --")
 
@@ -298,3 +306,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

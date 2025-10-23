@@ -6,16 +6,18 @@ ss -xlp | grep .s.PGSQL.
 ```bash
 cat /proc/sys/kernel/random/uuid
 ```
-
 ```bash
 # Vanilla branches on pgpro 
 pgpro-git; go-git; 
-git --no-pager branch -r | grep origin/REL_[0-9][0-9]_STABLE$ > ~/.branch
-git --no-pager branch -r | grep origin/ent-1[0-9]$ >> ~/.branch
-git --no-pager branch -r | grep origin/std-1[0-9]$ >> ~/.branch
+git --no-pager branch -r | grep -E origin/REL_[1-9]?[0-9]_STABLE$ | tee ~/.branch
+git --no-pager branch -r | grep -E origin/std-[1-9]?[0-9]$ | tee -a ~/.branch
+git --no-pager branch -r | grep -E origin/ent-[1-9]?[0-9]$ | tee -a ~/.branch
+# git --no-pager branch -r | grep -E origin/ent-master$ | tee -a ~/.branch
+# git --no-pager tag -n | grep \\[REL\\]
+
 cat ~/.branch
 
-# git --no-pager tag -n | grep \\[REL\\]
+
 ```
 
 ```bash
@@ -93,8 +95,209 @@ make -sj$(nproc) -C contrib/rum install
 make -s -C contrib/rum check installcheck
 
 ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
-
 ```
+
+```bash
+# Link 278572cb-b823-44a4-b181-430297167cf9
+pgpro-git; go-git;
+# <Launch from repo git.postgrespro.ru/pgpro-dev/postgrespro>
+
+cat > ~/.branch << EOF
+origin/ent-master
+EOF
+
+for branch in $(cat ~/.branch); do
+  echo; echo "branch: ${branch}"
+  
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f -B local/${branch#origin/} ${branch}
+
+  echo "commit $(git rev-parse HEAD)"
+  
+  cd contrib && rm -rf rum
+  # git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  git clone https://github.com/postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  
+  CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
+      --enable-debug \
+      --enable-tap-tests \
+      --quiet \
+      --prefix=$(pwd)/build
+      
+  make -sj$(nproc) install
+  make -sj$(nproc) -C contrib/rum install
+    
+  ./build/bin/initdb -D ./build/data -k --no-locale
+   
+  ./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+    
+  make -s -C contrib/rum check installcheck
+    
+  ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+  
+done
+```
+
+```bash
+# Link 2d80f1fa-e36f-4f4b-81b9-a750d339ab4a
+
+# ssh tstfrm5
+# cd /pgpro/i.mikhaylovskiy/pg-tests
+
+#ssh tstfrm5
+#
+#cd /pgpro/i.mikhaylovskiy/pg-tests
+#
+#./testrun.py \
+#     --target altlinux-10 \
+#     --vm_prefix=jomikk \
+#     --vm_ram 8092 \
+#     --keep
+#
+# vssh jomikk--altlinux-10-14584
+# cd && cd pgpro/postgrespro/ 
+# git rev-parse HEAD
+
+# cp from laptop to tstfrm5
+# scp ${MAKEFILES2}/*.mk tstfrm5:/pgpro/i.mikhaylovskiy/pg-tests/upload/
+
+# cp from tstfrm5 to VM and (User, Pass) = (test,TestPass1)
+# scp ./*.mk tstfrm5:upload/ test@192.168.122.191:/home/test/pgpro/postgrespro/
+
+# Простая сборка и чек 
+# -----------------------------------------------------------------------------
+cd ~/pgpro/postgrespro/ && rm -rf build
+
+cat > ~/.branch << EOF
+origin/ent-master
+EOF
+
+for branch in $(cat ~/.branch); do
+  echo; echo "branch: ${branch}"
+  
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f -B build ${branch}
+
+  echo "commit $(git rev-parse HEAD)"
+  
+  cd contrib && rm -rf rum
+  # git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  git clone https://github.com/postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  
+  CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
+      --enable-debug \
+      --enable-tap-tests \
+      --quiet \
+      --prefix=$(pwd)/build
+      
+  make -sj$(nproc) install
+  make -sj$(nproc) -C contrib/rum install
+    
+  ./build/bin/initdb -D ./build/data -k --no-locale
+   
+  ./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+    
+  make -s -C contrib/rum check installcheck
+    
+  ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+  
+done
+```
+
+
+#### Report
+
+##### Launch 1
+
+```bash
+cat > ~/.branch << EOF
+origin/REL_12_STABLE
+origin/std-12
+origin/ent-12
+EOF
+
+# Run 278572cb-b823-44a4-b181-430297167cf9
+# Ожидаемая ошибка на 12 на 22-10-2025
+```
+```text
+============= creating temporary instance            ==============
+============== initializing database system           ==============
+============== starting postmaster                    ==============
+running on port 54486 with PID 131171
+============== creating database "isolation_regression" ==============
+CREATE DATABASE
+ALTER DATABASE
+============== installing rum                         ==============
+CREATE EXTENSION
+============== running regression test queries        ==============
+test predicate-rum                ... FAILED     6880 ms
+test predicate-rum-2              ... ok         8105 ms
+============== shutting down postmaster               ==============
+
+======================
+ 1 of 2 tests failed. 
+======================
+```
+
+##### Launch 2
+
+```bash
+cat > ~/.branch << EOF
+origin/ent-master
+EOF
+
+# Run 278572cb-b823-44a4-b181-430297167cf9
+```
+```text
+branch: origin/ent-master
+HEAD is now at 0329af002d2 [DOC][PGPRO-15323]Update pgpro_result_cache docs to add new hint
+branch 'local/ent-master' set up to track 'origin/ent-master'.
+Switched to a new branch 'local/ent-master'
+commit 0329af002d2248ed053f2c510e368aade7c568da
+Cloning into 'rum'...
+remote: Enumerating objects: 3251, done.
+remote: Counting objects: 100% (239/239), done.
+remote: Compressing objects: 100% (99/99), done.
+remote: Total 3251 (delta 174), reused 147 (delta 140), pack-reused 3012 (from 3)
+Receiving objects: 100% (3251/3251), 3.01 MiB | 1.38 MiB/s, done.
+Resolving deltas: 100% (2304/2304), done.
+branch 'upd_pg18' set up to track 'origin/upd_pg18'.
+Switched to a new branch 'upd_pg18'
+src/rumvacuum.c: In function ‘rumVacuumPostingTree’:
+src/rumvacuum.c:541:9: error: too many arguments to function ‘vacuum_delay_point’
+  541 |         vacuum_delay_point(false);
+      |         ^~~~~~~~~~~~~~~~~~
+In file included from src/rumvacuum.c:16:
+../../src/include/commands/vacuum.h:399:13: note: declared here
+  399 | extern void vacuum_delay_point(void);
+      |             ^~~~~~~~~~~~~~~~~~
+src/rumvacuum.c: In function ‘rumbulkdelete’:
+src/rumvacuum.c:742:17: error: too many arguments to function ‘vacuum_delay_point’
+  742 |                 vacuum_delay_point(false);
+      |                 ^~~~~~~~~~~~~~~~~~
+../../src/include/commands/vacuum.h:399:13: note: declared here
+  399 | extern void vacuum_delay_point(void);
+      |             ^~~~~~~~~~~~~~~~~~
+src/rumvacuum.c:752:25: error: too many arguments to function ‘vacuum_delay_point’
+  752 |                         vacuum_delay_point(false);
+      |                         ^~~~~~~~~~~~~~~~~~
+../../src/include/commands/vacuum.h:399:13: note: declared here
+  399 | extern void vacuum_delay_point(void);
+      |             ^~~~~~~~~~~~~~~~~~
+src/rumvacuum.c: In function ‘rumvacuumcleanup’:
+src/rumvacuum.c:822:17: error: too many arguments to function ‘vacuum_delay_point’
+  822 |                 vacuum_delay_point(false);
+      |                 ^~~~~~~~~~~~~~~~~~
+../../src/include/commands/vacuum.h:399:13: note: declared here
+  399 | extern void vacuum_delay_point(void);
+      |             ^~~~~~~~~~~~~~~~~~
+make: *** [<builtin>: src/rumvacuum.o] Error 1
+```
+
 
 ### 2. Запуск под Valgrind (только стандартные regress тесты)
 
@@ -164,47 +367,109 @@ grep VALGRINDERROR ci_base/postmaster.log
 ```
 
 ```bash
+# Link cca45d8d-96d8-4463-b7ad-0191fba17479
+pgpro-git; go-git;
+# <Launch from repo git.postgrespro.ru/pgpro-dev/postgrespro>
+
+date | tee -a ~/valgrind.log
+
+for branch in $(cat ~/.branch); do
+  echo; echo "branch: ${branch}"
+  
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f -B local/${branch#origin/} ${branch}
+
+  echo "commit $(git rev-parse HEAD)"
+  
+  cd contrib && rm -rf rum
+  # git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  git clone https://github.com/postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  
+  CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
+    --enable-debug \
+    --enable-tap-tests \
+    --quiet \
+    --prefix=$(pwd)/build
+  
+  make -sj$(nproc)
+  make -sj$(nproc) -C contrib/rum 
+
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/rum
+
+  echo "branch: ${branch}" | tee -a ~/valgrind.log
+  grep VALGRINDERROR ci_base/postmaster.log | tee -a ~/valgrind.log
+
+done
+```
+
+
+```bash
 pgpro-git; go-git; 
 grep VALGRINDERROR ci_base/postmaster.log
 ```
 
 
-### 3. Запуск с санитайзерами (gcc12)
+### 3. Запуск с санитайзерами GCC
+
+```bash
+# Clone to postgrespro-sanitize
+
+cd ~/Development/Repo/git.postgrespro.ru
+rm -rf pgpro-dev/postgrespro-sanitize
+git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ./pgpro-dev/postgrespro-sanitize
+cd pgpro-dev/postgrespro-sanitize
+```
 
 
 ```bash
-pgpro-git; go-git; 
+# На собранном /usr/bin/gcc недостает библиотек,, либо ссылок на библиотеки, собираем на /usr/bin/gcc-15
 
-git clean -dfxq
-git reset --hard
-git checkout -f -B build std-17.6.1-release
+cd ~/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize
 
-test -d build && rm -rf build
-
-cd contrib && rm -rf rum
-
-git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
-
-CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-Og \
--fsanitize=address \
--fsanitize=undefined \
--fno-sanitize-recover=all \
--fno-sanitize=nonnull-attribute \
--fstack-protector" \
-LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan"  \
-./configure \
-  --enable-debug \
-  --enable-tap-tests --enable-cassert \
-  --quiet \
-  --prefix=$(pwd)/build
+for branch in $(cat ~/.branch); do
+  echo; echo "branch: ${branch}" | tee -a ~/asan.log
+  date | tee -a ~/asan.log
   
-make -sj$(nproc)
-make -sj$(nproc) -C contrib/rum 
+  git clean -dfxq
+  git reset --hard
+  git checkout -f -B build ${branch}
 
+  test -d build && rm -rf build
 
-ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0 \
-make -s -k -C contrib/rum  check;
+  cd contrib && rm -rf rum
+  # git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  git clone https://github.com/postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
 
+  CC='/usr/bin/gcc-15' \
+  CFLAGS="-std=gnu17 -O0 -Wall" \
+  CPPFLAGS="-Og \
+        -fsanitize=address \
+        -fsanitize=undefined \
+        -fno-sanitize-recover=all \
+        -fno-sanitize=nonnull-attribute \
+        -fstack-protector" \
+  LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan"  \
+    ./configure \
+      --enable-debug \
+      --enable-tap-tests --enable-cassert \
+      --quiet \
+      --prefix=$(pwd)/build
+      
+  make -sj$(nproc)
+  make -sj$(nproc) -C contrib/rum 
+  
+  echo "build" | tee -a ~/asan.log
+  date | tee -a ~/asan.log
+
+  export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+  make -s -k -C contrib/rum  check;
+  
+  echo "contrib/rum  check" | tee -a ~/asan.log
+  date | tee -a ~/asan.log
+
+done
 ```
 
 
@@ -234,6 +499,19 @@ Program terminated with signal SIGSEGV, Segmentation fault.
 
 ```
 
+#### Report
+
+##### Launch 1
+
+```text
+detect_stack_use_after_return=0
+Вот такой ключик для export ASAN_OPTIONS фиксит ошибку
+
+ERROR:  stack depth limit exceeded
+HINT:  Increase the configuration parameter "max_stack_depth" (currently 2048kB), after ensuring the platform's stack depth limit is adequate.
+command failed: "psql" -X -c "CREATE DATABASE \"contrib_regression\" TEMPLATE=template0" "postgres"
+make: *** [../../src/makefiles/pgxs.mk:451: check] Error 2
+```
 
 
 
@@ -262,6 +540,53 @@ git --no-pager tag -n | grep _STABLE
 
 
 
+           PID: 782157 (postgres)
+           UID: 1000 (jomikk)
+           GID: 1000 (jomikk)
+        Signal: 6 (ABRT)
+     Timestamp: Wed 2025-10-22 15:33:15 MSK (50min ago)
+Command Line: /home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres --boot -F -c log_checkpoints=false -X 16777216 -k
+Executable: /home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres
+Control Group: /user.slice/user-1000.slice/user@1000.service/app.slice/app-org.kde.konsole@7a08e8a9dcea40bcb0c12afcdccbe2c4.service
+Unit: user@1000.service
+User Unit: app-org.kde.konsole@7a08e8a9dcea40bcb0c12afcdccbe2c4.service
+Slice: user-1000.slice
+Owner UID: 1000 (jomikk)
+Boot ID: b30f3d1fcd824e45bdf0d8a9b9ccffed
+Machine ID: e5c8ba25c2e04b9ba5e4cf18dea38b7f
+Hostname: fedora
+Storage: /var/lib/systemd/coredump/core.postgres.1000.b30f3d1fcd824e45bdf0d8a9b9ccffed.782157.1761136395000000.zst (present)
+Size on Disk: 87.2M
+Message: Process 782157 (postgres) of user 1000 dumped core.
+
+                Module libicudata.so.76 from rpm icu-76.1-4.fc42.x86_64
+                Module libicui18n.so.76 from rpm icu-76.1-4.fc42.x86_64
+                Module libicuuc.so.76 from rpm icu-76.1-4.fc42.x86_64
+                Module libz.so.1 from rpm zlib-ng-2.2.5-2.fc42.x86_64
+                Stack trace of thread 782157:
+                #0  0x00007f390da81e9c __pthread_kill_implementation (libc.so.6 + 0x73e9c)
+                #1  0x00007f390da27f3e raise (libc.so.6 + 0x19f3e)
+                #2  0x00007f390da0f6d0 abort (libc.so.6 + 0x16d0)
+                #3  0x000000000186c4c2 errfinish (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x146c4c2)
+                #4  0x00000000007ce795 RecordTransactionAbort (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x3ce795)
+                #5  0x00000000007cebc2 AbortTransaction (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x3cebc2)
+                #6  0x00000000007d1015 AbortOutOfAnyTransaction (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x3d1015)
+                #7  0x000000000189a61f ShutdownPostgres (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x149a61f)
+                #8  0x000000000135e656 shmem_exit (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0xf5e656)
+                #9  0x000000000135ea00 proc_exit_prepare (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0xf5ea00)
+                #10 0x000000000135ec53 proc_exit (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0xf5ec53)
+                #11 0x000000000186c458 errfinish (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x146c458)
+                #12 0x00000000018d8b41 check_stack_depth (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x14d8b41)
+                #13 0x0000000000871d3e CheckAttributeType (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x471d3e)
+                #14 0x0000000000872637 CheckAttributeNamesTypes (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x472637)
+                #15 0x000000000087680d heap_create_with_catalog (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x47680d)
+                #16 0x000000000083cd04 boot_yyparse (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x43cd04)
+                #17 0x000000000084b11e BootstrapModeMain (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x44b11e)
+                #18 0x0000000000dfcce5 main (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x9fcce5)
+                #19 0x00007f390da11575 __libc_start_call_main (libc.so.6 + 0x3575)
+                #20 0x00007f390da11628 __libc_start_main@@GLIBC_2.34 (libc.so.6 + 0x3628)
+                #21 0x00000000004012c5 _start (/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/tmp_install/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize/build/bin/postgres + 0x12c5)
+                ELF object binary architecture: AMD x86-64
 
 
 

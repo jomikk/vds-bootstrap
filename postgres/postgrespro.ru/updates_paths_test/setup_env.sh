@@ -87,15 +87,34 @@ for version in $(seq 9 19); do
     make install -sj$(nproc)
     make install -sj$(nproc) -C contrib/pageinspect
 
-    ${!PG_PATH}/bin/initdb -D ${!PG_PATH}/data$version -k --locale=C \
-    --lc-collate=C \
-    --lc-ctype=C \
-    --lc-messages=C \
-    --lc-monetary=C \
-    --lc-numeric=C \
-    --lc-time=C \
-    --encoding=UTF8
-    # --no-locale
+    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
+
+    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
+    # Иакой вариант вызывал ошибку на наличие параметра --no-locale:
+    ## Restoring database schemas in the new cluster
+    ##   template1
+    ## *failure*
+    ##
+    ## Consult the last few lines of "/home/jomikk/work_dir/process_dir/data18/pg_upgrade_output.d/20251023T082833.516/log/pg_upgrade_dump_1.log" for
+    ## the probable cause of the failure.
+    ## Failure, exiting
+    ##
+    ## jomikk@fedora:~$ cat /home/jomikk/work_dir/process_dir/data18/pg_upgrade_output.d/20251023T082833.516/log/pg_upgrade_dump_1.log
+    ## command: "/home/jomikk/work_dir/pg18/bin/pg_dump" --host /home/jomikk --port 50432 --username jomikk --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --no-sync --file="/home/jomikk/work_dir/process_dir/data18/pg_upgrade_output.d/20251023T082833.516/dump/pg_upgrade_dump_1.custom" 'dbname=template1' >> "/home/jomikk/work_dir/process_dir/data18/pg_upgrade_output.d/20251023T082833.516/log/pg_upgrade_dump_1.log" 2>&1
+    ##
+    ##
+    ## command: "/home/jomikk/work_dir/pg18/bin/pg_restore" --host /home/jomikk --port 50432 --username jomikk --clean --create --exit-on-error --verbose --transaction-size=1000 --dbname postgres "/home/jomikk/work_dir/process_dir/data18/pg_upgrade_output.d/20251023T082833.516/dump/pg_upgrade_dump_1.custom" >> "/home/jomikk/work_dir/process_dir/data18/pg_upgrade_output.d/20251023T082833.516/log/pg_upgrade_dump_1.log" 2>&1
+    ## pg_restore: connecting to database for restore
+    ## pg_restore: connected to "postgres" database of Postgres Pro cluster with version: Postgres Pro (enterprise) 18devel.1 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 13.4.0, 64-bit
+    ## pg_restore: connected to "postgres" database of Postgres Pro cluster with edition: enterprise
+    ## pg_restore: dropping DATABASE PROPERTIES template1
+    ## pg_restore: dropping DATABASE template1
+    ## pg_restore: creating DATABASE "template1"
+    ## pg_restore: while PROCESSING TOC:
+    ## pg_restore: from TOC entry 4511; 1262 1 DATABASE template1 jomikk
+    ## pg_restore: error: could not execute query: ERROR:  ICU locale cannot be specified unless locale provider is ICU
+    ## Command was: CREATE DATABASE "template1" WITH TEMPLATE = template0 OID = 1 STRATEGY = FILE_COPY ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'C' ICU_LOCALE = 'C';
+    ##
 done;
 
 # Fix: ошибка неизветный параметр partition_backend

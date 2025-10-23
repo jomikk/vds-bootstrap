@@ -159,6 +159,31 @@ class CommandManager:
 
         return self.__execute()
 
+    def __stop_by_error(self) -> "CommandManager":
+        if self.edition == 'base':
+            self.command = [
+                self.path['pg_ctl'], "-D", self.path['dat_base'], "-l", self.path['dat_base'] + "/logfile", "stop"
+            ]
+        if self.edition == 'proc':
+            self.command = [
+                self.path['pg_ctl'], "-D", self.path['dat_proc'], "-l", self.path['dat_base'] + "/logfile", "stop"
+            ]
+
+        try:
+            subprocess.run(
+                self.command,
+                timeout=120,
+                capture_output=True,  # Захватывает stdout и stderr
+                text=True,            # Возвращает строки вместо bytes
+                encoding='utf-8',     # Кодировка (опционально с text=True)
+                check=True
+            )
+        except subprocess.CalledProcessError as ex:
+            print(f"Unexpected error: {type(ex).__name__} \n")
+            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n")
+
+        return self
+
     def psql(self, sql_command: str) -> "CommandManager":
         self.command = [
             self.path['psql'], "--pset=pager=off", "-d", "postgres", "-c", sql_command
@@ -187,27 +212,25 @@ class CommandManager:
         try:
             result = subprocess.run(
                 self.command,
-                timeout=30,
+                timeout=120,
                 capture_output=True,  # Захватывает stdout и stderr
                 text=True,            # Возвращает строки вместо bytes
                 encoding='utf-8',     # Кодировка (опционально с text=True)
                 check=True
             )
-            # print(f"STDOUT: {result.stdout}")
             self.stdout = result.stdout
         except subprocess.CalledProcessError as ex:
-            self.stop().print("The server was stopped by error.")
-            print(f"ARGS: {ex.args}")
-            print(f"STDERR: {ex.stderr}")
-            if ex.process:
-                ex.process.kill()
+            print(f"Unexpected error: {type(ex).__name__} \n")
+            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n")
+            print("The server was stopped by error or is was not running.")
+            self.__stop_by_error()
             exit(1)
         except subprocess.TimeoutExpired as ex:
-            self.stop().print("The server was stopped by error.")
+            print(f"Unexpected error: {type(ex).__name__} \n")
+            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n")
             print("Waiting timeout expired")
-            print(f"STDERR: {ex.stderr}")
-            if ex.process:
-                ex.process.kill()
+            print("The server was stopped by error or is was not running.")
+            self.__stop_by_error()
             exit(1)
         return self
 
