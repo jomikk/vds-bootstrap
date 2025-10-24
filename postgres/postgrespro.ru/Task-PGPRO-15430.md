@@ -9,16 +9,37 @@ cat /proc/sys/kernel/random/uuid
 ```bash
 # Vanilla branches on pgpro 
 pgpro-git; go-git; 
-git --no-pager branch -r | grep -E origin/REL_[1-9]?[0-9]_STABLE$ | tee ~/.branch
-git --no-pager branch -r | grep -E origin/std-[1-9]?[0-9]$ | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/ent-[1-9]?[0-9]$ | tee -a ~/.branch
-# git --no-pager branch -r | grep -E origin/ent-master$ | tee -a ~/.branch
+git --no-pager branch -r | grep -E origin/REL9_6_STABLE$          | tee ~/.branch
+git --no-pager branch -r | grep -E origin/REL_[1-9]?[0-9]_STABLE$ | tee -a ~/.branch
+git --no-pager branch -r | grep -E origin/std-9.6$                | tee -a ~/.branch
+git --no-pager branch -r | grep -E origin/std-[1-9]?[0-9]$        | tee -a ~/.branch
+git --no-pager branch -r | grep -E origin/ent-9.6$                | tee -a ~/.branch
+git --no-pager branch -r | grep -E origin/ent-[1-9]?[0-9]$        | tee -a ~/.branch
+git --no-pager branch -r | grep -E origin/ent-master$             | tee -a ~/.branch
 # git --no-pager tag -n | grep \\[REL\\]
 
-cat ~/.branch
+cat ~/.branch | echo ${?_/orgin//}
 
 
 ```
+
+```bash
+pgpro-git; go-git; 
+{
+git --no-pager branch -r | grep -E 'origin/REL9_6_STABLE$';
+git --no-pager branch -r | grep -E 'origin/REL_[1-9]?[0-9]_STABLE$';
+git --no-pager branch -r | grep -E 'origin/std-9.6$';
+git --no-pager branch -r | grep -E 'origin/std-[1-9]?[0-9]$';
+git --no-pager branch -r | grep -E 'origin/ent-9.6$';
+git --no-pager branch -r | grep -E 'origin/ent-[1-9]?[0-9]$';
+git --no-pager branch -r | grep -E 'origin/ent-master$';
+} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ~/.branch
+```
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout -f -B local/${branch#origin/} ${branch}
 
 ```bash
 pgpro-git; go-git;

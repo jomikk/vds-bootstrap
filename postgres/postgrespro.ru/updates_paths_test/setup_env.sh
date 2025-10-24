@@ -115,6 +115,13 @@ for version in $(seq 9 19); do
     ## pg_restore: error: could not execute query: ERROR:  ICU locale cannot be specified unless locale provider is ICU
     ## Command was: CREATE DATABASE "template1" WITH TEMPLATE = template0 OID = 1 STRATEGY = FILE_COPY ENCODING = 'UTF8' LOCALE_PROVIDER = libc LOCALE = 'C' ICU_LOCALE = 'C';
     ##
+
+    # old=9
+    # new=15
+    # rm -rf ~/work_dir/process_dir/data${old} && cp -r ~/work_dir/pg${old}/data${old} ~/work_dir/process_dir/data${old}
+    # rm -rf ~/work_dir/process_dir/data${new} && cp -r ~/work_dir/pg${new}/data${new} ~/work_dir/process_dir/data${new}
+    # ~/work_dir/pg${new}/bin/pg_upgrade -D ~/work_dir/process_dir/data${new} -d ~/work_dir/process_dir/data${old} -B ~/work_dir/pg${new}/bin -b ~/work_dir/pg${old}/bin
+
 done;
 
 # Fix: ошибка неизветный параметр partition_backend
