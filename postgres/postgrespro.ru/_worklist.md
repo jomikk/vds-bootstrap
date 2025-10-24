@@ -18,12 +18,22 @@
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+PGPRO-14521	Need QA
+pgpro_stats: Assert при использовании дополнительных метрик в сборке с EXEC_BACKEND
+
+Postgres ProPGPRO-15402
+Соединение нельзя оставлять в состоянии PGRES_TUPLES_CHUNK после выполнения запроса
+
+#### pg_pathman: починить тесты travis-ci на GitHub
+https://jira.postgrespro.ru/browse/PGPRO-14028
+
 #### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
 [PGPRO-11599](https://jira.postgrespro.ru/browse/PGPRO-11599)
 
 #### PGPRO-12968 - pageinpect: начать новую жизнь в Ent 18
 [PGPRO-12968](https://jira.postgrespro.ru/browse/PGPRO-12968)
 > менеджер бланБ Бернштейн для проблем задачи PGPRO-12968
+
 
 
 <!-- =============================================================================================================== -->

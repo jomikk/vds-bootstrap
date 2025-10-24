@@ -6,7 +6,6 @@
 
 # source check_pg_upgrade.sh  ${PPG_GIT}
 
-goto SKIP_CREATED
 
 if [ ! -d "${HOME}" ]; then
     echo 'Warn: directory $HOME is not exist or is not def.'
@@ -20,16 +19,16 @@ if [ -z "$1" ]; then
     return 0
 fi
 
-if [ -d "${WORK_DIR}" ]; then
-    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
-#    export WORK_DIR
-#    export PROC_DIR=$WORK_DIR/process_dir
-#    for version in $(seq 9 19); do
-#      export PG${version}=$WORK_DIR/"pg${version}"
-#    done
-#    echo 'Warn: update environment by $WORK_DIR'
-    return 0
-fi
+#if [ -d "${WORK_DIR}" ]; then
+#    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
+##    export WORK_DIR
+##    export PROC_DIR=$WORK_DIR/process_dir
+##    for version in $(seq 9 19); do
+##      export PG${version}=$WORK_DIR/"pg${version}"
+##    done
+##    echo 'Warn: update environment by $WORK_DIR'
+#    return 0
+#fi
 
 if [ -d "$1" ] && [ -f "$1/configure" ] && [ -n $(sed -n -e "s/^PACKAGE_VERSION='\(.*\)'$/\1-build/p" $1/configure) ];
 then
@@ -94,11 +93,19 @@ for version in $(seq 1 $(wc -l < ~/.branch)); do
 
     CPPFLAGS="-Og" ./configure --prefix="${!PG_PATH}" --enable-debug --enable-cassert $(with-icu ${branch#origin/}) --quiet
 
-    make install -sj$(nproc)
-    make install -sj$(nproc) -C contrib/pageinspect
+    MAJORVERSION='src/Makefile.global'
+    PG_NUM=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${MAJORVERSION})
+    echo "MAJORVERSION = ${PG_NUM}"
 
-    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
-    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
+    PG_CONFIG_H="src/include/pg_config.h";
+    PG_NUM=$(sed -n -e 's/#define\s\+PG[PRO_]\+VERSION_NUM\s\+//; t changed; b; :changed; ;s/\"//; p' ${PG_CONFIG_H})
+    echo "PGPRO_VERSION_NUM =  ${PG_NUM}"
+
+#    make install -sj$(nproc)
+#    make install -sj$(nproc) -C contrib/pageinspect
+#
+#    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
+#    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
 
 done;
 
@@ -109,31 +116,33 @@ sed -i '/partition_backend/d' $PG10/data10/postgresql.conf
 # Return to folder updates_paths_test/
 cd -
 
-:SKIP_CREATED
+
+# PG_CONFIG_H="src/include/pg_config.h";
+# echo $(sed -n -e 's/#define\s\+PGPRO_VERSION_NUM\s\+\"//; t changed; b; :changed; ;s/\"//; p' "$PG_CONFIG_H")
 
 
-# Check test for Test pg_upgrade
-    old=21
-    new=27
-
-    old_branch=$(sed -n ${old}p  ~/.branch)
-    new_branch=$(sed -n ${new}p  ~/.branch)
-
-    echo "Test pg_upgrade : ${old_branch} -> ${new_branch}"
-
-    old_branch='ent-9'
-    new_branch='ent-15'
-
-    old=$(sed -n "/$old_branch/=" ~/.branch)
-    new=$(sed -n "/$new_branch/=" ~/.branch)
-
-    echo "Test pg_upgrade : ${old} -> ${new}; ${old_branch} -> ${new_branch}"
-
-    rm -rf ~/work_dir/process_dir/data${old} && cp -r ~/work_dir/pg${old}/data${old} ~/work_dir/process_dir/data${old}
-    rm -rf ~/work_dir/process_dir/data${new} && cp -r ~/work_dir/pg${new}/data${new} ~/work_dir/process_dir/data${new}
-
-    ~/work_dir/pg${new}/bin/pg_upgrade \
-      -D ~/work_dir/process_dir/data${new} -d ~/work_dir/process_dir/data${old} \
-      -B ~/work_dir/pg${new}/bin -b ~/work_dir/pg${old}/bin > ~/buffer; result=$?
-
-    test $result -eq 0 && echo 'Ok' || (echo 'Error' && cat ~/buffer)
+## Check test for Test pg_upgrade
+#    old=21
+#    new=27
+#
+#    old_branch=$(sed -n ${old}p  ~/.branch)
+#    new_branch=$(sed -n ${new}p  ~/.branch)
+#
+#    echo "Test pg_upgrade : ${old_branch} -> ${new_branch}"
+#
+#    old_branch='ent-9'
+#    new_branch='ent-15'
+#
+#    old=$(sed -n "/$old_branch/=" ~/.branch)
+#    new=$(sed -n "/$new_branch/=" ~/.branch)
+#
+#    echo "Test pg_upgrade : ${old} -> ${new}; ${old_branch} -> ${new_branch}"
+#
+#    rm -rf ~/work_dir/process_dir/data${old} && cp -r ~/work_dir/pg${old}/data${old} ~/work_dir/process_dir/data${old}
+#    rm -rf ~/work_dir/process_dir/data${new} && cp -r ~/work_dir/pg${new}/data${new} ~/work_dir/process_dir/data${new}
+#
+#    ~/work_dir/pg${new}/bin/pg_upgrade \
+#      -D ~/work_dir/process_dir/data${new} -d ~/work_dir/process_dir/data${old} \
+#      -B ~/work_dir/pg${new}/bin -b ~/work_dir/pg${old}/bin > ~/buffer; result=$?
+#
+#    test $result -eq 0 && echo 'Ok' || (echo 'Error' && cat ~/buffer)

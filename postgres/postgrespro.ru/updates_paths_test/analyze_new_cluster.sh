@@ -13,10 +13,10 @@ echo
 
 echo 'If you would like default statistics as quickly as possible, cancel'
 echo 'this script and run:'
-echo '    "/home/jomikk/work_dir/pg10/bin/vacuumdb" --all --analyze-only'
+echo '    "/home/jomikk/work_dir/pg25/bin/vacuumdb" --all --analyze-only'
 echo
 
-"/home/jomikk/work_dir/pg10/bin/vacuumdb" --all --analyze-in-stages
+"/home/jomikk/work_dir/pg25/bin/vacuumdb" --all --analyze-in-stages
 echo
 
 echo 'Done'

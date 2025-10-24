@@ -1,0 +1,21 @@
+command: "/home/jomikk/work_dir/pg13/bin/pg_dump" --host /home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test --port 50432 --username jomikk --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --file="pg_upgrade_dump_14264.custom" 'dbname=postgres' >> "pg_upgrade_dump_14264.log" 2>&1
+
+
+command: "/home/jomikk/work_dir/pg14/bin/pg_dump" --host /home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test --port 50432 --username jomikk --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --file="pg_upgrade_dump_14264.custom" 'dbname=postgres' >> "pg_upgrade_dump_14264.log" 2>&1
+
+
+command: "/home/jomikk/work_dir/pg15/bin/pg_dump" --host /home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test --port 50432 --username jomikk --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --file="pg_upgrade_dump_14264.custom" 'dbname=postgres' >> "pg_upgrade_dump_14264.log" 2>&1
+
+
+command: "/home/jomikk/work_dir/pg16/bin/pg_dump" --host /home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test --port 50432 --username jomikk --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --file="pg_upgrade_dump_14264.custom" 'dbname=postgres' >> "pg_upgrade_dump_14264.log" 2>&1
+
+
+command: "/home/jomikk/work_dir/pg24/bin/pg_dump" --host /home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test --port 50432 --username jomikk --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --file="pg_upgrade_dump_14264.custom" 'dbname=postgres' >> "pg_upgrade_dump_14264.log" 2>&1
+
+
+command: "/home/jomikk/work_dir/pg25/bin/pg_dump" --host /home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test --port 50432 --username jomikk --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --file="pg_upgrade_dump_14264.custom" 'dbname=postgres' >> "pg_upgrade_dump_14264.log" 2>&1
+
+
+command: "/home/jomikk/work_dir/pg26/bin/pg_dump" --host /home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test --port 50432 --username jomikk --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --file="pg_upgrade_dump_14264.custom" 'dbname=postgres' >> "pg_upgrade_dump_14264.log" 2>&1
+
+
