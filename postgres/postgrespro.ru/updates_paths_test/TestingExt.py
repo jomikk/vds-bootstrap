@@ -1,5 +1,6 @@
-import random, os, subprocess, sympy, uuid, PgPro
+import random, os, subprocess, sympy, uuid, PgPro, upgrade_paths
 from datetime import datetime
+
 
 from operator import truediv
 
@@ -39,6 +40,8 @@ ext_versions = {
 counts = {ent_version: len(versions) for ent_version, versions in ext_versions.items()}
 
 def check_env():
+    print(upgrade_paths.item[2])
+
     if not os.environ.get("WORK_DIR"):
         print(f"WORK_DIR not found! Run the environment initialization script using 'source setup_env.sh'.")
         exit(1)
@@ -57,7 +60,7 @@ def check_env():
 def get_available_extension_versions():
     print(f"-- Get available extension versions --")
 
-    for ent_version in list(range(PgPro.EntVersion.MIN, PgPro.EntVersion.REF + 1)):
+    for ent_version in list(range(1, 30 + 1)): #list(range(PgPro.EntVersion.MIN, PgPro.EntVersion.REF + 1)):
         print(f"\nEnt-{ent_version}")
 
         console = PgPro.CommandManager(ent_version).start().sleep(2)
@@ -133,15 +136,6 @@ def get_target_func_extension():
     )
 
     console.stop()
-
-    print(f"\n-- End --")
-
-def test_upgrade():
-    print(f"\n-- Test upgrade --")
-
-    # два вложенных цикла old -> new old < new. проверить два вида инициализации,
-
-
 
     print(f"\n-- End --")
 
@@ -298,10 +292,10 @@ def simple_test():
 def main():
     check_env()
     # get_target_func_extension()
-    # get_available_extension_versions()
+    #get_available_extension_versions()
     # setup_minimum_version_extension()
-    for i in range(50):
-        test()
+    # for i in range(50):
+    #     test()
     # setup_ext_min()
 
 if __name__ == "__main__":

@@ -6,30 +6,38 @@
 
 # ./check_pg_upgrade_test.sh
 
-item=0
-count_version=$(wc -l < ~/.branch)
+item=0; count_versions=$(wc -l < ~/.branch); echo "count_versions = ${count_versions}" | tee output_result
 
-for old in $(seq 1 $((count_version - 1))); do
+for old in $(seq 1 $((count_versions - 1))); do
 
-  for new in $(seq $((old + 1)) $count_version); do
+  old_majorversion=$(cat ~/work_dir/pg${old}/bin/.majorversion)
 
-    item=$((item + 1))
+  for new in $(seq $((old + 1)) $count_versions); do
 
-    old_branch=$(sed -n ${old}p  ~/.branch)
-    new_branch=$(sed -n ${new}p  ~/.branch)
+    new_majorversion=$(cat ~/work_dir/pg${new}/bin/.majorversion)
 
-    echo "Test [${item}] pg_upgrade (${old} -> ${new}) : ${old_branch} -> ${new_branch}"
+    if [ $(echo "
 
-    rm -rf ~/work_dir/process_dir/data${old} && cp -r ~/work_dir/pg${old}/data${old} ~/work_dir/process_dir/data${old}
-    rm -rf ~/work_dir/process_dir/data${new} && cp -r ~/work_dir/pg${new}/data${new} ~/work_dir/process_dir/data${new}
+    ${old_majorversion} < ${new_majorversion}" | bc -l) -eq 1 ]; then
 
-    ~/work_dir/pg${new}/bin/pg_upgrade \
-      -D ~/work_dir/process_dir/data${new} -d ~/work_dir/process_dir/data${old} \
-      -B ~/work_dir/pg${new}/bin -b ~/work_dir/pg${old}/bin > ~/.buffer; result=$?
+      item=$((item + 1))
 
-    test $result -eq 0 && echo 'Ok' || (echo 'Error' && cat ~/buffer)
+      old_branch=$(sed -n ${old}p  ~/.branch)
+      new_branch=$(sed -n ${new}p  ~/.branch)
+
+      echo "Test [${item}] pg_upgrade (${old} -> ${new}) : ${old_branch} -> ${new_branch}" | tee -a output_result
+
+      rm -rf ~/work_dir/process_dir/data${old} && cp -r ~/work_dir/pg${old}/data${old} ~/work_dir/process_dir/data${old}
+      rm -rf ~/work_dir/process_dir/data${new} && cp -r ~/work_dir/pg${new}/data${new} ~/work_dir/process_dir/data${new}
+
+      ~/work_dir/pg${new}/bin/pg_upgrade \
+        -D ~/work_dir/process_dir/data${new} -d ~/work_dir/process_dir/data${old} \
+        -B ~/work_dir/pg${new}/bin -b ~/work_dir/pg${old}/bin > ~/.buffer; result=$?
+
+      (test $result -eq 0 && echo 'Ok' || (echo 'Error' && cat ~/.buffer)) | tee -a output_result
+
+    fi
   done;
-
 done;
 
 

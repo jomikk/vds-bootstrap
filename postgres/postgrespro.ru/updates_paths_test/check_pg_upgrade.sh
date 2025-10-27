@@ -6,6 +6,34 @@
 
 # source check_pg_upgrade.sh  ${PPG_GIT}
 
+# ssh tstfrm5
+# cd /pgpro/i.mikhaylovskiy/pg-tests
+
+# ssh tstfrm5
+# cd /pgpro/i.mikhaylovskiy/pg-tests
+#
+#./testrun.py \
+#     --target altlinux-10 \
+#     --vm_prefix=jomikk \
+#     --vm_ram 8092 \
+#     --keep
+#
+# vssh jomikk--altlinux-10-14584
+# cd && cd pgpro/postgrespro/
+# git rev-parse HEAD
+# cd; source check_pg_upgrade.sh /home/test/pgpro/postgrespro
+
+# # cp from laptop to tstfrm5
+# wd=/home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test
+# scp ${wd}/check_pg_upgrade.sh tstfrm5:/pgpro/i.mikhaylovskiy/pg-tests/upload/
+# scp ${wd}/check_pg_upgrade_test.sh tstfrm5:/pgpro/i.mikhaylovskiy/pg-tests/upload/
+
+# # cp from tstfrm5 to VM and (User, Pass) = (test,TestPass1)
+# cd upload; scp ./check_pg_upgrade.sh tstfrm5:upload/ test@192.168.122.191:/home/test/
+# cd upload; scp ./check_pg_upgrade_test.sh tstfrm5:upload/ test@192.168.122.191:/home/test/
+
+
+
 
 if [ ! -d "${HOME}" ]; then
     echo 'Warn: directory $HOME is not exist or is not def.'
@@ -19,16 +47,16 @@ if [ -z "$1" ]; then
     return 0
 fi
 
-#if [ -d "${WORK_DIR}" ]; then
-#    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
-##    export WORK_DIR
-##    export PROC_DIR=$WORK_DIR/process_dir
-##    for version in $(seq 9 19); do
-##      export PG${version}=$WORK_DIR/"pg${version}"
-##    done
-##    echo 'Warn: update environment by $WORK_DIR'
-#    return 0
-#fi
+if [ -d "${WORK_DIR}" ]; then
+    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
+    export WORK_DIR
+    export PROC_DIR=$WORK_DIR/process_dir
+    for version in $(seq 1 30); do
+      export PG${version}=$WORK_DIR/"pg${version}"
+    done
+    echo 'Warn: update environment by $WORK_DIR'
+    return 0
+fi
 
 if [ -d "$1" ] && [ -f "$1/configure" ] && [ -n $(sed -n -e "s/^PACKAGE_VERSION='\(.*\)'$/\1-build/p" $1/configure) ];
 then
@@ -42,13 +70,14 @@ fi
 echo $0
 
 if [ -f "./check_pg_upgrade.sh" ]; then
-    echo "Ошибка: запрещен запуск check_pg_upgrade.sh из директории расположения скрипта, причина - наличие команд *git clean, reset* в этом скрипте."
+    echo "Error: The working directory contains the check_pg_upgrade.sh script, the reason is the presence of commands *git clean, reset* into this script."
     exit 1
 fi
 
 
 # Версии и ветки для проверки обновлений, проверяем правило:
 #   От версии из ветки в списке можно перейти к версии из ветки в списке ниже посредством pg_upgrade
+#   рассматривая случаи только для old_majorversion < new_majorversion
 {
 git --no-pager branch -r | grep -E 'origin/REL9_6_STABLE$';
 git --no-pager branch -r | grep -E 'origin/REL_[1-9]?[0-9]_STABLE$';
@@ -83,29 +112,30 @@ for version in $(seq 1 $(wc -l < ~/.branch)); do
     echo "Create: version - ${version}; branch - ${branch}"
 
     export PG${version}=$WORK_DIR/"pg${version}"
-    mkdir "PG$version"
+    PG_PATH="PG${version}"
+
+    mkdir "${!PG_PATH}"
 
     git clean -dfxq
     git reset --hard
     git checkout ${branch}
 
-    PG_PATH="PG$version"
-
     CPPFLAGS="-Og" ./configure --prefix="${!PG_PATH}" --enable-debug --enable-cassert $(with-icu ${branch#origin/}) --quiet
 
-    MAJORVERSION='src/Makefile.global'
-    PG_NUM=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${MAJORVERSION})
-    echo "MAJORVERSION = ${PG_NUM}"
+    M_GLOBAL='src/Makefile.global'
+    MAJORVERSION=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${M_GLOBAL})
+    echo "MAJORVERSION = ${MAJORVERSION}"
 
-    PG_CONFIG_H="src/include/pg_config.h";
-    PG_NUM=$(sed -n -e 's/#define\s\+PG[PRO_]\+VERSION_NUM\s\+//; t changed; b; :changed; ;s/\"//; p' ${PG_CONFIG_H})
-    echo "PGPRO_VERSION_NUM =  ${PG_NUM}"
+    # PG_CONFIG_H="src/include/pg_config.h";
+    # PG_NUM=$(sed -n -e 's/#define\s\+PG[PRO_]\+VERSION_NUM\s\+//; t changed; b; :changed; ;s/\"//; p' ${PG_CONFIG_H})
+    # echo "PGPRO_VERSION_NUM =  ${PG_NUM}"
 
-#    make install -sj$(nproc)
-#    make install -sj$(nproc) -C contrib/pageinspect
-#
-#    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
-#    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
+    make install -sj$(nproc)
+    make install -sj$(nproc) -C contrib/pageinspect
+
+    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
+    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
+    echo "${MAJORVERSION}" > ${!PG_PATH}/bin/.majorversion
 
 done;
 
@@ -115,34 +145,3 @@ sed -i '/partition_backend/d' $PG10/data10/postgresql.conf
 
 # Return to folder updates_paths_test/
 cd -
-
-
-# PG_CONFIG_H="src/include/pg_config.h";
-# echo $(sed -n -e 's/#define\s\+PGPRO_VERSION_NUM\s\+\"//; t changed; b; :changed; ;s/\"//; p' "$PG_CONFIG_H")
-
-
-## Check test for Test pg_upgrade
-#    old=21
-#    new=27
-#
-#    old_branch=$(sed -n ${old}p  ~/.branch)
-#    new_branch=$(sed -n ${new}p  ~/.branch)
-#
-#    echo "Test pg_upgrade : ${old_branch} -> ${new_branch}"
-#
-#    old_branch='ent-9'
-#    new_branch='ent-15'
-#
-#    old=$(sed -n "/$old_branch/=" ~/.branch)
-#    new=$(sed -n "/$new_branch/=" ~/.branch)
-#
-#    echo "Test pg_upgrade : ${old} -> ${new}; ${old_branch} -> ${new_branch}"
-#
-#    rm -rf ~/work_dir/process_dir/data${old} && cp -r ~/work_dir/pg${old}/data${old} ~/work_dir/process_dir/data${old}
-#    rm -rf ~/work_dir/process_dir/data${new} && cp -r ~/work_dir/pg${new}/data${new} ~/work_dir/process_dir/data${new}
-#
-#    ~/work_dir/pg${new}/bin/pg_upgrade \
-#      -D ~/work_dir/process_dir/data${new} -d ~/work_dir/process_dir/data${old} \
-#      -B ~/work_dir/pg${new}/bin -b ~/work_dir/pg${old}/bin > ~/buffer; result=$?
-#
-#    test $result -eq 0 && echo 'Ok' || (echo 'Error' && cat ~/buffer)
