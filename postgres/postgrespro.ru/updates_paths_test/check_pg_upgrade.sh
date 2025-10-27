@@ -47,16 +47,16 @@ if [ -z "$1" ]; then
     return 0
 fi
 
-if [ -d "${WORK_DIR}" ]; then
-    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
-    export WORK_DIR
-    export PROC_DIR=$WORK_DIR/process_dir
-    for version in $(seq 1 30); do
-      export PG${version}=$WORK_DIR/"pg${version}"
-    done
-    echo 'Warn: update environment by $WORK_DIR'
-    return 0
-fi
+#if [ -d "${WORK_DIR}" ]; then
+#    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
+#    export WORK_DIR
+#    export PROC_DIR=$WORK_DIR/process_dir
+#    for version in $(seq 1 30); do
+#      export PG${version}=$WORK_DIR/"pg${version}"
+#    done
+#    echo 'Warn: update environment by $WORK_DIR'
+#    return 0
+#fi
 
 if [ -d "$1" ] && [ -f "$1/configure" ] && [ -n $(sed -n -e "s/^PACKAGE_VERSION='\(.*\)'$/\1-build/p" $1/configure) ];
 then
@@ -89,6 +89,20 @@ git --no-pager branch -r | grep -E 'origin/ent-master$';
 } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ~/.branch
 
 
+label() {
+  case $1 in
+      *STABLE*) echo 'v' ;;
+      *std*)    echo 's' ;;
+      *ent*)    echo 'e' ;;
+      *)        echo '?' ;;  # значение по умолчанию
+  esac
+# # Usage examples:
+# label "origin/REL9_6_STABLE"    # v
+# label "origin/std-16"           # s
+# label "origin/ent-master"       # e
+# label "something-else"          # ?
+}
+
 with-icu() {
   case $1 in
       REL9_6_STABLE) echo '' ;;
@@ -103,6 +117,8 @@ export PROC_DIR=$WORK_DIR/process_dir
 
 mkdir $WORK_DIR
 mkdir $PROC_DIR
+
+echo "folder = {" > ~/.folder_map.txt
 
 # крайний коммит ветки может меняться, тесты точно повторяемы только на конкретных коммитах - точках гита.
 for version in $(seq 1 $(wc -l < ~/.branch)); do
@@ -130,14 +146,18 @@ for version in $(seq 1 $(wc -l < ~/.branch)); do
     # PG_NUM=$(sed -n -e 's/#define\s\+PG[PRO_]\+VERSION_NUM\s\+//; t changed; b; :changed; ;s/\"//; p' ${PG_CONFIG_H})
     # echo "PGPRO_VERSION_NUM =  ${PG_NUM}"
 
-    make install -sj$(nproc)
-    make install -sj$(nproc) -C contrib/pageinspect
+#    make install -sj$(nproc)
+#    make install -sj$(nproc) -C contrib/pageinspect
+#
+#    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
+#    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
 
-    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
-    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
+    echo "('$(label ${branch})', $(echo "${MAJORVERSION}" | sed 's/^\([0-9]\+\).*/\1/')) : ${version}," | tee -a ~/.folder_map.txt
     echo "${MAJORVERSION}" > ${!PG_PATH}/bin/.majorversion
-
+    echo "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"
 done;
+
+echo "}" | tee -a ~/.folder_map.txt
 
 # Fix: ошибка неизветный параметр partition_backend
 sed -i '/partition_backend/d' $PG9/data9/postgresql.conf
@@ -145,3 +165,5 @@ sed -i '/partition_backend/d' $PG10/data10/postgresql.conf
 
 # Return to folder updates_paths_test/
 cd -
+
+cp -f ~/.folder_map.txt ./folder_map.py

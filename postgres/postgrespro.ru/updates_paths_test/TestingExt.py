@@ -1,4 +1,4 @@
-import random, os, subprocess, sympy, uuid, PgPro, upgrade_paths
+import random, os, subprocess, sympy, uuid, PgPro, upgrade_paths, folder_map
 from datetime import datetime
 
 
@@ -23,6 +23,7 @@ from PgPro import EntVersion
 # kill -9 <pid>
 
 # Get from available_versions.txt by get_available_extension_versions()
+# ext_versions_by_pg_folder
 ext_versions = {
     9: ['1.6'],
     10: ['1.5', '1.6', '1.7'],
@@ -41,6 +42,7 @@ counts = {ent_version: len(versions) for ent_version, versions in ext_versions.i
 
 def check_env():
     print(upgrade_paths.item[2])
+    print(folder_map.folder[('v', 13)])
 
     if not os.environ.get("WORK_DIR"):
         print(f"WORK_DIR not found! Run the environment initialization script using 'source setup_env.sh'.")
