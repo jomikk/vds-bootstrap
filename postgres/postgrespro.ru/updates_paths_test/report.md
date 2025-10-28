@@ -1,5 +1,77 @@
 
 
+### 1
+
+```text
+-- Test K --
+thread : 1174 -> count points = 5
+Trek:
+  * e-9(1.6)
+  * [1] ->  e-11(1.8)
+  * [2] ->  e-12(1.9)
+  * [3] ->  e-14(1.9.2)
+  * [4] ->  e-18(1.13.1)
+Unexpected error: CalledProcessError 
+
+Command:
+['/home/jomikk/work_dir/pg30/bin/psql', '--pset=pager=off', '-d', 'postgres', '-tAc', "alter extension pageinspect update to '1.13.1';"]
+Output:
+
+ERROR:  function hash_bitmap_info(regclass, bigint) does not exist
+CONTEXT:  SQL statement "ALTER FUNCTION hash_bitmap_info(regclass, int8) PARALLEL RESTRICTED"
+extension script file "pageinspect--1.10.1--1.11.1.sql", near line 23
+
+
+The server was stopped by error or is was not running.
+
+Launching a faulty version as :
+/home/jomikk/work_dir/pg30/bin/pg_ctl -D /home/jomikk/work_dir/process_dir/data30 -l /home/jomikk/work_dir/pg30/data30/logfile start
+
+Error by extension - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+-- End --
+```
+
+Запускаем,
+```bash
+/home/jomikk/work_dir/pg30/bin/pg_ctl -D /home/jomikk/work_dir/process_dir/data30 -l /home/jomikk/work_dir/pg30/data30/logfile start
+```
+
+
+```sql
+select version();
+
+select extversion from pg_extension where extname = 'pageinspect';
+
+select *
+  from pg_extension_update_paths('pageinspect')
+ where source in ('1.9.2')
+   and path is not null;
+
+
+-- Err
+alter extension pageinspect update to '1.13.1';
+
+-- Ok
+alter extension pageinspect update to '1.10.1';
+
+-- Err
+alter extension pageinspect update to '1.11.1';
+alter extension pageinspect update to '1.13.1';
+
+-- But, that OK !!!
+drop extension pageinspect;
+create extension pageinspect version '1.9.2';
+alter extension pageinspect update to '1.10.1';
+alter extension pageinspect update to '1.11.1';
+alter extension pageinspect update to '1.13.1';
+```
+
+
+### 2
+
+
+
 ```text
 
 -- Test --

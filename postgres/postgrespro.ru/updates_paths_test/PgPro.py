@@ -1,4 +1,4 @@
-import sys, os, subprocess, time
+import sys, os, subprocess, time,  folder_map
 
 from types import SimpleNamespace
 from typing import Self, Literal
@@ -73,22 +73,30 @@ Queries = SimpleNamespace(
     '''
 )
 
+class Entity:
+    def __init__(self, values):
+        self.edition = values[0]
+        self.major = values[1]
+        self.extension = values[2]
+        self.folder = folder_map.pg_entity[(self.edition, self.major)]
+        self.label = f"{self.edition}-{self.major}({self.extension})"
+
 class EntVersion(IntEnum):
     MIN = 9
     MAX = 18
     REF = 19 # Эталонная весия, по факту совпадает с MAX
 
 class CommandManager:
-    def __init__(self, ent_version : int):
-        pg_base = os.environ.get(f"PG{ent_version}")
+    def __init__(self, entity : int):
+        pg_base = os.environ.get(f"PG{entity}")
         if not pg_base:
-            raise ValueError(f"Environment variable PG{ent_version} not found.")
+            raise ValueError(f"Environment variable PG{entity} not found.")
 
         pg_proc = os.environ.get("PROC_DIR")
         if not pg_proc:
             raise ValueError(f"Environment variable PROC_DIR not found.")
 
-        self.edition: Literal['base', 'proc'] = 'base'
+        self.layer: Literal['base', 'proc'] = 'base'
 
         self.path = {
                 # Edition
@@ -101,16 +109,16 @@ class CommandManager:
                 "psql": os.path.join(pg_base, "bin", "psql"),
                 "pg_config" : os.path.join(pg_base, "bin", "pg_config"),
                 # Directory of data
-                "dat_base": os.path.join(pg_base, f"data{ent_version}"),
-                "dat_proc": os.path.join(pg_proc, f"data{ent_version}")
+                "dat_base": os.path.join(pg_base, f"data{entity}"),
+                "dat_proc": os.path.join(pg_proc, f"data{entity}")
         }
 
         self.command = []
         self.stdout = ""
 
 
-    def switch(self, edition: Literal['base', 'proc'] = 'base') -> "CommandManager":
-        self.edition = edition
+    def switch(self, layer: Literal['base', 'proc'] = 'base') -> "CommandManager":
+        self.layer = layer
         return self
 
     def setup(self) -> "CommandManager":
@@ -119,9 +127,9 @@ class CommandManager:
         ]
         return self.__execute()
 
-    def upgrade(self, next_ent_version) -> "CommandManager":
-        next_pg_base = os.environ.get(f"PG{next_ent_version}")
-        next_dat_base = os.path.join(next_pg_base, f"data{next_ent_version}")
+    def upgrade(self, next_entity) -> "CommandManager":
+        next_pg_base = os.environ.get(f"PG{next_entity}")
+        next_dat_base = os.path.join(next_pg_base, f"data{next_entity}")
         self.command = [
             "cp", "-r", f"{next_dat_base}", self.path['pg_proc']
         ]
@@ -129,7 +137,7 @@ class CommandManager:
 
         next_pg_bin = os.path.join(next_pg_base, "bin")
         next_pg_upgrade = os.path.join(next_pg_base, "bin", "pg_upgrade")
-        next_dat_proc = os.path.join(self.path['pg_proc'], f"data{next_ent_version}")
+        next_dat_proc = os.path.join(self.path['pg_proc'], f"data{next_entity}")
         self.command = [
             next_pg_upgrade, "-D", next_dat_proc, "-d", self.path['dat_proc'], "-B", next_pg_bin, "-b", self.path['pg_bin']
         ]
@@ -137,22 +145,22 @@ class CommandManager:
         return self.__execute()
 
     def start(self) -> "CommandManager":
-        if self.edition == 'base':
+        if self.layer == 'base':
             self.command = [
                 self.path['pg_ctl'], "-D", self.path['dat_base'], "-l", self.path['dat_base'] + "/logfile", "start"
             ]
-        if self.edition == 'proc':
+        if self.layer == 'proc':
             self.command = [
                 self.path['pg_ctl'], "-D", self.path['dat_proc'], "-l", self.path['dat_base'] + "/logfile", "start"
             ]
         return self.__execute()
 
     def stop(self) -> "CommandManager":
-        if self.edition == 'base':
+        if self.layer == 'base':
             self.command = [
                 self.path['pg_ctl'], "-D", self.path['dat_base'], "-l", self.path['dat_base'] + "/logfile", "stop"
             ]
-        if self.edition == 'proc':
+        if self.layer == 'proc':
             self.command = [
                 self.path['pg_ctl'], "-D", self.path['dat_proc'], "-l", self.path['dat_base'] + "/logfile", "stop"
             ]
@@ -160,11 +168,11 @@ class CommandManager:
         return self.__execute()
 
     def __stop_by_error(self) -> "CommandManager":
-        if self.edition == 'base':
+        if self.layer == 'base':
             self.command = [
                 self.path['pg_ctl'], "-D", self.path['dat_base'], "-l", self.path['dat_base'] + "/logfile", "stop"
             ]
-        if self.edition == 'proc':
+        if self.layer == 'proc':
             self.command = [
                 self.path['pg_ctl'], "-D", self.path['dat_proc'], "-l", self.path['dat_base'] + "/logfile", "stop"
             ]
@@ -221,17 +229,19 @@ class CommandManager:
             self.stdout = result.stdout
         except subprocess.CalledProcessError as ex:
             print(f"Unexpected error: {type(ex).__name__} \n")
-            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n")
+            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n{ex.stderr}\n")
             print("The server was stopped by error or is was not running.")
             self.__stop_by_error()
-            exit(1)
+            raise
+            # return 0
+            #exit(1)
         except subprocess.TimeoutExpired as ex:
             print(f"Unexpected error: {type(ex).__name__} \n")
             print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n")
             print("Waiting timeout expired")
             print("The server was stopped by error or is was not running.")
             self.__stop_by_error()
-            exit(1)
+            #exit(1)
         return self
 
     def sleep(self, seconds: int) -> "CommandManager":
@@ -242,8 +252,8 @@ class CommandManager:
         print(f"{message}\nSTDOUT:\n{self.stdout}")
         return self
 
-    def print(self, message: str = "") -> "CommandManager":
-        print(f"{message}\nSTDOUT:\n{self.stdout}")
+    def print_command(self, message: str = "") -> "CommandManager":
+        print(f"{message}\nCommand:\n{" ".join(self.command)}")
         return self
 
     def write(self, file: str = "", mode: Literal['w', 'a+'] = 'w') -> "CommandManager":

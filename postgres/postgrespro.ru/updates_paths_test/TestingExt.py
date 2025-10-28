@@ -41,8 +41,8 @@ ext_versions = {
 counts = {ent_version: len(versions) for ent_version, versions in ext_versions.items()}
 
 def check_env():
-    print(upgrade_paths.item[2])
-    print(folder_map.folder[('v', 13)])
+    # print(upgrade_paths.thread[2])
+    # print(folder_map.pg_entity[('v', 13)])
 
     if not os.environ.get("WORK_DIR"):
         print(f"WORK_DIR not found! Run the environment initialization script using 'source setup_env.sh'.")
@@ -138,6 +138,142 @@ def get_target_func_extension():
     )
 
     console.stop()
+
+    print(f"\n-- End --")
+
+def test_k():
+    print(f"\n-- Test K --")
+
+    on_debug = sympy.false
+
+    try:
+        result = subprocess.run(
+            [f"rm -rf {os.environ.get("PROC_DIR")}/*"],
+            shell=True,
+            timeout=30,
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            check=True
+        )
+        # print(f"STDOUT: {result.stdout}")
+    except subprocess.CalledProcessError as ex:
+        print(f"STDERR: {ex.stderr}")
+        exit(1)
+
+    tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+
+    # Debugging
+    test_thread = 1174 #1174 # 1038 #1023 #32092
+    for item in range(test_thread, test_thread + 1):
+    # Release
+    # for item in range(1, len(upgrade_paths)):
+
+        thread = upgrade_paths.thread[item]
+        count_points = len(thread)
+
+        print(f"thread : {item} -> count points = {count_points}")
+
+        for point in range(0, count_points):
+
+            current_entity = PgPro.Entity(thread[point])
+
+            console = PgPro.CommandManager(current_entity.folder)
+
+            if point == 0:
+                print(f"Trek:\n  * {current_entity.label}")
+                console.setup()
+            else:
+                print(f"  * [{point}] ->  {current_entity.label}")
+
+            cmd_start = " ".join(console.switch('proc').start().command)
+
+            console.sleep(2)
+
+            if on_debug:
+                (
+                    console
+                        .psql_t(PgPro.Queries.PageInspectVersion).print("[DEBUG], Version before change :")
+                        .psql_t(PgPro.Queries.PageInspectAvailable2).print("[DEBUG], Available 2 :")
+                )
+
+            try:
+                if point == 0:
+                    console.psql_t(PgPro.Queries.PageInspectCreate(current_entity.extension)) #.print_command().print("[Install ext], Create :")
+                else:
+                    console.psql_t(PgPro.Queries.PageInspectUpdate(current_entity.extension)) #.print_command().print("[Update ext], Update :")
+            except Exception:
+                print(f"\nLaunching a faulty version as :\n{cmd_start}\n")
+                print("Error by extension - - - - - - - - - - - - - - - - - - - - - - - - - -")
+                break
+
+            if on_debug:
+                console.psql_t(PgPro.Queries.PageInspectVersion).print("[DEBUG], Version after change :")
+
+
+            if current_entity.edition == 'e' and current_entity.major == 18 and current_entity.extension in ('1.13', '1.13.1'):
+                (
+                    console
+                        .psql_x(PgPro.Queries.PageInspectTargetFunc).write(f"target_func_extension_{tp}.txt")
+                        .diff(f"target_func_extension_{current_entity.extension}.txt", f"target_func_extension_{tp}.txt")
+                )
+
+            console.stop()
+
+            # Next version
+            if point + 1 < count_points:
+                next_entity = PgPro.Entity(thread[point+1])
+            else:
+                next_entity = PgPro.Entity(thread[point])
+
+            try:
+                if not current_entity.folder == next_entity.folder:
+                    console.upgrade(next_entity.folder) #.print_command().print("[Pg] Upgrade")
+            except Exception:
+                print(f"\nLaunching a faulty version as :\n{cmd_start}\n")
+                print("Error by upgrade - - - - - - - - - - - - - - - - - - - - - - - - - -")
+                break
+
+    # test_thread = 5 :
+    # Neither PostgresPro Standard nor PostgreSQL can be upgraded to Enterprise Edition with the major version less than 12.
+    # Consider upgrading to EE 12+.
+    # Failure, exiting
+
+    # thread 1174 -> len = 5
+    # Trek:
+    #   * e-9(1.6)
+    #   * [1] ->  e-11(1.8)
+    #   * [2] ->  e-12(1.9)
+    #   * [3] ->  e-14(1.9.2)
+    #   * [4] ->  e-18(1.13)
+    # Unexpected error: CalledProcessError
+    #
+    # Command:
+    # ['/home/jomikk/work_dir/pg30/bin/psql', '--pset=pager=off', '-d', 'postgres', '-tAc', "alter extension pageinspect update to '1.13';"]
+    # Output:
+    #
+    # ERROR:  extension "pageinspect" has no update path from version "1.9.2" to version "1.13"
+    #
+    #
+    # The server was stopped by error or is was not running.
+    # Error - - - - - - - - - - - - - - - - - - - - - - - - - -
+    # thread 1175 -> len = 7
+    # Trek:
+    #   * e-9(1.6)
+    #   * [1] ->  e-11(1.8)
+    #   * [2] ->  e-12(1.9)
+    #   * [3] ->  e-15(1.11.1)
+    # Unexpected error: CalledProcessError
+    #
+    # Command:
+    # ['/home/jomikk/work_dir/pg27/bin/psql', '--pset=pager=off', '-d', 'postgres', '-tAc', "alter extension pageinspect update to '1.11.1';"]
+    # Output:
+    #
+    # ERROR:  function hash_bitmap_info(regclass, bigint) does not exist
+    #
+    #
+    # The server was stopped by error or is was not running.
+    # Error - - - - - - - - - - - - - - - - - - - - - - - - - -
 
     print(f"\n-- End --")
 
@@ -293,8 +429,9 @@ def simple_test():
 
 def main():
     check_env()
+    test_k()
     # get_target_func_extension()
-    #get_available_extension_versions()
+    # get_available_extension_versions()
     # setup_minimum_version_extension()
     # for i in range(50):
     #     test()

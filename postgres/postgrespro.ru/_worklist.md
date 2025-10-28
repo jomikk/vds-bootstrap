@@ -2,6 +2,7 @@
 ## Link
 
 [Общий обзор для непрограммистов](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=176788197)
+
 [Полезные приёмы и методы запуска регрессионных тестов](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=74123451)
 
 

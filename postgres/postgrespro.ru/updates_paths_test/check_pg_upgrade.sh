@@ -118,7 +118,7 @@ export PROC_DIR=$WORK_DIR/process_dir
 mkdir $WORK_DIR
 mkdir $PROC_DIR
 
-echo "folder = {" > ~/.folder_map.txt
+echo "pg_entity = {" > ~/.folder_map.txt
 
 # крайний коммит ветки может меняться, тесты точно повторяемы только на конкретных коммитах - точках гита.
 for version in $(seq 1 $(wc -l < ~/.branch)); do
@@ -136,7 +136,12 @@ for version in $(seq 1 $(wc -l < ~/.branch)); do
     git reset --hard
     git checkout ${branch}
 
-    CPPFLAGS="-Og" ./configure --prefix="${!PG_PATH}" --enable-debug --enable-cassert $(with-icu ${branch#origin/}) --quiet
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-Og" ./configure \
+      --prefix="${!PG_PATH}" \
+      --enable-debug \
+      --enable-cassert \
+      $(with-icu ${branch#origin/}) \
+      --quiet
 
     M_GLOBAL='src/Makefile.global'
     MAJORVERSION=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${M_GLOBAL})
@@ -146,11 +151,11 @@ for version in $(seq 1 $(wc -l < ~/.branch)); do
     # PG_NUM=$(sed -n -e 's/#define\s\+PG[PRO_]\+VERSION_NUM\s\+//; t changed; b; :changed; ;s/\"//; p' ${PG_CONFIG_H})
     # echo "PGPRO_VERSION_NUM =  ${PG_NUM}"
 
-#    make install -sj$(nproc)
-#    make install -sj$(nproc) -C contrib/pageinspect
-#
-#    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
-#    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
+    make install -sj$(nproc)
+    make install -sj$(nproc) -C contrib/pageinspect
+
+    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
+    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
 
     echo "('$(label ${branch})', $(echo "${MAJORVERSION}" | sed 's/^\([0-9]\+\).*/\1/')) : ${version}," | tee -a ~/.folder_map.txt
     echo "${MAJORVERSION}" > ${!PG_PATH}/bin/.majorversion
