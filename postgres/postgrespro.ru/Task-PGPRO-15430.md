@@ -6,22 +6,6 @@ ss -xlp | grep .s.PGSQL.
 ```bash
 cat /proc/sys/kernel/random/uuid
 ```
-```bash
-# Vanilla branches on pgpro 
-pgpro-git; go-git; 
-git --no-pager branch -r | grep -E origin/REL9_6_STABLE$          | tee ~/.branch
-git --no-pager branch -r | grep -E origin/REL_[1-9]?[0-9]_STABLE$ | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/std-9.6$                | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/std-[1-9]?[0-9]$        | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/ent-9.6$                | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/ent-[1-9]?[0-9]$        | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/ent-master$             | tee -a ~/.branch
-# git --no-pager tag -n | grep \\[REL\\]
-
-cat ~/.branch | echo ${?_/orgin//}
-
-
-```
 
 ```bash
 pgpro-git; go-git; 

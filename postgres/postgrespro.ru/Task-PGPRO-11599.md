@@ -6,26 +6,11 @@ ss -xlp | grep .s.PGSQL.
 ```bash
 cat /proc/sys/kernel/random/uuid
 ```
-```bash
-# Vanilla branches on pgpro 
-pgpro-git; go-git; 
-git --no-pager branch -r | grep -E origin/REL9_6_STABLE$          | tee ~/.branch
-git --no-pager branch -r | grep -E origin/REL_[1-9]?[0-9]_STABLE$ | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/std-9.6$                | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/std-[1-9]?[0-9]$        | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/ent-9.6$                | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/ent-[1-9]?[0-9]$        | tee -a ~/.branch
-git --no-pager branch -r | grep -E origin/ent-master$             | tee -a ~/.branch
-# git --no-pager tag -n | grep \\[REL\\]
-
-cat ~/.branch | echo ${?_/orgin//}
-
-
-```
 
 ```bash
 pgpro-git; go-git; 
 {
+#echo -e "\033[35m"  
 git --no-pager branch -r | grep -E 'origin/REL9_6_STABLE$';
 git --no-pager branch -r | grep -E 'origin/REL_[1-9]?[0-9]_STABLE$';
 git --no-pager branch -r | grep -E 'origin/std-9.6$';
@@ -33,8 +18,30 @@ git --no-pager branch -r | grep -E 'origin/std-[1-9]?[0-9]$';
 git --no-pager branch -r | grep -E 'origin/ent-9.6$';
 git --no-pager branch -r | grep -E 'origin/ent-[1-9]?[0-9]$';
 git --no-pager branch -r | grep -E 'origin/ent-master$';
+#echo -e "\033[0m"
 } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ~/.branch
+
 ```
+
+```bash
+pgpro-git; go-git; 
+
+git clean -dfxq
+git reset --hard
+git checkout -f -B build std-17.6.1-release
+
+echo "commit $(git rev-parse HEAD)"
+
+test -d build && rm -rf build
+
+cd contrib && rm -rf rum
+
+git clone git@github.com:arseny114/rum.git rum  && cd rum && git checkout PGPRO-11599_bitmap
+
+git log -n 20 --pretty=format:"%H %ad %an: %s" --date=iso
+```
+
+
 
 ```bash
 pgpro-git; go-git;
@@ -83,6 +90,7 @@ done
 ### Base test.
 
 ```bash
+# Простая сборка, ПГ и расширения.
 pgpro-git; go-git; 
 
 git clean -dfxq
@@ -97,14 +105,15 @@ cd contrib && rm -rf rum
 
 git clone git@github.com:arseny114/rum.git rum  && cd rum && git checkout PGPRO-11599_bitmap && cd ../..
 
-CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
+# CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
   --enable-debug \
   --enable-tap-tests \
   --quiet \
   --prefix=$(pwd)/build
   
-make -sj$(nproc) install
-make -sj$(nproc) -C contrib/rum install
+echo 'make -sj$(nproc) install -> '; make -sj$(nproc) install
+echo 'make -sj$(nproc) -C contrib/rum install -> '; make -sj$(nproc) -C contrib/rum install
 
 ./build/bin/initdb -D ./build/data -k --no-locale
 
@@ -116,36 +125,45 @@ make -s -C contrib/rum check installcheck
 ```
 
 ```bash
-# Link 278572cb-b823-44a4-b181-430297167cf9
+# Link 04d12cac-f904-4842-8ec1-c692c56b1f2c
+
 pgpro-git; go-git;
 # <Launch from repo git.postgrespro.ru/pgpro-dev/postgrespro>
 
-#cat > ~/.branch << EOF
-#origin/ent-master
-#EOF
+cat > ~/.branch << EOF
+origin/ent-master
+EOF
 
 for branch in $(cat ~/.branch); do
-  echo; echo "branch: ${branch}"
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
   
   git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f -B local/${branch#origin/} ${branch}
 
-  echo "commit $(git rev-parse HEAD)"
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
   
   cd contrib && rm -rf rum
-  git clone git@github.com:arseny114/rum.git rum  && cd rum && git checkout PGPRO-11599_bitmap && cd ../..
+  git clone git@github.com:arseny114/rum.git rum  && cd rum \
+  && git checkout PGPRO-11599_bitmap \
+  && echo -e "\033[92m commit contrib/rum: $(git rev-parse HEAD) \033[0m" \
+  && git --no-pager log -n 1 --pretty=format:"%H %ad %an: %s" --date=iso\
+  && cd ../..
   
-  CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
       --enable-debug \
       --enable-tap-tests \
       --quiet \
       --prefix=$(pwd)/build
       
-  make -sj$(nproc) install
-  make -sj$(nproc) -C contrib/rum install
-    
+echo 'make -sj$(nproc) install -> '
+(make -sj$(nproc) install && echo -e "make -sj$(nproc) install -> result \033[92m Ok \033[0m" || echo -e "make -sj$(nproc) install -> \033[91m Err \033[0m" )
+
+echo 'make -sj$(nproc) -C contrib/rum install -> '
+(make -sj$(nproc) -C contrib/rum install && echo -e "make -sj$(nproc) -C contrib/rum install -> result \033[92m Ok \033[0m" || echo -e "make -sj$(nproc) -C contrib/rum install -> result \033[91m Err \033[0m" ) 
+# echo 'make -sj$(nproc) -C contrib/rum install -> '; make -sj$(nproc) -C contrib/rum install
+  
   ./build/bin/initdb -D ./build/data -k --no-locale
    
   ./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
@@ -158,7 +176,7 @@ done
 ```
 
 ```bash
-# Link 2d80f1fa-e36f-4f4b-81b9-a750d339ab4a
+# Link 
 
 # ssh tstfrm5
 # cd /pgpro/i.mikhaylovskiy/pg-tests
@@ -228,7 +246,36 @@ done
 
 #### Report
 
-##### Launch 1
+##### Launch 04d12cac-f904-4842-8ec1-c692c56b1f2c
+
+До версии 13 после сборки была запись в output: PostgreSQL installation complete.
+
+```text
+branch: origin/std-12
+HEAD is now at 3b293356dc3 Merge remote-tracking branch 'origin/1c-11' into std-11
+branch 'local/std-12' set up to track 'origin/std-12'.
+Switched to and reset branch 'local/std-12'
+Your branch is up to date with 'origin/std-12'.
+commit 54b2c4c4515bfc45e30fb49f0d853406ea6abfe1
+Cloning into 'rum'...
+remote: Enumerating objects: 3505, done.
+remote: Counting objects: 100% (432/432), done.
+remote: Compressing objects: 100% (173/173), done.
+remote: Total 3505 (delta 313), reused 309 (delta 259), pack-reused 3073 (from 3)
+Receiving objects: 100% (3505/3505), 3.40 MiB | 1.12 MiB/s, done.
+Resolving deltas: 100% (2490/2490), done.
+branch 'PGPRO-11599_bitmap' set up to track 'origin/PGPRO-11599_bitmap'.
+Switched to a new branch 'PGPRO-11599_bitmap'
+egrep: warning: egrep is obsolescent; using grep -E
+egrep: warning: egrep is obsolescent; using grep -E
+make -sj$(nproc) install -> 
+PostgreSQL installation complete.
+make -sj$(nproc) -C contrib/rum install -> 
+The files belonging to this database system will be owned by user "jomikk".
+This user must also own the server process.
+```
+
+##### Launch 04d12cac-f904-4842-8ec1-c692c56b1f2c
 
 ```bash
 cat > ~/.branch << EOF
@@ -260,7 +307,7 @@ test predicate-rum-2              ... ok         8105 ms
 ======================
 ```
 
-##### Launch 2
+##### Launch 04d12cac-f904-4842-8ec1-c692c56b1f2c
 
 ```bash
 cat > ~/.branch << EOF
@@ -270,49 +317,51 @@ EOF
 # Run 278572cb-b823-44a4-b181-430297167cf9
 ```
 ```text
-branch: origin/ent-master
-HEAD is now at 0329af002d2 [DOC][PGPRO-15323]Update pgpro_result_cache docs to add new hint
+ branch: origin/ent-master 
+remote: Enumerating objects: 11, done.
+remote: Counting objects: 100% (11/11), done.
+remote: Compressing objects: 100% (6/6), done.
+remote: Total 6 (delta 4), reused 0 (delta 0), pack-reused 0 (from 0)
+Unpacking objects: 100% (6/6), 584 bytes | 584.00 KiB/s, done.
+From git.postgrespro.ru:pgpro-dev/postgrespro
+   7f9109b9c30..29918df85a5  ent-master -> origin/ent-master
+HEAD is now at 7f9109b9c30 Merge remote-tracking branch 'origin/std-master' into ent-master
 branch 'local/ent-master' set up to track 'origin/ent-master'.
-Switched to a new branch 'local/ent-master'
-commit 0329af002d2248ed053f2c510e368aade7c568da
+Reset branch 'local/ent-master'
+Your branch is up to date with 'origin/ent-master'.
+ commit: 29918df85a5fb3002d34f682bc4a05c8a043a6a9 
 Cloning into 'rum'...
-remote: Enumerating objects: 3251, done.
-remote: Counting objects: 100% (239/239), done.
-remote: Compressing objects: 100% (99/99), done.
-remote: Total 3251 (delta 174), reused 147 (delta 140), pack-reused 3012 (from 3)
-Receiving objects: 100% (3251/3251), 3.01 MiB | 1.38 MiB/s, done.
-Resolving deltas: 100% (2304/2304), done.
-branch 'upd_pg18' set up to track 'origin/upd_pg18'.
-Switched to a new branch 'upd_pg18'
-src/rumvacuum.c: In function ‘rumVacuumPostingTree’:
-src/rumvacuum.c:541:9: error: too many arguments to function ‘vacuum_delay_point’
-  541 |         vacuum_delay_point(false);
-      |         ^~~~~~~~~~~~~~~~~~
-In file included from src/rumvacuum.c:16:
-../../src/include/commands/vacuum.h:399:13: note: declared here
-  399 | extern void vacuum_delay_point(void);
-      |             ^~~~~~~~~~~~~~~~~~
-src/rumvacuum.c: In function ‘rumbulkdelete’:
-src/rumvacuum.c:742:17: error: too many arguments to function ‘vacuum_delay_point’
-  742 |                 vacuum_delay_point(false);
-      |                 ^~~~~~~~~~~~~~~~~~
-../../src/include/commands/vacuum.h:399:13: note: declared here
-  399 | extern void vacuum_delay_point(void);
-      |             ^~~~~~~~~~~~~~~~~~
-src/rumvacuum.c:752:25: error: too many arguments to function ‘vacuum_delay_point’
-  752 |                         vacuum_delay_point(false);
-      |                         ^~~~~~~~~~~~~~~~~~
-../../src/include/commands/vacuum.h:399:13: note: declared here
-  399 | extern void vacuum_delay_point(void);
-      |             ^~~~~~~~~~~~~~~~~~
-src/rumvacuum.c: In function ‘rumvacuumcleanup’:
-src/rumvacuum.c:822:17: error: too many arguments to function ‘vacuum_delay_point’
-  822 |                 vacuum_delay_point(false);
-      |                 ^~~~~~~~~~~~~~~~~~
-../../src/include/commands/vacuum.h:399:13: note: declared here
-  399 | extern void vacuum_delay_point(void);
-      |             ^~~~~~~~~~~~~~~~~~
-make: *** [<builtin>: src/rumvacuum.o] Error 1
+remote: Enumerating objects: 3505, done.
+remote: Counting objects: 100% (432/432), done.
+remote: Compressing objects: 100% (175/175), done.
+remote: Total 3505 (delta 313), reused 307 (delta 257), pack-reused 3073 (from 3)
+Receiving objects: 100% (3505/3505), 3.40 MiB | 929.00 KiB/s, done.
+Resolving deltas: 100% (2490/2490), done.
+branch 'PGPRO-11599_bitmap' set up to track 'origin/PGPRO-11599_bitmap'.
+Switched to a new branch 'PGPRO-11599_bitmap'
+ commit contrib/rum: 99d52bba45e8bd288fef5911873c0d65d5e11f7b 
+99d52bba45e8bd288fef5911873c0d65d5e11f7b 2025-10-27 18:31:01 +0300 Arseny Kositsyn: [PGPRO-11599] Fixed CI crashes on version 18 of PostgreSQL at hardcore level. Tags: rum
+make -sj$(nproc) install -> 
+make -sj8 install -> result  Ok 
+make -sj$(nproc) -C contrib/rum install -> 
+In file included from ../../src/include/postgres.h:45,
+                 from src/rumtidbitmap.h:17,
+                 from src/rumtidbitmap.c:15:
+src/tidbitmap/tidbitmap18.c:73:27: error: ‘TBM_MAX_TUPLES_PER_PAGE’ undeclared here (not in a function)
+   73 | #define WORDS_PER_PAGE  ((TBM_MAX_TUPLES_PER_PAGE - 1) / BITS_PER_BITMAPWORD + 1)
+      |                           ^~~~~~~~~~~~~~~~~~~~~~~
+../../src/include/c.h:1003:35: note: in definition of macro ‘Max’
+ 1003 | #define Max(x, y)               ((x) > (y) ? (x) : (y))
+      |                                   ^
+src/tidbitmap/tidbitmap18.c:97:35: note: in expansion of macro ‘WORDS_PER_PAGE’
+   97 |         bitmapword      words[Max(WORDS_PER_PAGE, WORDS_PER_CHUNK)];
+      |                                   ^~~~~~~~~~~~~~
+...
+
+make: *** [<builtin>: src/rumtidbitmap.o] Error 1
+make: *** Waiting for unfinished jobs....
+make -sj8 -C contrib/rum install -> result  Err 
+
 ```
 
 
@@ -328,14 +377,19 @@ git checkout -f -B build std-17.6.1-release
 
 test -d build && rm -rf build
 
-cd contrib && rm -rf rum
-
-git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
-
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  
+  cd contrib && rm -rf rum
+  git clone git@github.com:arseny114/rum.git rum  && cd rum \
+  && git checkout PGPRO-11599_bitmap \
+  && echo -e "\033[92m commit contrib/rum: $(git rev-parse HEAD) \033[0m" \
+  && git log -n 1 --pretty=format:"%H %ad %an: %s" --date=iso\
+  && cd ../.. 
+  
 # !!! error: corrupt patch at line 36
 git --no-pager apply ${PPG_NOTES}/patches/valgrind/valgrind-by-test-regress.patch
 
-CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
   --enable-debug \
   --enable-tap-tests \
   --quiet \
@@ -367,9 +421,10 @@ test -d build && rm -rf build
 
 cd contrib && rm -rf rum
 
-git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+git clone git@github.com:arseny114/rum.git rum  && cd rum && git checkout PGPRO-11599_bitmap 
+echo -e "\033[92m commit contrib/rum: $(git rev-parse HEAD) \033[0m" && git --no-pager log -n 1 --pretty=format:"%H %ad %an: %s" --date=iso && cd ../..
 
-CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
   --enable-debug \
   --enable-tap-tests \
   --quiet \
@@ -384,27 +439,28 @@ grep VALGRINDERROR ci_base/postmaster.log
 ```
 
 ```bash
-# Link cca45d8d-96d8-4463-b7ad-0191fba17479
+# Link 
 pgpro-git; go-git;
 # <Launch from repo git.postgrespro.ru/pgpro-dev/postgrespro>
 
 date | tee -a ~/valgrind.log
 
 for branch in $(cat ~/.branch); do
-  echo; echo "branch: ${branch}"
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
   
   git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f -B local/${branch#origin/} ${branch}
 
-  echo "commit $(git rev-parse HEAD)"
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
   
   cd contrib && rm -rf rum
   # git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
-  git clone https://github.com/postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  git clone git@github.com:arseny114/rum.git rum && cd rum && git checkout PGPRO-11599_bitmap
+  echo -e "\033[92m commit contrib/rum: $(git rev-parse HEAD) \033[0m" && git --no-pager log -n 1 --pretty=format:"%H %ad %an: %s" --date=iso && cd ../..
   
-  CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
     --enable-debug \
     --enable-tap-tests \
     --quiet \
@@ -455,10 +511,13 @@ for branch in $(cat ~/.branch); do
 
   test -d build && rm -rf build
 
-  cd contrib && rm -rf rum
-  # git clone git@github.com:postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
-  git clone https://github.com/postgrespro/rum.git rum && cd rum && git checkout upd_pg18 && cd ../..
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
 
+  cd contrib && rm -rf rum
+  
+  git clone git@github.com:arseny114/rum.git rum && cd rum && git checkout PGPRO-11599_bitmap
+  echo -e "\033[92m commit contrib/rum: $(git rev-parse HEAD) \033[0m" && git --no-pager log -n 1 --pretty=format:"%H %ad %an: %s" --date=iso && cd ../..
+  
   CC='/usr/bin/gcc-15' \
   CFLAGS="-std=gnu17 -O0 -Wall" \
   CPPFLAGS="-Og \
@@ -518,6 +577,8 @@ Program terminated with signal SIGSEGV, Segmentation fault.
 
 #### Report
 
+
+
 ##### Launch 1
 
 ```text
@@ -529,6 +590,9 @@ HINT:  Increase the configuration parameter "max_stack_depth" (currently 2048kB)
 command failed: "psql" -X -c "CREATE DATABASE \"contrib_regression\" TEMPLATE=template0" "postgres"
 make: *** [../../src/makefiles/pgxs.mk:451: check] Error 2
 ```
+
+
+
 
 
 

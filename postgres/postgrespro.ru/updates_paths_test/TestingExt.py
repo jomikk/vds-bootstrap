@@ -147,16 +147,17 @@ def test_k():
     on_debug = sympy.false
 
     try:
-        result = subprocess.run(
-            [f"rm -rf {os.environ.get("PROC_DIR")}/*"],
-            shell=True,
-            timeout=30,
-            capture_output=True,
-            text=True,
-            encoding='utf-8',
-            check=True
-        )
-        # print(f"STDOUT: {result.stdout}")
+        if os.environ.get("WORK_DIR"):
+            result = subprocess.run(
+                [f"rm -rf {os.environ.get("PROC_DIR")}/*"],
+                shell=True,
+                timeout=30,
+                capture_output=True,
+                text=True,
+                encoding='utf-8',
+                check=True
+            )
+            # print(f"STDOUT: {result.stdout}")
     except subprocess.CalledProcessError as ex:
         print(f"STDERR: {ex.stderr}")
         exit(1)
