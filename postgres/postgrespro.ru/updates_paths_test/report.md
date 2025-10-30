@@ -67,6 +67,22 @@ alter extension pageinspect update to '1.11.1';
 alter extension pageinspect update to '1.13.1';
 ```
 
+```bash
+/home/jomikk/work_dir/pg30/bin/psql postgres -c '\x' -c "SELECT p.proname, p.pronamespace, p.proowner, p.prolang, p.procost,
+        p.prorows, p.provariadic, p.prosupport, p.prokind, p.prosecdef,
+        p.proleakproof, p.proisstrict, p.proretset, p.provolatile,
+        p.proparallel, p.pronargs, p.pronargdefaults, p.prorettype,
+        p.proargtypes, p.proallargtypes, p.proargmodes, p.proargnames,
+        p.proargdefaults, p.protrftypes, p.prosrc, p.probin,
+        pg_get_functiondef(p.oid), p.proconfig, p.proacl
+ FROM pg_catalog.pg_extension AS e INNER JOIN
+      pg_catalog.pg_depend AS d ON (d.refobjid = e.oid) INNER JOIN
+      pg_catalog.pg_proc AS p ON (p.oid = d.objid)
+ WHERE d.deptype = 'e' AND e.extname = 'pageinspect' ORDER BY proname;"  > pageinspect_1_13_1_functions_18_new_ok.txt
+
+```
+
+
 
 ### 2
 

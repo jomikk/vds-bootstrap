@@ -1,19 +1,11 @@
 import random, os, subprocess, sympy, uuid, PgPro, upgrade_paths, folder_map
 from datetime import datetime
 
-
-from operator import truediv
-
-
-
-from PgPro import EntVersion
-
-# from scipy.special import result
-
-
 # https://postgrespro.ru/docs/postgresql/current/extend-extensions#EXTEND-EXTENSIONS-UPDATES
 
 # python3 TestingExt.py
+
+# python3
 # >>> import os
 # >>> _ = os.system('clear')
 # >>> _ = os.system('pwd')
@@ -52,7 +44,7 @@ def check_env():
         print(f"PROC_DIR not found! Run the environment initialization script using 'source setup_env.sh'.")
         exit(1)
 
-    for ent_version in range(PgPro.EntVersion.MIN, PgPro.EntVersion.MAX + 1):
+    for ent_version in range(1, 30):
         if os.environ.get(f"PG{ent_version}"):
             PgPro.CommandManager(ent_version).config()
         else:
@@ -74,7 +66,6 @@ def get_available_extension_versions():
                 .psql_t(PgPro.Queries.PageInspectDefault).print("Default version of the pageinspect extension")
                 .psql_t(PgPro.Queries.PageInspectAvailable).print("Available versions of the extension for installation")
                 .psql_t(PgPro.Queries.PageInspectAvailable2).print("Available ... 2").write('available_versions.txt', 'a+')
-                # .psql_x(PgPro.Queries.PageInspectFuncs).write(f"func_ent_{ent_version}.txt")
         )
 
         if ent_version == PgPro.EntVersion.MAX:
@@ -97,19 +88,6 @@ def setup_on_pg_base_min_ver_extension():
                 .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *after* the change")
                 .stop()
         )
-
-    # Для версии 18 нельзя перейти из 1.13 -> 1.6, можно перейти 1.6 -> 1.13
-
-    # function of the target extension function target extension
-    # print(f"\n\nEnt-{PgPro.EntVersion.MAX}")
-    # # Для версии 18 нельзя перейти из 1.13 -> 1.6, можно перейти 1.6 -> 1.13
-    # (
-    #     PgPro.CommandManager(PgPro.EntVersion.MAX)
-    #         .start().sleep(2)
-    #         .psql_t(PgPro.Queries.PageInspectVersion).print("Installed version of the pageinspect extension")
-    #         .psql(PgPro.Queries.PageInspectUpdatePath).print("Possible updates to the minimum and full versions of the extension")
-    #         .stop()
-    # )
 
     print(f"\n-- End --")
 
@@ -146,29 +124,29 @@ def test_k():
 
     on_debug = sympy.false
 
-    try:
-        if os.environ.get("WORK_DIR"):
-            result = subprocess.run(
-                [f"rm -rf {os.environ.get("PROC_DIR")}/*"],
-                shell=True,
-                timeout=30,
-                capture_output=True,
-                text=True,
-                encoding='utf-8',
-                check=True
-            )
-            # print(f"STDOUT: {result.stdout}")
-    except subprocess.CalledProcessError as ex:
-        print(f"STDERR: {ex.stderr}")
-        exit(1)
-
-    tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-
     # Debugging
-    test_thread = 1174 #1174 # 1038 #1023 #32092
-    for item in range(test_thread, test_thread + 1):
+    test_thread = 991 # 1174 #1174 # 1038 #1023 #32092
+    for item in range(test_thread, test_thread + 543):
     # Release
     # for item in range(1, len(upgrade_paths)):
+
+        try:
+            if os.environ.get("WORK_DIR"):
+                result = subprocess.run(
+                    [f"rm -rf {os.environ.get("PROC_DIR")}/*"],
+                    shell=True,
+                    timeout=30,
+                    capture_output=True,
+                    text=True,
+                    encoding='utf-8',
+                    check=True
+                )
+                # print(f"STDOUT: {result.stdout}")
+        except subprocess.CalledProcessError as ex:
+            print(f"STDERR: {ex.stderr}")
+            exit(1)
+
+        tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
 
         thread = upgrade_paths.thread[item]
         count_points = len(thread)
@@ -184,8 +162,8 @@ def test_k():
             if point == 0:
                 print(f"Trek:\n  * {current_entity.label}")
                 console.setup()
-            else:
-                print(f"  * [{point}] ->  {current_entity.label}")
+            # else:
+            #     print(f"  * [{point}] ->  {current_entity.label}")
 
             cmd_start = " ".join(console.switch('proc').start().command)
 
@@ -229,6 +207,7 @@ def test_k():
 
             try:
                 if not current_entity.folder == next_entity.folder:
+                    print(f"  * [{point+1}] ->  {next_entity.label}")
                     console.upgrade(next_entity.folder) #.print_command().print("[Pg] Upgrade")
             except Exception:
                 print(f"\nLaunching a faulty version as :\n{cmd_start}\n")

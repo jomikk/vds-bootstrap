@@ -34,7 +34,6 @@
 
 
 
-
 if [ ! -d "${HOME}" ]; then
     echo 'Warn: directory $HOME is not exist or is not def.'
 fi
@@ -47,16 +46,16 @@ if [ -z "$1" ]; then
     return 0
 fi
 
-#if [ -d "${WORK_DIR}" ]; then
-#    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
-#    export WORK_DIR
-#    export PROC_DIR=$WORK_DIR/process_dir
-#    for version in $(seq 1 30); do
-#      export PG${version}=$WORK_DIR/"pg${version}"
-#    done
-#    echo 'Warn: update environment by $WORK_DIR'
-#    return 0
-#fi
+if [ -d "${WORK_DIR}" ]; then
+    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
+    export WORK_DIR
+    export PROC_DIR=$WORK_DIR/process_dir
+    for version in $(seq 1 $(wc -l < ~/.branch)); do
+      export PG${version}=$WORK_DIR/"pg${version}"
+    done
+    echo 'Warn: update environment by $WORK_DIR'
+    return 0
+fi
 
 if [ -d "$1" ] && [ -f "$1/configure" ] && [ -n $(sed -n -e "s/^PACKAGE_VERSION='\(.*\)'$/\1-build/p" $1/configure) ];
 then

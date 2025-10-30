@@ -1,3 +1,0 @@
-command: "/home/jomikk/work_dir/pg21/bin/pg_dump" --host '/home/jomikk/Development/Repo/git.postgrespro.ru/i.cherdakov/updates_paths_test' --port 50432 --username 'jomikk' --schema-only --quote-all-identifiers --binary-upgrade --format=custom  --file="pg_upgrade_dump_13432.custom" 'dbname=postgres' >> "pg_upgrade_dump_13432.log" 2>&1
-
-

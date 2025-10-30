@@ -1,3 +1,4 @@
+Expanded display is on.
 -[ RECORD 1 ]------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | brin_metapage_info
 pronamespace       | 2200
@@ -48,22 +49,22 @@ proleakproof       | f
 proisstrict        | t
 proretset          | t
 provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 2
 pronargdefaults    | 0
 prorettype         | 2249
 proargtypes        | 17 2205
-proallargtypes     | {17,2205,23,20,23,16,16,16,16,25}
-proargmodes        | {i,i,o,o,o,o,o,o,o,o}
-proargnames        | {page,index_oid,itemoffset,blknum,attnum,allnulls,hasnulls,placeholder,empty,value}
+proallargtypes     | {17,2205,23,20,23,16,16,16,25}
+proargmodes        | {i,i,o,o,o,o,o,o,o}
+proargnames        | {page,index_oid,itemoffset,blknum,attnum,allnulls,hasnulls,placeholder,value}
 proargdefaults     | 
 protrftypes        | 
 prosrc             | brin_page_items
 probin             | $libdir/pageinspect
-pg_get_functiondef | CREATE OR REPLACE FUNCTION public.brin_page_items(page bytea, index_oid regclass, OUT itemoffset integer, OUT blknum bigint, OUT attnum integer, OUT allnulls boolean, OUT hasnulls boolean, OUT placeholder boolean, OUT empty boolean, OUT value text)                                                                                                                                                  +
+pg_get_functiondef | CREATE OR REPLACE FUNCTION public.brin_page_items(page bytea, index_oid regclass, OUT itemoffset integer, OUT blknum bigint, OUT attnum integer, OUT allnulls boolean, OUT hasnulls boolean, OUT placeholder boolean, OUT value text)                                                                                                                                                                     +
                    |  RETURNS SETOF record                                                                                                                                                                                                                                                                                                                                                                                     +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
                    | AS '$libdir/pageinspect', $function$brin_page_items$function$                                                                                                                                                                                                                                                                                                                                             +
                    | 
 proconfig          | 
@@ -153,7 +154,7 @@ proleakproof       | f
 proisstrict        | t
 proretset          | f
 provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 1
 pronargdefaults    | 0
 prorettype         | 2249
@@ -168,47 +169,12 @@ probin             | $libdir/pageinspect
 pg_get_functiondef | CREATE OR REPLACE FUNCTION public.bt_metap(relname text, OUT magic integer, OUT version integer, OUT root bigint, OUT level bigint, OUT fastroot bigint, OUT fastlevel bigint, OUT last_cleanup_num_delpages bigint, OUT last_cleanup_num_tuples double precision, OUT allequalimage boolean)                                                                                                             +
                    |  RETURNS record                                                                                                                                                                                                                                                                                                                                                                                           +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
                    | AS '$libdir/pageinspect', $function$bt_metap$function$                                                                                                                                                                                                                                                                                                                                                    +
                    | 
 proconfig          | 
 proacl             | 
 -[ RECORD 6 ]------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-proname            | bt_multi_page_stats
-pronamespace       | 2200
-proowner           | 10
-prolang            | 13
-procost            | 1
-prorows            | 1000
-provariadic        | 0
-prosupport         | -
-prokind            | f
-prosecdef          | f
-proleakproof       | f
-proisstrict        | t
-proretset          | t
-provolatile        | v
-proparallel        | r
-pronargs           | 3
-pronargdefaults    | 0
-prorettype         | 2249
-proargtypes        | 25 20 20
-proallargtypes     | {25,20,20,20,18,23,23,23,23,23,20,20,20,23}
-proargmodes        | {i,i,i,o,o,o,o,o,o,o,o,o,o,o}
-proargnames        | {relname,blkno,blk_count,blkno,type,live_items,dead_items,avg_item_size,page_size,free_size,btpo_prev,btpo_next,btpo_level,btpo_flags}
-proargdefaults     | 
-protrftypes        | 
-prosrc             | bt_multi_page_stats
-probin             | $libdir/pageinspect
-pg_get_functiondef | CREATE OR REPLACE FUNCTION public.bt_multi_page_stats(relname text, blkno bigint, blk_count bigint, OUT blkno bigint, OUT type "char", OUT live_items integer, OUT dead_items integer, OUT avg_item_size integer, OUT page_size integer, OUT free_size integer, OUT btpo_prev bigint, OUT btpo_next bigint, OUT btpo_level bigint, OUT btpo_flags integer)                                                +
-                   |  RETURNS SETOF record                                                                                                                                                                                                                                                                                                                                                                                     +
-                   |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
-                   | AS '$libdir/pageinspect', $function$bt_multi_page_stats$function$                                                                                                                                                                                                                                                                                                                                         +
-                   | 
-proconfig          | 
-proacl             | 
--[ RECORD 7 ]------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | bt_page_items
 pronamespace       | 2200
 proowner           | 10
@@ -243,7 +209,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.bt_page_items(page bytea,
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 8 ]------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 7 ]------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | bt_page_items
 pronamespace       | 2200
 proowner           | 10
@@ -258,7 +224,7 @@ proleakproof       | f
 proisstrict        | t
 proretset          | t
 provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 2
 pronargdefaults    | 0
 prorettype         | 2249
@@ -273,12 +239,12 @@ probin             | $libdir/pageinspect
 pg_get_functiondef | CREATE OR REPLACE FUNCTION public.bt_page_items(relname text, blkno bigint, OUT itemoffset smallint, OUT ctid tid, OUT itemlen smallint, OUT nulls boolean, OUT vars boolean, OUT data text, OUT dead boolean, OUT htid tid, OUT tids tid[])                                                                                                                                                              +
                    |  RETURNS SETOF record                                                                                                                                                                                                                                                                                                                                                                                     +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
                    | AS '$libdir/pageinspect', $function$bt_page_items_1_9$function$                                                                                                                                                                                                                                                                                                                                           +
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 9 ]------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 8 ]------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | bt_page_stats
 pronamespace       | 2200
 proowner           | 10
@@ -293,7 +259,7 @@ proleakproof       | f
 proisstrict        | t
 proretset          | f
 provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 2
 pronargdefaults    | 0
 prorettype         | 2249
@@ -308,12 +274,12 @@ probin             | $libdir/pageinspect
 pg_get_functiondef | CREATE OR REPLACE FUNCTION public.bt_page_stats(relname text, blkno bigint, OUT blkno bigint, OUT type "char", OUT live_items integer, OUT dead_items integer, OUT avg_item_size integer, OUT page_size integer, OUT free_size integer, OUT btpo_prev bigint, OUT btpo_next bigint, OUT btpo_level bigint, OUT btpo_flags integer)                                                                        +
                    |  RETURNS record                                                                                                                                                                                                                                                                                                                                                                                           +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
                    | AS '$libdir/pageinspect', $function$bt_page_stats_1_9$function$                                                                                                                                                                                                                                                                                                                                           +
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 10 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 9 ]------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | fsm_page_contents
 pronamespace       | 2200
 proowner           | 10
@@ -348,6 +314,41 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.fsm_page_contents(page by
                    | 
 proconfig          | 
 proacl             | 
+-[ RECORD 10 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+proname            | get_raw_page
+pronamespace       | 2200
+proowner           | 10
+prolang            | 13
+procost            | 1
+prorows            | 0
+provariadic        | 0
+prosupport         | -
+prokind            | f
+prosecdef          | f
+proleakproof       | f
+proisstrict        | t
+proretset          | f
+provolatile        | v
+proparallel        | s
+pronargs           | 3
+pronargdefaults    | 0
+prorettype         | 17
+proargtypes        | 25 25 20
+proallargtypes     | 
+proargmodes        | 
+proargnames        | 
+proargdefaults     | 
+protrftypes        | 
+prosrc             | get_raw_page_fork_1_9
+probin             | $libdir/pageinspect
+pg_get_functiondef | CREATE OR REPLACE FUNCTION public.get_raw_page(text, text, bigint)                                                                                                                                                                                                                                                                                                                                        +
+                   |  RETURNS bytea                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
+                   | AS '$libdir/pageinspect', $function$get_raw_page_fork_1_9$function$                                                                                                                                                                                                                                                                                                                                       +
+                   | 
+proconfig          | 
+proacl             | 
 -[ RECORD 11 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | get_raw_page
 pronamespace       | 2200
@@ -363,7 +364,7 @@ proleakproof       | f
 proisstrict        | t
 proretset          | f
 provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 2
 pronargdefaults    | 0
 prorettype         | 17
@@ -378,47 +379,12 @@ probin             | $libdir/pageinspect
 pg_get_functiondef | CREATE OR REPLACE FUNCTION public.get_raw_page(text, bigint)                                                                                                                                                                                                                                                                                                                                              +
                    |  RETURNS bytea                                                                                                                                                                                                                                                                                                                                                                                            +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
                    | AS '$libdir/pageinspect', $function$get_raw_page_1_9$function$                                                                                                                                                                                                                                                                                                                                            +
                    | 
 proconfig          | 
 proacl             | 
 -[ RECORD 12 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-proname            | get_raw_page
-pronamespace       | 2200
-proowner           | 10
-prolang            | 13
-procost            | 1
-prorows            | 0
-provariadic        | 0
-prosupport         | -
-prokind            | f
-prosecdef          | f
-proleakproof       | f
-proisstrict        | t
-proretset          | f
-provolatile        | v
-proparallel        | r
-pronargs           | 3
-pronargdefaults    | 0
-prorettype         | 17
-proargtypes        | 25 25 20
-proallargtypes     | 
-proargmodes        | 
-proargnames        | 
-proargdefaults     | 
-protrftypes        | 
-prosrc             | get_raw_page_fork_1_9
-probin             | $libdir/pageinspect
-pg_get_functiondef | CREATE OR REPLACE FUNCTION public.get_raw_page(text, text, bigint)                                                                                                                                                                                                                                                                                                                                        +
-                   |  RETURNS bytea                                                                                                                                                                                                                                                                                                                                                                                            +
-                   |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
-                   | AS '$libdir/pageinspect', $function$get_raw_page_fork_1_9$function$                                                                                                                                                                                                                                                                                                                                       +
-                   | 
-proconfig          | 
-proacl             | 
--[ RECORD 13 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | gin_leafpage_items
 pronamespace       | 2200
 proowner           | 10
@@ -453,7 +419,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.gin_leafpage_items(page b
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 14 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 13 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | gin_metapage_info
 pronamespace       | 2200
 proowner           | 10
@@ -488,7 +454,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.gin_metapage_info(page by
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 15 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 14 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | gin_page_opaque_info
 pronamespace       | 2200
 proowner           | 10
@@ -523,7 +489,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.gin_page_opaque_info(page
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 16 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 15 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | gist_page_items
 pronamespace       | 2200
 proowner           | 10
@@ -538,7 +504,7 @@ proleakproof       | f
 proisstrict        | t
 proretset          | t
 provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 2
 pronargdefaults    | 0
 prorettype         | 2249
@@ -553,12 +519,12 @@ probin             | $libdir/pageinspect
 pg_get_functiondef | CREATE OR REPLACE FUNCTION public.gist_page_items(page bytea, index_oid regclass, OUT itemoffset smallint, OUT ctid tid, OUT itemlen smallint, OUT dead boolean, OUT keys text)                                                                                                                                                                                                                           +
                    |  RETURNS SETOF record                                                                                                                                                                                                                                                                                                                                                                                     +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
                    | AS '$libdir/pageinspect', $function$gist_page_items$function$                                                                                                                                                                                                                                                                                                                                             +
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 17 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 16 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | gist_page_items_bytea
 pronamespace       | 2200
 proowner           | 10
@@ -593,7 +559,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.gist_page_items_bytea(pag
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 18 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 17 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | gist_page_opaque_info
 pronamespace       | 2200
 proowner           | 10
@@ -628,7 +594,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.gist_page_opaque_info(pag
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 19 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 18 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | hash_bitmap_info
 pronamespace       | 2200
 proowner           | 10
@@ -643,7 +609,7 @@ proleakproof       | f
 proisstrict        | t
 proretset          | t
 provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 2
 pronargdefaults    | 0
 prorettype         | 2249
@@ -658,12 +624,12 @@ probin             | $libdir/pageinspect
 pg_get_functiondef | CREATE OR REPLACE FUNCTION public.hash_bitmap_info(index_oid regclass, blkno bigint, OUT bitmapblkno bigint, OUT bitmapbit integer, OUT bitstatus boolean)                                                                                                                                                                                                                                                +
                    |  RETURNS SETOF record                                                                                                                                                                                                                                                                                                                                                                                     +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED STRICT                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
                    | AS '$libdir/pageinspect', $function$hash_bitmap_info$function$                                                                                                                                                                                                                                                                                                                                            +
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 20 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 19 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | hash_metapage_info
 pronamespace       | 2200
 proowner           | 10
@@ -698,7 +664,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.hash_metapage_info(page b
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 21 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 20 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | hash_page_items
 pronamespace       | 2200
 proowner           | 10
@@ -733,7 +699,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.hash_page_items(page byte
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 22 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 21 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | hash_page_stats
 pronamespace       | 2200
 proowner           | 10
@@ -768,7 +734,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.hash_page_stats(page byte
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 23 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 22 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | hash_page_type
 pronamespace       | 2200
 proowner           | 10
@@ -803,6 +769,87 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.hash_page_type(page bytea
                    | 
 proconfig          | 
 proacl             | 
+-[ RECORD 23 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+proname            | heap_page_item_attrs
+pronamespace       | 2200
+proowner           | 10
+prolang            | 14
+procost            | 100
+prorows            | 1000
+provariadic        | 0
+prosupport         | -
+prokind            | f
+prosecdef          | f
+proleakproof       | f
+proisstrict        | f
+proretset          | t
+provolatile        | v
+proparallel        | s
+pronargs           | 3
+pronargdefaults    | 0
+prorettype         | 2249
+proargtypes        | 17 2205 16
+proallargtypes     | {17,2205,16,21,21,21,21,28,28,23,27,23,23,21,25,26,1001}
+proargmodes        | {i,i,i,o,o,o,o,o,o,o,o,o,o,o,o,o,o}
+proargnames        | {page,rel_oid,do_detoast,lp,lp_off,lp_flags,lp_len,t_xmin,t_xmax,t_field3,t_ctid,t_infomask2,t_infomask,t_hoff,t_bits,t_oid,t_attrs}
+proargdefaults     | 
+protrftypes        | 
+prosrc             |                                                                                                                                                                                                                                                                                                                                                                                                           +
+                   | SELECT lp,                                                                                                                                                                                                                                                                                                                                                                                                +
+                   |        lp_off,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        lp_flags,                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |        lp_len,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_xmin,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_xmax,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_field3,                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |        t_ctid,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_infomask2,                                                                                                                                                                                                                                                                                                                                                                                       +
+                   |        t_infomask,                                                                                                                                                                                                                                                                                                                                                                                        +
+                   |        t_hoff,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_bits,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_oid,                                                                                                                                                                                                                                                                                                                                                                                             +
+                   |        tuple_data_split(                                                                                                                                                                                                                                                                                                                                                                                  +
+                   |          rel_oid,                                                                                                                                                                                                                                                                                                                                                                                         +
+                   |          t_data,                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |          t_infomask,                                                                                                                                                                                                                                                                                                                                                                                      +
+                   |          t_infomask2,                                                                                                                                                                                                                                                                                                                                                                                     +
+                   |          t_bits,                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |          do_detoast)                                                                                                                                                                                                                                                                                                                                                                                      +
+                   |          AS t_attrs                                                                                                                                                                                                                                                                                                                                                                                       +
+                   |   FROM heap_page_items(page);                                                                                                                                                                                                                                                                                                                                                                             +
+                   | 
+probin             | 
+pg_get_functiondef | CREATE OR REPLACE FUNCTION public.heap_page_item_attrs(page bytea, rel_oid regclass, do_detoast boolean, OUT lp smallint, OUT lp_off smallint, OUT lp_flags smallint, OUT lp_len smallint, OUT t_xmin xid, OUT t_xmax xid, OUT t_field3 integer, OUT t_ctid tid, OUT t_infomask2 integer, OUT t_infomask integer, OUT t_hoff smallint, OUT t_bits text, OUT t_oid oid, OUT t_attrs bytea[])               +
+                   |  RETURNS SETOF record                                                                                                                                                                                                                                                                                                                                                                                     +
+                   |  LANGUAGE sql                                                                                                                                                                                                                                                                                                                                                                                             +
+                   |  PARALLEL SAFE                                                                                                                                                                                                                                                                                                                                                                                            +
+                   | AS $function$                                                                                                                                                                                                                                                                                                                                                                                             +
+                   | SELECT lp,                                                                                                                                                                                                                                                                                                                                                                                                +
+                   |        lp_off,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        lp_flags,                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |        lp_len,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_xmin,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_xmax,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_field3,                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |        t_ctid,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_infomask2,                                                                                                                                                                                                                                                                                                                                                                                       +
+                   |        t_infomask,                                                                                                                                                                                                                                                                                                                                                                                        +
+                   |        t_hoff,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_bits,                                                                                                                                                                                                                                                                                                                                                                                            +
+                   |        t_oid,                                                                                                                                                                                                                                                                                                                                                                                             +
+                   |        tuple_data_split(                                                                                                                                                                                                                                                                                                                                                                                  +
+                   |          rel_oid,                                                                                                                                                                                                                                                                                                                                                                                         +
+                   |          t_data,                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |          t_infomask,                                                                                                                                                                                                                                                                                                                                                                                      +
+                   |          t_infomask2,                                                                                                                                                                                                                                                                                                                                                                                     +
+                   |          t_bits,                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |          do_detoast)                                                                                                                                                                                                                                                                                                                                                                                      +
+                   |          AS t_attrs                                                                                                                                                                                                                                                                                                                                                                                       +
+                   |   FROM heap_page_items(page);                                                                                                                                                                                                                                                                                                                                                                             +
+                   | $function$                                                                                                                                                                                                                                                                                                                                                                                                +
+                   | 
+proconfig          | 
+proacl             | 
 -[ RECORD 24 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | heap_page_item_attrs
 pronamespace       | 2200
@@ -818,7 +865,7 @@ proleakproof       | f
 proisstrict        | f
 proretset          | t
 provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 2
 pronargdefaults    | 0
 prorettype         | 2249
@@ -828,84 +875,21 @@ proargmodes        | {i,i,o,o,o,o,o,o,o,o,o,o,o,o,o,o}
 proargnames        | {page,rel_oid,lp,lp_off,lp_flags,lp_len,t_xmin,t_xmax,t_field3,t_ctid,t_infomask2,t_infomask,t_hoff,t_bits,t_oid,t_attrs}
 proargdefaults     | 
 protrftypes        | 
-prosrc             | 
+prosrc             |                                                                                                                                                                                                                                                                                                                                                                                                           +
+                   | SELECT * from heap_page_item_attrs(page, rel_oid, false);                                                                                                                                                                                                                                                                                                                                                 +
+                   | 
 probin             | 
 pg_get_functiondef | CREATE OR REPLACE FUNCTION public.heap_page_item_attrs(page bytea, rel_oid regclass, OUT lp smallint, OUT lp_off smallint, OUT lp_flags smallint, OUT lp_len smallint, OUT t_xmin xid, OUT t_xmax xid, OUT t_field3 integer, OUT t_ctid tid, OUT t_infomask2 integer, OUT t_infomask integer, OUT t_hoff smallint, OUT t_bits text, OUT t_oid oid, OUT t_attrs bytea[])                                   +
                    |  RETURNS SETOF record                                                                                                                                                                                                                                                                                                                                                                                     +
                    |  LANGUAGE sql                                                                                                                                                                                                                                                                                                                                                                                             +
-                   |  PARALLEL RESTRICTED                                                                                                                                                                                                                                                                                                                                                                                      +
-                   | BEGIN ATOMIC                                                                                                                                                                                                                                                                                                                                                                                              +
-                   |  SELECT heap_page_item_attrs.lp,                                                                                                                                                                                                                                                                                                                                                                          +
-                   |      heap_page_item_attrs.lp_off,                                                                                                                                                                                                                                                                                                                                                                         +
-                   |      heap_page_item_attrs.lp_flags,                                                                                                                                                                                                                                                                                                                                                                       +
-                   |      heap_page_item_attrs.lp_len,                                                                                                                                                                                                                                                                                                                                                                         +
-                   |      heap_page_item_attrs.t_xmin,                                                                                                                                                                                                                                                                                                                                                                         +
-                   |      heap_page_item_attrs.t_xmax,                                                                                                                                                                                                                                                                                                                                                                         +
-                   |      heap_page_item_attrs.t_field3,                                                                                                                                                                                                                                                                                                                                                                       +
-                   |      heap_page_item_attrs.t_ctid,                                                                                                                                                                                                                                                                                                                                                                         +
-                   |      heap_page_item_attrs.t_infomask2,                                                                                                                                                                                                                                                                                                                                                                    +
-                   |      heap_page_item_attrs.t_infomask,                                                                                                                                                                                                                                                                                                                                                                     +
-                   |      heap_page_item_attrs.t_hoff,                                                                                                                                                                                                                                                                                                                                                                         +
-                   |      heap_page_item_attrs.t_bits,                                                                                                                                                                                                                                                                                                                                                                         +
-                   |      heap_page_item_attrs.t_oid,                                                                                                                                                                                                                                                                                                                                                                          +
-                   |      heap_page_item_attrs.t_attrs                                                                                                                                                                                                                                                                                                                                                                         +
-                   |     FROM heap_page_item_attrs(heap_page_item_attrs.page, heap_page_item_attrs.rel_oid, false) heap_page_item_attrs(lp, lp_off, lp_flags, lp_len, t_xmin, t_xmax, t_field3, t_ctid, t_infomask2, t_infomask, t_hoff, t_bits, t_oid, t_attrs);                                                                                                                                                              +
-                   | END                                                                                                                                                                                                                                                                                                                                                                                                       +
+                   |  PARALLEL SAFE                                                                                                                                                                                                                                                                                                                                                                                            +
+                   | AS $function$                                                                                                                                                                                                                                                                                                                                                                                             +
+                   | SELECT * from heap_page_item_attrs(page, rel_oid, false);                                                                                                                                                                                                                                                                                                                                                 +
+                   | $function$                                                                                                                                                                                                                                                                                                                                                                                                +
                    | 
 proconfig          | 
 proacl             | 
 -[ RECORD 25 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-proname            | heap_page_item_attrs
-pronamespace       | 2200
-proowner           | 10
-prolang            | 14
-procost            | 100
-prorows            | 1000
-provariadic        | 0
-prosupport         | -
-prokind            | f
-prosecdef          | f
-proleakproof       | f
-proisstrict        | f
-proretset          | t
-provolatile        | v
-proparallel        | r
-pronargs           | 3
-pronargdefaults    | 0
-prorettype         | 2249
-proargtypes        | 17 2205 16
-proallargtypes     | {17,2205,16,21,21,21,21,28,28,23,27,23,23,21,25,26,1001}
-proargmodes        | {i,i,i,o,o,o,o,o,o,o,o,o,o,o,o,o,o}
-proargnames        | {page,rel_oid,do_detoast,lp,lp_off,lp_flags,lp_len,t_xmin,t_xmax,t_field3,t_ctid,t_infomask2,t_infomask,t_hoff,t_bits,t_oid,t_attrs}
-proargdefaults     | 
-protrftypes        | 
-prosrc             | 
-probin             | 
-pg_get_functiondef | CREATE OR REPLACE FUNCTION public.heap_page_item_attrs(page bytea, rel_oid regclass, do_detoast boolean, OUT lp smallint, OUT lp_off smallint, OUT lp_flags smallint, OUT lp_len smallint, OUT t_xmin xid, OUT t_xmax xid, OUT t_field3 integer, OUT t_ctid tid, OUT t_infomask2 integer, OUT t_infomask integer, OUT t_hoff smallint, OUT t_bits text, OUT t_oid oid, OUT t_attrs bytea[])               +
-                   |  RETURNS SETOF record                                                                                                                                                                                                                                                                                                                                                                                     +
-                   |  LANGUAGE sql                                                                                                                                                                                                                                                                                                                                                                                             +
-                   |  PARALLEL RESTRICTED                                                                                                                                                                                                                                                                                                                                                                                      +
-                   | BEGIN ATOMIC                                                                                                                                                                                                                                                                                                                                                                                              +
-                   |  SELECT heap_page_items.lp,                                                                                                                                                                                                                                                                                                                                                                               +
-                   |      heap_page_items.lp_off,                                                                                                                                                                                                                                                                                                                                                                              +
-                   |      heap_page_items.lp_flags,                                                                                                                                                                                                                                                                                                                                                                            +
-                   |      heap_page_items.lp_len,                                                                                                                                                                                                                                                                                                                                                                              +
-                   |      heap_page_items.t_xmin,                                                                                                                                                                                                                                                                                                                                                                              +
-                   |      heap_page_items.t_xmax,                                                                                                                                                                                                                                                                                                                                                                              +
-                   |      heap_page_items.t_field3,                                                                                                                                                                                                                                                                                                                                                                            +
-                   |      heap_page_items.t_ctid,                                                                                                                                                                                                                                                                                                                                                                              +
-                   |      heap_page_items.t_infomask2,                                                                                                                                                                                                                                                                                                                                                                         +
-                   |      heap_page_items.t_infomask,                                                                                                                                                                                                                                                                                                                                                                          +
-                   |      heap_page_items.t_hoff,                                                                                                                                                                                                                                                                                                                                                                              +
-                   |      heap_page_items.t_bits,                                                                                                                                                                                                                                                                                                                                                                              +
-                   |      heap_page_items.t_oid,                                                                                                                                                                                                                                                                                                                                                                               +
-                   |      tuple_data_split((heap_page_item_attrs.rel_oid)::oid, heap_page_items.t_data, heap_page_items.t_infomask, heap_page_items.t_infomask2, heap_page_items.t_bits, heap_page_item_attrs.do_detoast) AS t_attrs                                                                                                                                                                                           +
-                   |     FROM heap_page_items(heap_page_item_attrs.page) heap_page_items(lp, lp_off, lp_flags, lp_len, t_xmin, t_xmax, t_field3, t_ctid, t_infomask2, t_infomask, t_hoff, t_bits, t_oid, t_data);                                                                                                                                                                                                              +
-                   | END                                                                                                                                                                                                                                                                                                                                                                                                       +
-                   | 
-proconfig          | 
-proacl             | 
--[ RECORD 26 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | heap_page_items
 pronamespace       | 2200
 proowner           | 10
@@ -940,7 +924,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.heap_page_items(page byte
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 27 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 26 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | heap_tuple_infomask_flags
 pronamespace       | 2200
 proowner           | 10
@@ -975,7 +959,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.heap_tuple_infomask_flags
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 28 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 27 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | page_checksum
 pronamespace       | 2200
 proowner           | 10
@@ -1010,7 +994,7 @@ pg_get_functiondef | CREATE OR REPLACE FUNCTION public.page_checksum(page bytea,
                    | 
 proconfig          | 
 proacl             | 
--[ RECORD 29 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+-[ RECORD 28 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 proname            | page_header
 pronamespace       | 2200
 proowner           | 10
@@ -1030,18 +1014,53 @@ pronargs           | 1
 pronargdefaults    | 0
 prorettype         | 2249
 proargtypes        | 17
-proallargtypes     | {17,3220,21,21,23,23,23,23,21,28}
-proargmodes        | {i,o,o,o,o,o,o,o,o,o}
-proargnames        | {page,lsn,checksum,flags,lower,upper,special,pagesize,version,prune_xid}
+proallargtypes     | {17,3220,21,21,21,21,21,21,21,28,28,28}
+proargmodes        | {i,o,o,o,o,o,o,o,o,o,o,o}
+proargnames        | {page,lsn,checksum,flags,lower,upper,special,pagesize,version,xid_base,multi_base,prune_xid}
 proargdefaults     | 
 protrftypes        | 
 prosrc             | page_header
 probin             | $libdir/pageinspect
-pg_get_functiondef | CREATE OR REPLACE FUNCTION public.page_header(page bytea, OUT lsn pg_lsn, OUT checksum smallint, OUT flags smallint, OUT lower integer, OUT upper integer, OUT special integer, OUT pagesize integer, OUT version smallint, OUT prune_xid xid)                                                                                                                                                            +
+pg_get_functiondef | CREATE OR REPLACE FUNCTION public.page_header(page bytea, OUT lsn pg_lsn, OUT checksum smallint, OUT flags smallint, OUT lower smallint, OUT upper smallint, OUT special smallint, OUT pagesize smallint, OUT version smallint, OUT xid_base xid, OUT multi_base xid, OUT prune_xid xid)                                                                                                                  +
                    |  RETURNS record                                                                                                                                                                                                                                                                                                                                                                                           +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
                    |  PARALLEL SAFE STRICT                                                                                                                                                                                                                                                                                                                                                                                     +
                    | AS '$libdir/pageinspect', $function$page_header$function$                                                                                                                                                                                                                                                                                                                                                 +
+                   | 
+proconfig          | 
+proacl             | 
+-[ RECORD 29 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+proname            | tuple_data_split
+pronamespace       | 2200
+proowner           | 10
+prolang            | 13
+procost            | 1
+prorows            | 0
+provariadic        | 0
+prosupport         | -
+prokind            | f
+prosecdef          | f
+proleakproof       | f
+proisstrict        | f
+proretset          | f
+provolatile        | v
+proparallel        | s
+pronargs           | 6
+pronargdefaults    | 0
+prorettype         | 1001
+proargtypes        | 26 17 23 23 25 16
+proallargtypes     | 
+proargmodes        | 
+proargnames        | {rel_oid,t_data,t_infomask,t_infomask2,t_bits,do_detoast}
+proargdefaults     | 
+protrftypes        | 
+prosrc             | tuple_data_split
+probin             | $libdir/pageinspect
+pg_get_functiondef | CREATE OR REPLACE FUNCTION public.tuple_data_split(rel_oid oid, t_data bytea, t_infomask integer, t_infomask2 integer, t_bits text, do_detoast boolean)                                                                                                                                                                                                                                                   +
+                   |  RETURNS bytea[]                                                                                                                                                                                                                                                                                                                                                                                          +
+                   |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
+                   |  PARALLEL SAFE                                                                                                                                                                                                                                                                                                                                                                                            +
+                   | AS '$libdir/pageinspect', $function$tuple_data_split$function$                                                                                                                                                                                                                                                                                                                                            +
                    | 
 proconfig          | 
 proacl             | 
@@ -1060,42 +1079,7 @@ proleakproof       | f
 proisstrict        | f
 proretset          | f
 provolatile        | v
-proparallel        | r
-pronargs           | 6
-pronargdefaults    | 0
-prorettype         | 1001
-proargtypes        | 26 17 23 23 25 16
-proallargtypes     | 
-proargmodes        | 
-proargnames        | {rel_oid,t_data,t_infomask,t_infomask2,t_bits,do_detoast}
-proargdefaults     | 
-protrftypes        | 
-prosrc             | tuple_data_split
-probin             | $libdir/pageinspect
-pg_get_functiondef | CREATE OR REPLACE FUNCTION public.tuple_data_split(rel_oid oid, t_data bytea, t_infomask integer, t_infomask2 integer, t_bits text, do_detoast boolean)                                                                                                                                                                                                                                                   +
-                   |  RETURNS bytea[]                                                                                                                                                                                                                                                                                                                                                                                          +
-                   |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED                                                                                                                                                                                                                                                                                                                                                                                      +
-                   | AS '$libdir/pageinspect', $function$tuple_data_split$function$                                                                                                                                                                                                                                                                                                                                            +
-                   | 
-proconfig          | 
-proacl             | 
--[ RECORD 31 ]-----+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-proname            | tuple_data_split
-pronamespace       | 2200
-proowner           | 10
-prolang            | 13
-procost            | 1
-prorows            | 0
-provariadic        | 0
-prosupport         | -
-prokind            | f
-prosecdef          | f
-proleakproof       | f
-proisstrict        | f
-proretset          | f
-provolatile        | v
-proparallel        | r
+proparallel        | s
 pronargs           | 5
 pronargdefaults    | 0
 prorettype         | 1001
@@ -1110,7 +1094,7 @@ probin             | $libdir/pageinspect
 pg_get_functiondef | CREATE OR REPLACE FUNCTION public.tuple_data_split(rel_oid oid, t_data bytea, t_infomask integer, t_infomask2 integer, t_bits text)                                                                                                                                                                                                                                                                       +
                    |  RETURNS bytea[]                                                                                                                                                                                                                                                                                                                                                                                          +
                    |  LANGUAGE c                                                                                                                                                                                                                                                                                                                                                                                               +
-                   |  PARALLEL RESTRICTED                                                                                                                                                                                                                                                                                                                                                                                      +
+                   |  PARALLEL SAFE                                                                                                                                                                                                                                                                                                                                                                                            +
                    | AS '$libdir/pageinspect', $function$tuple_data_split$function$                                                                                                                                                                                                                                                                                                                                            +
                    | 
 proconfig          | 
