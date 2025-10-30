@@ -228,20 +228,18 @@ class CommandManager:
             )
             self.stdout = result.stdout
         except subprocess.CalledProcessError as ex:
-            print(f"Unexpected error: {type(ex).__name__} \n")
-            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n{ex.stderr}\n")
+            print(f"Unexpected error: {type(ex).__name__}\n")
+            print(f"Command:\n{ex.cmd}\n\nOutput:\n{ex.stderr}\n")
             print("The server was stopped by error or is was not running.")
             self.__stop_by_error()
             raise
-            # return 0
-            #exit(1)
         except subprocess.TimeoutExpired as ex:
-            print(f"Unexpected error: {type(ex).__name__} \n")
-            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n")
+            print(f"Unexpected error: {type(ex).__name__}\n")
+            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.stderr}\n")
             print("Waiting timeout expired")
             print("The server was stopped by error or is was not running.")
             self.__stop_by_error()
-            #exit(1)
+            raise
         return self
 
     def sleep(self, seconds: int) -> "CommandManager":
@@ -262,7 +260,6 @@ class CommandManager:
         return self
 
     def diff(self, file1, file2):
-        """Использование системной утилиты diff"""
         try:
             result = subprocess.run(
                 ['diff', file1, file2],
@@ -272,17 +269,17 @@ class CommandManager:
             )
 
             if result.returncode == 0:
-                print("✅ Файлы идентичны")
+                print("✅ The files are identical")
             elif result.returncode == 1:
-                print("❌ Найдены различия:")
+                print("❌ Differences found:")
                 print(result.stdout)
             else:
-                print(f"Ошибка выполнения diff: {result.stderr}")
+                print(f"Runtime error - diff: {result.stderr}")
 
         except FileNotFoundError:
-            print("Утилита diff не найдена. Установите её в системе.")
+            print("The diff utility was not found.")
         except Exception as e:
-            print(f"Ошибка: {e}")
+            print(f"Error: {e}")
 
         return self
 

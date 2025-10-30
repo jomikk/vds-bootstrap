@@ -5,6 +5,8 @@
 
 [Полезные приёмы и методы запуска регрессионных тестов](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=74123451)
 
+[Доска текущих задач](https://jira.postgrespro.ru/secure/RapidBoard.jspa?rapidView=14&selectedIssue=PGPRO-12287&quickFilter=90#)
+
 
 <!-- =============================================================================================================== -->
 ## In planned ...
@@ -17,19 +19,18 @@ https://jira.postgrespro.ru/browse/IDEA-246
 максимально учесть нюансы обновления, проблемы как PGPRO-12968
 https://jira.postgrespro.ru/browse/IDEA-288
 
-
-<!-- =============================================================================================================== -->
-## In process ...
-<!-- --------------------------------------------------------------------------------------------------------------- -->
-
 PGPRO-14521	Need QA
 pgpro_stats: Assert при использовании дополнительных метрик в сборке с EXEC_BACKEND
 
 Postgres ProPGPRO-15402
 Соединение нельзя оставлять в состоянии PGRES_TUPLES_CHUNK после выполнения запроса
 
-#### pg_pathman: починить тесты travis-ci на GitHub
-https://jira.postgrespro.ru/browse/PGPRO-14028
+<!-- =============================================================================================================== -->
+## In process ...
+<!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### Добавить тест для multixact members
+[PGPRO-11700](https://jira.postgrespro.ru/browse/PGPRO-11700)
 
 #### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
 [PGPRO-11599](https://jira.postgrespro.ru/browse/PGPRO-11599)
@@ -43,6 +44,10 @@ https://jira.postgrespro.ru/browse/PGPRO-14028
 <!-- =============================================================================================================== -->
 ## Done
 <!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-14028 - pg_pathman: починить тесты travis-ci на GitHub
+[PGPRO-14028](https://jira.postgrespro.ru/browse/PGPRO-14028)
+> ? непотребовалось
 
 #### PGPRO-15430 - Обновить rum к PostgreSQL 18
 [PGPRO-15430](https://jira.postgrespro.ru/browse/PGPRO-15430)

@@ -93,7 +93,7 @@ def generate_paths_rec(postgres_redaction, postgres_version, extension_version, 
 
 def generate_paths():
     # Start with vanilla versions
-    for postgres_version in range(9,19):
+    for postgres_version in range(12,19):
         # TODO: Install vanilla version
         # TODO: Create extension
         generate_paths_rec('v', postgres_version, vanilla_ext_versions[postgres_version], [])

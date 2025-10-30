@@ -32,7 +32,7 @@
 # cd upload; scp ./check_pg_upgrade.sh tstfrm5:upload/ test@192.168.122.191:/home/test/
 # cd upload; scp ./check_pg_upgrade_test.sh tstfrm5:upload/ test@192.168.122.191:/home/test/
 
-
+BRANCHES=.branchs
 
 if [ ! -d "${HOME}" ]; then
     echo 'Warn: directory $HOME is not exist or is not def.'
@@ -50,7 +50,7 @@ if [ -d "${WORK_DIR}" ]; then
     echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
     export WORK_DIR
     export PROC_DIR=$WORK_DIR/process_dir
-    for version in $(seq 1 $(wc -l < ~/.branch)); do
+    for version in $(seq 1 $(wc -l < ~/${BRANCHES})); do
       export PG${version}=$WORK_DIR/"pg${version}"
     done
     echo 'Warn: update environment by $WORK_DIR'
@@ -84,8 +84,8 @@ git --no-pager branch -r | grep -E 'origin/std-9.6$';
 git --no-pager branch -r | grep -E 'origin/std-[1-9]?[0-9]$';
 git --no-pager branch -r | grep -E 'origin/ent-9.6$';
 git --no-pager branch -r | grep -E 'origin/ent-[1-9]?[0-9]$';
-git --no-pager branch -r | grep -E 'origin/ent-master$';
-} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ~/.branch
+git --no-pager branch -r | grep -E 'origin/12968-ent-master-3$';
+} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ~/${BRANCHES}
 
 
 label() {
@@ -120,11 +120,11 @@ mkdir $PROC_DIR
 echo "pg_entity = {" > ~/.folder_map.txt
 
 # крайний коммит ветки может меняться, тесты точно повторяемы только на конкретных коммитах - точках гита.
-for version in $(seq 1 $(wc -l < ~/.branch)); do
+for version in $(seq 1 $(wc -l < ~/${BRANCHES})); do
 
-    branch=$(sed -n ${version}p  ~/.branch)
+    branch=$(sed -n ${version}p  ~/${BRANCHES})
 
-    echo "Create: version - ${version}; branch - ${branch}"
+    echo -e "Create: version - ${version}; branch - \033[35m${branch}\033[0m"
 
     export PG${version}=$WORK_DIR/"pg${version}"
     PG_PATH="PG${version}"
@@ -144,7 +144,7 @@ for version in $(seq 1 $(wc -l < ~/.branch)); do
 
     M_GLOBAL='src/Makefile.global'
     MAJORVERSION=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${M_GLOBAL})
-    echo "MAJORVERSION = ${MAJORVERSION}"
+    echo -e "\033[92mMAJORVERSION = ${MAJORVERSION}\033[0m"
 
     # PG_CONFIG_H="src/include/pg_config.h";
     # PG_NUM=$(sed -n -e 's/#define\s\+PG[PRO_]\+VERSION_NUM\s\+//; t changed; b; :changed; ;s/\"//; p' ${PG_CONFIG_H})
@@ -158,7 +158,7 @@ for version in $(seq 1 $(wc -l < ~/.branch)); do
 
     echo "('$(label ${branch})', $(echo "${MAJORVERSION}" | sed 's/^\([0-9]\+\).*/\1/')) : ${version}," | tee -a ~/.folder_map.txt
     echo "${MAJORVERSION}" > ${!PG_PATH}/bin/.majorversion
-    echo "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"
+    echo -e "\033[33m--# - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - #--\033[0m\n"
 done;
 
 echo "}" | tee -a ~/.folder_map.txt
