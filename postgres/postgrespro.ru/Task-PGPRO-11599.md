@@ -429,10 +429,16 @@ grep VALGRINDERROR ci_base/postmaster.log
 pgpro-git; go-git;
 # <Launch from repo git.postgrespro.ru/pgpro-dev/postgrespro>
 
+export PG_TEST_EXTRA=big_values
+
 date | tee -a ~/valgrind.log
 
 for branch in $(cat ~/.branch); do
   echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
+  {
+    echo "branch: ${branch}"
+    date
+  } | tee -a ~/valgrind.log
   
   git fetch --all
   git clean -dfxq
@@ -454,11 +460,18 @@ for branch in $(cat ~/.branch); do
   
   make -sj$(nproc)
   make -sj$(nproc) -C contrib/rum 
+  
+  {
+    echo "build"
+    date
+  } | tee -a ~/valgrind.log
 
   PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/rum
 
-  echo "branch: ${branch}" | tee -a ~/valgrind.log
-  grep VALGRINDERROR ci_base/postmaster.log | tee -a ~/valgrind.log
+  {
+    echo "ci_base/postmaster.log: $(date)"
+    grep VALGRINDERROR ci_base/postmaster.log
+  } | tee -a ~/valgrind.log
 
 done
 ```

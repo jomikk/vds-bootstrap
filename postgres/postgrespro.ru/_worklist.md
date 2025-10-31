@@ -29,7 +29,7 @@ Postgres ProPGPRO-15402
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### Добавить тест для multixact members
+#### PGPRO-11700 - Добавить тест для multixact members
 [PGPRO-11700](https://jira.postgrespro.ru/browse/PGPRO-11700)
 
 #### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC

@@ -1,4 +1,4 @@
-import sys, os, subprocess, logging, random, sympy, uuid, PgPro, upgrade_paths
+import sys, os, subprocess, logging, random, uuid, PgPro, upgrade_paths
 from datetime import datetime
 
 # https://postgrespro.ru/docs/postgresql/current/extend-extensions#EXTEND-EXTENSIONS-UPDATES
@@ -33,6 +33,7 @@ ext_versions = {
 counts = {ent_version: len(versions) for ent_version, versions in ext_versions.items()}
 
 def count_branch():
+    # $(wc -l < ~/${BRANCHES}))
     return 30
 
 def check_env():
@@ -45,20 +46,23 @@ def check_env():
         print(f"PROC_DIR not found! Run the environment initialization script using 'source setup_env.sh'.")
         exit(1)
 
+    logger = logging.getLogger()
+
     for ent_version in range(1, count_branch() + 1):
         if os.environ.get(f"PG{ent_version}"):
-            PgPro.CommandManager(ent_version).config()
+            PgPro.CommandManager(ent_version,logger).config()
         else:
             print(f"PG{ent_version} not found! Run the environment initialization script using 'source setup_env.sh'.")
             exit(1)
 
 def get_available_extension_versions():
     print(f"-- Get available extension versions --")
+    logger = logging.getLogger()
 
     for version in list(range(1, count_branch() + 1)):
         print(f"\nEnt-{version}")
 
-        console = PgPro.CommandManager(version).start().sleep(2)
+        console = PgPro.CommandManager(version, logger).start().sleep(2)
 
         (
             console
@@ -78,10 +82,11 @@ def get_available_extension_versions():
 
 def get_target_func_extension():
     print(f"\n-- The target functionally of the extension --")
+    logger = logging.getLogger()
 
     current_entity = PgPro.Entity(('e', 18, '1.13'))
 
-    console = PgPro.CommandManager(current_entity.folder)
+    console = PgPro.CommandManager(current_entity.folder, logger)
 
     (
         console
@@ -101,43 +106,24 @@ def get_target_func_extension():
     print(f"\n-- End --")
 
 def test_k():
-    print(f"\n-- Test K --")
-
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(message)s',
-        handlers=[
-            logging.FileHandler(f"{os.environ.get("WORK_DIR")}/testing.log", encoding='utf-8'),
-            logging.StreamHandler(sys.stdout)
-        ]
-    )
 
     logger = logging.getLogger()
 
     logger.info("-- Test K --")
 
-    on_debug = sympy.false
+    on_debug = False
 
     # Debugging
-    test_thread = 0 # 1174 #1174 # 1038 #1023 #32092
-    for item in range(test_thread, test_thread + 637):
+    test_thread = 126 # 1174 #1174 # 1038 #1023 #32092
+    for item in range(test_thread, test_thread + 511):
     # Release
     # for item in range(1, len(upgrade_paths)):
 
-        try:
-            if os.environ.get("WORK_DIR"):
-                subprocess.run(
-                    [f"rm -rf {os.environ.get("PROC_DIR")}/*"],
-                    shell=True,
-                    timeout=30,
-                    capture_output=True,
-                    text=True,
-                    encoding='utf-8',
-                    check=True
-                )
-        except subprocess.CalledProcessError as ex:
-            logger.info(f"STDERR: {ex.stderr}")
-            exit(1)
+        if os.environ.get("WORK_DIR"):
+            result = PgPro.bash(f"rm -rf {os.environ.get("PROC_DIR")}/*")
+            if not result.returncode == 0:
+                logger.info(f"STDERR: {result.stderr}")
+                exit(1)
 
         tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
 
@@ -150,7 +136,7 @@ def test_k():
 
             current_entity = PgPro.Entity(thread[point])
 
-            console = PgPro.CommandManager(current_entity.folder)
+            console = PgPro.CommandManager(current_entity.folder, logger)
 
             if point == 0:
                 logger.info(f"Trek:\n  * {current_entity.label}")
@@ -184,10 +170,11 @@ def test_k():
 
 
             if current_entity.edition == 'e' and current_entity.major == 18 and current_entity.extension in ('1.13', '1.13.1'):
+                target_func_by_thread = f"target_func_extension_by_thread_{item}_ext_{current_entity.extension}_tp_{tp}.txt"
                 (
                     console
-                        .psql_x(PgPro.Queries.PageInspectTargetFunc).write(f"target_func_extension_{tp}.txt")
-                        .diff(f"target_func_extension_{current_entity.extension}.txt", f"target_func_extension_{tp}.txt")
+                        .psql_x(PgPro.Queries.PageInspectTargetFunc).write(target_func_by_thread)
+                        .diff(f"target_func_extension_{current_entity.extension}.txt", target_func_by_thread)
                 )
 
             console.stop()
@@ -235,18 +222,18 @@ def test():
     current_ent_version = 9
     current_ext_version = '1.6'
 
-    key: bool = sympy.true
-    init: bool = sympy.true
-
+    key: bool = True
+    init: bool = True
+    logger = logging.getLogger()
     while key:
 
         print(f"ent, ext : ", current_ent_version, current_ext_version)
 
-        console = PgPro.CommandManager(current_ent_version)
+        console = PgPro.CommandManager(current_ent_version, logger)
 
         if init:
             console.setup()
-            ext_install = sympy.true
+            ext_install = True
 
         (
             console
@@ -262,7 +249,7 @@ def test():
                     .psql_t(PgPro.Queries.PageInspectCreate(current_ext_version)) # .print("[3] Install ext")
                     .psql_t(PgPro.Queries.PageInspectVersion) # .print("[3] Version of the pageinspect extension")
             )
-            ext_install = sympy.false
+            ext_install = False
         else:
             (
                 console
@@ -271,22 +258,22 @@ def test():
             )
 
 
-        if current_ent_version == PgPro.EntVersion.MAX and current_ext_version in ('1.13', '1.13.1'):
+        if current_ent_version == 18 and current_ext_version in ('1.13', '1.13.1'):
             (
 
                 console
                     .psql_x(PgPro.Queries.PageInspectTargetFunc).write(f"target_func_extension_{tp}.txt")
                     .diff(f"target_func_extension_{current_ext_version}.txt", f"target_func_extension_{tp}.txt")
             )
-            key = sympy.false
+            key = False
 
         console.stop()
 
         # Next version ent
-        if current_ent_version < PgPro.EntVersion.MAX:
-            next_ent_version = 15 # random.randint(current_ent_version, PgPro.EntVersion.MAX)
+        if current_ent_version < 18:
+            next_ent_version = 15 # random.randint(current_ent_version, 18)
         else:
-            next_ent_version = PgPro.EntVersion.MAX
+            next_ent_version = 18
 
         print("         * ",current_ent_version, ' -> ', next_ent_version)
 
@@ -298,7 +285,7 @@ def test():
 
         if not current_ent_version == next_ent_version:
             console.upgrade(next_ent_version) # .print("[4.1] Upgrade")
-            ext_install = sympy.true
+            ext_install = True
 
         print("point exec 123456")
 
@@ -318,6 +305,14 @@ def test():
 
 def main():
     check_env()
+    logging.basicConfig(
+        level=logging.INFO,
+        format='%(message)s',
+        handlers=[
+            logging.FileHandler(f"{os.environ.get("WORK_DIR")}/testing.log", encoding='utf-8'),
+            logging.StreamHandler(sys.stdout)
+        ]
+    )
     test_k()
     # get_target_func_extension()
     # get_available_extension_versions()
@@ -328,4 +323,18 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Из 532 цепочек, ошибочны - 368
+# 56 : function hash_bitmap_info(regclass, bigint) does not exist
+# 30 : function page_checksum(bytea, integer) does not exist
+# 118 : function bt_page_items(bytea) does not exist
+# 164 : Restoring database schemas in the new cluster # *failure*
+#
+# На цепочке 126, расхождение между функционалом с эталонной версии
+# (эталон версия это версия с origin/12968-ent-master-3 и 1.13 для расширения)
+# thread : 126 -> count points = 2
+# Trek:
+#   * v-18(1.13)
+#   * [1] ->  e-18(1.13)
+
 

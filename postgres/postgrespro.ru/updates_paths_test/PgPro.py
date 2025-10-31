@@ -1,13 +1,27 @@
-import sys, os, subprocess, time,  folder_map
+import sys, os, subprocess, shlex, time, logging, folder_map
+from logging import Logger
 
 from types import SimpleNamespace
 from typing import Self, Literal
-from enum import IntEnum
 
 # python3 pg_subprocess.py
 
 # ss -xlp | grep .s.PGSQL.
 # kill -9 <pid>
+
+
+def bash(command):
+    try:
+        result = subprocess.run(
+            shlex.split(command),
+            capture_output=True,
+            encoding='utf-8',
+            text=True,
+            check=True
+        )
+        return result
+    except subprocess.CalledProcessError as ex:
+        return ex
 
 Queries = SimpleNamespace(
     Version = "select version();",
@@ -69,7 +83,7 @@ Queries = SimpleNamespace(
              INNER JOIN pg_catalog.pg_proc AS p ON (p.oid = d.objid)
              WHERE d.deptype = 'e' 
                AND e.extname = 'pageinspect' 
-             ORDER BY proname;
+             ORDER BY proname, pronargs;
     '''
 )
 
@@ -81,13 +95,8 @@ class Entity:
         self.folder = folder_map.pg_entity[(self.edition, self.major)]
         self.label = f"{self.edition}-{self.major}({self.extension})"
 
-class EntVersion(IntEnum):
-    MIN = 9
-    MAX = 18
-    REF = 19 # Эталонная весия, по факту совпадает с MAX
-
 class CommandManager:
-    def __init__(self, entity : int):
+    def __init__(self, entity : int, logger : Logger):
         pg_base = os.environ.get(f"PG{entity}")
         if not pg_base:
             raise ValueError(f"Environment variable PG{entity} not found.")
@@ -112,6 +121,8 @@ class CommandManager:
                 "dat_base": os.path.join(pg_base, f"data{entity}"),
                 "dat_proc": os.path.join(pg_proc, f"data{entity}")
         }
+
+        self.logger = logger
 
         self.command = []
         self.stdout = ""
@@ -187,8 +198,8 @@ class CommandManager:
                 check=True
             )
         except subprocess.CalledProcessError as ex:
-            print(f"Unexpected error: {type(ex).__name__} \n")
-            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n")
+            self.logger.info(f"Unexpected error: {type(ex).__name__} \n")
+            self.logger.info(f"Command:\n{ex.cmd}\nOutput:\n{ex.output}\n")
 
         return self
 
@@ -228,16 +239,18 @@ class CommandManager:
             )
             self.stdout = result.stdout
         except subprocess.CalledProcessError as ex:
-            print(f"Unexpected error: {type(ex).__name__}\n")
-            print(f"Command:\n{ex.cmd}\n\nOutput:\n{ex.stderr}\n")
-            print("The server was stopped by error or is was not running.")
+            self.logger.info(f"Unexpected error: {type(ex).__name__}\n")
+            self.logger.info(f"Command:\n{ex.cmd}\n\nOutput:\n : {ex.output}\n : {ex.stderr}\n")
+            # print(f"Command:\n{ex.cmd}\n\nOutput:\n : {ex.output}\n : {ex.stderr}\n")
+            self.logger.info("The server was stopped by error or is was not running.")
             self.__stop_by_error()
             raise
         except subprocess.TimeoutExpired as ex:
-            print(f"Unexpected error: {type(ex).__name__}\n")
-            print(f"Command:\n{ex.cmd}\nOutput:\n{ex.stderr}\n")
-            print("Waiting timeout expired")
-            print("The server was stopped by error or is was not running.")
+            self.logger.info(f"Unexpected error: {type(ex).__name__}\n")
+            self.logger.info(f"Command:\n{ex.cmd}\nOutput:\n : {ex.output}\n : {ex.stderr}\n")
+            # print(f"Print - Command:\n{ex.cmd}\nOutput:\n : {ex.output}\n : {ex.stderr}\n")
+            self.logger.info("Waiting timeout expired")
+            self.logger.info("The server was stopped by error or is was not running.")
             self.__stop_by_error()
             raise
         return self
@@ -269,17 +282,17 @@ class CommandManager:
             )
 
             if result.returncode == 0:
-                print("✅ The files are identical")
+                self.logger.info("✅ The files are identical")
             elif result.returncode == 1:
-                print("❌ Differences found:")
-                print(result.stdout)
+                self.logger.info("❌ Differences found:")
+                self.logger.info(result.stdout)
             else:
-                print(f"Runtime error - diff: {result.stderr}")
+                self.logger.info(f"Runtime error - diff: {result.stderr}")
 
         except FileNotFoundError:
-            print("The diff utility was not found.")
+            self.logger.info("The diff utility was not found.")
         except Exception as e:
-            print(f"Error: {e}")
+            self.logger.info(f"Error: {e}")
 
         return self
 
