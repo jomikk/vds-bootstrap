@@ -6,7 +6,9 @@
 
 # ./check_pg_upgrade_test.sh
 
-item=0; count_versions=$(wc -l < ~/.branch); echo "count_versions = ${count_versions}" | tee output_result
+BRANCHES=.branchs
+
+item=0; count_versions=$(wc -l < ~/${BRANCHES}); echo "count_versions = ${count_versions}" | tee output_result
 
 for old in $(seq 1 $((count_versions - 1))); do
 
@@ -16,14 +18,12 @@ for old in $(seq 1 $((count_versions - 1))); do
 
     new_majorversion=$(cat ~/work_dir/pg${new}/bin/.majorversion)
 
-    if [ $(echo "
-
-    ${old_majorversion} < ${new_majorversion}" | bc -l) -eq 1 ]; then
+    if [ $(echo "${old_majorversion} < ${new_majorversion}" | bc -l) -eq 1 ]; then
 
       item=$((item + 1))
 
-      old_branch=$(sed -n ${old}p  ~/.branch)
-      new_branch=$(sed -n ${new}p  ~/.branch)
+      old_branch=$(sed -n ${old}p  ~/${BRANCHES})
+      new_branch=$(sed -n ${new}p  ~/${BRANCHES})
 
       echo "Test [${item}] pg_upgrade (${old} -> ${new}) : ${old_branch} -> ${new_branch}" | tee -a output_result
 

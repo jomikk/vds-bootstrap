@@ -120,7 +120,7 @@ mkdir $PROC_DIR
 echo "pg_entity = {" > ~/.folder_map.txt
 
 # крайний коммит ветки может меняться, тесты точно повторяемы только на конкретных коммитах - точках гита.
-for version in $(seq 1 $(wc -l < ~/${BRANCHES})); do
+for version in $(seq $(wc -l < ~/${BRANCHES})); do
 
     branch=$(sed -n ${version}p  ~/${BRANCHES})
 
@@ -156,9 +156,10 @@ for version in $(seq 1 $(wc -l < ~/${BRANCHES})); do
     # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
     ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
 
+    echo "(edition, major) : folder"
     echo "('$(label ${branch})', $(echo "${MAJORVERSION}" | sed 's/^\([0-9]\+\).*/\1/')) : ${version}," | tee -a ~/.folder_map.txt
     echo "${MAJORVERSION}" > ${!PG_PATH}/bin/.majorversion
-    echo -e "\033[33m--# - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - #--\033[0m\n"
+    echo -e "\033[96m--# - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - #--\033[0m\n"
 done;
 
 echo "}" | tee -a ~/.folder_map.txt

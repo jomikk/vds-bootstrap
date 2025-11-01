@@ -583,6 +583,67 @@ Program terminated with signal SIGSEGV, Segmentation fault.
 
 ```
 
+### Combinator
+
+```bash
+for i in $(seq 2); do
+  echo "i = ${i}"
+done
+```
+
+```bash
+pgpro-git; go-git; 
+
+git clean -dfxq
+git reset --hard
+git checkout -f -B build std-17.6.1-release
+
+test -d build && rm -rf build
+
+cd contrib && rm -rf rum
+
+git clone git@github.com:arseny114/rum.git rum  && cd rum && git checkout PGPRO-11599_bitmap 
+echo -e "\033[92m commit contrib/rum: $(git rev-parse HEAD) \033[0m" && git --no-pager log -n 1 --pretty=format:"%H %ad %an: %s" --date=iso && cd ../..
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
+  --enable-debug \
+  --enable-tap-tests \
+  --quiet \
+  --prefix=$(pwd)/build
+
+  echo -e "\033[92m configure ok \033[0m"
+
+export PG_TEST_EXTRA=big_values
+
+for i in $(seq 1); do
+  echo "iteration ${i}";
+  date; 
+  rm /tmp/combinator/*;
+   
+  export ASAN_OPTIONS=detect_stack_use_after_return=0:detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0 
+  
+  make -sj$(nproc)
+  make -sj$(nproc) -C contrib/rum
+  
+  echo -e "\033[92m build ok \033[0m"
+ 
+  #EXTRA_REGRESS_OPTS="--launcher=/home/jomikk/Downloads/combinator.py" \
+  make -s -k -C contrib/rum check &> check.log;
+  #make check &> check.log;
+  
+  sleep 2;
+  
+  echo -e "\033[92m contrib/rum check ok \033[0m"
+  
+    if coredumpctl; then
+      echo "FAIL";
+      break;
+    fi;
+done;
+
+```
+
+
 #### Report
 
 

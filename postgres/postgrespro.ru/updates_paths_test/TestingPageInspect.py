@@ -1,5 +1,7 @@
-import sys, os, subprocess, logging, random, uuid, PgPro, upgrade_paths
+import sys, os, subprocess, logging, random, uuid, PgPro, shutil, upgrade_paths
 from datetime import datetime
+from time import sleep
+
 
 # https://postgrespro.ru/docs/postgresql/current/extend-extensions#EXTEND-EXTENSIONS-UPDATES
 
@@ -13,24 +15,6 @@ from datetime import datetime
 
 # ss -xlp | grep .s.PGSQL.
 # kill -9 <pid>
-
-# Get from available_versions.txt by get_available_extension_versions()
-# ext_versions_by_pg_folder
-ext_versions = {
-    9: ['1.6'],
-    10: ['1.5', '1.6', '1.7'],
-    11: ['1.5', '1.6', '1.7', '1.8'],
-    12: ['1.5', '1.6', '1.7', '1.8', '1.9'],
-    13: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.1'],
-    14: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.9.3'],
-    15: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.11.2'],
-    16: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.12.2'],
-    17: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.12.2'],
-    18: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.13', '1.13.1'],
-    19: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.13', '1.13.1']
-}
-
-counts = {ent_version: len(versions) for ent_version, versions in ext_versions.items()}
 
 def count_branch():
     # $(wc -l < ~/${BRANCHES}))
@@ -84,9 +68,15 @@ def get_target_func_extension():
     print(f"\n-- The target functionally of the extension --")
     logger = logging.getLogger()
 
+    if os.environ.get("PROC_DIR"):
+        result = PgPro.bash(f"rm -rf {os.environ.get("PROC_DIR")}/*")
+        if not result.returncode == 0:
+            logger.info(f"STDERR: {result.stderr}")
+            exit(1)
+
     current_entity = PgPro.Entity(('e', 18, '1.13'))
 
-    console = PgPro.CommandManager(current_entity.folder, logger)
+    console = PgPro.CommandManager(current_entity.folder, logger).setup().switch('proc')
 
     (
         console
@@ -94,7 +84,7 @@ def get_target_func_extension():
         .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *before* the change")
         .psql_t(PgPro.Queries.PageInspectCreate(current_entity.extension))
         .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *after* the change")
-        .psql_x(PgPro.Queries.PageInspectTargetFunc).write('target_func_extension_1.13.txt')
+        .psql_x(PgPro.Queries.PageInspectTargetFunc).write(f"target_func_extension_{current_entity.extension}.txt")
         .psql_t(PgPro.Queries.PageInspectDrop)
         .psql_t(PgPro.Queries.PageInspectCreate('1.13.1'))
         .psql_t(PgPro.Queries.PageInspectVersion).print("The version of the pageinspect extension *after* the change")
@@ -114,16 +104,20 @@ def test_k():
     on_debug = False
 
     # Debugging
-    test_thread = 126 # 1174 #1174 # 1038 #1023 #32092
-    for item in range(test_thread, test_thread + 511):
+    test_thread = 1
+    for item in range(test_thread, test_thread + 638):
     # Release
     # for item in range(1, len(upgrade_paths)):
 
-        if os.environ.get("WORK_DIR"):
-            result = PgPro.bash(f"rm -rf {os.environ.get("PROC_DIR")}/*")
-            if not result.returncode == 0:
-                logger.info(f"STDERR: {result.stderr}")
-                exit(1)
+        if os.environ.get("PROC_DIR") :
+            for folder in range(1, count_branch() + 1):
+                dat_proc = f"{os.environ.get("PROC_DIR")}/data{folder}"
+                if os.path.exists(dat_proc):
+                    # print(f"rm {dat_proc}")
+                    shutil.rmtree(dat_proc)
+
+        # print("Pause 10 sec, check PROC_DIR")
+        # sleep(10)
 
         tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
 
@@ -196,7 +190,30 @@ def test_k():
 
     logger.info(f"\n-- End --")
 
+
+# Get from available_versions.txt by get_available_extension_versions()
+# ext_versions_by_pg_folder
+ext_versions = {
+    9: ['1.6'],
+    10: ['1.5', '1.6', '1.7'],
+    11: ['1.5', '1.6', '1.7', '1.8'],
+    12: ['1.5', '1.6', '1.7', '1.8', '1.9'],
+    13: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.1'],
+    14: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.9.3'],
+    15: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.11.2'],
+    16: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.12.2'],
+    17: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.12.2'],
+    18: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.13', '1.13.1'],
+    19: ['1.5', '1.6', '1.7', '1.8', '1.9', '1.9.2', '1.10', '1.10.1', '1.11', '1.11.1', '1.12', '1.12.1', '1.13', '1.13.1']
+}
+
+counts = {ent_version: len(versions) for ent_version, versions in ext_versions.items()}
+
 def test():
+    # -------------------------------------------------------------------------
+    # !!! Need to be rewriting
+    # -------------------------------------------------------------------------
+
     print(f"\n-- Test --")
 
     try:
@@ -313,8 +330,10 @@ def main():
             logging.StreamHandler(sys.stdout)
         ]
     )
-    test_k()
+
     # get_target_func_extension()
+    test_k()
+
     # get_available_extension_versions()
     # setup_minimum_version_extension()
     # for i in range(50):
