@@ -1,4 +1,4 @@
-import sys, os, subprocess, logging, random, uuid, PgPro, shutil, upgrade_paths
+import sys, os, subprocess, pathlib, logging, random, uuid, PgPro, shutil, upgrade_paths
 from datetime import datetime
 from time import sleep
 
@@ -96,9 +96,7 @@ def get_target_func_extension():
     print(f"\n-- End --")
 
 def test_k():
-
     logger = logging.getLogger()
-
     logger.info("-- Test K --")
 
     on_debug = False
@@ -109,17 +107,10 @@ def test_k():
     # Release
     # for item in range(1, len(upgrade_paths)):
 
-        if os.environ.get("PROC_DIR") :
-            for folder in range(1, count_branch() + 1):
-                dat_proc = f"{os.environ.get("PROC_DIR")}/data{folder}"
-                if os.path.exists(dat_proc):
-                    # print(f"rm {dat_proc}")
-                    shutil.rmtree(dat_proc)
-
-        # print("Pause 10 sec, check PROC_DIR")
-        # sleep(10)
-
-        tp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+        if os.environ.get("PROC_DIR"):
+            for thread_dir in pathlib.Path(os.environ.get("PROC_DIR")).iterdir():
+                if thread_dir.is_dir():
+                    shutil.rmtree(thread_dir)
 
         thread = upgrade_paths.thread[item]
         count_points = len(thread)
@@ -135,8 +126,6 @@ def test_k():
             if point == 0:
                 logger.info(f"Trek:\n  * {current_entity.label}")
                 console.setup()
-            # else:
-            #     logger.info(f"  * [{point}] ->  {current_entity.label}")
 
             cmd_start = " ".join(console.switch('proc').start().command)
 
@@ -162,9 +151,10 @@ def test_k():
             if on_debug:
                 console.psql_t(PgPro.Queries.PageInspectVersion).print("[DEBUG], Version after change :")
 
-
             if current_entity.edition == 'e' and current_entity.major == 18 and current_entity.extension in ('1.13', '1.13.1'):
-                target_func_by_thread = f"target_func_extension_by_thread_{item}_ext_{current_entity.extension}_tp_{tp}.txt"
+                target_func_by_thread = (f"target_func_extension_by_thread_{item}_"
+                                         f"ext_{current_entity.extension}_"
+                                         f"tp_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.txt")
                 (
                     console
                         .psql_x(PgPro.Queries.PageInspectTargetFunc).write(target_func_by_thread)
