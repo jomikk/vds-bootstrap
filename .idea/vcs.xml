@@ -3,6 +3,7 @@
   <component name="VcsDirectoryMappings">
     <mapping directory="" vcs="Git" />
     <mapping directory="$PROJECT_DIR$" vcs="Git" />
+    <mapping directory="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/github.com/postgres/postgres" vcs="Git" />
     <mapping directory="$PROJECT_DIR$/postgres/postgrespro.ru/updates_paths_test" vcs="Git" />
   </component>
 </project>

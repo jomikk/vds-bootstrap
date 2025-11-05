@@ -3,7 +3,6 @@
 
 ## Clone.
 
-[Postgresql](https://www.postgresql.org/)
 [GitHub](https://github.com/postgres/postgres)
 
 ```bash
@@ -11,6 +10,8 @@
 && cd Development/Repo/github.com/ \
 && git clone git@github.com:postgres/postgres.git ./postgres/postgres
 ```
+
+[Postgresql](https://www.postgresql.org/)
 
 Need SSH key on repo [PostgresPro](https://git.postgrespro.ru/pgpro-dev/postgrespro)
 

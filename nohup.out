@@ -1,0 +1,17 @@
+[0.003s][warning][cds] Archived non-system classes are disabled because the java.system.class.loader property is specified (value = "com.intellij.util.lang.PathClassLoader"). To use archived non-system classes, this property must not be set
+2025-11-05 11:30:37,969 [    883]   WARN - #c.i.w.i.i.l.m.ModuleBridgeLoaderService - Loaded from cache, but no serialized modules found. Workspace model cache will be ignored, project structure will be recreated.
+2025-11-05 11:30:38,473 [   1387]   WARN - #c.i.o.f.i.EditorCompositeModelManager - Cannot use saved provider list (savedProviders={split-provider[text-editor;markdown-preview-editor]=[Element: <state/>]}, resolvedProvider=[])
+2025-11-05 11:30:38,550 [   1464]   WARN - #c.i.o.f.i.EditorCompositeModelManager - Cannot use saved provider list (savedProviders={split-provider[text-editor;markdown-preview-editor]=[Element: <state/>]}, resolvedProvider=[])
+2025-11-05 11:30:43,035 [   5949]   WARN - #c.i.i.SystemHealthMonitor - issue detected: ide.script.launcher.used (ignored)
+2025-11-05 11:30:43,040 [   5954]   WARN - #c.i.s.c.i.StationSocketConnectionLoop - Discovery connection failed with NoSuchFileException (/run/user/1000/jb.station.sock)
+2025-11-05 11:30:43,201 [   6115]   WARN - #c.i.s.c.i.StationSocketConnectionLoop - RecentProjects connection failed with NoSuchFileException (/run/user/1000/jb.station.sock)
+2025-11-05 11:30:48,772 [  11686]   WARN - #c.j.p.s.s.PySkeletonRefresher - Some skeletons failed to generate
+2025-11-05 11:30:48,772 [  11686]   WARN - #c.j.p.s.s.PySkeletonRefresher - PyQt6.QtBluetooth
+2025-11-05 11:30:48,772 [  11686]   WARN - #c.j.p.s.s.PySkeletonRefresher - libdnf._
+2025-11-05 11:30:48,772 [  11686]   WARN - #c.j.p.s.s.PySkeletonRefresher - scipy.special.libsf_error_state
+2025-11-05 11:30:49,461 [  12375]   WARN - #c.j.p.s.s.PySkeletonRefresher - Some skeletons failed to generate
+2025-11-05 11:30:49,461 [  12375]   WARN - #c.j.p.s.s.PySkeletonRefresher - PyQt6.QtBluetooth
+2025-11-05 11:30:49,461 [  12375]   WARN - #c.j.p.s.s.PySkeletonRefresher - libdnf._
+2025-11-05 11:30:49,461 [  12375]   WARN - #c.j.p.s.s.PySkeletonRefresher - scipy.special.libsf_error_state
+2025-11-05 12:47:30,726 [4613640]   WARN - #c.i.o.v.i.LineStatusTrackerManager - Tracker is being held on dispose by EditorImpl[LightVirtualFile: /terminal_output]; file: /terminal_output
+2025-11-05 12:47:30,727 [4613641]   WARN - #c.i.o.v.i.LineStatusTrackerManager - Tracker is being held on dispose by EditorImpl[LightVirtualFile: /terminal_output]; file: /terminal_output
