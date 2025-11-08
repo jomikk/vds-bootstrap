@@ -45,16 +45,7 @@ clone: repo
 repo:
 	echo "REPO: $(REPO)"
 	test -d $(REPO)
-#	cd $(REPO)
-# help:
-# Так отработает, если это правило будет стоять первым
-# $ REPO=~/ make -f jomikk.mk -s
-# REPO: ~/Development/Repo/
-# $ REPO=~/ make -f jomikk.mk -s -e
-# REPO: /home/jomikk/
-# $ REPO=~/not-exist make -f jomikk.mk -s -e
-# REPO: /home/jomikk/not-exist
-# make: *** [jomikk.mk:9: repo] Error 1
+
 
 
 

@@ -50,3 +50,64 @@ Configuration targets:
   defconfig       - New config with default from ARCH supplied defconfig
 ```
 
+
+### mpg.mk
+
+Созданим makefile с именем *mpg.mk* для управления postgres
+
+```mpg.mk
+
+```
+
+Самая првая необходимая цель проверить существоване директории общего репозитория 
+
+```mpg.mk
+REPO=~/Development/Repo
+HUB=github.com
+PROJECT=postgres/postgres
+
+repo:
+	echo "REPO: $(REPO)"
+	test -d $(REPO)
+```
+
+Так как это первая как и единственная цель в makefile, то она становится целью по цмолчанию 
+и не требует указывать себя при вызове make.
+
+```bash
+$ REPO=~/ make -f jomikk.mk -s
+REPO: ~/Development/Repo/
+$ REPO=~/ make -f jomikk.mk -s -e
+REPO: /home/jomikk/
+$ REPO=~/not-exist make -f jomikk.mk -s -e
+REPO: /home/jomikk/not-exist
+make: *** [jomikk.mk:9: repo] Error 1
+```
+
+Далее нам необходимо клонировать репозиторий и избежать некоторых неприятностей,
+типа таких как в нашей целевой директории для клона пректа размещенн какой то другой репозиторий,
+а если там уже наш то не вполнять зря этой баоты и не считать подобное ошибкой, так как 
+клонирование не является конечной целью, а лишь необходимым звеном.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
