@@ -16,7 +16,7 @@ tag:
 
 grep-%:
 	echo "$(lastword $(MAKEFILE_LIST))"
-	@$(MAKE) -f jomikk.mk -s tag | grep '$*'
+	@$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -s tag | grep '$*'
 
 clone: repo
 	git clone git@$(HUB):$(PROJECT).git $(REPO)/$(HUB)/$(PROJECT)
