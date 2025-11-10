@@ -10,37 +10,41 @@ PROJECT=postgres/postgres
 
 .PHONY: repo clone tag grep
 
+checkout-%: grep-branch-%
+	echo "$(lastword $(MAKEFILE_LIST))"
+	echo grep-branch-'$*'
+	cat .branches
+	wc -l < .branches
+	for version in '1' '2' '3'; do echo ${version} done;
+#	    echo ${versoin} \
+#	    branch=$$(sed -n ${version}p  .branches)     \
+#	    echo -e "Create: version - ${version}; branch - \033[35m${branch}\033[0m" \
+#	    git -C $(REPO)/$(HUB)/$(PRO ${branch} \JECT) --no-pager checkout
+	#done;
+#	git -C $(REPO)/$(HUB)/$(PROJECT) --no-pager checkout $$(@$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -s grep-branch-'$*')
 
-tag:
-	git -C $(REPO)/$(HUB)/$(PROJECT) --no-pager tag -n
+# источник множественности
+grep-branch-%: clone
+	echo "$(lastword $(MAKEFILE_LIST))"
+	git -C $(REPO)/$(HUB)/$(PROJECT) --no-pager branch -a | grep '$*' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//' | tee .branches
 
 grep-%:
 	echo "$(lastword $(MAKEFILE_LIST))"
 	@$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -s tag | grep '$*'
 
-clone: repo
-	git clone git@$(HUB):$(PROJECT).git $(REPO)/$(HUB)/$(PROJECT)
+branch: clone
+	git -C $(REPO)/$(HUB)/$(PROJECT) --no-pager branch -a
 
-#	jomikk@fedora:makefiles$ make -f jomikk.mk -s
-#	REPO: ~/Development/Repo
-#	fatal: destination path '/home/jomikk/Development/Repo/github.com/postgres/postgres' already exists and is not an empty directory.
-#	make: *** [jomikk.mk:10: clone] Error 128
-#	jomikk@fedora:makefiles$ REPO=~/ make -f jomikk.mk -s -e
-#	REPO: /home/jomikk/
-#	Cloning into '/home/jomikk//github.com/postgres/postgres'...
-#	remote: Enumerating objects: 1083884, done.
-#	remote: Counting objects: 100% (277/277), done.
-#	remote: Compressing objects: 100% (113/113), done.
-#	remote: Total 1083884 (delta 211), reused 164 (delta 164), pack-reused 1083607 (from 3)
-#	Receiving objects: 100% (1083884/1083884), 667.08 MiB | 8.69 MiB/s, done.
-#	Resolving deltas: 100% (900834/900834), done.
-#	jomikk@fedora:makefiles$ REPO=~ make -f jomikk.mk -s -e
-#	REPO: /home/jomikk
-#	fatal: destination path '/home/jomikk/github.com/postgres/postgres' already exists and is not an empty directory.
-#	make: *** [jomikk.mk:10: clone] Error 128
-#	jomikk@fedora:makefiles$
-#	jomikk@fedora:makefiles$ REPO=. make -f jomikk.mk -s -e
-# Удобно в мэйкфайле поставить директорию и подавать текущую директорию как короткую команду REPO=. с ключом -e
+tag: clone
+	git -C $(REPO)/$(HUB)/$(PROJECT) --no-pager tag -n
+
+log: clone
+	git -C $(REPO)/$(HUB)/$(PROJECT) --no-pager log -n 20 --pretty=format:"%H %ad %an: %s" --date=iso && echo -e "\n\033[32m[Ok] log\033[0m" || echo -e "\n\033[31m[Err] log\033[0m"
+
+clone: repo
+	test -d $(REPO)/$(HUB)/$(PROJECT) \
+	&& (git -C $(REPO)/$(HUB)/$(PROJECT) remote -v | grep "git@$(HUB):$(PROJECT).git" && echo -e "\033[35m[Skip] clone\033[0m" || exit 1) \
+	|| (git clone git@$(HUB):$(PROJECT).git $(REPO)/$(HUB)/$(PROJECT) && echo -e "\033[32m[Ok] clone\033[0m" || echo -e "\033[31m[Err] clone\033[0m")
 
 repo:
 	echo "REPO: $(REPO)"

@@ -56,12 +56,15 @@ Configuration targets:
 Созданим makefile с именем *mpg.mk* для управления postgres
 
 ```mpg.mk
+# Makefile for manager postgres
 
 ```
 
-Самая првая необходимая цель проверить существоване директории общего репозитория 
+Самая первая, необходимая, цель - проверить существование директории общего репозитория 
 
 ```mpg.mk
+# Makefile for manager postgres
+
 REPO=~/Development/Repo
 HUB=github.com
 PROJECT=postgres/postgres
@@ -71,25 +74,86 @@ repo:
 	test -d $(REPO)
 ```
 
-Так как это первая как и единственная цель в makefile, то она становится целью по цмолчанию 
+Так как это первая, как и единственная цель в makefile, то она становится целью по умолчанию 
 и не требует указывать себя при вызове make.
 
 ```bash
-$ REPO=~/ make -f jomikk.mk -s
+$ REPO=~/ make -f mpg.mk -s
 REPO: ~/Development/Repo/
-$ REPO=~/ make -f jomikk.mk -s -e
+$ REPO=~/ make -f mpg.mk -s -e
 REPO: /home/jomikk/
-$ REPO=~/not-exist make -f jomikk.mk -s -e
+$ REPO=~/not-exist make -f mpg.mk -s -e
 REPO: /home/jomikk/not-exist
-make: *** [jomikk.mk:9: repo] Error 1
+make: *** [mpg.mk:9: repo] Error 1
+```
+
+Следующая цель после проверки общего репозитория, клонирования целевого (target) проекта.
+
+```mpg.mk
+# Makefile for manager postgres
+
+REPO=~/Development/Repo
+HUB=github.com
+PROJECT=postgres/postgres
+
+
+clone: repo
+	git clone git@$(HUB):$(PROJECT).git $(REPO)/$(HUB)/$(PROJECT)
+
+repo:
+	echo "REPO: $(REPO)"
+	test -d $(REPO)	
+```
+
+```bash
+$ make -f mpg.mk -s
+REPO: ~/Development/Repo
+fatal: destination path '/home/jomikk/Development/Repo/github.com/postgres/postgres' already exists and is not an empty directory.
+make: *** [mpg.mk:10: clone] Error 128
+
+$ REPO=~/ make -f mpg.mk -s -e
+REPO: /home/jomikk/
+Cloning into '/home/jomikk//github.com/postgres/postgres'...
+remote: Enumerating objects: 1083884, done.
+remote: Counting objects: 100% (277/277), done.
+remote: Compressing objects: 100% (113/113), done.
+remote: Total 1083884 (delta 211), reused 164 (delta 164), pack-reused 1083607 (from 3)
+Receiving objects: 100% (1083884/1083884), 667.08 MiB | 8.69 MiB/s, done.
+Resolving deltas: 100% (900834/900834), done.
+$ REPO=~ make -f mpg.mk -s -e
+REPO: /home/jomikk
+fatal: destination path '/home/jomikk/github.com/postgres/postgres' already exists and is not an empty directory.
+make: *** [mpg.mk:10: clone] Error 128
+
+$ REPO=. make -f mpg.mk -s -e
+# Удобно в мэйкфайле поставить директорию и подавать текущую директорию как короткую команду REPO=. с ключом -e
 ```
 
 Далее нам необходимо клонировать репозиторий и избежать некоторых неприятностей,
-типа таких как в нашей целевой директории для клона пректа размещенн какой то другой репозиторий,
-а если там уже наш то не вполнять зря этой баоты и не считать подобное ошибкой, так как 
-клонирование не является конечной целью, а лишь необходимым звеном.
+типа таких как - в целевой директории для клона пректа размещен какой то другой репозиторий
+и это считается ошибкой, может оказаться что в целевой директории уже находится необходимый репозиторий проекта
+и это не считается ошибкой, так как клонирование не является конечной целью, а лишь необходимым звеном.
 
 
+```mpg.mk
+# Makefile for manager postgres
+
+REPO=~/Development/Repo
+HUB=github.com
+PROJECT=postgres/postgres
+
+
+clone: repo
+    test -d $(REPO)/$(HUB)/$(PROJECT) \
+    && (git -C $(REPO)/$(HUB)/$(PROJECT) remote -v | grep "git@$(HUB):$(PROJECT).git" || exit 1) \
+	|| (git clone git@$(HUB):$(PROJECT).git $(REPO)/$(HUB)/$(PROJECT))
+
+repo:
+	echo "REPO: $(REPO)"
+	test -d $(REPO)
+	
+	
+```
 
 
 
