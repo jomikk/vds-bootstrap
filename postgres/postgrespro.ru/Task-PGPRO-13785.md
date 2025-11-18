@@ -2294,9 +2294,13 @@ echo; echo "> $(id -un)"; echo;
 # ssh tstfrm5
 # cd /pgpro/i.mikhaylovskiy/pg-tests
 
-#ssh tstfrm5
+# ssh tstfrm5
 #
 #cd /pgpro/i.mikhaylovskiy/pg-tests
+
+# или так:
+# ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
+
 #
 #./testrun.py \
 #     --target altlinux-10 \

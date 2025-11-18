@@ -1,6 +1,15 @@
 
 ## Link
 
+[Ежедневный канбан-митинг - 12:00 МСК](https://jitsi.postgrespro.ru/dev0)
+
+Еженедельно:
+
+[Планерка отдела QA, каждый вторник - 10:30 МСК](https://jitsi.postgrespro.ru/QAtalks)
+
+> [Еженедельная встреча QA, описание, артефакты](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=249676099)
+
+
 [Офис в БЦ Геолог](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=298799619)
 
 [Общий обзор для непрограммистов](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=176788197)
@@ -9,6 +18,10 @@
 
 [Доска текущих задач](https://jira.postgrespro.ru/secure/RapidBoard.jspa?rapidView=14&selectedIssue=PGPRO-12287&quickFilter=90#)
 
+
+```bash
+ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
+```
 
 <!-- =============================================================================================================== -->
 ## In planned ...
@@ -33,19 +46,28 @@ Postgres ProPGPRO-15402
 
 #### PGPRO-11700 - Добавить тест для multixact members
 [PGPRO-11700](https://jira.postgrespro.ru/browse/PGPRO-11700)
+> ждет чека от девелопера по падению теста на ent-15
+
+#### PGPRO-15402 - Соединение нельзя оставлять в состоянии PGRES_TUPLES_CHUNK после выполнения запроса
+[PGPRO-15402](https://jira.postgrespro.ru/browse/PGPRO-15402)
 
 #### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
 [PGPRO-11599](https://jira.postgrespro.ru/browse/PGPRO-11599)
+> на 2025-11-12 ждет проверки ent-master
+
+<!-- =============================================================================================================== -->
+## Done
+<!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-15901 - Ревью фикса: Make gbtbeginscan() as a wrapper around btbeginscan().
+[PGPRO-15901](https://jira.postgrespro.ru/browse/PGPRO-15901)
+> Ok: 2025-11-18
 
 #### PGPRO-12968 - pageinpect: начать новую жизнь в Ent 18
 [PGPRO-12968](https://jira.postgrespro.ru/browse/PGPRO-12968)
 > менеджер бланБ Бернштейн для проблем задачи PGPRO-12968
 > замечаения 2025-10-30, передал Карине Л.
-15741 15700
-12668
-<!-- =============================================================================================================== -->
-## Done
-<!-- --------------------------------------------------------------------------------------------------------------- -->
+> Ok: 2025-11-12
 
 #### PGPRO-14028 - pg_pathman: починить тесты travis-ci на GitHub
 [PGPRO-14028](https://jira.postgrespro.ru/browse/PGPRO-14028)
@@ -68,4 +90,54 @@ Postgres ProPGPRO-15402
 [PGPRO-14650](https://jira.postgrespro.ru/browse/PGPRO-14650)
 > на Артеме, уточнить в связи с готовностью PGPRO-14886 и PGPRO-13785.
 
+
+<!-- =============================================================================================================== -->
+## Error is not problem PG
+<!-- --------------------------------------------------------------------------------------------------------------- -->
+
+[1]
+t/002_pg_upgrade.pl ..... 15/?
+#   Failed test 'pg_upgrade_output.d/ removed after pg_upgrade success'
+#   at t/002_pg_upgrade.pl line 505.
+t/002_pg_upgrade.pl ..... 20/? # Looks like you failed 2 tests of 21.
+t/002_pg_upgrade.pl ..... Dubious, test returned 2 (wstat 512, 0x200)
+Failed 2/21 subtests
+
+2025-11-13 10:08:48.902 MSK [131610] LOG:  starting PostgreSQL 18devel on x86_64-pc-linux-gnu, compiled by gcc-15 (GCC) 15.2.1 20250808 (Red Hat 15.2.1-1), 64-bit
+2025-11-13 10:08:48.902 MSK [131610] LOG:  Unix-domain socket path "/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/src/bin/pg_upgrade/tmp_check/.s.PGSQL.20343" is too long (maximum 107 bytes)
+2025-11-13 10:08:48.902 MSK [131610] WARNING:  could not create Unix-domain socket in directory "/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/src/bin/pg_upgrade/tmp_check"
+
+Note: move repo to 
+
+[2]
+
+
+<!-- =============================================================================================================== -->
+## ~/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/
+<!-- --------------------------------------------------------------------------------------------------------------- -->
+
+```bash
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+--enable-debug \
+--enable-tap-tests \
+--quiet \
+--prefix=$(pwd)/debug-install
+
+
+make -sj$(nproc) install && make -sj$(nproc) -C contrib/pgpro_gbtree install
+
+./debug-install/bin/initdb -k -D ./debug-install/data --no-locale
+
+./debug-install/bin/pg_ctl -D ./debug-install/data -l logfile start
+./debug-install/bin/pg_ctl -D ./debug-install/data -l logfile stop
+
+
+cat > statment.sql << EOF
+select version();
+EOF
+
+./debug-install/bin/psql --pset=pager=off -d 'postgres' -f statment.sql
+
+
+```
 

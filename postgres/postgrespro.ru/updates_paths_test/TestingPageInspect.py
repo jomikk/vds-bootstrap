@@ -102,8 +102,8 @@ def test_k():
     on_debug = False
 
     # Debugging
-    test_thread = 1
-    for item in range(test_thread, test_thread + 638):
+    test_thread = 170
+    for item in range(test_thread, test_thread + 637):
     # Release
     # for item in range(1, len(upgrade_paths)):
 

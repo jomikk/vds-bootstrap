@@ -22,6 +22,7 @@ Need SSH key on repo [PostgresPro](https://git.postgrespro.ru/pgpro-dev/postgres
 && cd gcc-mirror/gcc
 ```
 
+
 ## Build GCC a 64-bit-only compiler then configure with --disable-multilib
 
 https://github.com/gcc-mirror/gcc.git
@@ -100,6 +101,8 @@ git tag -n
 # %cd - дата коммитера
 # %cn - имя коммитера
 git log origin/<BRANCH> -n 20 --pretty=format:"%H %ad %an: %s" --date=iso
+
+git log -n 20 --pretty=format:"%H %ad %an: %s" --date=iso
 
 # на теге
 git rev-list <TAG> -n 1 --pretty=format:"%H %ad %an: %s" --date=iso

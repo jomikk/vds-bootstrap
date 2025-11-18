@@ -32,7 +32,7 @@
 # cd upload; scp ./check_pg_upgrade.sh tstfrm5:upload/ test@192.168.122.191:/home/test/
 # cd upload; scp ./check_pg_upgrade_test.sh tstfrm5:upload/ test@192.168.122.191:/home/test/
 
-BRANCHES=.branchs
+BRANCHES=~/.branchs_12968
 
 if [ ! -d "${HOME}" ]; then
     echo 'Warn: directory $HOME is not exist or is not def.'
@@ -50,7 +50,7 @@ if [ -d "${WORK_DIR}" ]; then
     echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
     export WORK_DIR
     export PROC_DIR=$WORK_DIR/process_dir
-    for version in $(seq 1 $(wc -l < ~/${BRANCHES})); do
+    for version in $(seq 1 $(wc -l < ${BRANCHES})); do
       export PG${version}=$WORK_DIR/"pg${version}"
     done
     echo 'Warn: update environment by $WORK_DIR'
@@ -77,16 +77,29 @@ fi
 # Версии и ветки для проверки обновлений, проверяем правило:
 #   От версии из ветки в списке можно перейти к версии из ветки в списке ниже посредством pg_upgrade
 #   рассматривая случаи только для old_majorversion < new_majorversion
+#{
+#git --no-pager branch -r | grep -E 'origin/REL9_6_STABLE$';
+#git --no-pager branch -r | grep -E 'origin/REL_[1-9]?[0-9]_STABLE$';
+#git --no-pager branch -r | grep -E 'origin/std-9.6$';
+#git --no-pager branch -r | grep -E 'origin/std-[1-9]?[0-9]$';
+#git --no-pager branch -r | grep -E 'origin/ent-9.6$';
+#git --no-pager branch -r | grep -E 'origin/ent-[1-9]?[0-9]$';
+#} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ${BRANCHES}
+
 {
 git --no-pager branch -r | grep -E 'origin/REL9_6_STABLE$';
 git --no-pager branch -r | grep -E 'origin/REL_[1-9]?[0-9]_STABLE$';
 git --no-pager branch -r | grep -E 'origin/std-9.6$';
 git --no-pager branch -r | grep -E 'origin/std-[1-9]?[0-9]$';
 git --no-pager branch -r | grep -E 'origin/ent-9.6$';
-git --no-pager branch -r | grep -E 'origin/ent-[1-9]?[0-9]$';
+git --no-pager branch -r | grep -E 'origin/ent-1[0-2]$';
+git --no-pager branch -r | grep -E 'origin/12968-ent-13$';
+git --no-pager branch -r | grep -E 'origin/12968-ent-14$';
+git --no-pager branch -r | grep -E 'origin/12968-ent-15$';
+git --no-pager branch -r | grep -E 'origin/12968-ent-16$';
+git --no-pager branch -r | grep -E 'origin/12968-ent-17$';
 git --no-pager branch -r | grep -E 'origin/12968-ent-master-3$';
-} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ~/${BRANCHES}
-
+} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ${BRANCHES}
 
 label() {
   case $1 in
@@ -120,9 +133,9 @@ mkdir $PROC_DIR
 echo "pg_entity = {" > ~/.folder_map.txt
 
 # крайний коммит ветки может меняться, тесты точно повторяемы только на конкретных коммитах - точках гита.
-for version in $(seq $(wc -l < ~/${BRANCHES})); do
+for version in $(seq $(wc -l < ${BRANCHES})); do
 
-    branch=$(sed -n ${version}p  ~/${BRANCHES})
+    branch=$(sed -n ${version}p  ${BRANCHES})
 
     echo -e "Create: version - ${version}; branch - \033[35m${branch}\033[0m"
 

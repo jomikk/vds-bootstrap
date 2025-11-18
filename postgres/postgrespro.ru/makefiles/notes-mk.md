@@ -1,4 +1,3 @@
-
 ### Posgres Professional
 
 В компании Postges Professional используется единообразная схема
@@ -7,12 +6,12 @@
 
 [Стандартные сборочные файлы Posgres Professional](https://git.postgrespro.ru/pgpro-pkg/makefiles)
 
-
 ### Linux kernel
 
 ```bash
 cd && cd Development/Repo/github.com/ && git clone git@github.com:torvalds/linux.git ./torvalds/linux
 ```
+
 ```terminaloutput
 Thu Oct 30 02:54:14 PM MSK 2025
 
@@ -29,6 +28,7 @@ Thu Oct 30 04:05:26 PM MSK 2025
 ```bash
 cd && cd Development/Repo/github.com/torvalds/linux && make help
 ```
+
 ```terminaloutput
 Cleaning targets:
   clean           - Remove most generated files but keep the config and
@@ -50,6 +50,55 @@ Configuration targets:
   defconfig       - New config with default from ARCH supplied defconfig
 ```
 
+### src/Makefile.global
+
+```text
+##########################################################################
+#
+# Customization
+#
+# This includes your local customizations if Makefile.custom exists
+# in the source directory.  This file doesn't exist in the original
+# distribution so that it doesn't get overwritten when you upgrade.
+#
+# NOTE:  Makefile.custom is from the pre-Autoconf days of PostgreSQL.
+# You are liable to shoot yourself in the foot if you use it without
+# knowing exactly what you're doing.  The preferred (and more
+# reliable) method is to communicate what you want to do to the
+# configure script, and leave the makefiles alone.
+#
+#-include $(top_srcdir)/src/Makefile.custom
+
+
+# Настройка
+Сюда входят ваши локальные настройки, если Makefile.custom присутствует в исходном каталоге. 
+Этот файл отсутствует в исходном дистрибутиве, чтобы не перезаписываться при обновлении.
+# ПРИМЕЧАНИЕ: 
+Makefile.custom появился ещё до появления Autoconf в PostgreSQL. 
+Вы рискуете навредить себе, если будете использовать его, не зная точно, что делаете. 
+Предпочтительный (и более надёжный) метод — сообщить скрипту конфигурации, что вы хотите сделать, и не трогать make-файлы.
+
+```
+
+```bash
+cd ~/Development/Repo/github.com/postgres/postgres/src/
+
+# @formatter:off
+
+cat > Makefile.custom <<\EOF
+repo:
+	echo "REPO: $(REPO)"
+	test -d $(REPO)
+EOF
+
+# @formatter:on
+
+cd ..
+
+
+make -f Makefile.custom --dry-run  # проверит синтаксис
+
+```
 
 ### mpg.mk
 
@@ -60,7 +109,7 @@ Configuration targets:
 
 ```
 
-Самая первая, необходимая, цель - проверить существование директории общего репозитория 
+Самая первая, необходимая, цель - проверить существование директории общего репозитория
 
 ```mpg.mk
 # Makefile for manager postgres
@@ -74,7 +123,7 @@ repo:
 	test -d $(REPO)
 ```
 
-Так как это первая, как и единственная цель в makefile, то она становится целью по умолчанию 
+Так как это первая, как и единственная цель в makefile, то она становится целью по умолчанию
 и не требует указывать себя при вызове make.
 
 ```bash
@@ -133,7 +182,6 @@ $ REPO=. make -f mpg.mk -s -e
 типа таких как - в целевой директории для клона пректа размещен какой то другой репозиторий
 и это считается ошибкой, может оказаться что в целевой директории уже находится необходимый репозиторий проекта
 и это не считается ошибкой, так как клонирование не является конечной целью, а лишь необходимым звеном.
-
 
 ```mpg.mk
 # Makefile for manager postgres

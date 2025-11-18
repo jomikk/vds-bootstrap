@@ -42,8 +42,10 @@ echo; echo "$(date +%s).$(date +%9N)"; do-git base-url-show\
 
 ```bash
 pgpro-git; go-git; 
+
+BRANCHES=.br11599
+
 {
-#echo -e "\033[35m"  
 git --no-pager branch -r | grep -E 'origin/REL9_6_STABLE$';
 git --no-pager branch -r | grep -E 'origin/REL_[1-9]?[0-9]_STABLE$';
 git --no-pager branch -r | grep -E 'origin/std-9.6$';
@@ -51,8 +53,7 @@ git --no-pager branch -r | grep -E 'origin/std-[1-9]?[0-9]$';
 git --no-pager branch -r | grep -E 'origin/ent-9.6$';
 git --no-pager branch -r | grep -E 'origin/ent-[1-9]?[0-9]$';
 git --no-pager branch -r | grep -E 'origin/ent-master$';
-#echo -e "\033[0m"
-} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ~/.branch
+} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ~/${BRANCHES}
 
 ```
 
@@ -498,16 +499,23 @@ cd pgpro-dev/postgrespro-sanitize
 ```bash
 # На собранном /usr/bin/gcc недостает библиотек,, либо ссылок на библиотеки, собираем на /usr/bin/gcc-15
 
+BRANCHES=~/.br11599
+LOGFILE=~/combinator11599.log
+
+export QA_UTILS=~/Development/Repo/git.postgrespro.ru/qa/utils/
+
+chmod a+x ${QA_UTILS}/combinator.py
+    
 cd ~/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro-sanitize
 
 export PG_TEST_EXTRA=big_values
 
-for branch in $(cat ~/.branch); do
+for branch in $(cat ${BRANCHES}); do
   echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
   {
     echo "branch: ${branch}"
     date
-  } | tee -a ~/asan.log
+  } | tee -a ${LOGFILE}
   
   git clean -dfxq
   git reset --hard
@@ -521,21 +529,24 @@ for branch in $(cat ~/.branch); do
   
   git clone git@github.com:arseny114/rum.git rum && cd rum && git checkout PGPRO-11599_bitmap
   echo -e "\033[92m commit contrib/rum: $(git rev-parse HEAD) \033[0m" && git --no-pager log -n 1 --pretty=format:"%H %ad %an: %s" --date=iso && cd ../..
-  
+
+  export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+   
   CC='/usr/bin/gcc-15' \
   CFLAGS="-std=gnu17 -O0 -Wall" \
-  CPPFLAGS="-Og \
-        -fsanitize=address \
-        -fsanitize=undefined \
-        -fno-sanitize-recover=all \
-        -fno-sanitize=nonnull-attribute \
-        -fstack-protector" \
+  CPPFLAGS="-Og -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-sanitize=nonnull-attribute -fstack-protector" \
   LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan"  \
     ./configure \
       --enable-debug \
       --enable-tap-tests --enable-cassert \
       --quiet \
       --prefix=$(pwd)/build
+     
+  {
+    echo "configure"
+    date
+  } | tee -a ${LOGFILE}
+
       
   make -sj$(nproc)
   make -sj$(nproc) -C contrib/rum
@@ -543,18 +554,69 @@ for branch in $(cat ~/.branch); do
   {
     echo "build"
     date
-  } | tee -a ~/asan.log
+  } | tee -a ${LOGFILE}
 
-  export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
   make -s -k -C contrib/rum  check;
   
   {
     echo "contrib/rum  check"
     date
-  } | tee -a ~/asan.log
-
+  } | tee -a ${LOGFILE}
+  
+  LABEL=$(echo ${branch} | sed -n 's/origin\///p')
+    
+    for i in $(seq 10); do
+      IDATE=$(date +"%Y%m%d_%H%M%S_%3N")
+           
+      echo -e "\033[31mIteration ${i}\033[0m";
+      echo "date: ${IDATE}"
+    
+      COMB_DIR=${QA_UTILS}/${LABEL}/comb_${IDATE}
+      mkdir -p ${COMB_DIR}
+      mkdir -p ${COMB_DIR}/log
+      
+#      # Makefile.global
+#      NO_TEMP_INSTALL=1 \
+#      TEMP_CONFIG=${QA_UTILS}/extra.conf \
+#      EXTRA_REGRESS_OPTS="--launcher=${QA_UTILS}/combinator.py"
+#      # combinator.py
+#      COMBINATOR_HISTORY_DIR=${QA_UTILS}/${LABEL}/comb_${IDATE}
+             
+      NO_TEMP_INSTALL=1 \
+      TEMP_CONFIG=${QA_UTILS}/extra.conf \
+      EXTRA_REGRESS_OPTS="--launcher=${QA_UTILS}/combinator.py" \
+      COMBINATOR_HISTORY_DIR=${COMB_DIR} \
+      make check > ${QA_UTILS}/check_${IDATE}.log 2>&1;
+      
+      echo "combinator + make check"
+    
+      NO_TEMP_INSTALL=1 \
+      TEMP_CONFIG=${QA_UTILS}/extra.conf \
+      EXTRA_REGRESS_OPTS="--launcher=${QA_UTILS}/combinator.py" \
+      COMBINATOR_HISTORY_DIR=${COMB_DIR} \
+      make -C contrib/rum check > ${QA_UTILS}/check_${IDATE}_e.log 2>&1;
+      
+      echo "combinator + contrib/rum check"
+        
+      cp -f src/test/regress/log/* ${COMB_DIR}/log/
+      
+      sleep 3;
+    
+#      if coredumpctl --no-pager --since=2025-11-11 | grep -E "$(seq -s ':|' 9 23):" || grep '\(: runtime error:\|AddressSanitizer\)' -r src/test/regress/log/; 
+#      then
+#        echo "FAIL"; break;
+#      fi;
+    done;
 done
 ```
+
+
+```bash
+cat ~/.br11599 | sed -n 's/origin\///p'
+
+```
+ 
+
 
 
 ```text
@@ -562,7 +624,7 @@ done
 # (test process exited with exit code 2)
 # parallel group (2 tests):  oidjoins event_trigger
 
-sudo coredumpctl list | grep 2025-10-10
+sudo coredumpctl list | grep 2025-11-12
 
 coredumpctl gdb 42641
 bt

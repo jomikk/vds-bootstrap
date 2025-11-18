@@ -855,6 +855,28 @@ $ cd && cd Development/Repo/git.postgrespro.ru
 $ git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ./pgpro-dev/postgrespro
 ```
 
+Перенос репозитория для тестирования из-за ошибки связанной с проблемой длинных путей для сокетов, 
+
+```text
+
+t/002_pg_upgrade.pl ..... 15/?
+#   Failed test 'pg_upgrade_output.d/ removed after pg_upgrade success'
+#   at t/002_pg_upgrade.pl line 505.
+t/002_pg_upgrade.pl ..... 20/? # Looks like you failed 2 tests of 21.
+t/002_pg_upgrade.pl ..... Dubious, test returned 2 (wstat 512, 0x200)
+Failed 2/21 subtests
+
+2025-11-13 10:08:48.902 MSK [131610] LOG:  starting PostgreSQL 18devel on x86_64-pc-linux-gnu, compiled by gcc-15 (GCC) 15.2.1 20250808 (Red Hat 15.2.1-1), 64-bit
+2025-11-13 10:08:48.902 MSK [131610] LOG:  Unix-domain socket path "/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/src/bin/pg_upgrade/tmp_check/.s.PGSQL.20343" is too long (maximum 107 bytes)
+2025-11-13 10:08:48.902 MSK [131610] WARNING:  could not create Unix-domain socket in directory "/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/src/bin/pg_upgrade/tmp_check"
+
+```
+
+```bash
+git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ~/pg
+```
+
+
 #### [qa / utils](https://git.postgrespro.ru/qa/utils)
 
 ```
