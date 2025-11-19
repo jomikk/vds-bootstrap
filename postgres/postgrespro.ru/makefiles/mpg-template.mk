@@ -47,7 +47,7 @@ installcheck1: start
 	cd $(REPO)/$(LINK) && pwd && $(MAKE) -s installcheck \
 	&& echo "[Ok][${TIMEPOINT}] make installcheck" | tee -a ${LOG}
 
-.PHONY: repo clone log tag branch grep custom init start stop
+.PHONY: repo clone log tag branch grep custom init start stop socket
 
 # Env.
 # -----------------------------------------------------------------------------
@@ -83,9 +83,16 @@ status:
 	cd ${prefix}/bin \
 	&& ./pg_ctl status -D "${prefix}/../Data"
 
+socket:
+	echo $$(ss -xlp | grep '.s.PGSQL.')
 
-custom:
-	cp -f $(lastword $(MAKEFILE_LIST)) $(REPO)/$(LINK)/src/Makefile.custom
+open:
+	 $$(dolphin --new-window $(REPO)/$(LINK))&
+
+
+## Усди хотим переносить в репозиторий, но это не так интересно, ведь этот маке управляет клонированием, т.е. репозитория еще нет
+#custom:
+#	cp -f $(lastword $(MAKEFILE_LIST)) $(REPO)/$(LINK)/src/Makefile.custom
 
 psql:
 	cd ${prefix}/bin \
