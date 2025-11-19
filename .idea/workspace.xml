@@ -19,19 +19,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-11700.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15901.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/pg-build-farm.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/editor.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/editor.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile-in-action.pptx" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/images/Running-configure.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/images/automake.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/images/autotools.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/images/prefix-variables.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/images/prefix-variables2.png" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/images/root-cloned-repo.png" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-11599.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-11599.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-13785.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-13785.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15430.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15430.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/mpg.mk" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/mpg.mk" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/notes-mk.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/notes-mk.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/notes-by-build-of-postgres.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/notes-by-build-of-postgres.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/onboarding-qa.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/onboarding-qa.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -246,6 +244,17 @@
   </component>
   <component name="UnknownFeatures">
     <option featureType="com.intellij.fileTypeFactory" implementationName=".bashrc" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />
