@@ -1,0 +1,1 @@
+/home/jomikk/github.com/postgres/postgres/src/test/locale/koi8-to-win1251/Makefile

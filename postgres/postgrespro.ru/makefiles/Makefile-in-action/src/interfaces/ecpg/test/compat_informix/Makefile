@@ -1,0 +1,1 @@
+/home/jomikk/github.com/postgres/postgres/src/interfaces/ecpg/test/compat_informix/Makefile

@@ -1,0 +1,1 @@
+/home/jomikk/github.com/postgres/postgres/src/test/modules/dummy_index_am/Makefile

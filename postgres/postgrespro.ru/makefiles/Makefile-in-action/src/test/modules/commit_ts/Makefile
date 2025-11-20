@@ -1,0 +1,1 @@
+/home/jomikk/github.com/postgres/postgres/src/test/modules/commit_ts/Makefile

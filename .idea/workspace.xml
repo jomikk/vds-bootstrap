@@ -19,10 +19,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile-in-action.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/mpg.mk" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile-in-action.pptx" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile-in-action.pptx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/mpg.mk" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/mpg-template.mk" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Screenshot_20251119_195405.png" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/.branches" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile-in-action.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile-in-action.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/notes-mk.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/notes-mk.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -47,40 +48,42 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Makefile Target.checkout (1).executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.checkout.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.git-pg-version.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.gitstatus.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.print-cc.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.print-cxx.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
-    &quot;SHELLCHECK.PATH&quot;: &quot;I do mind&quot;,
-    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
-    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/build&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;terminal&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Makefile Target.checkout (1).executor": "Run",
+    "Makefile Target.checkout.executor": "Run",
+    "Makefile Target.git-pg-version.executor": "Run",
+    "Makefile Target.gitstatus.executor": "Run",
+    "Makefile Target.init.executor": "Run",
+    "Makefile Target.log.executor": "Run",
+    "Makefile Target.print-cc.executor": "Run",
+    "Makefile Target.print-cxx.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.RadMigrateCodeStyle": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "SHELLCHECK.PATH": "I do mind",
+    "cf.first.check.clang-format": "false",
+    "cidr.known.project.marker": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/build",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "terminal",
+    "vue.rearranger.settings.migration": "true"
   },
-  &quot;keyToStringList&quot;: {
-    &quot;DatabaseDriversLRU&quot;: [
-      &quot;postgresql&quot;
+  "keyToStringList": {
+    "DatabaseDriversLRU": [
+      "postgresql"
     ]
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/patches/valgrind" />
@@ -95,21 +98,21 @@
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/.jomikk/tasks/pgpro-13400" />
     </key>
   </component>
-  <component name="RunManager" selected="Makefile Target.print-cxx">
+  <component name="RunManager" selected="Makefile Target.init">
     <configuration name="checkout (1)" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
       <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/git.mk" target="checkout" workingDirectory="" arguments="">
         <envs />
       </makefile>
       <method v="2" />
     </configuration>
-    <configuration name="checkout" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
-      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/.jomikk/addon/PG_GNUmakefile_Addon.mk" target="checkout" workingDirectory="" arguments="">
+    <configuration name="init" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
+      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/mpg.mk" target="init" workingDirectory="" arguments="">
         <envs />
       </makefile>
       <method v="2" />
     </configuration>
-    <configuration name="git-pg-version" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
-      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/make/PG_GNUmakefile_Addon.mk" target="git-pg-version" workingDirectory="" arguments="">
+    <configuration name="log" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
+      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/mpg.mk" target="log" workingDirectory="" arguments="">
         <envs />
       </makefile>
       <method v="2" />
@@ -128,11 +131,11 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="Makefile Target.init" />
+        <item itemvalue="Makefile Target.log" />
         <item itemvalue="Makefile Target.print-cxx" />
         <item itemvalue="Makefile Target.print-cc" />
         <item itemvalue="Makefile Target.checkout (1)" />
-        <item itemvalue="Makefile Target.git-pg-version" />
-        <item itemvalue="Makefile Target.checkout" />
       </list>
     </recent_temporary>
   </component>
@@ -230,6 +233,7 @@
       <workItem from="1763362216068" duration="24609000" />
       <workItem from="1763446235983" duration="10121000" />
       <workItem from="1763458322067" duration="15009000" />
+      <workItem from="1763611424527" duration="19157000" />
     </task>
     <servers />
   </component>
