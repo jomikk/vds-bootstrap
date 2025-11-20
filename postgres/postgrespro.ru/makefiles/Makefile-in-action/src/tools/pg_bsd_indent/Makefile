@@ -1,1 +1,0 @@
-/home/jomikk/github.com/postgres/postgres/src/tools/pg_bsd_indent/Makefile

@@ -1,1 +1,0 @@
-/home/jomikk/github.com/postgres/postgres/src/test/modules/spgist_name_ops/Makefile

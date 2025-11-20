@@ -1,1 +1,0 @@
-/home/jomikk/github.com/postgres/postgres/src/test/modules/dummy_seclabel/Makefile

@@ -1,1 +1,0 @@
-/home/jomikk/github.com/postgres/postgres/doc/src/sgml/images/Makefile

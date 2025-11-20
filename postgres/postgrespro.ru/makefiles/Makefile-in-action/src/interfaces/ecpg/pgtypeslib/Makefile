@@ -1,1 +1,0 @@
-/home/jomikk/github.com/postgres/postgres/src/interfaces/ecpg/pgtypeslib/Makefile

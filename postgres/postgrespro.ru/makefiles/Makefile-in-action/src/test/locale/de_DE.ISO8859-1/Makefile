@@ -1,1 +1,0 @@
-/home/jomikk/github.com/postgres/postgres/src/test/locale/de_DE.ISO8859-1/Makefile

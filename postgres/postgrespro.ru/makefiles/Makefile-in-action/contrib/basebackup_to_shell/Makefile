@@ -1,1 +1,0 @@
-/home/jomikk/github.com/postgres/postgres/contrib/basebackup_to_shell/Makefile

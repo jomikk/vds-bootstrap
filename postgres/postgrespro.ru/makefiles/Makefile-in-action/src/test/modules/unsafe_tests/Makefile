@@ -1,1 +1,0 @@
-/home/jomikk/github.com/postgres/postgres/src/test/modules/unsafe_tests/Makefile
