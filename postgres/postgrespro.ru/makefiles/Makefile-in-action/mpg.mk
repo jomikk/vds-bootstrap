@@ -8,6 +8,8 @@ PROJECT=postgres/postgres
 REPO:=~/Development/Repo
 LINK:=$(HUB)/$(PROJECT)
 
+CC='/usr/bin/gcc-15'
+
 subdir = $(realpath --relative-to=$(REPO)/$(LINK) $(pwd))
 top_builddir = $(realpath --relative-to=$(pwd) $(REPO)/$(LINK))
 -include $(REPO)/$(LINK)/src/Makefile.global
@@ -20,9 +22,6 @@ psql:
 
 
 
-inst:
-	cd $(REPO)/$(LINK) && pwd && $(MAKE) -s install \
-	&& echo "[Ok] make install"
 
 # Cluster
 # -----------------------------------------------------------------------------
@@ -51,14 +50,25 @@ stop:
 
 status:
 	cd ${prefix}/bin \
-	&& ./pg_ctl status -D "${prefix}/../Data"
+	&& ./pg_ctl status -D "${prefix}/data"
 
-GITLOG_COUNT:=5
+# Build
+# example: make -sf mpg.mk inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+#          mpg.mk -> Makefile
+#          make -s inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+# -----------------------------------------------------------------------------
+inst:
+	cd $(REPO)/$(LINK) && pwd \
+	&& $(MAKE) -s install \
+	&& echo "[Ok] make install"
 
-conf: clone
-	CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" $(REPO)/$(LINK)/configure $(CONFIGURE_PARAMS) --quiet \
-	&& echo "[Ok] configure : ${CFLAGS}"
+conf: log
+	cd $(REPO)/$(LINK) && pwd \
+	&& CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" ./configure $(CONFIGURE_PARAMS) --quiet \
+	&& echo -e "\n\033[32m[Ok] configure\033[0m" || echo -e "\n\033[31m[Err] configure\033[0m"
 
+# Git
+# -----------------------------------------------------------------------------
 grep-branch-%: clone
 	echo "$(lastword $(MAKEFILE_LIST))"
 	git -C $(REPO)/$(LINK) --no-pager branch -a | grep '$*' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//' | tee .branches
@@ -73,7 +83,7 @@ branch: clone
 tag: clone
 	git -C $(REPO)/$(LINK) --no-pager tag -n
 
-
+GITLOG_COUNT:=5
 
 log: clone
 	git -C $(REPO)/$(LINK) --no-pager log -n $(GITLOG_COUNT) \
