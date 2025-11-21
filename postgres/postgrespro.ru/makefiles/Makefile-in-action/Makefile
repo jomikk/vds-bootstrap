@@ -15,40 +15,47 @@ subdir = $(realpath --relative-to=$(REPO)/$(LINK) $(pwd))
 top_builddir = $(realpath --relative-to=$(pwd) $(REPO)/$(LINK))
 -include $(REPO)/$(LINK)/src/Makefile.global
 
+#  make -s start psql stop REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'  COMMAND="select version();"
 psql:
-	cd ${prefix}/bin \
-	&& echo $$(pwd) \
-	&& ./psql --pset=pager=off -U 'test' -d 'postgres' -c "$(COMMAND)" \
-	&& (echo "[Ok] make psql" }) || (echo "[Err] make psql" })
+	echo -e "\033[36m[Run] $@\033[0m"
+	echo $$(pwd) \
+	&& ${prefix}/bin/psql --pset=pager=off -U 'test' -d 'postgres' -c "$(COMMAND)" \
+	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
 
 # Cluster
 # -----------------------------------------------------------------------------
-init:
-	mkdir -p ${prefix}/../Data \
+init: inst
+	echo -e "\033[36m[Run] $@\033[0m"
+	mkdir -p ${prefix}/data \
 	&& cd ${prefix}/bin \
 	&& echo "123456" > .init_pass \
-	&& ./initdb -D "${prefix}/../Data" --username='test' --pwfile=".init_pass" $(INITDB_PARAMS) \
+	&& ./initdb -D "${prefix}/data" --username='test' --pwfile=".init_pass" $(INITDB_PARAMS) \
 	&& rm -f .init_pass \
-	&& echo "[Ok] make init"
+	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
 
-start:
+start: init
+	echo -e "\033[36m[Run] $@\033[0m"
 	cd ${prefix}/bin \
-	&& ./pg_ctl start -D "${prefix}/../Data" -l "${prefix}/bin/postgres.log" -t 120 \
-	&& echo "[Ok] make start"
+	&& ./pg_ctl start -D "${prefix}/data" -l "${prefix}/bin/logfile" -t 120 \
+	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
 
 restart:
+	echo -e "\033[36m[Run] $@\033[0m"
 	cd ${prefix}/bin \
-	&& ./pg_ctl restart -D "${prefix}/../Data" -l "${prefix}/bin/postgres.log" -t 120 \
-	&& echo "[Ok] make restart"
+	&& ./pg_ctl restart -D "${prefix}/data" -l "${prefix}/bin/logfile" -t 120 \
+	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
 
 stop:
+	echo -e "\033[36m[Run] $@\033[0m"
 	cd ${prefix}/bin \
-	&& ./pg_ctl stop -D "${prefix}/../Data" \
-	&& (echo "[Ok] make stop" ) || (echo "[Skip] make stop" )
+	&& ./pg_ctl stop -D "${prefix}/data" \
+	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
 
 status:
+	echo -e "\033[36m[Run] $@\033[0m"
 	cd ${prefix}/bin \
-	&& ./pg_ctl status -D "${prefix}/data"
+	&& ./pg_ctl status -D "${prefix}/data" \
+	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
 
 # Build
 # example: make -sf mpg.mk inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
@@ -57,27 +64,27 @@ status:
 #make -C $(REPO)/$(LINK) -sj$(proc) all
 # -----------------------------------------------------------------------------
 # Собрать в директории клона
-inst:
-	echo -e "\033[36m[Run] inst\033[0m"
-	cd $(REPO)/$(LINK) && pwd \
-	&& $(MAKE) -sf Makefile -j$(proc) \
-	&& echo -e "\033[32m[Ok] inst\033[0m"
+inst: build
+	echo -e "\033[36m[Run] $@\033[0m"
+	echo "Install directory: ${prefix}"
+	$(MAKE) -C $(REPO)/$(LINK)/$(INTERNAL) -sf Makefile install \
+	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
 
 # make -s git-reset conf build REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
-INTERNAL:=''
+INTERNAL:=
 
-build:
-	echo -e "\033[36m[Run] build\033[0m"
+build: conf
+	echo -e "\033[36m[Run] $@\033[0m"
 	echo "Build path: $(REPO)/$(LINK)/$(INTERNAL)"
 	$(MAKE) -C $(REPO)/$(LINK)/$(INTERNAL) -sf Makefile -j$(proc) \
-	&& echo -e "\033[32m[Ok] build\033[0m"
+	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
 
 # Сконфигурировать под сборку в директории клона
 conf: log
-	echo -e "\033[36m[Run] conf\033[0m"
+	echo -e "\033[36m[Run] $@\033[0m"
 	cd $(REPO)/$(LINK) && pwd \
 	&& CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" ./configure $(CONFIGURE_PARAMS) --quiet \
-	&& echo -e "\033[32m[Ok] configure\033[0m" || echo -e "\033[31m[Err] configure\033[0m"
+	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
 
 ## Собрать в  в директории расположения этого файла
 #inst:
