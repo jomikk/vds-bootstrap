@@ -18,6 +18,10 @@ cat /proc/sys/kernel/random/uuid
 
 ### Base test.
 
+```bash
+dolphin --new-window ~/pg/ &
+```
+
 
 ```bash
 # Link 
@@ -26,20 +30,17 @@ cd ~/pg
 # <Launch from repo git.postgrespro.ru/pgpro-dev/postgrespro>
 
 BRANCHES=~/.br11700
-PATCH=~/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches/tasks/pgpro-13400/t_002_pg_upgrade.patch
 
 cat > ${BRANCHES} << EOF
-11700-ent-master-2
-11700-ent-17
-11700-ent-16
-11700-ent-15
-11700-ent-14
-11700-ent-13
+origin/11700-ent-master-2
+origin/11700-ent-17
+origin/11700-ent-16
+origin/11700-ent-15
 EOF
 
-cat > ${BRANCHES} << EOF
-11700-ent-15
-EOF
+#cat > ${BRANCHES} << EOF
+#origin/11700-ent-14
+#EOF
 
 for branch in $(cat ${BRANCHES}); do
   echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
@@ -50,6 +51,7 @@ for branch in $(cat ${BRANCHES}); do
   git checkout ${branch} || return 1;
 
   echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
   
   CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
       --enable-debug \
@@ -61,33 +63,69 @@ for branch in $(cat ${BRANCHES}); do
   make -sj$(nproc) 
   echo '[Ok] build'
 
-#  make -sj$(nproc) check
-#  echo '[Ok] check'
-  
-  # git apply --check ${PATCH} || return 1;
-  PG_TEST_NOCLEAN=1 PG_TEST_EXTRA=t/006_offset make -s -C src/bin/pg_upgrade check
-  
-#  
-#  make -sj$(nproc) install 
-#  echo '[Ok] install'
-#  
-#  ./build/bin/initdb -D ./build/data -k --no-locale
-#
-#  ./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
-#  echo '[Ok] start'
-#  
-#  ss -xlp | grep .s.PGSQL.
-#   
-#  make -sj$(nproc) installcheck
-#  echo '[Ok] installcheck'
-#  
-#  ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
-#  echo '[Ok] stop'
-#  
-#  ss -xlp | grep .s.PGSQL.
+  # make -sj$(nproc) check
+  # echo '[Ok] check'
+
+  make -s -C src/bin/pg_upgrade check PG_TEST_NOCLEAN=1 PG_TEST_EXTRA=t/006_offset
   
 done
 ```
+
+```bash
+cd ~/pg
+
+BRANCHES=~/.br11700
+
+cat > ${BRANCHES} << EOF
+origin/11700-ent-14
+EOF
+
+for branch in $(cat ${BRANCHES}); do
+#  cd ~/pg
+  
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
+  
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout ${branch}
+
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
+      --enable-debug \
+      --enable-tap-tests \
+      --quiet \
+      --prefix=$(pwd)/build
+  echo '[Ok] configure'  
+
+  make -sj$(nproc) 
+  echo '[Ok] build'
+  
+  echo -e "check-prove:" >> src/bin/pg_upgrade/Makefile
+  echo -e "\t\$(prove_check)" >> src/bin/pg_upgrade/Makefile
+  
+  #  # Так тест t/005_cfs_upgrade.pl проходит успешно, без check ошибка
+  #  make -s -C src/bin/pg_upgrade check
+  #  make -s -C src/bin/pg_upgrade check-prove PROVE_TESTS='t/005_cfs_upgrade.pl' PROVE_FLAGS='-v'
+
+  make -s -C src/bin/pg_upgrade check
+  make -s -C src/bin/pg_upgrade check-prove PROVE_TESTS='t/006_offset.pl' PROVE_FLAGS='-v' PG_TEST_EXTRA='t/006_offset'
+done
+```
+
+```bash
+cd ~/pg
+
+echo -e "check-prove:" >> src/bin/pg_upgrade/Makefile
+echo -e "\t\$(prove_check)" >> src/bin/pg_upgrade/Makefile
+
+```
+
+make -s  check-prove PROVE_TESTS='t/005_cfs_upgrade.pl' PROVE_FLAGS='-v'
+prove -v t/005_cfs_upgrade.pl
+
 
 ### 2. Запуск под Valgrind (только стандартные regress тесты)
 
@@ -101,17 +139,11 @@ cd ~/pg
 BRANCHES=~/.br11700
 
 cat > ${BRANCHES} << EOF
-11700-ent-master-2
-11700-ent-17
-11700-ent-16
-11700-ent-15
-11700-ent-14
-11700-ent-13
+origin/11700-ent-master-2
+origin/11700-ent-17
+origin/11700-ent-16
+origin/11700-ent-15
 EOF
-
-#cat > ${BRANCHES} << EOF
-#11700-ent-master-2
-#EOF
 
 date | tee -a ~/valgrind.log
 
@@ -128,6 +160,7 @@ for branch in $(cat ${BRANCHES}); do
   git checkout -f -B local/${branch#origin/} ${branch}
 
   echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
   
   CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
     --enable-debug \
@@ -142,7 +175,7 @@ for branch in $(cat ${BRANCHES}); do
     date
   } | tee -a ~/valgrind.log
 
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind -C src/bin/pg_upgrade
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind -C src/bin/pg_upgrade 
   
   {
     echo "ci_base/postmaster.log: $(date)"
@@ -180,12 +213,84 @@ chmod a+x ${QA_UTILS}/combinator.py
 cd ~/pg
 
 cat > ${BRANCHES} << EOF
-11700-ent-master-2
-11700-ent-17
-11700-ent-16
-11700-ent-15
-11700-ent-14
-11700-ent-13
+origin/11700-ent-master-2
+origin/11700-ent-17
+origin/11700-ent-16
+origin/11700-ent-15
+origin/11700-ent-14
+origin/11700-ent-13
+EOF
+
+for branch in $(cat ${BRANCHES}); do
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
+  {
+    echo "branch: ${branch}"
+    date
+  } | tee -a ${LOGFILE}
+  
+  git clean -dfxq
+  git reset --hard
+  git checkout -f -B build ${branch}
+
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  
+  export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+   
+  CC='/usr/bin/gcc-15' \
+  CFLAGS="-std=gnu17 -O0 -Wall" \
+  CPPFLAGS="-Og -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-sanitize=nonnull-attribute -fstack-protector" \
+  LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan"  \
+    ./configure \
+      --enable-debug \
+      --enable-tap-tests --enable-cassert \
+      --quiet \
+      --prefix=$(pwd)/build
+     
+  {
+    echo "configure"
+    date
+  } | tee -a ${LOGFILE}
+
+      
+  make -sj$(nproc)
+#  make -sj$(nproc) -C contrib/rum
+  
+  {
+    echo "build"
+    date
+  } | tee -a ${LOGFILE}
+
+  
+  PG_TEST_NOCLEAN=1 PG_TEST_EXTRA=t/006_offset make -s -C src/bin/pg_upgrade check
+  
+done
+```
+
+
+
+
+
+
+```bash
+# На собранном /usr/bin/gcc недостает библиотек,, либо ссылок на библиотеки, собираем на /usr/bin/gcc-15
+
+BRANCHES=~/.br11700
+LOGFILE=~/combinator11700.log
+
+export QA_UTILS=~/Development/Repo/git.postgrespro.ru/qa/utils/
+
+chmod a+x ${QA_UTILS}/combinator.py
+
+cd ~/pg
+
+cat > ${BRANCHES} << EOF
+origin/11700-ent-master-2
+origin/11700-ent-17
+origin/11700-ent-16
+origin/11700-ent-15
+origin/11700-ent-14
+origin/11700-ent-13
 EOF
 
 
@@ -203,7 +308,8 @@ for branch in $(cat ${BRANCHES}); do
   git checkout -f -B build ${branch}
 
   echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
-
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  
   export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
    
   CC='/usr/bin/gcc-15' \

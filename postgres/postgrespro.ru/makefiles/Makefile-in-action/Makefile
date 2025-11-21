@@ -21,9 +21,6 @@ psql:
 	&& ./psql --pset=pager=off -U 'test' -d 'postgres' -c "$(COMMAND)" \
 	&& (echo "[Ok] make psql" }) || (echo "[Err] make psql" })
 
-
-
-
 # Cluster
 # -----------------------------------------------------------------------------
 init:
@@ -66,6 +63,15 @@ inst:
 	&& $(MAKE) -sf Makefile -j$(proc) \
 	&& echo -e "\033[32m[Ok] inst\033[0m"
 
+# make -s git-reset conf build REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+INTERNAL:=''
+
+build:
+	echo -e "\033[36m[Run] build\033[0m"
+	echo "Build path: $(REPO)/$(LINK)/$(INTERNAL)"
+	$(MAKE) -C $(REPO)/$(LINK)/$(INTERNAL) -sf Makefile -j$(proc) \
+	&& echo -e "\033[32m[Ok] build\033[0m"
+
 # Сконфигурировать под сборку в директории клона
 conf: log
 	echo -e "\033[36m[Run] conf\033[0m"
@@ -81,7 +87,7 @@ conf: log
 #	&& echo "[Ok] make install"
 
 
-## Сконфигурировать под сборку в директории расположения этого файла
+## Сконфигурировать под сборку в директории расположения этого файла, но файл дожен называться иначе или его перезатрет копирование
 #conf: log
 #	echo -e "\033[36m[Run] conf\033[0m"
 #	CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" $(REPO)/$(LINK)/configure $(CONFIGURE_PARAMS) --quiet \
