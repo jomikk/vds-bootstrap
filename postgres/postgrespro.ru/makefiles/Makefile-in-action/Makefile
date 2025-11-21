@@ -1,6 +1,7 @@
 
 
 # Makefile for manager postgres
+# cd ~/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/makefiles/Makefile-in-action
 
 HUB=github.com
 PROJECT=postgres/postgres
@@ -55,17 +56,36 @@ status:
 # Build
 # example: make -sf mpg.mk inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
 #          mpg.mk -> Makefile
-#
+#          make -s git-reset conf inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+#make -C $(REPO)/$(LINK) -sj$(proc) all
 # -----------------------------------------------------------------------------
+# Собрать в директории клона
 inst:
+	echo -e "\033[36m[Run] inst\033[0m"
 	cd $(REPO)/$(LINK) && pwd \
-	&& make -sj$(proc) all \
-	&& echo "[Ok] make install"
+	&& $(MAKE) -sf Makefile -j$(proc) \
+	&& echo -e "\033[32m[Ok] inst\033[0m"
 
+# Сконфигурировать под сборку в директории клона
 conf: log
+	echo -e "\033[36m[Run] conf\033[0m"
 	cd $(REPO)/$(LINK) && pwd \
 	&& CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" ./configure $(CONFIGURE_PARAMS) --quiet \
-	&& echo -e "\n\033[32m[Ok] configure\033[0m" || echo -e "\n\033[31m[Err] configure\033[0m"
+	&& echo -e "\033[32m[Ok] configure\033[0m" || echo -e "\033[31m[Err] configure\033[0m"
+
+## Собрать в  в директории расположения этого файла
+#inst:
+#	echo -e "\033[36m[Run] inst\033[0m"
+#	pwd \
+#	&& $(MAKE) -sf Makefile -j$(proc) \
+#	&& echo "[Ok] make install"
+
+
+## Сконфигурировать под сборку в директории расположения этого файла
+#conf: log
+#	echo -e "\033[36m[Run] conf\033[0m"
+#	CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" $(REPO)/$(LINK)/configure $(CONFIGURE_PARAMS) --quiet \
+#	&& echo -e "\033[32m[Ok] configure\033[0m" || echo -e "\033[31m[Err] configure\033[0m"
 
 # Git
 # -----------------------------------------------------------------------------
@@ -86,16 +106,25 @@ tag: clone
 GITLOG_COUNT:=5
 
 log: clone
+	echo -e "\033[36m[Run] log\033[0m"
 	git -C $(REPO)/$(LINK) --no-pager log -n $(GITLOG_COUNT) \
 	--pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso \
-	&& echo -e "\n\033[32m[Ok] log\033[0m" || echo -e "\n\033[31m[Err] log\033[0m"
+	&& echo -e "\033[32m[Ok] log\033[0m" || echo -e "\033[31m[Err] log\033[0m"
+
+git-reset: repo
+	echo -e "\033[36m[Run] git-reset\033[0m"
+	echo "LINK: $(LINK)"
+	git -C $(REPO)/$(LINK) clean -dfxq && git -C $(REPO)/$(LINK) reset --hard \
+	&& echo -e "\033[32m[Ok] git-reset\033[0m" || echo -e "\033[31m[Err] git-reset\033[0m"
 
 clone: repo
+	echo -e "\033[36m[Run] clone\033[0m"
 	echo "LINK: $(LINK)"
 	test -d $(REPO)/$(LINK) \
 	&& (git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" && echo -e "\033[35m[Skip] clone\033[0m" || exit 1) \
 	|| (git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK) && echo -e "\033[32m[Ok] clone\033[0m" || echo -e "\033[31m[Err] clone\033[0m")
 
 repo:
+	echo -e "\033[36m[Run] repo\033[0m"
 	echo "REPO: $(REPO)"
-	test -d $(REPO)
+	test -d $(REPO) && echo -e "\033[32m[Ok] repo\033[0m" || echo -e "\033[31m[Err] repo\033[0m"

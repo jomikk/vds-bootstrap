@@ -150,10 +150,14 @@ clone: repo
 	&& (git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" && echo -e "\033[35m[Skip] clone\033[0m" || exit 1) \
 	|| (git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK) && echo -e "\033[32m[Ok] clone\033[0m" || echo -e "\033[31m[Err] clone\033[0m")
 
+# На такой цели ошибка выведет строку где произошла ошибка make: *** [Makefile:106: repo] Error 1
 repo:
 	echo "REPO: $(REPO)"
 	test -d $(REPO)
-
+# Так при ошибке будет сообщение [Err] clone
+#repo:
+#	echo "REPO: $(REPO)"
+#	test -d $(REPO) && echo -e "\033[32m[Ok] clone\033[0m" || echo -e "\033[31m[Err] clone\033[0m"
 
 checkout-%: grep-branch-%
 	echo "$(lastword $(MAKEFILE_LIST))"
@@ -168,10 +172,15 @@ checkout-%: grep-branch-%
 	#done;
 #	git -C $(REPO)/$(LINK) --no-pager checkout $$(@$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -s grep-branch-'$*')
 
-
-
-
-
+#
+## Выполнится перед любой целью
+#$(VERBOSE).SILENT:
+#
+#%::
+#	@echo "hello 123"
+#	@$(MAKE) $@
+#
+#
 
 
 # Автоматическое определение текущего Makefile
