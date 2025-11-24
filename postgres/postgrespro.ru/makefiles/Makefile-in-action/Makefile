@@ -170,6 +170,18 @@ clone: repo
 	|| (git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK) && echo -e "\033[32m[Ok] clone\033[0m" || echo -e "\033[31m[Err] clone\033[0m")
 
 repo:
-	echo -e "\033[36m[Run] repo\033[0m"
-	echo "REPO: $(REPO)"
-	test -d $(REPO) && echo -e "\033[32m[Ok] repo\033[0m" || echo -e "\033[31m[Err] repo\033[0m"
+	$(begin) : $(end)
+	$(begin) echo "REPO: $(REPO)" && test -d $(REPO) $(end)
+	$(begin) \
+	echo "REPO: $(REPO)" &&\
+	test -d $(REPO) \
+	$(end)
+
+
+define begin
+	echo -e "\033[36m[Run] $@\033[0m" &&
+endef
+
+define end
+ 	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+endef
