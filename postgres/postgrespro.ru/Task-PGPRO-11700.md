@@ -110,7 +110,7 @@ for branch in $(cat ${BRANCHES}); do
   #  make -s -C src/bin/pg_upgrade check
   #  make -s -C src/bin/pg_upgrade check-prove PROVE_TESTS='t/005_cfs_upgrade.pl' PROVE_FLAGS='-v'
 
-  make -s -C src/bin/pg_upgrade check
+  # make -s -C src/bin/pg_upgrade check
   make -s -C src/bin/pg_upgrade check-prove PROVE_TESTS='t/006_offset.pl' PROVE_FLAGS='-v' PG_TEST_EXTRA='t/006_offset'
 done
 ```

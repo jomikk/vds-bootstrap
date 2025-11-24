@@ -13,7 +13,18 @@ CC='/usr/bin/gcc-15'
 
 subdir = $(realpath --relative-to=$(REPO)/$(LINK) $(pwd))
 top_builddir = $(realpath --relative-to=$(pwd) $(REPO)/$(LINK))
+
 -include $(REPO)/$(LINK)/src/Makefile.global
+
+
+# Переменные переопределяются, скрипты перезапускаются всякий раз при запуске этого makefile
+override TAG_MG_PATH:="$(REPO)/$(LINK)/src/Makefile.global"
+
+ifneq ($(wildcard $(REPO)/$(LINK)/src/Makefile.global),)
+    override TAG_MG_DATE := $(shell stat -c %y "$(REPO)/$(LINK)/src/Makefile.global")
+else
+    override TAG_MG_DATE := "is not exist as ${TAG_MG_PATH} "
+endif
 
 #  make -s start psql stop REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'  COMMAND="select version();"
 psql:
@@ -64,10 +75,23 @@ status:
 #make -C $(REPO)/$(LINK) -sj$(proc) all
 # -----------------------------------------------------------------------------
 # Собрать в директории клона
-inst: build
+inst: prefix build
 	echo -e "\033[36m[Run] $@\033[0m"
-	echo "Install directory: ${prefix}"
+	echo "Get Prefix"
+	$(MAKE) -s prefix
 	$(MAKE) -C $(REPO)/$(LINK)/$(INTERNAL) -sf Makefile install \
+	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+
+#Ошибка может быть двоякой с одной стороны Makefile.global не существует до configure поэтому мягкий include на
+#начальном этапе ничего не вставляет и переменная prefix не определена, перед инсталяцией обязателен чек.
+#Но мы не можем заранее знать какие директории заданы а какие уже могли быть в Env-айременте.
+
+prefix:
+	echo -e "\033[36m[Run] $@\033[0m" \
+	&& ps -p $$PPID -o ppid,pid \
+	&& echo "File  --prefix : ${TAG_MG_PATH}" \
+	&& echo "Date  --prefix : ${TAG_MG_DATE}" \
+	&& echo "Value --prefix : ${prefix}" \
 	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
 
 # make -s git-reset conf build REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
@@ -85,6 +109,14 @@ conf: log
 	cd $(REPO)/$(LINK) && pwd \
 	&& CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" ./configure $(CONFIGURE_PARAMS) --quiet \
 	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+
+# В Makefile
+list-all-makefiles:
+	@echo "Всего файлов: $(words $(MAKEFILE_LIST))"
+	@echo ""
+	@echo "Порядок загрузки:"
+	@$(foreach n,$(shell seq 1 $(words $(MAKEFILE_LIST))),\
+	echo "$(n). $(word $(n),$(MAKEFILE_LIST))";)
 
 ## Собрать в  в директории расположения этого файла
 #inst:
