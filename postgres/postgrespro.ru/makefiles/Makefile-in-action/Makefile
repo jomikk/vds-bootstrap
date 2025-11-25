@@ -133,30 +133,47 @@ list-all-makefiles:
 
 # Git
 # -----------------------------------------------------------------------------
-grep-branch-%: clone
+
+
+grep-branch-%: commit
 	echo "$(lastword $(MAKEFILE_LIST))"
 	git -C $(REPO)/$(LINK) --no-pager branch -a | grep '$*' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//'
 
-grep-tag-%: clone
+grep-tag-%: commit
 	echo "$(lastword $(MAKEFILE_LIST))"
 	@$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -s tag | grep '$*'
 
-branch: clone
-	git -C $(REPO)/$(LINK) --no-pager branch -a
+#branch: commit
+#	git -C $(REPO)/$(LINK) --no-pager branch -a
+#
+#tag: commit
+#	git -C $(REPO)/$(LINK) --no-pager tag -n
 
-tag: clone
-	git -C $(REPO)/$(LINK) --no-pager tag -n
+# make -s branch log REPO=~
+# branch требует checkout и он будет выполнен вплоть от repo, но цель log, хоть и требует commit,
+# выполнятся которая не будет
 
 GITLOG_COUNT:=5
 
 log: commit
 	$(begin) git -C $(REPO)/$(LINK) --no-pager log -n $(GITLOG_COUNT) --pretty=format:$(log-format) --date=iso $(end)
 
-git-reset: commit
+reset: commit
 	$(begin) echo "LINK: $(LINK)" && git -C $(REPO)/$(LINK) clean -dfxq && git -C $(REPO)/$(LINK) reset --hard  $(end)
 
-commit: clone
+branch: checkout
+	$(begin) echo -e "\033[92m Origin branch : $$(git -C $(REPO)/$(LINK) branch -vv) \033[0m" $(end)
+
+commit: checkout
 	$(begin) echo -e "\033[92mCurrent commit : $$(git -C $(REPO)/$(LINK) rev-parse HEAD) \033[0m" $(end)
+
+BRANCH:=
+
+checkout: fetch
+	$(begin) test "${BRANCH}" = "" && ( : $(end-skip)) || (git -C $(REPO)/$(LINK) checkout ${BRANCH} $(end))
+
+fetch: clone
+	$(begin) git -C $(REPO)/$(LINK) fetch --all $(end)
 
 clone: repo
 	$(begin) echo "LINK: $(LINK)"
