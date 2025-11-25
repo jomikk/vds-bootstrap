@@ -34,9 +34,6 @@ endif
 
 # Cluster
 # -----------------------------------------------------------------------------
-#cluster-initdb: go-install
-#	$(begin) mkdir -p ${prefix}/data && cd ${prefix}/bin && ./initdb -D "${prefix}/data" $(INITDB_PARAMS) $(end)
-
 initdb: go-install
 	$(MAKE) -s cluster-initdb
 
@@ -152,11 +149,14 @@ tag: clone
 
 GITLOG_COUNT:=5
 
-log: clone
+log: commit
 	$(begin) git -C $(REPO)/$(LINK) --no-pager log -n $(GITLOG_COUNT) --pretty=format:$(log-format) --date=iso $(end)
 
-git-reset: repo
+git-reset: commit
 	$(begin) echo "LINK: $(LINK)" && git -C $(REPO)/$(LINK) clean -dfxq && git -C $(REPO)/$(LINK) reset --hard  $(end)
+
+commit: clone
+	$(begin) echo -e "\033[92mCurrent commit : $$(git -C $(REPO)/$(LINK) rev-parse HEAD) \033[0m" $(end)
 
 clone: repo
 	$(begin) echo "LINK: $(LINK)"
