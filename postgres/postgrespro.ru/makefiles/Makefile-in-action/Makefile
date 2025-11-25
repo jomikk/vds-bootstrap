@@ -27,46 +27,50 @@ else
 endif
 
 #  make -s start psql stop REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'  COMMAND="select version();"
-psql:
-	echo -e "\033[36m[Run] $@\033[0m"
-	echo $$(pwd) \
-	&& ${prefix}/bin/psql --pset=pager=off -U 'test' -d 'postgres' -c "$(COMMAND)" \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
+#  make -s start psql stop REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'  COMMAND="select version();"
+#  make -s start psql stop REPO=~ COMMAND="select version();"
+#psql:
+#	$(begin) cd ${prefix}/bin && ./psql --pset=pager=off -d 'postgres' -c "$(COMMAND)" $(continue)
 
 # Cluster
 # -----------------------------------------------------------------------------
-init: inst
-	echo -e "\033[36m[Run] $@\033[0m"
-	mkdir -p ${prefix}/data \
-	&& cd ${prefix}/bin \
-	&& echo "123456" > .init_pass \
-	&& ./initdb -D "${prefix}/data" --username='test' --pwfile=".init_pass" $(INITDB_PARAMS) \
-	&& rm -f .init_pass \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+#cluster-initdb: go-install
+#	$(begin) mkdir -p ${prefix}/data && cd ${prefix}/bin && ./initdb -D "${prefix}/data" $(INITDB_PARAMS) $(end)
 
-start: init
-	echo -e "\033[36m[Run] $@\033[0m"
-	cd ${prefix}/bin \
-	&& ./pg_ctl start -D "${prefix}/data" -l "${prefix}/bin/logfile" -t 120 \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
+initdb: go-install
+	$(MAKE) -s cluster-initdb
+
+start:
+	$(MAKE) -s cluster-start
 
 restart:
-	echo -e "\033[36m[Run] $@\033[0m"
-	cd ${prefix}/bin \
-	&& ./pg_ctl restart -D "${prefix}/data" -l "${prefix}/bin/logfile" -t 120 \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
+	$(MAKE) -s cluster-restart
 
 stop:
-	echo -e "\033[36m[Run] $@\033[0m"
-	cd ${prefix}/bin \
-	&& ./pg_ctl stop -D "${prefix}/data" \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
+	$(MAKE) -s cluster-stop
 
 status:
-	echo -e "\033[36m[Run] $@\033[0m"
-	cd ${prefix}/bin \
-	&& ./pg_ctl status -D "${prefix}/data" \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
+	$(MAKE) -s cluster-status
+
+delete: stop
+	$(MAKE) -s cluster-delete
+
+psql:
+	$(MAKE) -s cluster-psql
+
+cluster-%:
+	$(begin) echo "Goal Makefile by Cluster - $*" && cd ${prefix}/bin && \
+	case "$*" in \
+	  initdb) \
+	    ./initdb -D "${prefix}/data" $(INITDB_PARAMS) $(end) ;; \
+	  start|stop|restart|status) \
+	    ./pg_ctl "$*" -D "${prefix}/data" -l "${prefix}/bin/logfile" -t 120 $(continue) ;; \
+	  psql) \
+	    ./psql --pset=pager=off -d 'postgres' -c "$(COMMAND)" $(continue) ;; \
+	  delete) \
+	    rm -rf ${prefix}/bin ${prefix}/data ;; \
+	esac
+
 
 # Makefile
 # -----------------------------------------------------------------------------
@@ -82,10 +86,11 @@ go-%: configure
 	$(begin) echo "Goal Makefile by Repo - $*" && echo "Location : $(REPO)/$(LINK)/$(BUILD)" &&	$(MAKE) -C $(REPO)/$(LINK)/$(BUILD) -sf Makefile -j$(proc) "$*" $(end)
 
 #  make -s prefix go-all go-check go-prefix REPO=~
-#  в таком вызове не происходит повторного вызова цели configure от  go-check и от go-prefix так как при выстраивании целей
+# в таком вызове не происходит повторного вызова цели configure от  go-check и от go-prefix так как при выстраивании целей
 # в семанитчестком дереве исполняется только одна первая на пути исполнения целей какая-то одинаковая цель
 
-# make -s git-reset conf build REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+# make -s clone git-reset prefix go-all go-check go-prefix initdb  REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+# make -s go-install initdb REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
 
 # Сконфигурировать под сборку в директории клона
 configure: log
@@ -156,7 +161,7 @@ git-reset: repo
 clone: repo
 	$(begin) echo "LINK: $(LINK)"
 	test -d $(REPO)/$(LINK) \
-	     && ( git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" $(skip) ) \
+	     && ( git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" $(end-skip) ) \
 	     || ( git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK)                 $(end)  )
 
 repo:
@@ -172,8 +177,12 @@ define end
   && echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
 endef
 
-define skip
-  && echo -e "\033[35m[Skip] $@\033[0m" || exit 1
+define end-skip
+  && echo -e "\033[35m[Skip] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+endef
+
+define continue
+  && echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
 endef
 
 define log-format
