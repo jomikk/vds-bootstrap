@@ -68,55 +68,34 @@ status:
 	&& ./pg_ctl status -D "${prefix}/data" \
 	&& echo -e "\033[32m[Ok] $@\033[0m" || echo -e "\033[35m[Skip] $@\033[0m"
 
-# Build
+# Makefile
+# -----------------------------------------------------------------------------
 # example: make -sf mpg.mk inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
 #          mpg.mk -> Makefile
 #          make -s git-reset conf inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
 #make -C $(REPO)/$(LINK) -sj$(proc) all
 # -----------------------------------------------------------------------------
-# Собрать в директории клона
-inst: prefix build
-	echo -e "\033[36m[Run] $@\033[0m"
-	echo "Get Prefix"
-	$(MAKE) -s prefix
-	$(MAKE) -C $(REPO)/$(LINK)/$(INTERNAL) -sf Makefile install \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+#  make -s go-check REPO=~
+BUILD:=
 
-#Ошибка может быть двоякой с одной стороны Makefile.global не существует до configure поэтому мягкий include на
-#начальном этапе ничего не вставляет и переменная prefix не определена, перед инсталяцией обязателен чек.
-#Но мы не можем заранее знать какие директории заданы а какие уже могли быть в Env-айременте.
+go-%: configure
+	$(begin) echo "Goal Makefile by Repo - $*" && echo "Location : $(REPO)/$(LINK)/$(BUILD)" &&	$(MAKE) -C $(REPO)/$(LINK)/$(BUILD) -sf Makefile -j$(proc) "$*" $(end)
 
-prefix:
-	echo -e "\033[36m[Run] $@\033[0m" \
-	&& ps -p $$PPID -o ppid,pid \
-	&& echo "File  --prefix : ${TAG_MG_PATH}" \
-	&& echo "Date  --prefix : ${TAG_MG_DATE}" \
-	&& echo "Value --prefix : ${prefix}" \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+#  make -s prefix go-all go-check go-prefix REPO=~
+#  в таком вызове не происходит повторного вызова цели configure от  go-check и от go-prefix так как при выстраивании целей
+# в семанитчестком дереве исполняется только одна первая на пути исполнения целей какая-то одинаковая цель
 
 # make -s git-reset conf build REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
-INTERNAL:=
-
-build: conf
-	echo -e "\033[36m[Run] $@\033[0m"
-	echo "Build path: $(REPO)/$(LINK)/$(INTERNAL)"
-	$(MAKE) -C $(REPO)/$(LINK)/$(INTERNAL) -sf Makefile -j$(proc) \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
 
 # Сконфигурировать под сборку в директории клона
-conf: log
-	echo -e "\033[36m[Run] $@\033[0m"
-	cd $(REPO)/$(LINK) && pwd \
-	&& CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" ./configure $(CONFIGURE_PARAMS) --quiet \
-	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+configure: log
+	$(begin) \
+	  cd $(REPO)/$(LINK)/$(BUILD) && \
+	  echo "Location : $$(pwd)" && \
+	  CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" \
+	  ./configure $(CONFIGURE_PARAMS) --quiet \
+	$(end)
 
-# В Makefile
-list-all-makefiles:
-	@echo "Всего файлов: $(words $(MAKEFILE_LIST))"
-	@echo ""
-	@echo "Порядок загрузки:"
-	@$(foreach n,$(shell seq 1 $(words $(MAKEFILE_LIST))),\
-	echo "$(n). $(word $(n),$(MAKEFILE_LIST))";)
 
 ## Собрать в  в директории расположения этого файла
 #inst:
@@ -125,18 +104,36 @@ list-all-makefiles:
 #	&& $(MAKE) -sf Makefile -j$(proc) \
 #	&& echo "[Ok] make install"
 
-
 ## Сконфигурировать под сборку в директории расположения этого файла, но файл дожен называться иначе или его перезатрет копирование
 #conf: log
 #	echo -e "\033[36m[Run] conf\033[0m"
 #	CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" $(REPO)/$(LINK)/configure $(CONFIGURE_PARAMS) --quiet \
 #	&& echo -e "\033[32m[Ok] configure\033[0m" || echo -e "\033[31m[Err] configure\033[0m"
 
+go-prefix:
+	$(MAKE) -s prefix
+
+#Ошибка может быть двоякой с одной стороны Makefile.global не существует до configure поэтому мягкий include на
+#начальном этапе ничего не вставляет и переменная prefix не определена, перед инсталяцией обязателен чек.
+#Но мы не можем заранее знать какие директории заданы а какие уже могли быть в Env-айременте.
+
+prefix:
+	$(begin) ps -p $$PPID -o ppid,pid && echo "File, date, value  --prefix : ${TAG_MG_PATH}, ${TAG_MG_DATE}, ${prefix}" $(end)
+
+# Self
+# -----------------------------------------------------------------------------
+list-all-makefiles:
+	@echo "Всего файлов: $(words $(MAKEFILE_LIST))"
+	@echo ""
+	@echo "Порядок загрузки:"
+	@$(foreach n,$(shell seq 1 $(words $(MAKEFILE_LIST))),\
+	echo "$(n). $(word $(n),$(MAKEFILE_LIST))";)
+
 # Git
 # -----------------------------------------------------------------------------
 grep-branch-%: clone
 	echo "$(lastword $(MAKEFILE_LIST))"
-	git -C $(REPO)/$(LINK) --no-pager branch -a | grep '$*' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//' | tee .branches
+	git -C $(REPO)/$(LINK) --no-pager branch -a | grep '$*' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//'
 
 grep-tag-%: clone
 	echo "$(lastword $(MAKEFILE_LIST))"
@@ -151,37 +148,34 @@ tag: clone
 GITLOG_COUNT:=5
 
 log: clone
-	echo -e "\033[36m[Run] log\033[0m"
-	git -C $(REPO)/$(LINK) --no-pager log -n $(GITLOG_COUNT) \
-	--pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso \
-	&& echo -e "\033[32m[Ok] log\033[0m" || echo -e "\033[31m[Err] log\033[0m"
+	$(begin) git -C $(REPO)/$(LINK) --no-pager log -n $(GITLOG_COUNT) --pretty=format:$(log-format) --date=iso $(end)
 
 git-reset: repo
-	echo -e "\033[36m[Run] git-reset\033[0m"
-	echo "LINK: $(LINK)"
-	git -C $(REPO)/$(LINK) clean -dfxq && git -C $(REPO)/$(LINK) reset --hard \
-	&& echo -e "\033[32m[Ok] git-reset\033[0m" || echo -e "\033[31m[Err] git-reset\033[0m"
+	$(begin) echo "LINK: $(LINK)" && git -C $(REPO)/$(LINK) clean -dfxq && git -C $(REPO)/$(LINK) reset --hard  $(end)
 
 clone: repo
-	echo -e "\033[36m[Run] clone\033[0m"
-	echo "LINK: $(LINK)"
+	$(begin) echo "LINK: $(LINK)"
 	test -d $(REPO)/$(LINK) \
-	&& (git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" && echo -e "\033[35m[Skip] clone\033[0m" || exit 1) \
-	|| (git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK) && echo -e "\033[32m[Ok] clone\033[0m" || echo -e "\033[31m[Err] clone\033[0m")
+	     && ( git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" $(skip) ) \
+	     || ( git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK)                 $(end)  )
 
 repo:
-	$(begin) : $(end)
 	$(begin) echo "REPO: $(REPO)" && test -d $(REPO) $(end)
-	$(begin) \
-	echo "REPO: $(REPO)" &&\
-	test -d $(REPO) \
-	$(end)
 
-
+# Macros
+# -----------------------------------------------------------------------------
 define begin
-	echo -e "\033[36m[Run] $@\033[0m" &&
+  echo -e "\033[36m[Run] $@\033[0m" &&
 endef
 
 define end
- 	&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+  && echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+endef
+
+define skip
+  && echo -e "\033[35m[Skip] $@\033[0m" || exit 1
+endef
+
+define log-format
+"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
 endef

@@ -1,222 +1,191 @@
-[20-11-2025]
-
-### Подготовка
-
-```bash
-cd /home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/makefiles/Makefile-in-action
-# Сделать чистый репозиторий, показать склонированный только что проект, далее используем тот что будем изменять?!
-dolphin --new-window /home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/makefiles/ &
-```
-
-![img](./images/step-vert.png)
-
-# Презентация:
-
-![img](./images/begin.png)
-
-![img](./images/step-vert.png)
 
 
-## Происхождеие Makefile 
+### Glossary
 
-### Слайд 1
+Goal - цель в makefile,
 
-Корень склонированного репозитория содержит один небольшой Makefile и немного дополнительных файлов.
 
-![img](./images/root-cloned-repo.png)
+### Macros
 
-исполние make требует провести настройку перед использованием утилиты make.
+Let's create a Makefile with one simple goal - repo - within as: 
 
 ```text
-$ make
-You need to run the 'configure' program first. Please see
-<https://www.postgresql.org/docs/devel/installation.html>
-make: *** [Makefile:21: all] Error 1
+# Makefile for manager postgres
+
+HUB=github.com
+PROJECT=postgres/postgres
+
+REPO:=~
+LINK:=$(HUB)/$(PROJECT)
+
+repo:
+    echo -e "\033[36m[Run] repo\033[0m"
+    echo "REPO: $(REPO)" 
+    echo -e "\033[32m[Ok] repo\033[0m"
 ```
 
-```bash
-dolphin --new-window /home/jomikk/a/github.com/postgres/postgres/ &
+Tokens such as `echo -e "\033[36m[Run/Ok/...] repo\033[0m"` will define the scope of the target in each goal.
+
+First, note that it is possible to define more common command tokens in the goal:
+
+`echo -e "\033[36m[Run/Ok/...] $@\033[0m"`
+
+where `$@` - name of goal.
+
+Second, we will add logical branching, separating successful, unsuccessful, or partially unsuccessful completion of the goal:
+
+```text
+# Makefile for manager postgres
+
+HUB=github.com
+PROJECT=postgres/postgres
+
+REPO:=~
+LINK:=$(HUB)/$(PROJECT)
+
+repo:
+    echo -e "\033[36m[Run] $@\033[0m" && \
+    echo "REPO: $(REPO)" \
+    && echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
 ```
 
+Add into Makefile - macros - which is a named sequence of commands:
 
-![img](./images/step-vert.png)
+```text
+define begin
+echo -e "\033[36m[Run] $@\033[0m" &&
+endef
 
-### Слайд 2
+define end
+&& echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+endef
 
-autoconf - генерирует скрипты оболочки Bourne для настройки пакетов исходного кода с использованием шаблонов и макроса `m4'.
-
-autoheader - генерирует шаблон заголовочного файла, совместимый с C/C++, из различных конструкций в configure.ac.
-
-![autotools](./images/autotools.png)
-
-```bash
-dolphin --new-window /home/jomikk/a/github.com/postgres/postgres/ &
+define skip
+&& echo -e "\033[35m[Skip] $@\033[0m" || exit 1
+endef
 ```
 
+And then the Makefile can be rewritten as:
 
+```text
+# Makefile for manager postgres
 
-![img](./images/step-vert.png)
+HUB=github.com
+PROJECT=postgres/postgres
 
+REPO:=~
+LINK:=$(HUB)/$(PROJECT)
 
-### Слайд 3
+repo:
+    $(begin) \
+    echo "REPO: $(REPO)" \
+    $(end)
+    
+define begin
+  echo -e "\033[36m[Run] $@\033[0m" &&
+endef
 
-automake - генерирует стандартные шаблоны make-файлов (с именем Makefile.in) из файлов высокоуровневых спецификаций сборки (с именем Makefile.am).
+define end
+  && echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+endef
 
-libtool - разрешает проблемы собрки разделяемых библиотек на разных платформах *nix.
-
-![img](./images/automake.png)
-
-![img](./images/copyright.png)
-
-```bash
-dolphin --new-window /home/jomikk/github.com/postgres/postgres/ &
+define skip
+  && echo -e "\033[35m[Skip] $@\033[0m" || exit 1
+endef
 ```
 
-![img](./images/step-vert.png)
+On tokens such as `$(begin)` and `$(end)` can be treated as operator brackets, 
+that require at least one operator (for example, a do-nothing operator `:`) between them.
 
-### Слайд 4
+```text
+# Makefile for manager postgres
 
-![img](./images/running-configure.png)
+HUB=github.com
+PROJECT=postgres/postgres
 
-![img](./images/step-vert.png)
+REPO:=~
+LINK:=$(HUB)/$(PROJECT)
 
-### Слайд 5
+repo:
+    $(begin) : $(end)
+    $(begin) echo "REPO: $(REPO)" $(end)
+    
+define begin
+  echo -e "\033[36m[Run] $@\033[0m" &&
+endef
 
-![img](./images/prefix-variables.png)
+define end
+  && echo -e "\033[32m[Ok] $@\033[0m" || (echo -e "\033[31m[Err] $@\033[0m" && exit 1)
+endef
 
-![img](./images/step-vert.png)
+define skip
+  && echo -e "\033[35m[Skip] $@\033[0m" || exit 1
+endef
+```
+Run `make -s repo REPO=~`, then output:
 
+```terminaloutput
+[Run] repo
+[Ok] repo
+[Run] repo
+REPO: /home/jomikk
+[Ok] repo
 
-### Слайд 6
-
-![img](./images/root-configure-repo.png)
-
-![img](./images/root-configure-repo2.png)
-
-![img](./images/step-vert.png)
-
-### Слайд 7
-
-# Rules
-
-![img](./images/rules.png)
-
-# Variables and Macros
-
-# Functions
-
-# Commands
-
-![img](./images/step-vert.png)
-
-### Слайд 8
-
-#### Практика
-
-
-```bash
-make -sf mpg.mk
 ```
 
-```bash
-make -sf mpg.mk REPO=~ 
+The Makefile became more readable, separating logic and implementation.
+
+The goal before using macros:
+
+```Makefile
+clone: repo
+	echo -e "\033[36m[Run] clone\033[0m"
+	echo "LINK: $(LINK)"
+	test -d $(REPO)/$(LINK) \
+	&& (git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" && echo -e "\033[35m[Skip] clone\033[0m" || exit 1) \
+	|| (git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK) && echo -e "\033[32m[Ok] clone\033[0m" || echo -e "\033[31m[Err] clone\033[0m")
 ```
 
-```bash
-REPO=~ make -sf mpg.mk 
+After:
+
+```Makefile
+clone: repo
+	$(begin) echo "LINK: $(LINK)" 
+	test -d $(REPO)/$(LINK) \
+	&& ( git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" $(skip) ) \
+	|| ( git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK)                 $(end)  )
 ```
 
-```bash
-REPO=~ make -sf mpg.mk -e
+The goal - git-reset, before
+
+```Makefile
+git-reset: repo
+	echo -e "\033[36m[Run] git-reset\033[0m"
+	echo "LINK: $(LINK)"
+	git -C $(REPO)/$(LINK) clean -dfxq && git -C $(REPO)/$(LINK) reset --hard \
+	&& echo -e "\033[32m[Ok] git-reset\033[0m" || echo -e "\033[31m[Err] git-reset\033[0m"
 ```
 
-```bash
-make -sf mpg.mk REPO=~/not-exist
+The goal - git-reset, after
+
+```Makefile
+git-reset: repo
+	$(begin) echo "LINK: $(LINK)" && git -C $(REPO)/$(LINK) clean -dfxq && git -C $(REPO)/$(LINK) reset --hard  $(end)
 ```
 
-add clone
+The goal - log, use macros `log-format` because the problem is that if the token variable is defined with % characters, 
+which Make will try to interpret as its own patterns.
 
-```bash
-make -sf mpg.mk REPO=~/c
-# [Ctrl + C]
-```
-
-```bash
-make -sf mpg.mk REPO=~ 
-```
-
-add log, etc.
-
-```bash
-make -sf mpg.mk REPO=~ 
-```
-
-```bash
-make -sf mpg.mk REPO=~ grep-tag-REL_18
-```
-
-
-```bash
-make -sf mpg.mk REPO=~ grep-branch-REL_18
-```
-
-add configure
-
-```bash
-make -sf mpg.mk REPO=~ CC='/usr/bin/gcc-15' CONFIGURE_PARAMS='--prefix=/home/jomikk//pg_install'
-```
-
-```bash
-make -sf mpg.mk REPO=~ inst
-```
-
-```bash
-dolphin --new-window /home/jomikk/pg_install/ &
-```
-
-
-add init, etc.
-
-```bash
-make -sf mpg.mk REPO=~ init 
-```
-
-```bash
-make -sf mpg.mk start REPO=~  
-```
-
-
-```bash
-make -sf mpg.mk stop REPO=~ 
-```
-
-```bash
-make -sf mpg.mk start psql stop REPO=~  PGUSER=test COMMAND='select version();'
-```
-
-
-
-
-### Слайд 9
-
-#### Help
-
-
-```bash
-dolphin --new-window /home/jomikk/github.com/postgres/postgres/ &
-```
-
-```bash
-dolphin --new-window ~/Development/Repo/github.com/torvalds/linux &
+```Makefile
+log: clone
+	$(begin) git -C $(REPO)/$(LINK) --no-pager log -n $(GITLOG_COUNT) --pretty=format:$(log-format) --date=iso $(end)
+	
+	
+define log-format
+"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+endef
 ```
 
 
-![img](./images/step-vert.png)
-
-### Слайд 10
-
-![img](./images/end.png)
-
-![img](./images/step-vert.png)
 
 
