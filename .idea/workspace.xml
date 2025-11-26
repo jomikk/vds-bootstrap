@@ -19,8 +19,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15402.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/PPEM_README.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/~PPEM_README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/graphics.py" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/notes-by-build-of-postgres.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_notes-by-build-of-postgres.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/onboarding-qa.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_onboarding-qa.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/out-cc.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/out-cc0.txt" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/pg-build-farm.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_pg-build-farm.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/vanilla-issue.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-Vanilla.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -80,6 +89,9 @@
   "keyToStringList": {
     "DatabaseDriversLRU": [
       "postgresql"
+    ],
+    "com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File": [
+      "Requirements"
     ]
   }
 }]]></component>
@@ -240,6 +252,7 @@
       <workItem from="1764015776733" duration="4283000" />
       <workItem from="1764049460248" duration="24851000" />
       <workItem from="1764099236884" duration="4175000" />
+      <workItem from="1764135272856" duration="26857000" />
     </task>
     <servers />
   </component>

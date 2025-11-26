@@ -3,13 +3,27 @@
 # Makefile for manager postgres
 # cd ~/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/makefiles/Makefile-in-action
 
-HUB=github.com
-PROJECT=postgres/postgres
+# Default values repo
+# ---------------------------------------------------------------------------------------------------------------------
+HUB:=github.com
+PROJECT:=postgres/postgres
 
 REPO:=~/Development/Repo
 LINK:=$(HUB)/$(PROJECT)
 
+
+# Default values configure
+# ---------------------------------------------------------------------------------------------------------------------
 CC='/usr/bin/gcc-15'
+CFLAGS="-std=gnu17"
+
+# Makefile.global
+# ---------------------------------------------------------------------------------------------------------------------
+  # A makefile that includes this file needs to set the variable `subdir' to the relative path from the top to itself
+  # and `top_builddir' to the relative path from itself to the top before including this file.
+  # (The "top" is the parent directory of the directory this file is in.)
+  #
+  # override TAG_MG_PATH is переопределяются, /src/Makefile.global перезапгружаются раз при запуске этого makefile
 
 subdir = $(realpath --relative-to=$(REPO)/$(LINK) $(pwd))
 top_builddir = $(realpath --relative-to=$(pwd) $(REPO)/$(LINK))
@@ -17,7 +31,6 @@ top_builddir = $(realpath --relative-to=$(pwd) $(REPO)/$(LINK))
 -include $(REPO)/$(LINK)/src/Makefile.global
 
 
-# Переменные переопределяются, скрипты перезапускаются всякий раз при запуске этого makefile
 override TAG_MG_PATH:="$(REPO)/$(LINK)/src/Makefile.global"
 
 ifneq ($(wildcard $(REPO)/$(LINK)/src/Makefile.global),)
@@ -26,14 +39,11 @@ else
     override TAG_MG_DATE := "is not exist as ${TAG_MG_PATH} "
 endif
 
-#  make -s start psql stop REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'  COMMAND="select version();"
-#  make -s start psql stop REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'  COMMAND="select version();"
-#  make -s start psql stop REPO=~ COMMAND="select version();"
-#psql:
-#	$(begin) cd ${prefix}/bin && ./psql --pset=pager=off -d 'postgres' -c "$(COMMAND)" $(continue)
-
 # Cluster
-# -----------------------------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------------------
+  # make -s start psql stop REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'  COMMAND="select version();"
+  #
+
 initdb: go-install
 	$(MAKE) -s cluster-initdb
 
@@ -68,28 +78,56 @@ cluster-%:
 	    rm -rf ${prefix}/bin ${prefix}/data ;; \
 	esac
 
+# Multiple launch
+# ---------------------------------------------------------------------------------------------------------------------
+  # make -s stack REPO=~ BRANCHES='REL_17_STABLE REL_18_STABLE'
 
-# Makefile
-# -----------------------------------------------------------------------------
-# example: make -sf mpg.mk inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
-#          mpg.mk -> Makefile
-#          make -s git-reset conf inst REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
-#make -C $(REPO)/$(LINK) -sj$(proc) all
-# -----------------------------------------------------------------------------
-#  make -s go-check REPO=~
+.PHONY: $(BRANCHES)
+
+stack: $(BRANCHES)
+
+$(BRANCHES):
+	$(begin) echo "Into branch : $@" $(end)
+	#$(begin) $(MAKE) -s log BRANCH=$@ $(end)
+
+# Makefile by Repo
+# ---------------------------------------------------------------------------------------------------------------------
+  # make -s prefix go-all go-check go-prefix REPO=~
+  # в таком вызове не происходит повторного вызова цели configure от  go-check и от go-prefix так как при выстраивании целей
+  # в семанитчестком дереве исполняется только одна первая на пути исполнения целей какая-то одинаковая цель
+  #
+  # make -s clone git-reset prefix go-all go-check go-prefix initdb  REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+  # make -s go-install initdb REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+  #
+  # make -s reset go-check REPO=~
+  #
+  # Комментарий к go-prefix:
+  # Ошибка может быть двоякой с одной стороны Makefile.global не существует до configure поэтому мягкий include на
+  # начальном этапе ничего не вставляет и переменная prefix не определена, перед инсталяцией обязателен чек.
+  # Но мы не можем заранее знать какие директории заданы а какие уже могли быть в Env-айременте.
+
 BUILD:=
+EXTENSION:=
 
-go-%: configure
-	$(begin) echo "Goal Makefile by Repo - $*" && echo "Location : $(REPO)/$(LINK)/$(BUILD)" &&	$(MAKE) -C $(REPO)/$(LINK)/$(BUILD) -sf Makefile -j$(proc) "$*" $(end)
+# ?
+# err: make -s reset configure go-check REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+# ok: make -s reset configure go-check REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+# err: make -s go-check REPO=~  EXTENSION=contrib/postgres_fdw
+# ok: make -sf Makefile -j$(nproc) -C  /home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw check
+# ok: make -s go-check REPO=~  EXTENSION=contrib/postgres_fdw
 
-#  make -s prefix go-all go-check go-prefix REPO=~
-# в таком вызове не происходит повторного вызова цели configure от  go-check и от go-prefix так как при выстраивании целей
-# в семанитчестком дереве исполняется только одна первая на пути исполнения целей какая-то одинаковая цель
+.PHONY: go-%
 
-# make -s clone git-reset prefix go-all go-check go-prefix initdb  REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
-# make -s go-install initdb REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'
+test1:
+	$$(make -j1  -C  /home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw check)
 
-# Сконфигурировать под сборку в директории клона
+go-%:
+	$(begin) echo "Goal Makefile by Repo - $*" && echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXTENSION)" &&	make -s goo-"$*" $(end)
+
+goo-%:
+	$(begin) echo "Goal Makefile by Repo - $*" && cd $(REPO)/$(LINK)/$(BUILD)$(EXTENSION) && echo "$$(pwd)" && make "$*" $(end)
+
+# Configure of build into directory clone
 configure: log
 	$(begin) \
 	  cd $(REPO)/$(LINK)/$(BUILD) && \
@@ -98,32 +136,22 @@ configure: log
 	  ./configure $(CONFIGURE_PARAMS) --quiet \
 	$(end)
 
-
-## Собрать в  в директории расположения этого файла
-#inst:
-#	echo -e "\033[36m[Run] inst\033[0m"
-#	pwd \
-#	&& $(MAKE) -sf Makefile -j$(proc) \
-#	&& echo "[Ok] make install"
-
-## Сконфигурировать под сборку в директории расположения этого файла, но файл дожен называться иначе или его перезатрет копирование
-#conf: log
-#	echo -e "\033[36m[Run] conf\033[0m"
-#	CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" $(REPO)/$(LINK)/configure $(CONFIGURE_PARAMS) --quiet \
-#	&& echo -e "\033[32m[Ok] configure\033[0m" || echo -e "\033[31m[Err] configure\033[0m"
+# # Configure of build в директории расположения этого файла, но файл дожен называться иначе или его перезатрет копирование
+# configure: log
+#	$(begin) \
+#	  echo "Location : $$(pwd)" && \
+#	  CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" \
+#	  $(REPO)/$(LINK)/configure $(CONFIGURE_PARAMS) --quiet \
+#	$(end)
 
 go-prefix:
 	$(MAKE) -s prefix
-
-#Ошибка может быть двоякой с одной стороны Makefile.global не существует до configure поэтому мягкий include на
-#начальном этапе ничего не вставляет и переменная prefix не определена, перед инсталяцией обязателен чек.
-#Но мы не можем заранее знать какие директории заданы а какие уже могли быть в Env-айременте.
 
 prefix:
 	$(begin) ps -p $$PPID -o ppid,pid && echo "File, date, value  --prefix : ${TAG_MG_PATH}, ${TAG_MG_DATE}, ${prefix}" $(end)
 
 # Self
-# -----------------------------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------------------
 list-all-makefiles:
 	@echo "Всего файлов: $(words $(MAKEFILE_LIST))"
 	@echo ""
@@ -132,8 +160,10 @@ list-all-makefiles:
 	echo "$(n). $(word $(n),$(MAKEFILE_LIST))";)
 
 # Git
-# -----------------------------------------------------------------------------
-
+# ---------------------------------------------------------------------------------------------------------------------
+  # make -s branch log REPO=~
+  # branch требует checkout и он будет выполнен вплоть от repo, но цель log, хоть и требует commit,
+  # выполнятся которая не будет
 
 grep-branch-%: commit
 	echo "$(lastword $(MAKEFILE_LIST))"
@@ -143,15 +173,11 @@ grep-tag-%: commit
 	echo "$(lastword $(MAKEFILE_LIST))"
 	@$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -s tag | grep '$*'
 
-#branch: commit
+# git-branch: commit
 #	git -C $(REPO)/$(LINK) --no-pager branch -a
 #
-#tag: commit
+# git-tag: commit
 #	git -C $(REPO)/$(LINK) --no-pager tag -n
-
-# make -s branch log REPO=~
-# branch требует checkout и он будет выполнен вплоть от repo, но цель log, хоть и требует commit,
-# выполнятся которая не будет
 
 GITLOG_COUNT:=5
 
@@ -185,7 +211,7 @@ repo:
 	$(begin) echo "REPO: $(REPO)" && test -d $(REPO) $(end)
 
 # Macros
-# -----------------------------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------------------
 define begin
   echo -e "\033[36m[Run] $@\033[0m" &&
 endef
@@ -205,3 +231,9 @@ endef
 define log-format
 "%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
 endef
+
+define test
+  $(MAKE) -s go-check && echo "Test end ... "
+endef
+
+
