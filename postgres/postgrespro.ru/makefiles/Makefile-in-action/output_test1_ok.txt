@@ -1,0 +1,601 @@
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+Updating goal targets....
+ File 'test1' does not exist.
+Must remake target 'test1'.
+make -f Makefile -j -C ~/github.com/postgres/postgres/contrib/postgres_fdw check
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'check' does not exist.
+  File 'submake' does not exist.
+ Must remake target 'submake'.
+make[1]: Entering directory '/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw'
+make -C ../../src/test/regress pg_regress
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+  File 'temp-install' does not exist.
+  File 'temp-install' does not exist.
+ File 'check' does not exist.
+  File 'temp-install' does not exist.
+  File 'temp-install' does not exist.
+Updating makefiles....
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+    File 'submake-libpgport' does not exist.
+     File 'submake-generated-headers' does not exist.
+    Must remake target 'submake-generated-headers'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/test/regress'
+submake-generated-headers : List mk: 6, level: 1
+    File 'submake-libpgport' does not exist.
+submake-generated-headers : List mk: 4, level: 2
+Loading order:
+Loading order:
+1. Makefile
+2. ../../src/Makefile.global
+3. ../../src/Makefile.port
+4. ../../contrib/contrib-global.mk
+5. ../../src/makefiles/pgxs.mk
+6. ../../src/Makefile.shlib
+make -C ../../src/backend generated-headers
+1. GNUmakefile
+2. ../../../src/Makefile.global
+3. ../../../src/Makefile.port
+4. ../../../src/Makefile.shlib
+    File 'submake-libpgport' does not exist.
+   Must remake target 'submake-libpgport'.
+make -C ../../../src/port all
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/port'
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'generated-headers' does not exist.
+  File 'submake-catalog-headers' does not exist.
+ Must remake target 'submake-catalog-headers'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/backend'
+make -C ../include/catalog generated-headers
+  File 'submake-nodes-headers' does not exist.
+ Must remake target 'submake-nodes-headers'.
+make -C nodes generated-header-symlinks
+    Prerequisite '../../src/Makefile.global' is newer than target 'pg_config_paths.h'.
+   Must remake target 'pg_config_paths.h'.
+echo "#define PGBINDIR \"/home/jomikk/pg_install/bin\"" >pg_config_paths.h
+GNU Make 4.4.1
+  File 'submake-utils-headers' does not exist.
+ Must remake target 'submake-utils-headers'.
+make -C utils generated-header-symlinks
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+submake-generated-headers : List mk: 3, level: 3
+ File 'all' does not exist.
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+ File 'generated-headers' does not exist.
+Updating makefiles....
+Loading order:
+  File '../../../src/Makefile.custom' does not exist.
+Updating makefiles....
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+echo "#define PGSHAREDIR \"/home/jomikk/pg_install/share/postgresql\"" >>pg_config_paths.h
+Updating goal targets....
+ File 'generated-header-symlinks' does not exist.
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+ File 'generated-header-symlinks' does not exist.
+Must remake target 'generated-header-symlinks'.
+Successfully remade target file 'generated-header-symlinks'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/backend/nodes'
+make[3]: Nothing to be done for 'generated-header-symlinks'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/backend/nodes'
+ File 'generated-headers' does not exist.
+echo "#define SYSCONFDIR \"/home/jomikk/pg_install/etc/postgresql\"" >>pg_config_paths.h
+  File 'submake-adt-headers' does not exist.
+ Must remake target 'submake-adt-headers'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/backend/utils'
+make -C adt jsonpath_gram.h
+1. Makefile
+2. ../../src/Makefile.global
+3. ../../src/Makefile.port
+ File 'all' does not exist.
+Must remake target 'generated-headers'.
+Successfully remade target file 'generated-headers'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/include/catalog'
+make[3]: Nothing to be done for 'generated-headers'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/include/catalog'
+ File 'generated-headers' does not exist.
+echo "#define INCLUDEDIR \"/home/jomikk/pg_install/include\"" >>pg_config_paths.h
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+echo "#define PKGINCLUDEDIR \"/home/jomikk/pg_install/include/postgresql\"" >>pg_config_paths.h
+Updating makefiles....
+  File '../../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../../src/Makefile.custom'.
+ Failed to remake target file '../../../../src/Makefile.custom'.
+Updating goal targets....
+make[4]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/backend/utils/adt'
+make[4]: 'jsonpath_gram.h' is up to date.
+make[4]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/backend/utils/adt'
+ File 'generated-header-symlinks' does not exist.
+Must remake target 'generated-header-symlinks'.
+Successfully remade target file 'generated-header-symlinks'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/backend/utils'
+ File 'generated-headers' does not exist.
+Must remake target 'generated-headers'.
+Successfully remade target file 'generated-headers'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/backend'
+echo "#define INCLUDEDIRSERVER \"/home/jomikk/pg_install/include/postgresql/server\"" >>pg_config_paths.h
+ File 'check' does not exist.
+  File 'temp-install' does not exist.
+ Must remake target 'temp-install'.
+echo "#define LIBDIR \"/home/jomikk/pg_install/lib\"" >>pg_config_paths.h
+ File 'check' does not exist.
+temp-install : List mk: 6, level: 1
+echo "#define PKGLIBDIR \"/home/jomikk/pg_install/lib/postgresql\"" >>pg_config_paths.h
+Loading order:
+echo "#define LOCALEDIR \"/home/jomikk/pg_install/share/locale\"" >>pg_config_paths.h
+1. Makefile
+2. ../../src/Makefile.global
+3. ../../src/Makefile.port
+4. ../../contrib/contrib-global.mk
+5. ../../src/makefiles/pgxs.mk
+6. ../../src/Makefile.shlib
+rm -rf '/home/jomikk/github.com/postgres/postgres'/tmp_install
+echo "#define DOCDIR \"/home/jomikk/pg_install/share/doc//postgresql\"" >>pg_config_paths.h
+echo "#define HTMLDIR \"/home/jomikk/pg_install/share/doc//postgresql\"" >>pg_config_paths.h
+echo "#define MANDIR \"/home/jomikk/pg_install/share/man\"" >>pg_config_paths.h
+ File 'all' does not exist.
+   Prerequisite 'pg_config_paths.h' is newer than target 'path.o'.
+  Must remake target 'path.o'.
+/usr/bin/gcc-15 -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wshadow=compatible-local -Wformat-security -Wmissing-variable-declarations -fno-strict-aliasing -fwrapv -fexcess-precision=standard -Wno-format-truncation -Wno-stringop-truncation -std=gnu17 -I../../src/port -DFRONTEND -I../../src/include -D_GNU_SOURCE      -c -o path.o path.c
+/usr/bin/mkdir -p '/home/jomikk/github.com/postgres/postgres'/tmp_install/log
+make -C '../..' DESTDIR='/home/jomikk/github.com/postgres/postgres'/tmp_install install >'/home/jomikk/github.com/postgres/postgres'/tmp_install/log/install.log 2>&1
+ File 'all' does not exist.
+  Prerequisite 'path.o' is newer than target 'libpgport.a'.
+ Must remake target 'libpgport.a'.
+rm -f libpgport.a
+   Prerequisite 'path.o' is newer than target 'path_shlib.o'.
+   Prerequisite 'pg_config_paths.h' is newer than target 'path_shlib.o'.
+  Must remake target 'path_shlib.o'.
+/usr/bin/gcc-15 -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wshadow=compatible-local -Wformat-security -Wmissing-variable-declarations -fno-strict-aliasing -fwrapv -fexcess-precision=standard -Wno-format-truncation -Wno-stringop-truncation -std=gnu17 -fPIC -I../../src/port -DFRONTEND -I../../src/include -D_GNU_SOURCE     -c path.c -o path_shlib.o
+   Prerequisite 'path.o' is newer than target 'path_srv.o'.
+   Prerequisite 'pg_config_paths.h' is newer than target 'path_srv.o'.
+  Must remake target 'path_srv.o'.
+/usr/bin/gcc-15 -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wshadow=compatible-local -Wformat-security -Wmissing-variable-declarations -fno-strict-aliasing -fwrapv -fexcess-precision=standard -Wno-format-truncation -Wno-stringop-truncation -std=gnu17  -I../../src/port  -I../../src/include -D_GNU_SOURCE     -c path.c -o path_srv.o
+ar crs libpgport.a getpeereid.o timingsafe_bcmp.o pg_crc32c_sse42.o pg_crc32c_sb8.o pg_crc32c_sse42_choose.o bsearch_arg.o chklocale.o inet_net_ntop.o noblock.o path.o pg_bitutils.o pg_localeconv_r.o pg_numa.o pg_popcount_aarch64.o pg_popcount_avx512.o pg_strong_random.o pgcheckdir.o pgmkdirp.o pgsleep.o pgstrcasecmp.o pgstrsignal.o pqsignal.o qsort.o qsort_arg.o quotes.o snprintf.o strerror.o tar.o
+ File 'all' does not exist.
+ File 'all' does not exist.
+  Prerequisite 'path_shlib.o' is newer than target 'libpgport_shlib.a'.
+ Must remake target 'libpgport_shlib.a'.
+rm -f libpgport_shlib.a
+ar crs libpgport_shlib.a getpeereid_shlib.o timingsafe_bcmp_shlib.o pg_crc32c_sse42_shlib.o pg_crc32c_sb8_shlib.o pg_crc32c_sse42_choose_shlib.o bsearch_arg_shlib.o chklocale_shlib.o inet_net_ntop_shlib.o noblock_shlib.o path_shlib.o pg_bitutils_shlib.o pg_localeconv_r_shlib.o pg_numa_shlib.o pg_popcount_aarch64_shlib.o pg_popcount_avx512_shlib.o pg_strong_random_shlib.o pgcheckdir_shlib.o pgmkdirp_shlib.o pgsleep_shlib.o pgstrcasecmp_shlib.o pgstrsignal_shlib.o pqsignal_shlib.o qsort_shlib.o qsort_arg_shlib.o quotes_shlib.o snprintf_shlib.o strerror_shlib.o tar_shlib.o
+ File 'all' does not exist.
+  Prerequisite 'path_srv.o' is newer than target 'libpgport_srv.a'.
+ Must remake target 'libpgport_srv.a'.
+rm -f libpgport_srv.a
+ar crs libpgport_srv.a getpeereid_srv.o timingsafe_bcmp_srv.o pg_crc32c_sse42_srv.o pg_crc32c_sb8_srv.o pg_crc32c_sse42_choose_srv.o bsearch_arg_srv.o chklocale_srv.o inet_net_ntop_srv.o noblock_srv.o path_srv.o pg_bitutils_srv.o pg_localeconv_r_srv.o pg_numa_srv.o pg_popcount_aarch64_srv.o pg_popcount_avx512_srv.o pg_strong_random_srv.o pgcheckdir_srv.o pgmkdirp_srv.o pgsleep_srv.o pgstrcasecmp_srv.o pgstrsignal_srv.o pqsignal_srv.o qsort_srv.o qsort_arg_srv.o quotes_srv.o snprintf_srv.o strerror_srv.o tar_srv.o
+ File 'all' does not exist.
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/port'
+make -C ../../../src/common all
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/common'
+submake-generated-headers : List mk: 3, level: 3
+ File 'all' does not exist.
+Loading order:
+1. Makefile
+2. ../../src/Makefile.global
+3. ../../src/Makefile.port
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/common'
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/test/regress'
+make -C ../../src/test/isolation all
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/test/isolation'
+   File 'submake-libpq' does not exist.
+   File 'submake-libpgport' does not exist.
+ File 'all' does not exist.
+   File 'submake-libpq' does not exist.
+   File 'submake-libpgport' does not exist.
+submake-generated-headers : List mk: 3, level: 2
+Loading order:
+1. Makefile
+2. ../../../src/Makefile.global
+3. ../../../src/Makefile.port
+ File 'all' does not exist.
+   File 'submake-libpq' does not exist.
+  Must remake target 'submake-libpq'.
+make -C ../../../src/interfaces/libpq all
+   File 'submake-libpgport' does not exist.
+  Must remake target 'submake-libpgport'.
+make -C ../../../src/port all
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+Updating makefiles....
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+  File '../../src/Makefile.custom' does not exist.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/interfaces/libpq'
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/port'
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+     Prerequisite '../../../src/port/pg_config_paths.h' is newer than target 'fe-connect.o'.
+    Must remake target 'fe-connect.o'.
+/usr/bin/gcc-15 -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wshadow=compatible-local -Wformat-security -Wmissing-variable-declarations -fno-strict-aliasing -fwrapv -fexcess-precision=standard -Wno-format-truncation -Wno-stringop-truncation -std=gnu17 -pthread -D_REENTRANT -D_THREAD_SAFE -fPIC -I. -I../../../src/port -I../../../src/port -I../../../src/include -D_GNU_SOURCE     -DSO_MAJOR_VERSION=5  -c -o fe-connect.o fe-connect.c
+submake-generated-headers : List mk: 3, level: 3
+     Prerequisite '../../../src/port/pg_config_paths.h' is newer than target 'fe-misc.o'.
+    Must remake target 'fe-misc.o'.
+/usr/bin/gcc-15 -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wshadow=compatible-local -Wformat-security -Wmissing-variable-declarations -fno-strict-aliasing -fwrapv -fexcess-precision=standard -Wno-format-truncation -Wno-stringop-truncation -std=gnu17 -pthread -D_REENTRANT -D_THREAD_SAFE -fPIC -I. -I../../../src/port -I../../../src/port -I../../../src/include -D_GNU_SOURCE     -DSO_MAJOR_VERSION=5  -c -o fe-misc.o fe-misc.c
+submake-generated-headers : List mk: 4, level: 3
+     File 'submake-libpgport' does not exist.
+Loading order:
+   File 'all-static-lib' does not exist.
+   Prerequisite '../../../src/Makefile.global' is newer than target 'libpq.pc'.
+  Must remake target 'libpq.pc'.
+echo 'prefix=/home/jomikk/pg_install' >libpq.pc
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+1. Makefile
+2. ../../src/Makefile.global
+3. ../../src/Makefile.port
+Loading order:
+echo 'exec_prefix=${prefix}' >>libpq.pc
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/port'
+make -C ../../../src/common all
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+     File 'submake-libpgport' does not exist.
+   File 'all-static-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+echo 'libdir=${exec_prefix}/lib' >>libpq.pc
+1. Makefile
+2. ../../../src/Makefile.global
+3. ../../../src/Makefile.port
+4. ../../../src/Makefile.shlib
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+     File 'submake-libpgport' does not exist.
+    Must remake target 'submake-libpgport'.
+make -C ../../../src/port all
+Updating makefiles....
+   File 'all-static-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/common'
+GNU Make 4.4.1
+echo 'includedir=${prefix}/include' >>libpq.pc
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+echo >>libpq.pc
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make[4]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/port'
+echo 'Name: libpq' >>libpq.pc
+submake-generated-headers : List mk: 3, level: 3
+submake-generated-headers : List mk: 3, level: 4
+echo 'Description: PostgreSQL libpq library' >>libpq.pc
+ File 'all' does not exist.
+Loading order:
+echo 'URL: https://www.postgresql.org/' >>libpq.pc
+ File 'all' does not exist.
+1. Makefile
+2. ../../src/Makefile.global
+3. ../../src/Makefile.port
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/common'
+ File 'all' does not exist.
+Loading order:
+1. Makefile
+2. ../../src/Makefile.global
+3. ../../src/Makefile.port
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[4]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/port'
+make -C ../../../src/common all
+echo 'Version: 18.1' >>libpq.pc
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+echo 'Requires: ' >>libpq.pc
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make[4]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/common'
+echo 'Requires.private: ' >>libpq.pc
+echo 'Cflags: -I${includedir}' >>libpq.pc
+ File 'all' does not exist.
+submake-generated-headers : List mk: 3, level: 4
+echo 'Libs: -L${libdir} -lpq' >>libpq.pc
+Loading order:
+echo 'Libs.private:  -lpgcommon -lpgport -lm' >>libpq.pc
+1. Makefile
+2. ../../src/Makefile.global
+3. ../../src/Makefile.port
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[4]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/common'
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+    Prerequisite 'fe-connect.o' is newer than target 'libpq.so.5.18'.
+    Prerequisite 'fe-misc.o' is newer than target 'libpq.so.5.18'.
+   Must remake target 'libpq.so.5.18'.
+/usr/bin/gcc-15 -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wshadow=compatible-local -Wformat-security -Wmissing-variable-declarations -fno-strict-aliasing -fwrapv -fexcess-precision=standard -Wno-format-truncation -Wno-stringop-truncation -std=gnu17 -pthread -D_REENTRANT -D_THREAD_SAFE -fPIC -shared -Wl,-soname,libpq.so.5 -Wl,--version-script=exports.list -o libpq.so.5.18  fe-auth-scram.o fe-cancel.o fe-connect.o fe-exec.o fe-lobj.o fe-misc.o fe-print.o fe-protocol3.o fe-secure.o fe-trace.o legacy-pqsignal.o libpq-events.o pqexpbuffer.o fe-auth.o fe-auth-oauth_shlib.o -L../../../src/port -L../../../src/common -lpgcommon_shlib -lpgport_shlib   -Wl,--as-needed -Wl,-rpath,'/home/jomikk/pg_install/lib',--enable-new-dtags  -lm  
+   File 'all-static-lib' does not exist.
+    Prerequisite 'fe-connect.o' is newer than target 'libpq.a'.
+    Prerequisite 'fe-misc.o' is newer than target 'libpq.a'.
+   Must remake target 'libpq.a'.
+rm -f libpq.a
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+ar crs libpq.a fe-auth-scram.o fe-cancel.o fe-connect.o fe-exec.o fe-lobj.o fe-misc.o fe-print.o fe-protocol3.o fe-secure.o fe-trace.o legacy-pqsignal.o libpq-events.o pqexpbuffer.o fe-auth.o fe-auth-oauth.o
+touch libpq.a
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  Must remake target 'all-static-lib'.
+  Successfully remade target file 'all-static-lib'.
+   File 'all-shared-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+rm -f libpq.so.5
+ln -s libpq.so.5.18 libpq.so.5
+rm -f libpq.so
+ln -s libpq.so.5.18 libpq.so
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+  Must remake target 'all-shared-lib'.
+  Successfully remade target file 'all-shared-lib'.
+ Must remake target 'all-lib'.
+ Successfully remade target file 'all-lib'.
+  Prerequisite 'libpq.so.5.18' is newer than target 'libpq-refs-stamp'.
+ Must remake target 'libpq-refs-stamp'.
+touch libpq-refs-stamp
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/interfaces/libpq'
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/test/isolation'
+ File 'check' does not exist.
+make -j1  checkprep >>'/home/jomikk/github.com/postgres/postgres'/tmp_install/log/install.log 2>&1
+PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/bin:/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw:$PATH" LD_LIBRARY_PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/lib" INITDB_TEMPLATE='/home/jomikk/github.com/postgres/postgres'/tmp_install/initdb-template  initdb --auth trust --no-sync --no-instructions --lc-messages=C --no-clean '/home/jomikk/github.com/postgres/postgres'/tmp_install/initdb-template >>'/home/jomikk/github.com/postgres/postgres'/tmp_install/log/initdb-template.log 2>&1
+ File 'check' does not exist.
+Must remake target 'check'.
+echo "# +++ regress check in contrib/postgres_fdw +++" && PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/bin:/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw:$PATH" LD_LIBRARY_PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/lib" INITDB_TEMPLATE='/home/jomikk/github.com/postgres/postgres'/tmp_install/initdb-template  ../../src/test/regress/pg_regress --temp-instance=./tmp_check --inputdir=. --bindir=     --dbname=contrib_regression postgres_fdw query_cancel
+# +++ regress check in contrib/postgres_fdw +++
+# initializing database system by copying initdb template
+# using temp instance on port 65313 with PID 237701
+ok 1         - postgres_fdw                             2168 ms
+ok 2         - query_cancel                               22 ms
+1..2
+# All 2 tests passed.
+echo "# +++ isolation check in contrib/postgres_fdw +++" && PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/bin:/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw:$PATH" LD_LIBRARY_PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/lib" INITDB_TEMPLATE='/home/jomikk/github.com/postgres/postgres'/tmp_install/initdb-template  ../../src/test/isolation/pg_isolation_regress --temp-instance=./tmp_check_iso --inputdir=. --outputdir=output_iso --bindir=     --load-extension=postgres_fdw --dbname=isolation_regression eval_plan_qual
+# +++ isolation check in contrib/postgres_fdw +++
+# initializing database system by copying initdb template
+# using temp instance on port 65313 with PID 237802
+ok 1         - eval_plan_qual                            107 ms
+1..1
+# All 1 tests passed.
+TAP tests not enabled. Try configuring with --enable-tap-tests
+make[1]: Leaving directory '/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw'
+Successfully remade target file 'test1'.

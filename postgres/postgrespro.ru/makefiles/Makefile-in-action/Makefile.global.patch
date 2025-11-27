@@ -1,0 +1,46 @@
+diff --git a/src/Makefile.global.in b/src/Makefile.global.in
+index 8b1b357beaa..76d70bafd9f 100644
+--- a/src/Makefile.global.in
++++ b/src/Makefile.global.in
+@@ -395,10 +395,16 @@ all install check installcheck: submake-generated-headers
+ .PHONY: submake-generated-headers
+ 
+ submake-generated-headers:
++	@echo $@" : List mk: $(words $(MAKEFILE_LIST)), level: $(MAKELEVEL)"
++	@echo "Loading order:"
++	@$(foreach n,$(shell seq 1 $(words $(MAKEFILE_LIST))), echo "$(n). $(word $(n),$(MAKEFILE_LIST))";)
+ ifndef NO_GENERATED_HEADERS
+ ifeq ($(MAKELEVEL),0)
+ 	$(MAKE) -C $(top_builddir)/src/backend generated-headers
+ endif
++ifeq ($(MAKELEVEL),1)
++	$(MAKE) -C $(top_builddir)/src/backend generated-headers
++endif
+ endif
+ 
+ 
+@@ -432,6 +438,9 @@ with_temp_install = \
+ 	$(with_temp_install_extra)
+ 
+ temp-install: | submake-generated-headers
++	@echo $@" : List mk: $(words $(MAKEFILE_LIST)), level: $(MAKELEVEL)"
++	@echo "Loading order:"
++	@$(foreach n,$(shell seq 1 $(words $(MAKEFILE_LIST))), echo "$(n). $(word $(n),$(MAKEFILE_LIST))";)
+ ifndef NO_TEMP_INSTALL
+ ifneq ($(abs_top_builddir),)
+ ifeq ($(MAKELEVEL),0)
+@@ -442,6 +451,14 @@ ifeq ($(MAKELEVEL),0)
+ 
+ 	$(with_temp_install) initdb --auth trust --no-sync --no-instructions --lc-messages=C --no-clean '$(abs_top_builddir)'/tmp_install/initdb-template >>'$(abs_top_builddir)'/tmp_install/log/initdb-template.log 2>&1
+ endif
++ifeq ($(MAKELEVEL),1)
++	rm -rf '$(abs_top_builddir)'/tmp_install
++	$(MKDIR_P) '$(abs_top_builddir)'/tmp_install/log
++	$(MAKE) -C '$(top_builddir)' DESTDIR='$(abs_top_builddir)'/tmp_install install >'$(abs_top_builddir)'/tmp_install/log/install.log 2>&1
++	$(MAKE) -j1 $(if $(CHECKPREP_TOP),-C $(CHECKPREP_TOP),) checkprep >>'$(abs_top_builddir)'/tmp_install/log/install.log 2>&1
++
++	$(with_temp_install) initdb --auth trust --no-sync --no-instructions --lc-messages=C --no-clean '$(abs_top_builddir)'/tmp_install/initdb-template >>'$(abs_top_builddir)'/tmp_install/log/initdb-template.log 2>&1
++endif
+ endif
+ endif
+ 

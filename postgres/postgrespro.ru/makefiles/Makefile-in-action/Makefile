@@ -119,13 +119,10 @@ EXTENSION:=
 .PHONY: go-%
 
 test1:
-	$$(make -j1  -C  /home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw check)
+	make -sf Makefile -j$(nproc) -C  /home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw check || :
 
 go-%:
-	$(begin) echo "Goal Makefile by Repo - $*" && echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXTENSION)" &&	make -s goo-"$*" $(end)
-
-goo-%:
-	$(begin) echo "Goal Makefile by Repo - $*" && cd $(REPO)/$(LINK)/$(BUILD)$(EXTENSION) && echo "$$(pwd)" && make "$*" $(end)
+	$(begin) echo "Goal Makefile by Repo - $*" && echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXTENSION)" &&	$(MAKE) -sf Makefile -C $(REPO)/$(LINK)/$(BUILD)$(EXTENSION) "$*" $(end)
 
 # Configure of build into directory clone
 configure: log
@@ -152,7 +149,7 @@ prefix:
 
 # Self
 # ---------------------------------------------------------------------------------------------------------------------
-list-all-makefiles:
+list-mk:
 	@echo "Всего файлов: $(words $(MAKEFILE_LIST))"
 	@echo ""
 	@echo "Порядок загрузки:"

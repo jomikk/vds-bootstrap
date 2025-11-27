@@ -1,0 +1,383 @@
+
+
+
+
+
+
+
+
+
+
+
+
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'check' does not exist.
+  File 'submake' does not exist.
+ Must remake target 'submake'.
+make: Entering directory '/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw'
+make -C ../../src/test/regress pg_regress
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+make -C ../../src/backend generated-headers
+  File 'temp-install' does not exist.
+  File 'temp-install' does not exist.
+
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+    File 'submake-libpgport' does not exist.
+     File 'submake-generated-headers' does not exist.
+    Must remake target 'submake-generated-headers'.
+    Successfully remade target file 'submake-generated-headers'.
+   Must remake target 'submake-libpgport'.
+make[1]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/test/regress'
+make -C ../../../src/port all
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+ Successfully remade target file 'submake-generated-headers'.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'generated-headers' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/port'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/port'
+  File 'submake-catalog-headers' does not exist.
+ Must remake target 'submake-catalog-headers'.
+make[1]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/backend'
+make -C ../include/catalog generated-headers
+make -C ../../../src/common all
+  File 'submake-nodes-headers' does not exist.
+ Must remake target 'submake-nodes-headers'.
+make -C nodes generated-header-symlinks
+  File 'submake-utils-headers' does not exist.
+ Must remake target 'submake-utils-headers'.
+make -C utils generated-header-symlinks
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Updating makefiles....
+Reading makefiles...
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+ Successfully remade target file 'submake-generated-headers'.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+ File 'generated-headers' does not exist.
+Updating makefiles....
+Updating makefiles....
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+ File 'generated-header-symlinks' does not exist.
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+ File 'generated-header-symlinks' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/common'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/common'
+  File 'submake-adt-headers' does not exist.
+ Must remake target 'submake-adt-headers'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/backend/utils'
+make -C adt jsonpath_gram.h
+make[1]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/test/regress'
+Must remake target 'generated-header-symlinks'.
+Successfully remade target file 'generated-header-symlinks'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/backend/nodes'
+make[2]: Nothing to be done for 'generated-header-symlinks'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/backend/nodes'
+make -C ../../src/test/isolation all
+ File 'generated-headers' does not exist.
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+ Successfully remade target file 'submake-generated-headers'.
+Updating makefiles....
+   File 'submake-libpq' does not exist.
+  Must remake target 'submake-libpq'.
+make[1]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/test/isolation'
+make -C ../../../src/interfaces/libpq all
+   File 'submake-libpgport' does not exist.
+  Must remake target 'submake-libpgport'.
+make -C ../../../src/port all
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+GNU Make 4.4.1
+  File '../../../../src/Makefile.custom' does not exist.
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+ Must remake target '../../../../src/Makefile.custom'.
+ Failed to remake target file '../../../../src/Makefile.custom'.
+Updating goal targets....
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/backend/utils/adt'
+make[3]: 'jsonpath_gram.h' is up to date.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/backend/utils/adt'
+ File 'generated-header-symlinks' does not exist.
+Must remake target 'generated-header-symlinks'.
+Successfully remade target file 'generated-header-symlinks'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/backend/utils'
+Updating makefiles....
+Updating makefiles....
+ File 'generated-headers' does not exist.
+Must remake target 'generated-headers'.
+Successfully remade target file 'generated-headers'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/include/catalog'
+make[2]: Nothing to be done for 'generated-headers'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/include/catalog'
+ File 'generated-headers' does not exist.
+Must remake target 'generated-headers'.
+Successfully remade target file 'generated-headers'.
+make[1]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/backend'
+  File '../../src/Makefile.custom' does not exist.
+  File '../../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+ Successfully remade target file 'submake-generated-headers'.
+ Must remake target '../../../src/Makefile.custom'.
+ Failed to remake target file '../../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+ Successfully remade target file 'submake-generated-headers'.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+ File 'check' does not exist.
+  File 'temp-install' does not exist.
+ Must remake target 'temp-install'.
+rm -rf '/home/jomikk/github.com/postgres/postgres'/tmp_install
+     File 'submake-libpgport' does not exist.
+    Must remake target 'submake-libpgport'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/interfaces/libpq'
+make -C ../../../src/port all
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/port'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/port'
+   File 'all-static-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+   File 'all-static-lib' does not exist.
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+ Successfully remade target file 'submake-generated-headers'.
+make -C ../../../src/common all
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/port'
+make[3]: Nothing to be done for 'all'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/port'
+make -C ../../../src/common all
+GNU Make 4.4.1
+GNU Make 4.4.1
+Built for x86_64-redhat-linux-gnu
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Built for x86_64-redhat-linux-gnu
+Reading makefiles...
+Copyright (C) 1988-2023 Free Software Foundation, Inc.
+License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+Reading makefiles...
+Updating makefiles....
+Updating makefiles....
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+ Successfully remade target file 'submake-generated-headers'.
+  File '../../src/Makefile.custom' does not exist.
+ Must remake target '../../src/Makefile.custom'.
+ Failed to remake target file '../../src/Makefile.custom'.
+Updating goal targets....
+ File 'all' does not exist.
+  File 'submake-generated-headers' does not exist.
+ Must remake target 'submake-generated-headers'.
+ Successfully remade target file 'submake-generated-headers'.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[3]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/common'
+make[3]: Nothing to be done for 'all'.
+make[3]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/common'
+ File 'all' does not exist.
+  File 'all-lib' does not exist.
+   File 'all-shared-lib' does not exist.
+  Must remake target 'all-shared-lib'.
+  Successfully remade target file 'all-shared-lib'.
+   File 'all-static-lib' does not exist.
+  Must remake target 'all-static-lib'.
+  Successfully remade target file 'all-static-lib'.
+ Must remake target 'all-lib'.
+ Successfully remade target file 'all-lib'.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/interfaces/libpq'
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[2]: Entering directory '/home/jomikk/github.com/postgres/postgres/src/common'
+make[2]: Nothing to be done for 'all'.
+make[2]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/common'
+ File 'all' does not exist.
+Must remake target 'all'.
+Successfully remade target file 'all'.
+make[1]: Leaving directory '/home/jomikk/github.com/postgres/postgres/src/test/isolation'
+ File 'check' does not exist.
+/usr/bin/mkdir -p '/home/jomikk/github.com/postgres/postgres'/tmp_install/log
+make -C '../..' DESTDIR='/home/jomikk/github.com/postgres/postgres'/tmp_install install >'/home/jomikk/github.com/postgres/postgres'/tmp_install/log/install.log 2>&1
+make -j1  checkprep >>'/home/jomikk/github.com/postgres/postgres'/tmp_install/log/install.log 2>&1
+PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/bin:/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw:$PATH" LD_LIBRARY_PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/lib" INITDB_TEMPLATE='/home/jomikk/github.com/postgres/postgres'/tmp_install/initdb-template  initdb --auth trust --no-sync --no-instructions --lc-messages=C --no-clean '/home/jomikk/github.com/postgres/postgres'/tmp_install/initdb-template >>'/home/jomikk/github.com/postgres/postgres'/tmp_install/log/initdb-template.log 2>&1
+ File 'check' does not exist.
+Must remake target 'check'.
+echo "# +++ regress check in contrib/postgres_fdw +++" && PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/bin:/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw:$PATH" LD_LIBRARY_PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/lib" INITDB_TEMPLATE='/home/jomikk/github.com/postgres/postgres'/tmp_install/initdb-template  ../../src/test/regress/pg_regress --temp-instance=./tmp_check --inputdir=. --bindir=     --dbname=contrib_regression postgres_fdw query_cancel
+# +++ regress check in contrib/postgres_fdw +++
+# initializing database system by copying initdb template
+# using temp instance on port 65313 with PID 207480
+ok 1         - postgres_fdw                             2061 ms
+ok 2         - query_cancel                               20 ms
+1..2
+# All 2 tests passed.
+echo "# +++ isolation check in contrib/postgres_fdw +++" && PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/bin:/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw:$PATH" LD_LIBRARY_PATH="/home/jomikk/github.com/postgres/postgres/tmp_install/home/jomikk/pg_install/lib" INITDB_TEMPLATE='/home/jomikk/github.com/postgres/postgres'/tmp_install/initdb-template  ../../src/test/isolation/pg_isolation_regress --temp-instance=./tmp_check_iso --inputdir=. --outputdir=output_iso --bindir=     --load-extension=postgres_fdw --dbname=isolation_regression eval_plan_qual
+# +++ isolation check in contrib/postgres_fdw +++
+# initializing database system by copying initdb template
+# using temp instance on port 65313 with PID 207580
+ok 1         - eval_plan_qual                             87 ms
+1..1
+# All 1 tests passed.
+TAP tests not enabled. Try configuring with --enable-tap-tests
+make: Leaving directory '/home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw'
