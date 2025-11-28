@@ -163,8 +163,6 @@ pgpro-git; go-git;
 grep VALGRINDERROR ci_base/postmaster.log
 ```
 
-
-
 ### 3. Запуск с санитайзерами GCC
 
 
@@ -193,7 +191,7 @@ export QA_UTILS=~/Development/Repo/git.postgrespro.ru/qa/utils/
 chmod a+x ${QA_UTILS}/combinator.py
     
 for branch in $(cat ${BRANCHES}); do
-  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"[make_compile-prog.html](../../../../../../../Documents/Library/autotools/make_compile-prog.html)
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
   {
     echo "branch: ${branch}"
     date
@@ -259,13 +257,13 @@ for branch in $(cat ${BRANCHES}); do
 #      # combinator.py
 #      COMBINATOR_HISTORY_DIR=${QA_UTILS}/${LABEL}/comb_${IDATE}
              
-      NO_TEMP_INSTALL=1 \
-      TEMP_CONFIG=${QA_UTILS}/extra.conf \
-      EXTRA_REGRESS_OPTS="--launcher=${QA_UTILS}/combinator.py" \
-      COMBINATOR_HISTORY_DIR=${COMB_DIR} \
-      make check > ${QA_UTILS}/check_${IDATE}.log 2>&1;
-      
-      echo "combinator + make check"
+#      NO_TEMP_INSTALL=1 \
+#      TEMP_CONFIG=${QA_UTILS}/extra.conf \
+#      EXTRA_REGRESS_OPTS="--launcher=${QA_UTILS}/combinator.py" \
+#      COMBINATOR_HISTORY_DIR=${COMB_DIR} \
+#      make check > ${QA_UTILS}/check_${IDATE}.log 2>&1;
+#      
+#      echo "combinator + make check"
     
       NO_TEMP_INSTALL=1 \
       TEMP_CONFIG=${QA_UTILS}/extra.conf \

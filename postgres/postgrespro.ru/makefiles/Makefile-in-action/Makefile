@@ -8,14 +8,15 @@
 HUB:=github.com
 PROJECT:=postgres/postgres
 
-REPO:=~/Development/Repo
+# Makefile не раскрывает ~, поэтому так:
+REPO:=$(shell echo ~)
 LINK:=$(HUB)/$(PROJECT)
 
 
 # Default values configure
 # ---------------------------------------------------------------------------------------------------------------------
-CC='/usr/bin/gcc-15'
-CFLAGS="-std=gnu17"
+CC:=/usr/bin/gcc-15
+CFLAGS:="-std=gnu17"
 
 # Makefile.global
 # ---------------------------------------------------------------------------------------------------------------------
@@ -44,7 +45,7 @@ endif
   # make -s start psql stop REPO=~ CONFIGURE_PARAMS='--prefix=/home/jomikk/pg_install'  COMMAND="select version();"
   #
 
-initdb: go-install
+initdb: do-install
 	$(MAKE) -s cluster-initdb
 
 start:
@@ -65,17 +66,25 @@ delete: stop
 psql:
 	$(MAKE) -s cluster-psql
 
+test:
+	$(MAKE) -s cluster-test
+
+
+PGDATA:=${datadir}
+
 cluster-%:
-	$(begin) echo "Goal Makefile by Cluster - $*" && cd ${prefix}/bin && \
+	$(begin) echo "Goal Makefile by Cluster - $*" && cd ${bindir} && \
 	case "$*" in \
 	  initdb) \
-	    ./initdb -D "${prefix}/data" $(INITDB_PARAMS) $(end) ;; \
+	    ./initdb -D "${datadir}" $(INITDB_PARAMS) $(end) ;; \
 	  start|stop|restart|status) \
-	    ./pg_ctl "$*" -D "${prefix}/data" -l "${prefix}/bin/logfile" -t 120 $(continue) ;; \
+	    ./pg_ctl "$*" -D "$(PGDATA)" -l "${bindir}/logfile" -t 120 $(continue) ;; \
 	  psql) \
 	    ./psql --pset=pager=off -d 'postgres' -c "$(COMMAND)" $(continue) ;; \
 	  delete) \
-	    rm -rf ${prefix}/bin ${prefix}/data ;; \
+	    test -d ${prefix} && $(MAKE) -s cluster-stop && rm -rf ${prefix} ;; \
+	  test) \
+	    echo "PGDATA : $(PGDATA)" ;; \
 	esac
 
 # Multiple launch
@@ -116,21 +125,27 @@ EXTENSION:=
 # ok: make -sf Makefile -j$(nproc) -C  /home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw check
 # ok: make -s go-check REPO=~  EXTENSION=contrib/postgres_fdw
 
-.PHONY: go-%
+.PHONY: do-%
 
 test1:
 	make -sf Makefile -j$(nproc) -C  /home/jomikk/github.com/postgres/postgres/contrib/postgres_fdw check || :
 
-go-%:
-	$(begin) echo "Goal Makefile by Repo - $*" && echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXTENSION)" &&	$(MAKE) -sf Makefile -C $(REPO)/$(LINK)/$(BUILD)$(EXTENSION) "$*" $(end)
+do-%:
+	$(begin) \
+	  echo "Goal Makefile by Repo - $*" && \
+	  echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXTENSION)" &&	\
+	  $(MAKE) -sf Makefile -C $(REPO)/$(LINK)/$(BUILD)$(EXTENSION) "$*" \
+	$(end)
+
+PREFIX:=$(REPO)/$(PROJECT)
 
 # Configure of build into directory clone
 configure: log
 	$(begin) \
 	  cd $(REPO)/$(LINK)/$(BUILD) && \
-	  echo "Location : $$(pwd)" && \
+	  echo "Location : $$(pwd), $(CC), $(CFLAGS)" && \
 	  CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" \
-	  ./configure $(CONFIGURE_PARAMS) --quiet \
+	  ./configure --prefix=$(PREFIX) $(CONFIGURE_PARAMS) --quiet \
 	$(end)
 
 # # Configure of build в директории расположения этого файла, но файл дожен называться иначе или его перезатрет копирование
@@ -206,6 +221,13 @@ clone: repo
 
 repo:
 	$(begin) echo "REPO: $(REPO)" && test -d $(REPO) $(end)
+
+source:
+	@test -d $(REPO)/$(LINK) \
+	  && ( git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" >/dev/null && echo $(REPO)/$(LINK) )
+
+show:
+	@echo "--prefix=${prefix}, --datadir=${datadir}"
 
 # Macros
 # ---------------------------------------------------------------------------------------------------------------------
