@@ -19,10 +19,14 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15002.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/nohup.out" beforeDir="false" afterPath="$PROJECT_DIR$/nohup.out" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15402.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15402.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_notes-by-build-of-postgres.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_build-of-postgres.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_pg-build-farm.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_build-of-farm.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/test.mk" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/test.mk" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -250,6 +254,9 @@
       <workItem from="1764191859425" duration="758000" />
       <workItem from="1764224333660" duration="23254000" />
       <workItem from="1764307811969" duration="15458000" />
+      <workItem from="1764337054948" duration="3990000" />
+      <workItem from="1764566491310" duration="5429000" />
+      <workItem from="1764588103432" duration="9614000" />
     </task>
     <servers />
   </component>

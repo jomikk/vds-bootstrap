@@ -3,6 +3,13 @@
 # Makefile for manager postgres
 # cd ~/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/makefiles/Makefile-in-action
 
+# What can you grow in gardens of open source? (Что можно вырастить в садах открытого исходного кода?)
+# - source code tree
+# - project build tree
+# - install tree or packages binary tree
+# - data tree
+
+
 # Default values repo
 # ---------------------------------------------------------------------------------------------------------------------
 HUB:=github.com
@@ -47,6 +54,9 @@ endif
 
 initdb: do-install
 	$(MAKE) -s cluster-initdb
+#
+#initdb: do-install
+#	$(MAKE) -s cluster-initdb SWITCH=1 - это будем брать mk.global из установленной директории и HASH=$(shell коммит , в директории управляющего мейка будет файл с таким именем в нем путь к инсталяции по этому коммиту)
 
 start:
 	$(MAKE) -s cluster-start
@@ -70,22 +80,24 @@ test:
 	$(MAKE) -s cluster-test
 
 
-PGDATA:=${datadir}
+PGDATA:=${prefix}/data
 
 cluster-%:
 	$(begin) echo "Goal Makefile by Cluster - $*" && cd ${bindir} && \
 	case "$*" in \
 	  initdb) \
-	    ./initdb -D "${datadir}" $(INITDB_PARAMS) $(end) ;; \
+	    ./initdb -D "$(PGDATA)" $(INITDB_PARAMS) $(end) ;; \
 	  start|stop|restart|status) \
 	    ./pg_ctl "$*" -D "$(PGDATA)" -l "${bindir}/logfile" -t 120 $(continue) ;; \
 	  psql) \
 	    ./psql --pset=pager=off -d 'postgres' -c "$(COMMAND)" $(continue) ;; \
 	  delete) \
-	    test -d ${prefix} && $(MAKE) -s cluster-stop && rm -rf ${prefix} ;; \
+	    test -d ${prefix} && rm -rf ${prefix} ;; \
 	  test) \
 	    echo "PGDATA : $(PGDATA)" ;; \
 	esac
+
+# Можно постоить исходя из данных pg_config
 
 # Multiple launch
 # ---------------------------------------------------------------------------------------------------------------------
@@ -137,7 +149,9 @@ do-%:
 	  $(MAKE) -sf Makefile -C $(REPO)/$(LINK)/$(BUILD)$(EXTENSION) "$*" \
 	$(end)
 
-PREFIX:=$(REPO)/$(PROJECT)
+# MARK - если понадобится два сервера с одного коммита или как то их именовать
+MARK:=
+PREFIX:=$(REPO)/$(PROJECT)/$(MARK)
 
 # Configure of build into directory clone
 configure: log

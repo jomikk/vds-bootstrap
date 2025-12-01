@@ -47,9 +47,6 @@ Postgres ProPGPRO-15402
 #### PGPRO-15002 - [ЦОКР (Казначейство)] SVAP. Ситуация с подменой данных через FDW
 [PGPRO-15002](https://jira.postgrespro.ru/browse/PGPRO-15002)
 
-#### PGPRO-15402 - Соединение нельзя оставлять в состоянии PGRES_TUPLES_CHUNK после выполнения запроса
-[PGPRO-15402](https://jira.postgrespro.ru/browse/PGPRO-15402)
-
 #### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
 [PGPRO-11599](https://jira.postgrespro.ru/browse/PGPRO-11599)
 > на 2025-11-12 ждет проверки ent-master
@@ -59,7 +56,9 @@ Postgres ProPGPRO-15402
 ## Done
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-
+#### PGPRO-15402 - Соединение нельзя оставлять в состоянии PGRES_TUPLES_CHUNK после выполнения запроса
+[PGPRO-15402](https://jira.postgrespro.ru/browse/PGPRO-15402)
+> Ok: 2025-12-01
 
 #### PGPRO-11700 - Добавить тест для multixact members
 [PGPRO-11700](https://jira.postgrespro.ru/browse/PGPRO-11700)

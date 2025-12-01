@@ -180,6 +180,11 @@ origin/ent-master
 EOF
 
 cat > ${BRANCHES} << EOF
+origin/ent-13.22-PGPRO-15402
+origin/ent-14.19.1-PGPRO-15402
+origin/ent-15.14-PGPRO-15402
+origin/ent-16.10-PGPRO-15402
+origin/ent-17.6-PGPRO-15402
 origin/ent-master-PGPRO-15402
 EOF
 
@@ -286,4 +291,11 @@ done
 ```
 
 
+
+```bash
+coredumpctl list | grep 2025-10-10
+
+coredumpctl gdb 42641
+bt
+```
 
