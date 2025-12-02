@@ -15,16 +15,20 @@
 HUB:=git.postgrespro.ru
 PROJECT:=pgpro-dev/postgrespro
 
+# Default - source code tree
+# ---------------------------------------------------------------------------------------------------------------------
+# REPO:=$(shell echo ~)
+# LINK:=$(HUB)/$(PROJECT)
+
 # Makefile не раскрывает ~, поэтому так:
 REPO:=$(shell echo ~)
 LINK:=pgpro
-# LINK:=$(HUB)/$(PROJECT)
 
 
 # Default values configure
 # ---------------------------------------------------------------------------------------------------------------------
 CC:=/usr/bin/gcc-15
-CFLAGS:="-std=gnu17"
+CFLAGS1:="-std=gnu15"
 
 # Makefile.global
 # ---------------------------------------------------------------------------------------------------------------------
@@ -92,6 +96,8 @@ DB:='postgres'
 cluster-%:
 	$(begin) echo "Goal Makefile by Cluster - $*" && cd ${bindir} && \
 	case "$*" in \
+	  config) \
+	    ./pg_config $(end) ;; \
 	  initdb) \
 	    ./initdb -D "$(PGDATA)" $(INITDB_PARAMS) $(end) ;; \
 	  start|stop|restart|status) \
@@ -165,7 +171,8 @@ do-%:
 	$(begin) \
 	  echo "Goal Makefile by Repo - $*" && \
 	  echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXT)" &&	\
-	  $(MAKE) -sf Makefile -C $(REPO)/$(LINK)/$(BUILD)$(EXT) "$*" MAKELEVEL=0 \
+	  echo $@" : Count: $(words $(MAKEFILE_LIST)), level: $(MAKELEVEL)" && \
+	  $(MAKE) -sf Makefile -j1 -C $(REPO)/$(LINK)/$(BUILD)$(EXT) "$*" MAKELEVEL=0 \
 	$(end)
 
 do2-%:
@@ -183,9 +190,10 @@ PREFIX:=$(REPO)/$(PROJECT)/$(MARK)
 configure: log
 	$(begin) \
 	  cd $(REPO)/$(LINK)/$(BUILD) && \
-	  echo "Location, cc, cflags, prefix : $$(pwd), $(CC), $(CFLAGS), $(PREFIX)" && \
-	  CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" \
+	  echo "1. Location, cc, cflags, prefix : $$(pwd), $(CC), $(CFLAGS1), $(PREFIX)" && \
+	  CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS1)" LDFLAGS="$(LDFLAGS)" \
 	  ./configure --prefix=$(PREFIX) $(CONFIGURE_PARAMS) --quiet \
+	  echo "2. Location, cc, cflags, prefix : $$(pwd), $(CC), $(CFLAGS1), $(PREFIX)" && \
 	$(end)
 
 # # Configure of build в директории расположения этого файла, но файл дожен называться иначе или его перезатрет копирование

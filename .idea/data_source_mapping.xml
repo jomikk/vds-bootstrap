@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="DataSourcePerFileMappings">
-    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/181b33e7-6dcc-47d3-be3b-8947151791c2/console.sql" value="181b33e7-6dcc-47d3-be3b-8947151791c2" />
-    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/b6c30d40-0928-4e98-996a-d10ccce3d106/console.sql" value="b6c30d40-0928-4e98-996a-d10ccce3d106" />
-    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/c4c4b603-34bb-4251-afb8-266081cb80da/console.sql" value="c4c4b603-34bb-4251-afb8-266081cb80da" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/console.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/console_1.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
     <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/pgpro-13400.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />

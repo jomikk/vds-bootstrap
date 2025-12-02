@@ -336,6 +336,109 @@ make -s psql-f
 
 
 ```bash
+make -s delete configure \
+  BRANCH=origin/15002-ent-master \
+  CFLAGS="-std=gnu17 -O0 -Wall" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
+  PREFIX=~/pgpro-install
+
+make -s do-install
+make -s do-install EXT=contrib/postgres_fdw
+
+make -s initdb start psql stop COMMAND="select version();"
+
+make -s start
+
+ss -xlp | grep .s.PGSQL.
+```
+
+
+```bash
+
+cat > .pgsql << EOF
+
+DROP SERVER IF EXISTS loopback;
+
+DROP EXTENSION IF EXISTS postgres_fdw;
+
+CREATE EXTENSION postgres_fdw;
+
+CREATE SERVER loopback  FOREIGN DATA WRAPPER postgres_fdw
+       OPTIONS (host 'localhost', dbname 'postgres', port '5432');
+       
+--CREATE USER MAPPING FOR postgres SERVER loopback OPTIONS (user 'jomikk');
+
+--create table accounts (accountid text , balance numeric not null) PARTITION BY HASH(accountid);
+--create table accounts_1_local (accountid text , balance numeric not null);
+--create table accounts_2_local (accountid text , balance numeric not null);
+
+--create foreign table accounts_1 partition of accounts
+--  for values with (modulus 2, remainder 0)
+--  server loopback options (table_name 'accounts_1_local');
+
+--create foreign table accounts_2 partition of accounts
+--  for values with (modulus 2, remainder 1)
+ -- server loopback options (table_name 'accounts_2_local');
+
+ --insert into accounts values ('checking', 600), ('savings', 600);
+
+-- (crash) ---
+-- update accounts a1 set balance = 1 from accounts_2 a2 where a1.accountid > a2.accountid;
+EOF
+
+make -s psql-f 
+```
+
+
+```bash
+
+cat > .pgsql << EOF
+
+ALTER TABLE accounts DROP PARTITION accounts_1;
+ALTER TABLE accounts DROP PARTITION accounts_2;
+       
+drop table IF EXISTS accounts_1_local;
+drop table IF EXISTS accounts_2_local;
+drop table IF EXISTS accounts;
+
+CREATE USER MAPPING FOR jomikk SERVER loopback OPTIONS (user 'jomikk');
+
+create table accounts (accountid text , balance numeric not null) PARTITION BY HASH(accountid);
+create table accounts_1_local (accountid text , balance numeric not null);
+create table accounts_2_local (accountid text , balance numeric not null);
+
+
+create foreign table accounts_1 partition of accounts
+   for values with (modulus 2, remainder 0)
+server loopback options (table_name 'accounts_1_local');
+
+create foreign table accounts_2 partition of accounts
+   for values with (modulus 2, remainder 1)
+server loopback options (table_name 'accounts_2_local');
+
+insert into accounts values ('checking', 600), ('savings', 600);
+
+-- (crash) ---
+update accounts a1 set balance = 1 from accounts_2 a2 where a1.accountid > a2.accountid;
+EOF
+
+make -s psql-f 
+```
+
+
+
+
+```bash
+coredumpctl list | grep 2025-12-02
+
+coredumpctl gdb 42641
+bt
+```
+
+
+
+
+```bash
 
 cat > .pgsql << EOF
 CREATE TABLE measurement (
@@ -402,6 +505,9 @@ make -s psql-f DB='test'
 ```
 
 
+
+
+
 ```bash
 
 cat > .pgsql << EOF
@@ -420,38 +526,52 @@ make -s psql-f  DB='remote'
 
 
 
-origin/ent-13.22-PGPRO-15402
+### Problem of Makefile.global
 
-
-
-
-
-
-
+#### Version - 1
 
 ```bash
 make -s reset configure \
   BRANCH=origin/ent-13.22-PGPRO-15402 \
   CFLAGS="-std=gnu17 -O0 -Wall" \
   CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
-  PREFIX=~/pgpro-install2
+  PREFIX=~/pgpro-install-2
 ```
 
 ```text
-jomikk@fedora:pgpro$ pwd
+$ pwd
 /home/jomikk/pgpro
-jomikk@fedora:pgpro$ make -sj$(nproc) all
-jomikk@fedora:pgpro$ 
-# ok, but : 
+$ make -sj$(nproc) all
 ```
+> Result - Ok.
+---
+
+#### Version - 2
 
 ```bash
-make -s reset configure do-all\
+make -s reset configure \
   BRANCH=origin/ent-13.22-PGPRO-15402 \
   CFLAGS="-std=gnu17 -O0 -Wall" \
   CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
-  PREFIX=~/pgpro-install2
+  PREFIX=~/pgpro-install-2
 ```
+
+```bash
+make -s do-all
+```
+> Result - Ok.
+---
+
+#### Version - 3
+
+```bash
+make -s reset configure do-all \
+  BRANCH=origin/ent-13.22-PGPRO-15402 \
+  CFLAGS="-std=gnu17 -O0 -Wall" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
+  PREFIX=~/pgpro-install-2
+```
+> Result - Err.
 
 ```text
 [Run] do-all
@@ -490,13 +610,69 @@ jomikk@fedora:postgrespro.ru$ pwd
 
 
 ```
+---
+
+```text
+Add Makefile.global.in:
+[\tab] echo $@" : Count: $(words $(MAKEFILE_LIST)), level: $(MAKELEVEL)"
+```
+
+#### Version - 4
 
 ```bash
-make -s reset configure test3 \
+make -s reset configure --debug=mk\
   BRANCH=origin/ent-13.22-PGPRO-15402 \
   CFLAGS="-std=gnu17 -O0 -Wall" \
   CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
-  PREFIX=~/pgpro-install2
+  PREFIX=~/pgpro-install-2
+  
+make -s do-all --debug=mk | tee ${PPG_NOTES}/-v-4.txt
+```
+> Result - Ok
+---
+
+#### Version - 5
+
+```bash
+make -s reset configure do-all --debug=mk \
+  BRANCH=origin/ent-13.22-PGPRO-15402 \
+  CFLAGS="-std=gnu17 -O0 -Wall -msse4.2" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
+  PREFIX=~/pgpro-install-2 | tee ${PPG_NOTES}/-v-5.txt
+```
+> Result - Ok
+---
+
+#### Version - 6
+
+```bash
+make -s reset configure do-all --debug=mk \
+  BRANCH=origin/ent-13.22-PGPRO-15402 \
+  CFLAGS="-std=gnu17 -O0 -Wall" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
+  PREFIX=~/pgpro-install-2 | tee ${PPG_NOTES}/-v-6.txt
+```
+> Result - Err
+---
+
+#### Version - 7
+
+```bash
+make -s reset configure do-install cluster-config \
+  BRANCH=origin/ent-13.22-PGPRO-15402 \
+  CC=/usr/bin/gcc-15 \
+  CFLAGS="-std=gnu11" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
+  PREFIX=~/pgpro-install-2
+```
+> Result - 
+---
+
+
+### Footer
+
+```bash
+ln -s ~/.config/JetBrains/CLion2025.2/scratches/folder-test ~/pgpro
 ```
 
 
