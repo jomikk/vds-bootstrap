@@ -48,7 +48,7 @@ for branch in $(cat ${BRANCHES}); do
   echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
   
-  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./configure \
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O2 -Wall" ./configure \
       --enable-debug \
       --enable-tap-tests \
       --quiet \
@@ -657,16 +657,85 @@ make -s reset configure do-all --debug=mk \
 
 #### Version - 7
 
+ППГ
+1. Удаляем, все деревья сборки ПГ - ~/nodes/
+2. Запускаем:
+
 ```bash
-make -s reset configure do-install cluster-config \
+cat > .pgsql << EOF
+select version(); 
+select * from pg_config;
+EOF
+
+make -s reset configure2 do-install config2 initdb start psql-f stop \
   BRANCH=origin/ent-13.22-PGPRO-15402 \
-  CC=/usr/bin/gcc-15 \
-  CFLAGS="-std=gnu11" \
-  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests' \
-  PREFIX=~/pgpro-install-2
+  CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
 ```
-> Result - 
----
+
+```terminaloutput
+--snip--
+
+[Run] cluster-config
+CC = /usr/bin/gcc-15
+CPPFLAGS = -D_GNU_SOURCE
+CFLAGS = -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels -Wmissing-format-attribute 
+-Wimplicit-fallthrough=3 -Wcast-function-type -Wformat-security -fno-strict-aliasing -fwrapv -fexcess-precision=standard 
+-Wno-deprecated-non-prototype -Wno-format-truncation -Wno-stringop-truncation -g 
+-std=gnu17 -O0
+
+--snip--
+
+[Run] cluster-psql
+Goal Makefile by Cluster - psql
+                                                   version                                                    
+--------------------------------------------------------------------------------------------------------------
+ PostgreSQL 13.22 on x86_64-pc-linux-gnu, compiled by gcc-15 (GCC) 15.2.1 20250808 (Red Hat 15.2.1-1), 64-bit
+(1 row)
+
+--snip--
+
+ CC                | /usr/bin/gcc-15
+ CFLAGS            | -Wall -Wmissing-prototypes -Wpointer-arith -Wdeclaration-after-statement -Werror=vla -Wendif-labels 
+ -Wmissing-format-attribute -Wimplicit-fallthrough=3 -Wcast-function-type -Wformat-security -fno-strict-aliasing -fwrapv 
+ -fexcess-precision=standard -Wno-deprecated-non-prototype -Wno-format-truncation -Wno-stringop-truncation -g 
+ -std=gnu17 -O0
+
+```
+Если поискать на дереве сборки - /home/jomikk/nodes/1/b - знчение /gcc-15 находим его повсюду.
+
+
+3. Меняем значения CC_ CFLAGS_ удаляем дерево инсталяции, НЕ удаляя дерево инсталяции и запускаем:
+
+```bash
+cat > .pgsql << EOF
+select version(); 
+select * from pg_config;
+EOF
+
+make -s reset delete-b configure2 do-install config2 delete-d initdb start psql-f stop \
+  BRANCH=origin/ent-13.22-PGPRO-15402 \
+  CC_='/usr/bin/gcc-14' CFLAGS_="-std=gnu17 -O1" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+```
+
+Так ничего не меняется, т.е . пересобирает с прежними настройками новые не применяются, но если перед configure сделать clean
+то все будет пересобрано заново
+
+```bash
+cat > .pgsql << EOF
+select version(); 
+select * from pg_config;
+EOF
+
+make -s reset configure-repeat do-install config2 initdb-repeat start psql-f stop \
+  BRANCH=origin/ent-13.22-PGPRO-15402 \
+  CC_='/usr/bin/gcc-14' CFLAGS_="-std=gnu17 -O2" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+```
+
+
+
 
 
 ### Footer

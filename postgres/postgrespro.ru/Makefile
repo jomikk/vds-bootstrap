@@ -10,25 +10,56 @@
 # - data tree
 
 
-# Default values repo
+# Default repo thr PostgresPro
 # ---------------------------------------------------------------------------------------------------------------------
 HUB:=git.postgrespro.ru
 PROJECT:=pgpro-dev/postgrespro
 
-# Default - source code tree
+# Default repo the Vanilla
+# ---------------------------------------------------------------------------------------------------------------------
+# HUB:=github.com
+# PROJECT:=postgres/postgres
+
+
+# Default:
 # ---------------------------------------------------------------------------------------------------------------------
 # REPO:=$(shell echo ~)
 # LINK:=$(HUB)/$(PROJECT)
+
+# SOURCE_CODE_TREE:=$(REPO)/$(LINK)
+# BUILD_TREE:=$(SOURCE_CODE_TREE)/build_tree
+# INSTALL_TREE:=$(BUILD_TREE)/install_tree
+# DATA_TREE:=$(INSTALL_TREE)/data_tree
 
 # Makefile не раскрывает ~, поэтому так:
 REPO:=$(shell echo ~)
 LINK:=pgpro
 
 
+NODE:=nodes/1
+
+# c - cluster
+SOURCE_CODE_TREE:=$(REPO)/$(LINK)
+BUILD_TREE:=$(REPO)/$(NODE)/b
+INSTALL_TREE:=$(REPO)/$(NODE)/c
+DATA_TREE:=$(REPO)/$(NODE)/d
+
+delete-%:
+	$(begin) echo "Goal Delete ($*):" && \
+	case "$*" in \
+	  b) echo "build tree : $(BUILD_TREE)" && test -d $(BUILD_TREE) && rm -rf $(BUILD_TREE) || : ;; \
+	  c) echo "install tree : $(INSTALL_TREE)" && test -d $(INSTALL_TREE) && rm -rf $(INSTALL_TREE) || : ;; \
+	  d) echo "data tree : $(DATA_TREE)" && test -d $(DATA_TREE) && rm -rf $(DATA_TREE) || : ;; \
+	esac \
+	$(end)
+
+# Вычисляем в момент применения, поэтому =
+#BUILD_TO_SOURCE=$(realpath --relative-to=$(BUILD_TREE) $(SOURCE_CODE_TREE))
+
 # Default values configure
 # ---------------------------------------------------------------------------------------------------------------------
-CC:=/usr/bin/gcc-15
-CFLAGS1:="-std=gnu15"
+CC_:=/usr/bin/gcc-15
+CFLAGS_:="-std=gnu17 -O2"
 
 # Makefile.global
 # ---------------------------------------------------------------------------------------------------------------------
@@ -38,16 +69,16 @@ CFLAGS1:="-std=gnu15"
   #
   # override TAG_MG_PATH is переопределяются, /src/Makefile.global перезапгружаются раз при запуске этого makefile
 
-subdir = $(realpath --relative-to=$(REPO)/$(LINK) $(pwd))
-top_builddir = $(realpath --relative-to=$(pwd) $(REPO)/$(LINK))
+subdir = $(realpath --relative-to=$(BUILD_TREE) $(pwd))
+top_builddir = $(realpath --relative-to=$(pwd) $(BUILD_TREE))
 
--include $(REPO)/$(LINK)/src/Makefile.global
+-include $(BUILD_TREE)/src/Makefile.global
 
 
-override TAG_MG_PATH:="$(REPO)/$(LINK)/src/Makefile.global"
+override TAG_MG_PATH:="$(BUILD_TREE)/src/Makefile.global"
 
-ifneq ($(wildcard $(REPO)/$(LINK)/src/Makefile.global),)
-    override TAG_MG_DATE := $(shell stat -c %y "$(REPO)/$(LINK)/src/Makefile.global")
+ifneq ($(wildcard $(BUILD_TREE)/src/Makefile.global),)
+    override TAG_MG_DATE := $(shell stat -c %y "$(BUILD_TREE)/src/Makefile.global")
 else
     override TAG_MG_DATE := "is not exist as ${TAG_MG_PATH} "
 endif
@@ -59,9 +90,13 @@ endif
 
 initdb:
 	$(MAKE) -s cluster-initdb
+
+initdb-repeat: delete-d initdb
 #
 #initdb: do-install
 #	$(MAKE) -s cluster-initdb SWITCH=1 - это будем брать mk.global из установленной директории и HASH=$(shell коммит , в директории управляющего мейка будет файл с таким именем в нем путь к инсталяции по этому коммиту)
+
+#.PHONY: config
 
 start:
 	$(MAKE) -s cluster-start
@@ -78,7 +113,7 @@ status:
 delete: stop
 	$(MAKE) -s cluster-delete
 
-psql:
+psql-c:
 	$(MAKE) -s cluster-psql
 
 psql-f:
@@ -87,11 +122,13 @@ psql-f:
 test:
 	$(MAKE) -s cluster-test
 
-
-PGDATA:=${prefix}/data
+config2:
+	$(MAKE) -s cluster-config
 
 FILENAME:=$(shell pwd)/.pgsql
 DB:='postgres'
+
+.PHONY: cluster-%
 
 cluster-%:
 	$(begin) echo "Goal Makefile by Cluster - $*" && cd ${bindir} && \
@@ -99,17 +136,17 @@ cluster-%:
 	  config) \
 	    ./pg_config $(end) ;; \
 	  initdb) \
-	    ./initdb -D "$(PGDATA)" $(INITDB_PARAMS) $(end) ;; \
+	    ./initdb -D "$(DATA_TREE)" $(INITDB_PARAMS) $(end) ;; \
 	  start|stop|restart|status) \
-	    ./pg_ctl "$*" -D "$(PGDATA)" -l "${bindir}/logfile" -t 120 $(continue) ;; \
-	  psql) \
+	    ./pg_ctl "$*" -D "$(DATA_TREE)" -l "${bindir}/logfile" -t 120 $(continue) ;; \
+	  psql-c) \
 	    ./psql --pset=pager=off -d 'postgres' -c "$(COMMAND)" $(continue) ;; \
 	  psql-f) \
 	    ./psql --pset=pager=off -d $(DB) -f $(FILENAME) $(continue) ;; \
 	  delete) \
 	    test -d ${prefix} && rm -rf ${prefix} $(end) ;; \
 	  test) \
-	    echo "PGDATA : $(PGDATA)" ;; \
+	    echo "DATA_TREE : $(DATA_TREE)" ;; \
 	esac
 
 # Можно постоить исходя из данных pg_config
@@ -142,8 +179,6 @@ $(BRANCHES):
   # начальном этапе ничего не вставляет и переменная prefix не определена, перед инсталяцией обязателен чек.
   # Но мы не можем заранее знать какие директории заданы а какие уже могли быть в Env-айременте.
 
-BUILD:=
-EXTENSION1:=
 EXT:=
 
 # ? EXTENSION - занята
@@ -155,45 +190,19 @@ EXT:=
 
 .PHONY: do-%
 
-test1:
-	echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXTENSION1)" && \
-	make -sf Makefile -j$(nproc) -C  /home/jomikk/pgpro/contrib/postgres_fdw check MAKELEVEL=0
-
-test2:
-	echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXT)" && \
-	make -sf Makefile -j$(nproc) -C  $(REPO)/$(LINK)/$(BUILD)$(EXT) check MAKELEVEL=0
-
-test3:
-	echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXT)" && \
-	make -sf Makefile -j$(nproc) -C $(REPO)/$(LINK)/$(BUILD)$(EXT) MAKELEVEL=1
-
 do-%:
 	$(begin) \
 	  echo "Goal Makefile by Repo - $*" && \
-	  echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXT)" &&	\
-	  echo $@" : Count: $(words $(MAKEFILE_LIST)), level: $(MAKELEVEL)" && \
-	  $(MAKE) -sf Makefile -j1 -C $(REPO)/$(LINK)/$(BUILD)$(EXT) "$*" MAKELEVEL=0 \
+	  echo "Location : $(BUILD_TREE)$(EXT)" &&	\
+	  echo $@" : count: $(words $(MAKEFILE_LIST)), level: $(MAKELEVEL)" && \
+	  $(MAKE) -sf Makefile -j1 -C $(BUILD_TREE)$(EXT) "$*" MAKELEVEL=0 \
 	$(end)
 
 do2-%:
 	$(begin) \
 	  echo "Goal Makefile by Repo - $*" && \
-	  echo "Location : $(REPO)/$(LINK)/$(BUILD)$(EXT)" &&	\
-	  $(MAKE) -sf Makefile -C $(REPO)/$(LINK)/$(BUILD)$(EXT) "$*" \
-	$(end)
-
-# MARK - если понадобится два сервера с одного коммита или как то их именовать
-MARK:=
-PREFIX:=$(REPO)/$(PROJECT)/$(MARK)
-
-# Configure of build into directory clone
-configure: log
-	$(begin) \
-	  cd $(REPO)/$(LINK)/$(BUILD) && \
-	  echo "1. Location, cc, cflags, prefix : $$(pwd), $(CC), $(CFLAGS1), $(PREFIX)" && \
-	  CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS1)" LDFLAGS="$(LDFLAGS)" \
-	  ./configure --prefix=$(PREFIX) $(CONFIGURE_PARAMS) --quiet \
-	  echo "2. Location, cc, cflags, prefix : $$(pwd), $(CC), $(CFLAGS1), $(PREFIX)" && \
+	  echo "Location : $(BUILD_TREE)$(EXT)" &&	\
+	  $(MAKE) -sf Makefile -C $(BUILD_TREE)$(EXT) "$*" \
 	$(end)
 
 # # Configure of build в директории расположения этого файла, но файл дожен называться иначе или его перезатрет копирование
@@ -201,7 +210,7 @@ configure: log
 #	$(begin) \
 #	  echo "Location : $$(pwd)" && \
 #	  CC=$(CC) CPPFLAGS="$(CPPFLAGS)" CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" \
-#	  $(REPO)/$(LINK)/configure $(CONFIGURE_PARAMS) --quiet \
+#	  $(SOURCE_CODE_TREE)/configure $(CONFIGURE_PARAMS) --quiet \
 #	$(end)
 
 go-prefix:
@@ -210,16 +219,41 @@ go-prefix:
 prefix:
 	$(begin) ps -p $$PPID -o ppid,pid && echo "File, date, value  --prefix : ${TAG_MG_PATH}, ${TAG_MG_DATE}, ${prefix}" $(end)
 
+show:
+	@echo "--prefix=${prefix}, --bindir=${bindir} --datadir=${datadir}"
+
+
+# Configure - Management the Build tree
+# ---------------------------------------------------------------------------------------------------------------------
+.PHONY: configure, configure-help
+
+configure-help:
+	$(begin) cd $(SOURCE_CODE_TREE) && ./configure --help $(end)
+
+# Configure of build into directory clone
+# NOTE: Если не удалять дерево сборки, изменение переменных CFLAGS инициирует пересборку, но не меяет прежние настройки
+configure1: log delete-b configure2
+	$(begin) : $(end)
+
+configure2: log
+	$(begin) \
+	  mkdir -p $(BUILD_TREE) && \
+	  cd $(BUILD_TREE) && \
+	  echo "Location, cc, cflags : $$(pwd), $(CC_), $(CFLAGS_)" && \
+	  CC=$(CC_) CFLAGS="$(CFLAGS_)" \
+	  $(SOURCE_CODE_TREE)/configure --prefix=$(INSTALL_TREE) $(CONFIGURE_PARAMS) --quiet \
+	$(end)
+
+configure-repeat: do-clean configure2 ;	$(begin) : $(end)
+
 # Self
 # ---------------------------------------------------------------------------------------------------------------------
 list-mk:
-	@echo "Всего файлов: $(words $(MAKEFILE_LIST))"
-	@echo ""
-	@echo "Порядок загрузки:"
-	@$(foreach n,$(shell seq 1 $(words $(MAKEFILE_LIST))),\
-	echo "$(n). $(word $(n),$(MAKEFILE_LIST))";)
+	@echo "Count mk files : $(words $(MAKEFILE_LIST))"
+	@echo "Order of upload :"
+	@$(foreach n,$(shell seq 1 $(words $(MAKEFILE_LIST))), echo "$(n). $(word $(n),$(MAKEFILE_LIST))";)
 
-# Git
+# Git - Management the Source code tree
 # ---------------------------------------------------------------------------------------------------------------------
   # make -s branch log REPO=~
   # branch требует checkout и он будет выполнен вплоть от repo, но цель log, хоть и требует commit,
@@ -227,58 +261,55 @@ list-mk:
 
 grep-branch-%: commit
 	echo "$(lastword $(MAKEFILE_LIST))"
-	git -C $(REPO)/$(LINK) --no-pager branch -a | grep '$*' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//'
+	git -C $(SOURCE_CODE_TREE) --no-pager branch -a | grep '$*' | sed 's/^[[:space:]]*//; s/[[:space:]]*$$//'
 
 grep-tag-%: commit
 	echo "$(lastword $(MAKEFILE_LIST))"
 	@$(MAKE) -f $(lastword $(MAKEFILE_LIST)) -s tag | grep '$*'
 
 # git-branch: commit
-#	git -C $(REPO)/$(LINK) --no-pager branch -a
+#	git -C $(SOURCE_CODE_TREE) --no-pager branch -a
 #
 # git-tag: commit
-#	git -C $(REPO)/$(LINK) --no-pager tag -n
+#	git -C $(SOURCE_CODE_TREE) --no-pager tag -n
 
 GITLOG_COUNT:=5
 
 log: commit
-	$(begin) git -C $(REPO)/$(LINK) --no-pager log -n $(GITLOG_COUNT) --pretty=format:$(log-format) --date=iso $(end)
+	$(begin) git -C $(SOURCE_CODE_TREE) --no-pager log -n $(GITLOG_COUNT) --pretty=format:$(log-format) --date=iso $(end)
 
 reset: commit
-	$(begin) echo "LINK: $(LINK)" && git -C $(REPO)/$(LINK) clean -dfxq && git -C $(REPO)/$(LINK) reset --hard  $(end)
+	$(begin) echo "LINK: $(LINK)" && git -C $(SOURCE_CODE_TREE) clean -dfxq && git -C $(SOURCE_CODE_TREE) reset --hard  $(end)
 
 branch: checkout
-	$(begin) echo -e "\033[92m Origin branch : $$(git -C $(REPO)/$(LINK) branch -vv) \033[0m" $(end)
+	$(begin) echo -e "\033[92m Origin branch : $$(git -C $(SOURCE_CODE_TREE) branch -vv) \033[0m" $(end)
 
 commit: checkout
-	$(begin) echo -e "\033[92mCurrent commit : $$(git -C $(REPO)/$(LINK) rev-parse HEAD) \033[0m" $(end)
+	$(begin) echo -e "\033[92mCurrent commit : $$(git -C $(SOURCE_CODE_TREE) rev-parse HEAD) \033[0m" $(end)
 
 BRANCH:=
 
 checkout: fetch
-	$(begin) test "${BRANCH}" = "" && ( : $(end-skip)) || (git -C $(REPO)/$(LINK) checkout ${BRANCH} $(end))
+	$(begin) test "${BRANCH}" = "" && ( : $(end-skip)) || (git -C $(SOURCE_CODE_TREE) checkout ${BRANCH} $(end))
 
 checkout-%: fetch
-	$(begin) test "$*" = "" && ( : $(end-skip)) || (git -C $(REPO)/$(LINK) checkout "$*" $(end))
+	$(begin) test "$*" = "" && ( : $(end-skip)) || (git -C $(SOURCE_CODE_TREE) checkout "$*" $(end))
 
 fetch: clone
-	$(begin) git -C $(REPO)/$(LINK) fetch --all $(end)
+	$(begin) git -C $(SOURCE_CODE_TREE) fetch --all $(end)
+
+remote-branch: clone
+	@test -d $(SOURCE_CODE_TREE) \
+	  && ( git -C $(SOURCE_CODE_TREE) remote -v | grep "git@$(HUB):$(PROJECT).git" >/dev/null && echo $(SOURCE_CODE_TREE) )
 
 clone: repo
-	$(begin) echo "LINK: $(LINK)"
-	test -d $(REPO)/$(LINK) \
-	     && ( git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" $(end-skip) ) \
-	     || ( git clone git@$(HUB):$(PROJECT).git $(REPO)/$(LINK)                 $(end)  )
+	$(begin) echo "LINK: $(SOURCE_CODE_TREE)"
+	test -d $(SOURCE_CODE_TREE) \
+	     && ( git -C $(SOURCE_CODE_TREE) remote -v | grep "git@$(HUB):$(PROJECT).git" $(end-skip) ) \
+	     || ( git clone git@$(HUB):$(PROJECT).git $(SOURCE_CODE_TREE)                 $(end)  )
 
 repo:
 	$(begin) echo "REPO: $(REPO)" && test -d $(REPO) $(end)
-
-source:
-	@test -d $(REPO)/$(LINK) \
-	  && ( git -C $(REPO)/$(LINK) remote -v | grep "git@$(HUB):$(PROJECT).git" >/dev/null && echo $(REPO)/$(LINK) )
-
-show:
-	@echo "--prefix=${prefix}, --datadir=${datadir}"
 
 # Macros
 # ---------------------------------------------------------------------------------------------------------------------
