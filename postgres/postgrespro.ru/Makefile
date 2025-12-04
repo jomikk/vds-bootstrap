@@ -40,11 +40,32 @@ NODE:=nodes/1
 
 # c - cluster
 SOURCE_CODE_TREE:=$(REPO)/$(LINK)
+A_SOURCE_CODE_TREE:=$(REPO)/$(NODE)/a
 BUILD_TREE:=$(REPO)/$(NODE)/b
 INSTALL_TREE:=$(REPO)/$(NODE)/c
 DATA_TREE:=$(REPO)/$(NODE)/d
 
-delete-%:
+tree-ls-%:
+	case "$*" in \
+	  a) echo "$(SOURCE_CODE_TREE)" ;; \
+	  b) echo "$(BUILD_TREE)" ;; \
+	  c) echo "$(INSTALL_TREE)" ;; \
+	  d) echo "$(DATA_TREE)" ;; \
+	esac
+
+tree-show-%:
+	$(begin) \
+	case "$*" in \
+	  a) echo "build tree : $(SOURCE_CODE_TREE)" ;; \
+	  b) echo "build tree : $(BUILD_TREE)" ;; \
+	  c) echo "install tree : $(INSTALL_TREE)" ;; \
+	  d) echo "data tree : $(DATA_TREE)" ;; \
+	esac \
+	$(end)
+
+tree-show: tree-show-a tree-show-b tree-show-c tree-show-d
+
+tree-delete-%:
 	$(begin) echo "Goal Delete ($*):" && \
 	case "$*" in \
 	  b) echo "build tree : $(BUILD_TREE)" && test -d $(BUILD_TREE) && rm -rf $(BUILD_TREE) || : ;; \
@@ -53,13 +74,15 @@ delete-%:
 	esac \
 	$(end)
 
+tree-delete: tree-delete-d tree-delete-c tree-delete-b
+
 # Вычисляем в момент применения, поэтому =
 #BUILD_TO_SOURCE=$(realpath --relative-to=$(BUILD_TREE) $(SOURCE_CODE_TREE))
 
 # Default values configure
 # ---------------------------------------------------------------------------------------------------------------------
 CC_:=/usr/bin/gcc-15
-CFLAGS_:="-std=gnu17 -O2"
+CFLAGS_:="-std=gnu17 -O0"
 
 # Makefile.global
 # ---------------------------------------------------------------------------------------------------------------------
@@ -91,7 +114,7 @@ endif
 initdb:
 	$(MAKE) -s cluster-initdb
 
-initdb-repeat: delete-d initdb
+initdb-repeat: tree-delete-d initdb
 #
 #initdb: do-install
 #	$(MAKE) -s cluster-initdb SWITCH=1 - это будем брать mk.global из установленной директории и HASH=$(shell коммит , в директории управляющего мейка будет файл с таким именем в нем путь к инсталяции по этому коммиту)
@@ -193,16 +216,16 @@ EXT:=
 do-%:
 	$(begin) \
 	  echo "Goal Makefile by Repo - $*" && \
-	  echo "Location : $(BUILD_TREE)$(EXT)" &&	\
+	  echo "Location : $(BUILD_TREE)/$(EXT)" &&	\
 	  echo $@" : count: $(words $(MAKEFILE_LIST)), level: $(MAKELEVEL)" && \
-	  $(MAKE) -sf Makefile -j1 -C $(BUILD_TREE)$(EXT) "$*" MAKELEVEL=0 \
+	  $(MAKE) -sf Makefile -j1 -C $(BUILD_TREE)/$(EXT) "$*" MAKELEVEL=0 \
 	$(end)
 
 do2-%:
 	$(begin) \
 	  echo "Goal Makefile by Repo - $*" && \
-	  echo "Location : $(BUILD_TREE)$(EXT)" &&	\
-	  $(MAKE) -sf Makefile -C $(BUILD_TREE)$(EXT) "$*" \
+	  echo "Location : $(BUILD_TREE)/$(EXT)" &&	\
+	  $(MAKE) -sf Makefile -C $(BUILD_TREE)/$(EXT) "$*" \
 	$(end)
 
 # # Configure of build в директории расположения этого файла, но файл дожен называться иначе или его перезатрет копирование
@@ -301,6 +324,12 @@ fetch: clone
 remote-branch: clone
 	@test -d $(SOURCE_CODE_TREE) \
 	  && ( git -C $(SOURCE_CODE_TREE) remote -v | grep "git@$(HUB):$(PROJECT).git" >/dev/null && echo $(SOURCE_CODE_TREE) )
+
+copy-clone: repo
+	$(begin) echo "LINK: $(A_SOURCE_CODE_TREE)"
+	test -d $(A_SOURCE_CODE_TREE) \
+	     && ( git -C $(A_SOURCE_CODE_TREE) remote -v | grep "git@$(HUB):$(PROJECT).git" $(end-skip) ) \
+	     || ( git clone file://$(SOURCE_CODE_TREE) $(A_SOURCE_CODE_TREE)                 $(end)  )
 
 clone: repo
 	$(begin) echo "LINK: $(SOURCE_CODE_TREE)"

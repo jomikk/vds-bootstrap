@@ -734,7 +734,9 @@ make -s reset configure-repeat do-install config2 initdb-repeat start psql-f sto
   CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
 ```
 
-
+```bash
+make -s  copy-clone
+```
 
 
 

@@ -1164,6 +1164,8 @@ $ podman start f315710a5ec7
 $ podman rm oracle23i
 ```
 
+For IDE to Connect
+
 host localhost
 SID FREE
 Authentification SYSDBA
