@@ -3,6 +3,7 @@
   <component name="DataSourcePerFileMappings">
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/console.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/console_1.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
+    <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/e25c346b-6500-4d08-9cb0-1140a902f95a/console.sql" value="e25c346b-6500-4d08-9cb0-1140a902f95a" />
     <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/pgpro-13400.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
   </component>
 </project>

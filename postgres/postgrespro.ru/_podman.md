@@ -1,49 +1,51 @@
 
 
+## Ферма #5
+
 ```bash
-# Подключение к ферме 5, для создания ВМ, такой синтаксис команды результат настроек **~/.ssh/config**  
+# Подключение к ферме #5, для создания ВМ.
+# - Синтаксис команды использует псевдоним, результат настроек **~/.ssh/config**  
 ssh tstfrm5
 # --> [  ]
 
 cd /pgpro/i.mikhaylovskiy/pg-tests
 
-# Создание ВМ на ферме
+# Создание ВМ на ферме (однократно)
 ./testrun.py --target ubuntu-25.04 --vm_prefix=jomikk-podman --vm_ram 8092 --keep
 
+# Просмотр доступных ВМ с указанным префиксом
 vl | grep jomikk
 
+# Создадим тоннель от ВМ с фермы во внутреннюю сеть для подключения с внешних PC
+# - Аутоидентификация по парлю без ключа: (User, Pass) = (test,TestPass1), 
+#   **tstfrm5.l.postgrespro.ru** - общедоступное имя сервера фермы на которой создали туннель.
+# - На рабочем ноутбуке или в приложении, например dbeaver настроим доступ по ssh:
+#   ssh -p 25069 test@tstfrm5.l.postgrespro.ru
+ssh -Nf -L 0.0.0.0:25069:127.0.0.1:22 test@192.168.122.91
 
-$ virsh domiflist jomikk-podman--ubuntu-25.04-8088
- Interface    Type     Source   Model    MAC
-------------------------------------------------------------
- vnet341688   bridge   virbr0   virtio   00:16:3e:61:0e:83
+# Закрыть туннель:
+ps aux | grep [2]5069
+kill -9 <pid найденного тоннеля>
 
-На ферме создаем туннель:
-
-ssh -Nf -L 0.0.0.0:25069:127.0.0.1:22 test@<ip созданной на ферме ВМ>
-
-sudo arp -a | grep -i jomikk-podman--ubuntu-25.04-8088
-
-# Подключаемся к созданной ВМ для настройки, сон во сне
+# Подключаемся к созданной ВМ.
+# - При подключении будут выведены параметры и расход ресурсов ВМ, включая ip адрес
 vssh jomikk-podman--ubuntu-25.04-8088
 # --> [ --> [  ] ]
 
-# OS Ubuntu
-
-# Обновить пакеты
+# OS Ubuntu -----------------------------------------------
 sudo apt update
 sudo apt upgrade -y
 
-# Установить Podman
 sudo apt install -y podman podman-docker uidmap slirp4netns fuse-overlayfs
 
-#Включить поддержку unprivileged user namespace
+# Включить поддержку unprivileged user namespace
 echo "kernel.unprivileged_userns_clone=1" | sudo tee /etc/sysctl.d/99-userns.conf
 sudo sysctl -p /etc/sysctl.d/99-userns.conf
+# ---------------------------------------------------------
 
-# OS Fedora
+# OS Fedora -----------------------------------------------
 sudo dnf -y install podman
-
+# ---------------------------------------------------------
 
 # Проверить установку
 podman --version
@@ -101,43 +103,8 @@ SQL*Plus: Release 23.26.0.0.0 - Production on Thu Dec 4 14:01:11 2025
 Version 23.26.0.0.0
 
 Copyright (c) 1982, 2025, Oracle.  All rights reserved.
-
-
-Connected to:
-Oracle AI Database 26ai Free Release 23.26.0.0.0 - Develop, Learn, and Run for Free
-Version 23.26.0.0.0
-
-SQL> 
-User altered.
-
-SQL> 
-User altered.
-
-SQL> 
-Session altered.
-
-SQL> 
-User altered.
-
-SQL> Disconnected from Oracle AI Database 26ai Free Release 23.26.0.0.0 - Develop, Learn, and Run for Free
-Version 23.26.0.0.0
-The Oracle base remains unchanged with value /opt/oracle
-#########################
-DATABASE IS READY TO USE!
-#########################
-The following output is now a tail of the alert.log:
-Dumping current patch information
-===========================================================
-No patches have been applied
-===========================================================
-2025-12-04T14:01:11.104498+00:00
-FREEPDB1(3):Opening pdb with Resource Manager plan: DEFAULT_PLAN
-Completed: Pluggable database FREEPDB1 opened read write 
-Completed: ALTER DATABASE OPEN
-2025-12-04T14:01:12.490646+00:00
-FREEPDB1(3):TABLE AUDSYS.AUD$UNIFIED: ADDED INTERVAL PARTITION SYS_P317 (4175) VALUES LESS THAN (TIMESTAMP' 2025-12-05 00:00:00')
-
-
+...
+<ожидает комманд>
 ```
 
 ```bash
@@ -149,19 +116,22 @@ CONTAINER ID  IMAGE                                               COMMAND       
 694ada53a978  container-registry.oracle.com/database/free:latest  /bin/bash -c $ORA...  7 minutes ago  Exited (130) 20 seconds ago (healthy)  0.0.0.0:1521->1521/tcp  oracle23i
 ```
 
-
-
+```bash
+podman start 694ada53a978
+podman stop 694ada53a978
+podman rm oracle23i
 ```
-$ podman exec oracle23i ./setPassword.sh 123456
 
-$ podman stop 694ada53a978
 
-$ podman start 694ada53a978
-
-$ podman rm oracle23i
+```bash
+# Установить пароль
+podman exec oracle23i ./setPassword.sh 123456
 ```
 
 For IDE to Connect
+
+ - На рабочем ноутбуке или в приложении, например dbeaver настроим доступ по ssh:
+   ssh -p 25069 test@tstfrm5.l.postgrespro.ru
 
 host localhost
 SID FREE
