@@ -1243,7 +1243,7 @@ Host tstfrm5
   Hostname tstfrm5.l.postgrespro.ru
   User tester
   IdentityFile ~/.ssh/id-mikhaylovskiy-gitlab
-  IdentitiesOnly yes    
+  IdentitiesOnly yes
 ```
 Then connect is easy:
 ```
@@ -1285,6 +1285,12 @@ ssh -p 22069 test@tstfrm5.l.postgrespro.ru
 ```
 Аутоидентификация по парлю без ключа: (User, Pass) = (test,TestPass1), 
 **tstfrm5.l.postgrespro.ru** - общедоступное имя сервера фермы на которой создали туннель.
+
+Можно установить sshpass
+
+```bash
+sudo dnf -y install sshpass
+```
 
 
 ### Virsh.

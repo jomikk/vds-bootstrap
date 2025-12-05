@@ -61,7 +61,6 @@ podman info --format '{{.Host.OS}} {{.Host.Arch}}'
 ```
 
 
-
 ### Oracle
 
 https://www.oracle.com/database/free/ to button [Get the container image]
@@ -108,13 +107,31 @@ Copyright (c) 1982, 2025, Oracle.  All rights reserved.
 ```
 
 ```bash
-# Просмотр доступных контейнеров
+# Просмотр всех доступных контейнеров
 podman ps -a
 ```
 ```terminaloutput
 CONTAINER ID  IMAGE                                               COMMAND               CREATED        STATUS                                 PORTS                   NAMES
 694ada53a978  container-registry.oracle.com/database/free:latest  /bin/bash -c $ORA...  7 minutes ago  Exited (130) 20 seconds ago (healthy)  0.0.0.0:1521->1521/tcp  oracle23i
 ```
+
+```bash
+# Показать статус запущенных контейнеров
+podman ps --format "table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}"
+```
+```terminaloutput
+CONTAINER ID  NAMES       STATUS                 PORTS
+694ada53a978  oracle23i   Up 10 hours (healthy)  0.0.0.0:1521->1521/tcp
+```
+
+```bash
+# Следить за состоянием
+watch -n 1 'podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
+
+# Или с colors
+watch -c 'podman ps --format="table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
+```
+
 
 ```bash
 podman start 694ada53a978
@@ -146,4 +163,45 @@ https://oracle-internals.com/blog/
 ```
 $ podman pull mcr.microsoft.com/mssql/server:2025-latest
 ```
+
+
+### Аутоидентификация по ssh
+
+Аутоидентификация по ssh, по псевдониму и сохраним пароль
+
+Добавить в **~/.ssh/config**:
+
+```text
+Host oracle-vm
+  Hostname tstfrm5.l.postgrespro.ru
+  User test
+  PreferredAuthentications password
+  PubkeyAuthentication no
+```
+
+Установить sshpass, если не установлен
+
+```bash
+sudo dnf -y install sshpass
+```
+
+Добавить пароль на псевдоним соединения:
+
+```bash
+sshpass -p 'TestPass1' ssh oracle-vm
+```
+
+```bash
+# Просто исполнять команды
+sshpass -p 'TestPass1' ssh oracle-vm "podman ps --format 'table {{.ID}}\t{{.Names}}\t{{.Status}}\t{{.Ports}}'"
+```
+
+Далее можно добавить алиас в ~/.bashrc:
+
+```text
+# Алиас для подключения к oracle-vm
+alias ssh-oracle='sshpass -p "ваш_пароль" ssh oracle-vm'
+```
+
+
 
