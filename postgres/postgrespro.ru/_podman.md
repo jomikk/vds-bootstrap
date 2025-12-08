@@ -158,6 +158,71 @@ Pass 123456
 
 https://oracle-internals.com/blog/
 
+
+#### Oracle Instant Client Downloads for Linux x86-64 (64-bit)
+
+Для систем на базе RPM (RHEL, SUSE, РЕД ОС, ROSA, Альт Линукс) загрузите RPM-пакет oracle-instantclient и установите его с помощью rpm. 
+Если вы используете систему на базе Debian (Ubuntu, Astra Linux), 
+нужно либо преобразовать RPM-пакет в Debian-пакет с помощью alien, а затем установить его с помощью dpkg, 
+
+либо загрузить ZIP-архив с клиентом и извлечь содержимое архива в каталог /opt/oracle.
+
+Проверить версию glibc
+```bash
+getconf GNU_LIBC_VERSION
+```
+
+
+1. Скачать oracle `instantclient-basiclite-linux.x64*.zip` и `instantclient-sdk-linux.x64*.zip`
+2. Распаковать их в /opt/oracle
+
+Загрузим из 
+https://www.oracle.com/database/technologies/instant-client/linux-x86-64-downloads.html
+версию instantclient-basiclite-linux.x64-19.29.0.0.0dbru.zip
+
+oracle-instantclient19.29-basic-19.29.0.0.0-1.x86_64.rpm
+oracle-instantclient19.29-devel-19.29.0.0.0-1.x86_64.rpm
+
+
+```bash
+sudo yum install -y ~/Downloads/oracle-instantclient19.29-basic-19.29.0.0.0-1.x86_64.rpm
+sudo yum install -y ~/Downloads/oracle-instantclient19.29-devel-19.29.0.0.0-1.x86_64.rpm
+
+# after can find into /usr/lib/oracle/19.29/client64/bin/sqlplus
+sudo yum install -y ~/Downloads/oracle-instantclient19.29-sqlplus-19.29.0.0.0-1.x86_64.rpm
+```
+
+Чтобы использовать двоичные файлы из пакета инструментов, yumустановите пакет, а затем обновите PATHпеременную окружения, например:
+
+```bash
+export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
+
+/usr/lib/oracle/19.29/client64/lib/network/admin/
+
+mkdir -p ~/oracle/network/admin
+nano ~/oracle/network/admin/tnsnames.ora
+Вариант A: Прямое подключение через localhost
+text
+ORCL =
+  (DESCRIPTION =
+    (ADDRESS = (PROTOCOL = TCP)(HOST = localhost)(PORT = 1521))
+    (CONNECT_DATA =
+      (SERVER = DEDICATED)
+      (SERVICE_NAME = ORCL)
+    )
+  )
+
+sqlplus SYS/123456@//localhost:1521/FREE
+```
+
+
+```bash
+sudo rm -rf /opt/oracle/
+sudo unzip ~/Downloads/instantclient-basic-linux.x64-19.29.0.0.0dbru.zip -d /opt/oracle/
+
+```
+
+
 ### MS Sql Server
 
 ```

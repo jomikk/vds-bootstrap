@@ -40,10 +40,11 @@ NODE:=nodes/1
 
 # c - cluster
 SOURCE_CODE_TREE:=$(REPO)/$(LINK)
+
 A_SOURCE_CODE_TREE:=$(REPO)/$(NODE)/a
-BUILD_TREE:=$(REPO)/$(NODE)/b
-INSTALL_TREE:=$(REPO)/$(NODE)/c
-DATA_TREE:=$(REPO)/$(NODE)/d
+BUILD_TREE:=$(REPO)/$(NODE)/build
+INSTALL_TREE:=$(REPO)/$(NODE)/install
+DATA_TREE:=$(REPO)/$(NODE)/pgdata
 
 tree-ls-%:
 	case "$*" in \
@@ -339,6 +340,10 @@ clone: repo
 
 repo:
 	$(begin) echo "REPO: $(REPO)" && test -d $(REPO) $(end)
+
+# Other
+# ---------------------------------------------------------------------------------------------------------------------
+uuid: ; @cat /proc/sys/kernel/random/uuid
 
 # Macros
 # ---------------------------------------------------------------------------------------------------------------------

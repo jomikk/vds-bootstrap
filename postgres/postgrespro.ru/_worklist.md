@@ -41,6 +41,9 @@ pgpro_stats: Assert при использовании дополнительны
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+#### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
+[PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
+
 #### PGPRO-16208 - Упростить freeze_single_heap_page до heap_page_prune_and_freeze
 [PGPRO-16208](https://jira.postgrespro.ru/browse/PGPRO-16208)
 

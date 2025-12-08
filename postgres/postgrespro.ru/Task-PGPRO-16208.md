@@ -1,13 +1,32 @@
 
+### Sockets
+```bash
+ss -xlp | grep .s.PGSQL.
+```
+```bash
+ss -tulpn | grep :14886
+```
 
 
 ```bash
 export TASK=16208 \
-       REPO=/home/jomikk/Development/Repo \
-       LINK=git.postgrespro.ru/pgpro-dev/postgrespro \
-       BUILD_TREE=/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/build \
+       REPO=${PPG_GIT} LINK= \
+       BUILD_TREE=${PPG_GIT}/build \
        CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
        CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+```
+
+```bash
+# PGPRO-16208-ent-master
+# PGPRO-16208-ent-17
+
+if [ "${TASK}" = "16208" ]; 
+then
+  make -se reset log configure2 do-all \
+    BRANCH=PGPRO-16208-ent-master
+else 
+  echo; echo 'Err - env is not by task !!! '
+fi
 ```
 
 
@@ -25,29 +44,6 @@ make -s reset log configure2 do-all\
   CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
 ```
 
-Вариант до применения переменных окруженя.
-```bash
-make -s tree-show \
-  REPO=/home/jomikk/Development/Repo \
-  LINK=git.postgrespro.ru/pgpro-dev/postgrespro \
-  BUILD_TREE=/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/build \
-  BRANCH=PGPRO-16208-ent-master \
-  CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
-  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
-```
-
-Вариант с контролем при применении переменных окруженя.
-```bash
-if [ "${TASK}" = "16208" ]; 
-then
-  
-  make -se tree-show \
-    BRANCH=PGPRO-16208-ent-master
-    
-else 
-  echo; echo 'Err - env is not by task !!! '
-fi
-```
 
 
 ```bash
@@ -66,13 +62,12 @@ EOF
 
 if [ "${TASK}" = "16208" ]; 
 then
-
   make -se initdb start psql-f stop
-
 else 
   echo; echo 'Err - env is not by task !!! '
 fi
 ```
+
 
 ```sql
 select version();
@@ -319,6 +314,37 @@ test "${TASK}" = "16208" && make -se psql-f || echo 'Err - env is not by task !!
 test "${TASK}" = "16208" && make -se stop || echo 'Err - env is not by task !!! '
 ```
 
+### Пример #1
+
+Вариант до применения переменных окруженя.
+```bash
+make -s tree-show \
+  REPO=/home/jomikk/Development/Repo \
+  LINK=git.postgrespro.ru/pgpro-dev/postgrespro \
+  BUILD_TREE=/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/build \
+  BRANCH=PGPRO-16208-ent-master \
+  CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
+  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+```
+
+Вариант с контролем при применении переменных окруженя.
+```bash
+export TASK=16208 \
+       REPO=${PPG_GIT} LINK= \
+       BUILD_TREE=${PPG_GIT}/build \
+       CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
+       CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+```
+
+```bash
+if [ "${TASK}" = "16208" ]; 
+then
+  make -se tree-show \
+    BRANCH=PGPRO-16208-ent-master  
+else 
+  echo; echo 'Err - env is not by task !!! '
+fi
+```
 
 
 
