@@ -2,7 +2,7 @@
 <project version="4">
   <component name="dataSourceStorageLocal" created-in="CL-252.23892.426">
     <data-source name="test" uuid="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141">
-      <database-info product="PostgreSQL" version="18devel" jdbc-version="4.2" driver-name="PostgreSQL JDBC Driver" driver-version="42.7.3" dbms="POSTGRES" exact-version="18 devel" exact-driver-version="42.7">
+      <database-info product="PostgreSQL" version="17.7" jdbc-version="4.2" driver-name="PostgreSQL JDBC Driver" driver-version="42.7.3" dbms="POSTGRES" exact-version="17.7" exact-driver-version="42.7">
         <identifier-quote-string>&quot;</identifier-quote-string>
       </database-info>
       <case-sensitivity plain-identifiers="lower" quoted-identifiers="exact" />
@@ -42,6 +42,23 @@
         <enabled>true</enabled>
         <ssh-config-id>4b7de278-8e30-42d0-876c-4b9bcdebc9f9</ssh-config-id>
       </ssh-properties>
+    </data-source>
+    <data-source name="@localhost" uuid="b953994a-9f57-407c-b5a0-33ddb14e8ea2">
+      <database-info product="Oracle" version="Oracle AI Database 26ai Free Release 23.26.0.0.0 - Develop, Learn, and Run for Free&#10;Version 23.26.0.0.0" jdbc-version="4.3" driver-name="Oracle JDBC driver" driver-version="23.5.0.24.07" dbms="ORACLE" exact-version="23.26.0.0.0" exact-driver-version="23.5">
+        <extra-name-characters>$#</extra-name-characters>
+        <identifier-quote-string>&quot;</identifier-quote-string>
+      </database-info>
+      <case-sensitivity plain-identifiers="upper" quoted-identifiers="exact" />
+      <auth-provider>ora-sysdba</auth-provider>
+      <user-name>SYS</user-name>
+      <schema-mapping>
+        <introspection-scope>
+          <node kind="schema">
+            <name qname="@" />
+            <name qname="PUBLIC" />
+          </node>
+        </introspection-scope>
+      </schema-mapping>
     </data-source>
   </component>
 </project>

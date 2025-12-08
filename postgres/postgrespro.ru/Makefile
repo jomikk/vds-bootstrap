@@ -48,10 +48,10 @@ DATA_TREE:=$(REPO)/$(NODE)/pgdata
 
 tree-ls-%:
 	case "$*" in \
-	  a) echo "$(SOURCE_CODE_TREE)" ;; \
-	  b) echo "$(BUILD_TREE)" ;; \
-	  c) echo "$(INSTALL_TREE)" ;; \
-	  d) echo "$(DATA_TREE)" ;; \
+	  repo) echo "$(SOURCE_CODE_TREE)" ;; \
+	  build) echo "$(BUILD_TREE)" ;; \
+	  install) echo "$(INSTALL_TREE)" ;; \
+	  pgdata) echo "$(DATA_TREE)" ;; \
 	esac
 
 tree-show-%:

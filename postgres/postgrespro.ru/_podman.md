@@ -192,33 +192,44 @@ sudo yum install -y ~/Downloads/oracle-instantclient19.29-devel-19.29.0.0.0-1.x8
 sudo yum install -y ~/Downloads/oracle-instantclient19.29-sqlplus-19.29.0.0.0-1.x86_64.rpm
 ```
 
-Чтобы использовать двоичные файлы из пакета инструментов, yumустановите пакет, а затем обновите PATHпеременную окружения, например:
+Чтобы использовать двоичные файлы из пакета инструментов, yum
+установите пакет, а затем обновите PATHпеременную окружения, например:
 
 ```bash
 export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
+export ORACLE_HOME=/usr/lib/oracle/19.29/client64
+export TNS_ADMIN=$ORACLE_HOME/lib/network/admin
 
-/usr/lib/oracle/19.29/client64/lib/network/admin/
+```
 
-mkdir -p ~/oracle/network/admin
-nano ~/oracle/network/admin/tnsnames.ora
-Вариант A: Прямое подключение через localhost
-text
+```bash
+# ?
+sudo touch ${TNS_ADMIN}/tnsnames.ora && sudo chmod 777 "${TNS_ADMIN}/tnsnames.ora"
+
+sudo tee "${TNS_ADMIN}/tnsnames.ora" << EOF
 ORCL =
   (DESCRIPTION =
     (ADDRESS = (PROTOCOL = TCP)(HOST = localhost)(PORT = 1521))
     (CONNECT_DATA =
       (SERVER = DEDICATED)
-      (SERVICE_NAME = ORCL)
+      (SERVICE_NAME = FREE)
+      (UR = A)
     )
   )
-
-sqlplus SYS/123456@//localhost:1521/FREE
+EOF
 ```
 
 
 ```bash
-sudo rm -rf /opt/oracle/
-sudo unzip ~/Downloads/instantclient-basic-linux.x64-19.29.0.0.0dbru.zip -d /opt/oracle/
+# Создаем тоннель до тунелля на ферме
+ssh -f -N -L 1521:localhost:1521 -p 25069 test@tstfrm5.l.postgrespro.ru
+
+# Подключаемся 
+sqlplus SYS/123456@localhost:1521/FREE as sysdba
+```
+
+
+```bash
 
 ```
 
