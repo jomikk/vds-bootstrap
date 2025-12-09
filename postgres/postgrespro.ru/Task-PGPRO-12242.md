@@ -102,6 +102,7 @@ fi
 
 ```bash
 # Start
+echo $ORACLE_HOME
 test "${TASK}" = "12242" && make -se start || echo 'Err - env is not by task !!! '
 ```
 
@@ -114,9 +115,10 @@ test "${TASK}" = "12242" && make -se start || echo 'Err - env is not by task !!!
 cat > .pgsql << EOF
 select version(); 
 select * from pg_config;
+select * from oratab;
 EOF
 
-test "${TASK}" = "16208" && make -se psql-f || echo 'Err - env is not by task !!! '
+test "${TASK}" = "12242" && make -se psql-f || echo 'Err - env is not by task !!! '
 ```
 
 

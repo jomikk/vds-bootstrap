@@ -185,53 +185,158 @@ oracle-instantclient19.29-devel-19.29.0.0.0-1.x86_64.rpm
 
 
 ```bash
+# https://download.oracle.com/otn_software/linux/instantclient/1929000/oracle-instantclient19.29-basic-19.29.0.0.0-1.x86_64.rpm
 sudo yum install -y ~/Downloads/oracle-instantclient19.29-basic-19.29.0.0.0-1.x86_64.rpm
+# https://download.oracle.com/otn_software/linux/instantclient/1929000/oracle-instantclient19.29-devel-19.29.0.0.0-1.x86_64.rpm
 sudo yum install -y ~/Downloads/oracle-instantclient19.29-devel-19.29.0.0.0-1.x86_64.rpm
 
+# https://download.oracle.com/otn_software/linux/instantclient/1929000/oracle-instantclient19.29-sqlplus-19.29.0.0.0-1.x86_64.rpm
 # after can find into /usr/lib/oracle/19.29/client64/bin/sqlplus
 sudo yum install -y ~/Downloads/oracle-instantclient19.29-sqlplus-19.29.0.0.0-1.x86_64.rpm
+```
+
+```text
+jomikk@fedora:notes-by$ which sqlplus
+/usr/bin/sqlplus
+
+jomikk@fedora:~$ cat /etc/ld.so.conf
+include ld.so.conf.d/*.conf
+
+jomikk@fedora:~$ ls -la /etc/ld.so.conf.d
+total 24
+drwxr-xr-x. 1 root root  232 Dec  8 16:57 .
+drwxr-xr-x. 1 root root 5450 Dec  9 09:02 ..
+-rw-r--r--. 1 root root   19 Feb  6  2025 dyninst-x86_64.conf
+-rw-r--r--. 1 root root   24 Feb 14  2025 octave-x86_64.conf
+-rw-r--r--  1 root root   35 Oct  2 04:50 oracle-instantclient.conf
+-rw-r--r--  1 root root   30 Oct  9 03:00 pipewire-jack-x86_64.conf
+-rw-r--r--. 1 root root   16 Aug 25 03:00 root-x86_64.conf
+-rw-r--r--  1 root root   17 Oct 31 03:00 R-x86_64.conf
+
+jomikk@fedora:~$ cat /etc/ld.so.conf.d/oracle-instantclient.conf
+/usr/lib/oracle/19.29/client64/lib
 ```
 
 Чтобы использовать двоичные файлы из пакета инструментов, yum
 установите пакет, а затем обновите PATHпеременную окружения, например:
 
 ```bash
-export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
 export ORACLE_HOME=/usr/lib/oracle/19.29/client64
+export PATH=$ORACLE_HOME/bin:$PATH
 export TNS_ADMIN=$ORACLE_HOME/lib/network/admin
-
 ```
-
-```bash
-# ?
-sudo touch ${TNS_ADMIN}/tnsnames.ora && sudo chmod 777 "${TNS_ADMIN}/tnsnames.ora"
-
-sudo tee "${TNS_ADMIN}/tnsnames.ora" << EOF
-ORCL =
-  (DESCRIPTION =
-    (ADDRESS = (PROTOCOL = TCP)(HOST = localhost)(PORT = 1521))
-    (CONNECT_DATA =
-      (SERVER = DEDICATED)
-      (SERVICE_NAME = FREE)
-      (UR = A)
-    )
-  )
-EOF
-```
-
 
 ```bash
 # Создаем тоннель до тунелля на ферме
 ssh -f -N -L 1521:localhost:1521 -p 25069 test@tstfrm5.l.postgrespro.ru
-
-# Подключаемся 
-sqlplus SYS/123456@localhost:1521/FREE as sysdba
 ```
 
 
 ```bash
+# ?
+sudo tee "${TNS_ADMIN}/tnsnames.ora" << EOF
+CONN1 =
+  (DESCRIPTION =
+    (ADDRESS = 
+     (PROTOCOL = TCP)
+     (HOST = localhost)
+     (PORT = 1521)
+    )
+    (CONNECT_DATA =
+      (SERVER = DEDICATED)
+      (SERVICE_NAME = FREE)
+    )
+  )
+EOF
+
+jomikk@fedora:~$ sqlplus /nolog
+
+SQL*Plus: Release 19.0.0.0.0 - Production on Tue Dec 9 16:26:51 2025
+Version 19.29.0.0.0
+
+Copyright (c) 1982, 2025, Oracle.  All rights reserved.
+
+SQL> 
+SQL> connect sys/123456@CONN1 
+ERROR:
+ORA-28009: connection as SYS should be as SYSDBA or SYSOPER
+
+SQL> connect sys/123456@CONN1 as sysdba
+Connected.
+SQL> 
+
 
 ```
+
+
+```bash
+# Подключаемся но oracle_fdw с таким подключением не работает  - мешает необходимость указывать способ аутоидентификации в виде: as sysdba
+sqlplus SYS/123456@localhost:1521/FREE as sysdba
+
+# select sysdate from dual; select current_date from dual;
+# select SYSTIMESTAMP, SYSTIMESTAMP AT TIME ZONE 'Europe/Moscow' from dual;
+```
+
+```sql
+-- Создадим нового пользователя в оракл
+
+
+-- 1. Создание пользователя C##FDW
+CREATE USER C##FDW IDENTIFIED BY "123456"
+DEFAULT TABLESPACE USERS
+TEMPORARY TABLESPACE TEMP
+QUOTA UNLIMITED ON USERS
+ACCOUNT UNLOCK;
+
+-- 2. Базовые привилегии
+GRANT CREATE SESSION TO C##FDW;
+GRANT SELECT ANY DICTIONARY TO C##FDW;
+GRANT SELECT_CATALOG_ROLE TO C##FDW;
+
+-- 3. Конкретные привилегии на объекты SYS (схему можно просматривать, но не изменять)
+-- Таблицы словаря данных
+GRANT SELECT ON SYS.DBA_TABLES TO C##FDW;
+GRANT SELECT ON SYS.DBA_OBJECTS TO C##FDW;
+GRANT SELECT ON SYS.DBA_USERS TO C##FDW;
+GRANT SELECT ON SYS.DBA_TAB_COLUMNS TO C##FDW;
+GRANT SELECT ON SYS.DBA_CONSTRAINTS TO C##FDW;
+GRANT SELECT ON SYS.DBA_INDEXES TO C##FDW;
+GRANT SELECT ON SYS.DBA_VIEWS TO C##FDW;
+GRANT SELECT ON SYS.DBA_SYNONYMS TO C##FDW;
+GRANT SELECT ON SYS.DBA_SEQUENCES TO C##FDW;
+GRANT SELECT ON SYS.DBA_TABLESPACES TO C##FDW;
+GRANT SELECT ON SYS.DBA_DATA_FILES TO C##FDW;
+
+-- V$ представления (для мониторинга)
+GRANT SELECT ON SYS.V_$DATABASE TO C##FDW;
+GRANT SELECT ON SYS.V_$INSTANCE TO C##FDW;
+GRANT SELECT ON SYS.V_$SESSION TO C##FDW;
+GRANT SELECT ON SYS.V_$SQL TO C##FDW;
+GRANT SELECT ON SYS.V_$PARAMETER TO C##FDW;
+
+-- 4. Роли для удобства (опционально)
+GRANT CONNECT TO C##FDW;
+-- Не даем RESOURCE, так как она дает слишком много прав
+
+-- 5. Привилегии на просмотр других системных представлений
+GRANT SELECT ON SYS.ALL_TABLES TO C##FDW;
+GRANT SELECT ON SYS.ALL_OBJECTS TO C##FDW;
+GRANT SELECT ON SYS.ALL_USERS TO C##FDW;
+
+-- 6. Для работы с внешними таблицами (если нужно)
+GRANT CREATE TABLE TO C##FDW;
+
+
+```
+
+```bash
+# Подключаемся по аутоидентификайии по умолчанию с юзером и паролем.
+sqlplus C##FDW/123456@localhost:1521/FREE
+
+# select sysdate from dual; select current_date from dual;
+# select SYSTIMESTAMP, SYSTIMESTAMP AT TIME ZONE 'Europe/Moscow' from dual;
+```
+
 
 
 ### MS Sql Server

@@ -21,11 +21,15 @@
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/dataSources.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/e25c346b-6500-4d08-9cb0-1140a902f95a.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/e25c346b-6500-4d08-9cb0-1140a902f95a.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/data_source_mapping.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/data_source_mapping.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Makefile" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Makefile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/.pgsql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/.pgsql" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-12242.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-12242.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_podman.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_podman.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -268,6 +272,7 @@
       <workItem from="1764911477448" duration="15218000" />
       <workItem from="1765170635216" duration="18487000" />
       <workItem from="1765220920594" duration="9124000" />
+      <workItem from="1765263236988" duration="23213000" />
     </task>
     <servers />
   </component>

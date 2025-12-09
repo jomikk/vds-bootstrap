@@ -43,20 +43,16 @@
         <ssh-config-id>4b7de278-8e30-42d0-876c-4b9bcdebc9f9</ssh-config-id>
       </ssh-properties>
     </data-source>
-    <data-source name="@localhost" uuid="b953994a-9f57-407c-b5a0-33ddb14e8ea2">
+    <data-source name="@C##FDW" uuid="b953994a-9f57-407c-b5a0-33ddb14e8ea2">
       <database-info product="Oracle" version="Oracle AI Database 26ai Free Release 23.26.0.0.0 - Develop, Learn, and Run for Free&#10;Version 23.26.0.0.0" jdbc-version="4.3" driver-name="Oracle JDBC driver" driver-version="23.5.0.24.07" dbms="ORACLE" exact-version="23.26.0.0.0" exact-driver-version="23.5">
         <extra-name-characters>$#</extra-name-characters>
         <identifier-quote-string>&quot;</identifier-quote-string>
       </database-info>
       <case-sensitivity plain-identifiers="upper" quoted-identifiers="exact" />
-      <auth-provider>ora-sysdba</auth-provider>
-      <user-name>SYS</user-name>
+      <user-name>C##FDW</user-name>
       <schema-mapping>
         <introspection-scope>
-          <node kind="schema">
-            <name qname="@" />
-            <name qname="PUBLIC" />
-          </node>
+          <node kind="schema" qname="C##FDW" />
         </introspection-scope>
       </schema-mapping>
     </data-source>
