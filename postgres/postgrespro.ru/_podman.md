@@ -1,9 +1,11 @@
 
 
-## Ферма #5
+## Подготовка ВМ для Podman
+
+Требуется ВМ для работы с инструментом контейнеризации - Podman для загрузки образов ПО из открытых репозиториев 
 
 ```bash
-# Подключение к ферме #5, для создания ВМ.
+# Подключение к ферме #5, для создания ВМ и обратного туннеля (reverse tunnel).
 # - Синтаксис команды использует псевдоним, результат настроек **~/.ssh/config**  
 ssh tstfrm5
 # --> [  ]
@@ -74,6 +76,14 @@ podman info --format '{{.Host.OS}} {{.Host.Arch}}'
 # scp ./*.mk tstfrm5:upload/ test@192.168.122.191:/home/test/pgpro/postgrespro/
 
 ```
+> Настройка псевдонима ssh в **~/.ssh/config**
+> ```text
+>  Host tstfrm5
+>    Hostname tstfrm5.l.postgrespro.ru
+>    User tester
+>    IdentityFile ~/.ssh/id-mikhaylovskiy-gitlab
+>    IdentitiesOnly yes
+>  ```
 
 
 ### Oracle
@@ -193,7 +203,7 @@ getconf GNU_LIBC_VERSION
 
 Загрузим из 
 https://www.oracle.com/database/technologies/instant-client/linux-x86-64-downloads.html
-версию instantclient-basiclite-linux.x64-19.29.0.0.0dbru.zip
+версии
 
 oracle-instantclient19.29-basic-19.29.0.0.0-1.x86_64.rpm
 oracle-instantclient19.29-devel-19.29.0.0.0-1.x86_64.rpm
@@ -259,7 +269,9 @@ export TNS_ADMIN=$ORACLE_HOME/lib/network/admin
 # - Теперь вы можете подключиться к ней как будто она работает локально
 
 ssh -Nf -L 1521:localhost:1521 -p 25069 test@tstfrm5.l.postgrespro.ru
+```
 
+```bash
 # Когда установлен sshpass, чтобы не вводить пароль
 sshpass -p 'TestPass1'  ssh -Nf -L 1521:localhost:1521 -p 25069 test@tstfrm5.l.postgrespro.ru
 ```
@@ -368,6 +380,10 @@ sqlplus C##FDW/123456@localhost:1521/FREE
 
 # select sysdate from dual; select current_date from dual;
 # select SYSTIMESTAMP, SYSTIMESTAMP AT TIME ZONE 'Europe/Moscow' from dual;
+```
+```bash
+# Подключаемся по аутоидентификайии по умолчанию с юзером и паролем.
+sqlplus C##FDW/123456@CONN1
 ```
 
 
