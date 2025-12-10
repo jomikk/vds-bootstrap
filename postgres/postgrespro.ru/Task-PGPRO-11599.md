@@ -498,6 +498,7 @@ cd pgpro-dev/postgrespro-sanitize
 
 ```bash
 # На собранном /usr/bin/gcc недостает библиотек,, либо ссылок на библиотеки, собираем на /usr/bin/gcc-15
+pgpro-git; go-git;
 
 BRANCHES=~/.br11599
 LOGFILE=~/combinator11599.log
