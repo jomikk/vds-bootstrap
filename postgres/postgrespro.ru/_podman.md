@@ -208,12 +208,15 @@ getconf GNU_LIBC_VERSION
 1. Скачать oracle `instantclient-basiclite-linux.x64*.zip` и `instantclient-sdk-linux.x64*.zip`
 2. Распаковать их в /opt/oracle
 
-Загрузим из 
+Загрузим из
 https://www.oracle.com/database/technologies/instant-client/linux-x86-64-downloads.html
 версии
 
 oracle-instantclient19.29-basic-19.29.0.0.0-1.x86_64.rpm
 oracle-instantclient19.29-devel-19.29.0.0.0-1.x86_64.rpm
+
+для виндовс
+https://www.oracle.com/database/technologies/instant-client/winx64-64-downloads.html
 
 
 ```bash
