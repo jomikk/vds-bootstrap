@@ -17,6 +17,14 @@ export TASK=16208 \
 ```
 
 ```bash
+export TASK=16208 \
+       REPO=~/Development/Repo/git.postgrespro.ru LINK=pgpro-dev/postgrespro \
+       BUILD_TREE=${PPG_GIT}/build \
+       CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
+       CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+```
+
+```bash
 # PGPRO-16208-ent-master
 # PGPRO-16208-ent-17
 
@@ -30,27 +38,14 @@ fi
 ```
 
 
-
 ```bash
-# PGPRO-16208-ent-master
-# PGPRO-16208-ent-17
-
-make -s reset log configure2 do-all\
-  REPO=/home/jomikk/Development/Repo \
-  LINK=git.postgrespro.ru/pgpro-dev/postgrespro \
-  BUILD_TREE=/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/build \
-  BRANCH=PGPRO-16208-ent-master \
-  CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
-  CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+test "${TASK}" = "16208" && make -se do-install || echo 'Err - env is not by task !!! '
 ```
-
-
 
 ```bash
 # contrib/pageinspect
 test "${TASK}" = "16208" && make -se do-install EXT=contrib/pageinspect || echo 'Err - env is not by task !!! '
 ```
-
 
 
 ```bash
