@@ -67,13 +67,23 @@ fi
 ```sql
 select version();
 
+select pg_backend_pid();
+
 drop table if exists test;
 
 create table test(
     id serial primary key,
     dat_1 timestamp,
     dat_2 timestamp
-);
+) with (autovacuum_enabled = off);
+
+-- Минимальный возраст транзакции xmin, при котором версию строки можно
+-- замораживать, определяется параметром vacuum_freeze_min_age.
+select current_setting('vacuum_freeze_min_age');
+-- 50000000
+
+ALTER SYSTEM SET vacuum_freeze_min_age = 50000;
+SELECT pg_reload_conf();
 
 
 insert into test(dat_1, dat_2)
@@ -84,16 +94,37 @@ insert into test(dat_1, dat_2)
 -- Каждая таблица имеет скрытые системные колонки:
 
 -- Показать системные колонки для конкретной таблицы
-SELECT
-    xmin,           -- XID транзакции, создавшей кортеж
-    xmax,           -- XID транзакции, удалившей кортеж (или 0)
-    ctid,           -- Физическое расположение кортежа (page, tuple)
-    cmin,           -- Command ID внутри транзакции
-    cmax,           -- Command ID для удаления
-    tableoid       -- OID таблицы
-    --oid             -- OID кортежа (если есть)
-FROM test
-LIMIT 10;
+select
+    tableoid,   -- OID таблицы
+    ctid,       -- Физическое расположение кортежа (page, tuple)
+    xmin,          -- XID транзакции, создавшей кортеж
+    xmax,          -- XID транзакции, удалившей кортеж (или 0)
+    cmin,             -- Command ID внутри транзакции
+    cmax,             -- Command ID для удаления
+    *
+from test;
+
+-- Установите расширение если не установлено
+CREATE EXTENSION IF NOT EXISTS pageinspect;
+
+-- Посмотреть XID на уровне страницы
+select
+    lp as tuple_number,
+    t_xmin as creating_xid,
+    t_xmax as deleting_xid,
+    t_ctid as current_ctid,
+    -- Флаги
+    t_infomask,
+    (t_infomask & 256) != 0 as xmin_frozen,    -- HEAP_XMIN_FROZEN
+    (t_infomask & 512) != 0 as xmin_committed, -- HEAP_XMIN_COMMITTED
+    (t_infomask & 1024) != 0 as xmax_committed -- HEAP_XMAX_COMMITTED
+from heap_page_items(get_raw_page('test', 0))  -- страница 0
+;
+
+
+
+
+
 
 
 -- 2. Расширенный вывод с человеко-читаемыми данными
@@ -282,11 +313,18 @@ XID оборачиваются - после ~2 млрд транзакций
 
 
 ```bash
+ss -xlp | grep .s.PGSQL.
+```
+
+```bash
 # Start
 test "${TASK}" = "16208" && make -se start || echo 'Err - env is not by task !!! '
 ```
 
-
+```bash
+# Stop
+test "${TASK}" = "16208" && make -se stop || echo 'Err - env is not by task !!! '
+```
 
 
 ```bash
@@ -301,13 +339,6 @@ test "${TASK}" = "16208" && make -se psql-f || echo 'Err - env is not by task !!
 ```
 
 
-
-
-
-```bash
-# Stop
-test "${TASK}" = "16208" && make -se stop || echo 'Err - env is not by task !!! '
-```
 
 ### Пример #1
 
