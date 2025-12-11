@@ -1,4 +1,11 @@
 
+### Repo
+
+[Внутренний](https://git.postgrespro.ru/pgpro-pkg/oracle_fdw/)
+[GitHub](https://github.com/laurenz/oracle_fdw)
+
+### Task
+
 
 ```bash
 export TASK=12242 
