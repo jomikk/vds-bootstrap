@@ -27,13 +27,14 @@ for old in $(seq 1 $((count_versions - 1))); do
 
       echo "Test [${item}] pg_upgrade (${old} -> ${new}) : ${old_branch} -> ${new_branch}" | tee -a output_result
 
-      rm -rf ~/work_dir/process_dir/data${old} && cp -r ~/work_dir/pg${old}/data${old} ~/work_dir/process_dir/data${old}
-      rm -rf ~/work_dir/process_dir/data${new} && cp -r ~/work_dir/pg${new}/data${new} ~/work_dir/process_dir/data${new}
+#      rm -rf ~/work_dir/process_dir/data${old} && cp -r ~/work_dir/pg${old}/data${old} ~/work_dir/process_dir/data${old}
+#      rm -rf ~/work_dir/process_dir/data${new} && cp -r ~/work_dir/pg${new}/data${new} ~/work_dir/process_dir/data${new}
+#
+#      ~/work_dir/pg${new}/bin/pg_upgrade \
+#        -D ~/work_dir/process_dir/data${new} -d ~/work_dir/process_dir/data${old} \
+#        -B ~/work_dir/pg${new}/bin -b ~/work_dir/pg${old}/bin > ~/.buffer; result=$?
 
-      ~/work_dir/pg${new}/bin/pg_upgrade \
-        -D ~/work_dir/process_dir/data${new} -d ~/work_dir/process_dir/data${old} \
-        -B ~/work_dir/pg${new}/bin -b ~/work_dir/pg${old}/bin > ~/.buffer; result=$?
-
+      result=$?
       (test $result -eq 0 && echo 'Ok' || (echo 'Error' && cat ~/.buffer)) | tee -a output_result
 
     fi

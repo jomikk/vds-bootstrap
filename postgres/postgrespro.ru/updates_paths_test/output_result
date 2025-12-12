@@ -1,0 +1,433 @@
+count_versions = 30
+Test [1] pg_upgrade (1 -> 30) : origin/REL9_6_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130648.558/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg1/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130648.558/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data1" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [2] pg_upgrade (2 -> 30) : origin/REL_10_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130649.664/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg2/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130649.664/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data2" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [3] pg_upgrade (3 -> 30) : origin/REL_11_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130649.852/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg3/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130649.852/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data3" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [4] pg_upgrade (4 -> 30) : origin/REL_12_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.061/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg4/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.061/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data4" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [5] pg_upgrade (5 -> 30) : origin/REL_13_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.270/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg5/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.270/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data5" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [6] pg_upgrade (6 -> 30) : origin/REL_14_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.463/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg6/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.463/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data6" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [7] pg_upgrade (7 -> 30) : origin/REL_15_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.669/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg7/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.669/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data7" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [8] pg_upgrade (8 -> 30) : origin/REL_16_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.873/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg8/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130650.873/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data8" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [9] pg_upgrade (9 -> 30) : origin/REL_17_STABLE -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130651.082/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg9/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130651.082/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data9" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [10] pg_upgrade (11 -> 30) : origin/std-9.6 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130651.293/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg11/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130651.293/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data11" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [11] pg_upgrade (12 -> 30) : origin/std-10 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130652.387/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg12/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130652.387/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data12" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [12] pg_upgrade (13 -> 30) : origin/std-11 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130652.577/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg13/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130652.577/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data13" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [13] pg_upgrade (14 -> 30) : origin/std-12 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130652.773/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg14/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130652.773/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data14" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [14] pg_upgrade (15 -> 30) : origin/std-13 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130652.959/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg15/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130652.959/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data15" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [15] pg_upgrade (16 -> 30) : origin/std-14 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.154/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg16/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.154/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data16" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [16] pg_upgrade (17 -> 30) : origin/std-15 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.347/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg17/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.347/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data17" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [17] pg_upgrade (18 -> 30) : origin/std-16 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.546/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg18/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.546/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data18" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [18] pg_upgrade (19 -> 30) : origin/std-17 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.738/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg19/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.738/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data19" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [19] pg_upgrade (21 -> 30) : origin/ent-9.6 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.940/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg21/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130653.940/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data21" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [20] pg_upgrade (22 -> 30) : origin/ent-10 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.025/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg22/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.025/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data22" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [21] pg_upgrade (23 -> 30) : origin/ent-11 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.213/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg23/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.213/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data23" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [22] pg_upgrade (24 -> 30) : origin/ent-12 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.398/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg24/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.398/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data24" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [23] pg_upgrade (25 -> 30) : origin/ent-13 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.594/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg25/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.594/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data25" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [24] pg_upgrade (26 -> 30) : origin/ent-14 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.793/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg26/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.793/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data26" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [25] pg_upgrade (27 -> 30) : origin/ent-15 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.993/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg27/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130655.993/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data27" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [26] pg_upgrade (28 -> 30) : origin/ent-16 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130656.188/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg28/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130656.188/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data28" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting
+Test [27] pg_upgrade (29 -> 30) : origin/ent-17 -> origin/16357-ent-18
+Error
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+
+*failure*
+Consult the last few lines of "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130656.391/log/pg_upgrade_server.log" for
+the probable cause of the failure.
+
+Unix-domain socket path "/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test/.s.PGSQL.50432" is too long (maximum 107 bytes)
+
+
+could not connect to source postmaster started with the command:
+"/home/jomikk/work_dir/pg29/bin/pg_ctl" -w -l "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251212T130656.391/log/pg_upgrade_server.log" -D "/home/jomikk/work_dir/process_dir/data29" -o "-p 50432 -b  -c listen_addresses='' -c unix_socket_permissions=0700 -c unix_socket_directories='/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/updates_paths_test'" start
+Failure, exiting

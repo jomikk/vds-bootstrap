@@ -47,11 +47,31 @@ pgpro_stats: Assert при использовании дополнительны
 #### PGPRO-16208 - Упростить freeze_single_heap_page до heap_page_prune_and_freeze
 [PGPRO-16208](https://jira.postgrespro.ru/browse/PGPRO-16208)
 
+#### PGPRO-16357 - pg_upgrade --swap и vm_rewrite
+[PGPRO-16357](https://jira.postgrespro.ru/browse/PGPRO-16357)
+> Hide, 
+
 #### PGPRO-15782 - [СЕВЕРСТАЛЬ] Разные типы дисков по-умолчанию в pgpro_tune
 [PGPRO-15782](https://jira.postgrespro.ru/browse/PGPRO-15782)
 > 2025-12-04 на Свете - ошибка
 > недовлитая PGPRO-15763. GUC enable_sorted_merge_join есть во всех ветках 1с-*, кроме 1c-master.
 > Я спросила Марину Полякову, в чём тут дело, но с текущей задачей ошибка не
+> Стоит ли - Псевдо-SATA через QEMU/KVM
+```bash
+# Полная эмуляция SATA контроллера:
+# Создаем образ диска
+qemu-img create -f qcow2 virtual_ssd.qcow2 10G
+
+# Монтируем через NBD (Network Block Device)
+sudo modprobe nbd max_part=8
+sudo qemu-nbd -c /dev/nbd0 virtual_ssd.qcow2
+
+# Теперь /dev/nbd0 ведет себя как SATA диск
+sudo fdisk -l /dev/nbd0
+sudo mkfs.ext4 /dev/nbd0
+sudo mount /dev/nbd0 /mnt
+```
+> Ok: ? 2025-12-12
 
 #### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
 [PGPRO-11599](https://jira.postgrespro.ru/browse/PGPRO-11599)

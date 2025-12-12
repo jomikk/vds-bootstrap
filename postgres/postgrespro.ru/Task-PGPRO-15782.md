@@ -1,6 +1,10 @@
 
 
+```bash
+make -s tree-show
 
+make -s tree-ls-pgdata
+```
 
 
 ```bash
@@ -9,7 +13,7 @@ select version();
 select * from pg_config;
 EOF
 
-make -s reset configure-repeat do-install-world config2 initdb-repeat start psql-f stop \
+make -s configure2 do-install-world config2 initdb-repeat start psql-f stop \
   BRANCH=origin/15782-1c-master \
     CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
     CONFIGURE_PARAMS='--enable-debug --enable-tap-tests --enable-pgpro-tune' \
@@ -51,12 +55,13 @@ initdb: removing data directory "/home/jomikk/nodes/1/d"
 BRANCHES=~/.15782
 
 cat > ${BRANCHES} << EOF
-origin/15782-1c-18
-origin/15782-1c-17
-origin/15782-1c-16
-origin/15782-1c-15
-origin/15782-1c-14
 origin/15782-1c-13
+origin/15782-1c-14
+origin/15782-1c-15
+origin/15782-1c-16
+origin/15782-1c-17
+origin/15782-1c-18
+origin/15782-1c-master
 EOF
 
 cat > .pgsql << EOF
@@ -65,15 +70,21 @@ select * from pg_config;
 EOF
 
 for branch in $(cat ${BRANCHES}); do
-  make -s tree-delete reset configure2 do-install-world initdb start psql-f stop \
+  
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
+  
+  make -s tree-delete reset configure2 do-install-world initdb start psql-f \
     BRANCH=${branch} \
     CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
     CONFIGURE_PARAMS='--enable-debug --enable-tap-tests --enable-pgpro-tune' \
       INITDB_PARAMS="--tune=1c"
       
+  make -s do-check do-installcheck
+  make -s stop
+
   echo "Check options - postgresql.conf"
-  sed -n '/effective_io_concurrency/{=;p}' $(make -s tree-ls-d)/postgresql.conf
-  sed -n '/random_page_cost/{=;p}' $(make -s tree-ls-d)/postgresql.conf
+  sed -n '/effective_io_concurrency/{=;p}' $(make -s tree-ls-pgdata)/postgresql.conf
+  sed -n '/random_page_cost/{=;p}' $(make -s tree-ls-pgdata)/postgresql.conf
   echo "- = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = -"
   echo
 done;
