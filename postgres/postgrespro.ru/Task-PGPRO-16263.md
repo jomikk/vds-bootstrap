@@ -151,14 +151,17 @@ git clean -dfxq
 git reset --hard
 git checkout origin/PGPRO-16263-ent-master-3
 
-PATCH=~/Downloads/p.patch
-git apply --check ${PATCH} \
-	&& (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+# # Patch for hash: e91efe4ca0a1a19f28aa86a344a56f748b09c720
+# PATCH=~/Downloads/p.patch
+# git apply --check ${PATCH} \
+#   && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
 
 CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
   ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/build
 
-make -sj$(nproc)
+make -sj$(nproc) world-bin
 
 PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
 
