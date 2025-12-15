@@ -41,15 +41,15 @@ pgpro_stats: Assert при использовании дополнительны
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+#### PGPRO-16263 - Разобраться с кодом page_repair в функции WaitReadBuffers после вливания master до 7 апреля в ent-master
+[PGPRO-16263](https://jira.postgrespro.ru/browse/PGPRO-16263)
+> Highest, 
+
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
 
 #### PGPRO-16208 - Упростить freeze_single_heap_page до heap_page_prune_and_freeze
 [PGPRO-16208](https://jira.postgrespro.ru/browse/PGPRO-16208)
-
-#### PGPRO-16357 - pg_upgrade --swap и vm_rewrite
-[PGPRO-16357](https://jira.postgrespro.ru/browse/PGPRO-16357)
-> Hide, 
 
 #### PGPRO-15782 - [СЕВЕРСТАЛЬ] Разные типы дисков по-умолчанию в pgpro_tune
 [PGPRO-15782](https://jira.postgrespro.ru/browse/PGPRO-15782)
@@ -90,6 +90,10 @@ sudo mount /dev/nbd0 /mnt
 <!-- =============================================================================================================== -->
 ## Done
 <!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-16357 - pg_upgrade --swap и vm_rewrite
+[PGPRO-16357](https://jira.postgrespro.ru/browse/PGPRO-16357)
+> Highest, Ok: 2025-12-15
 
 #### PGPRO-15402 - Соединение нельзя оставлять в состоянии PGRES_TUPLES_CHUNK после выполнения запроса
 [PGPRO-15402](https://jira.postgrespro.ru/browse/PGPRO-15402)

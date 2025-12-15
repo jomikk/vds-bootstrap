@@ -128,7 +128,10 @@ for version in $(seq $(wc -l < ${BRANCHES})); do
 
     git clean -dfxq
     git reset --hard
+    git fetch --all
     git checkout ${branch}
+
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
 
     CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-Og" ./configure \
       --prefix="${!PG_PATH}" \
@@ -167,3 +170,60 @@ sed -i '/partition_backend/d' $PG10/data10/postgresql.conf
 cd -
 
 cp -f ~/.folder_map.txt ./folder_map.py
+
+
+
+# Пересборка ент17
+
+
+    git clean -dfxq
+    git reset --hard
+    git fetch --all
+    git checkout 'origin/ent-17'
+
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-Og" ./configure \
+      --prefix=/home/jomikk/work_dir/pg29 \
+      --enable-debug \
+      --enable-cassert \
+      --quiet
+
+    make install -sj$(nproc)
+    make install -sj$(nproc) -C contrib/pageinspect
+
+    # Так отрабатывает ./get_pg_by_PGPRO-16357_test.sh
+    ~/work_dir/pg29/bin/initdb -k -D ~/work_dir/pg29/data29
+    # Так ошибка при ./get_pg_by_PGPRO-16357_test.sh, что странно
+    # ~/work_dir/pg29/bin/initdb -k -D ~/work_dir/pg29/data29 --no-locale
+#command: "/home/jomikk/work_dir/pg30/bin/pg_restore" --host /home/jomikk/work_dir --port 50432 --username jomikk --clean --create --exit-on-error --verbose --transaction-size=1000 --dbname postgres "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251215T110526.236/dump/pg_upgrade_dump_1.custom" >> "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251215T110526.236/log/pg_upgrade_dump_1.log" 2>&1
+#pg_restore: connecting to database for restore
+#pg_restore: executing SELECT pg_catalog.set_config('search_path', '', false);
+#pg_restore: connected to "postgres" database of Postgres Pro cluster with edition: enterprise
+#pg_restore: connected to "postgres" database of Postgres Pro cluster with version: Postgres Pro (enterprise) 18.1.1 on x86_64-pc-linux-gnu, compiled by gcc-15 (GCC) 15.2.1 20250808 (Red Hat 15.2.1-1), 64-bit
+#pg_restore: connected to "postgres" database of Postgres Pro cluster with edition: enterprise
+#pg_restore: dropping DATABASE PROPERTIES template1
+#pg_restore: dropping DATABASE template1
+#pg_restore: creating DATABASE "template1"
+#pg_restore: while PROCESSING TOC:
+#pg_restore: from TOC entry 4511; 1262 1 DATABASE template1 jomikk
+#pg_restore: error: could not execute query: ERROR:  ICU locale cannot be specified unless locale provider is ICU
+#Command was: CREATE DATABASE "template1" WITH TEMPLATE = template0 OID = 1 STRATEGY = FILE_COPY ENCODING = 'SQL_ASCII' LOCALE_PROVIDER = libc LOCALE = 'C' ICU_LOCALE = 'C';
+
+     M_GLOBAL='src/Makefile.global'
+     MAJORVERSION=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${M_GLOBAL})
+     echo -e "\033[92mMAJORVERSION = ${MAJORVERSION}\033[0m"
+     echo "${MAJORVERSION}" > ~/work_dir/pg29/bin/.majorversion
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -4,6 +4,8 @@
 
 # cp -f ${PPG_NOTES}/updates_paths_test/get_pg_by_PGPRO-16357_test.sh ~/work_dir/get_pg_by_PGPRO-16357_test.sh
 
+# cd ~/work_dir
+
 # chmod +x check_pg_upgrade_test.sh
 
 # ./get_pg_by_PGPRO-16357_test.sh
@@ -12,9 +14,9 @@ BRANCHES=.branchs_16357
 
 item=0; count_versions=$(wc -l < ~/${BRANCHES}); echo "count_versions = ${count_versions}" | tee output_result
 
-for old in $(seq 1 $((count_versions - 1))); do
-#for old in $(seq 7 7); do
-
+#for old in $(seq 1 $((count_versions - 1))); do
+for old in $(seq 29 29); do
+s
   old_majorversion=$(cat ~/work_dir/pg${old}/bin/.majorversion)
 
   for new in $(seq $count_versions $count_versions); do
@@ -40,14 +42,15 @@ for old in $(seq 1 $((count_versions - 1))); do
       echo; echo 'Old: ----------------------------------------------------------------------------------'
       ~/work_dir/pg${old}/bin/pg_ctl start -D ~/work_dir/process_dir/data${old} -l ~/work_dir/pg${old}/bin/logfile && \
       ~/work_dir/pg${old}/bin/psql -d 'postgres' -c "SELECT version();" && \
+      ~/work_dir/pg${old}/bin/psql -d 'postgres' -c "create table v(name text); insert into v select version()::text; select * from v;" && \
       ~/work_dir/pg${old}/bin/pg_ctl stop -D ~/work_dir/process_dir/data${old}
-      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && kill -9 $pid || echo "socket off"
+      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (kill -9 $pid && echo "kill -9 ${pid}") || echo "socket off"
 
       echo; echo 'New: ----------------------------------------------------------------------------------'
       ~/work_dir/pg${new}/bin/pg_ctl start -D ~/work_dir/process_dir/data${new} -l ~/work_dir/pg${new}/bin/logfile && \
       ~/work_dir/pg${new}/bin/psql -d 'postgres' -c "SELECT version();" && \
       ~/work_dir/pg${new}/bin/pg_ctl stop -D ~/work_dir/process_dir/data${new}
-      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && kill -9 $pid || echo "socket off"
+      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (kill -9 $pid && echo "kill -9 ${pid}") || echo "socket off"
 
       echo; echo 'Upgrade: ------------------------------------------------------------------------------'
       ~/work_dir/pg${new}/bin/pg_upgrade --swap \
@@ -56,18 +59,21 @@ for old in $(seq 1 $((count_versions - 1))); do
 
       echo; echo '-----> After --------------------------------------------------------------------------'
 
-      echo; echo 'Old: ----------------------------------------------------------------------------------'
-      ~/work_dir/pg${old}/bin/pg_ctl start -D ~/work_dir/process_dir/data${old} -l ~/work_dir/pg${old}/bin/logfile && \
-      ~/work_dir/pg${old}/bin/psql -d 'postgres' -c "SELECT version();" && \
-      ~/work_dir/pg${old}/bin/pg_ctl stop -D ~/work_dir/process_dir/data${old}
-      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && kill -9 $pid || echo "socket off"
+#      echo; echo 'Old: ----------------------------------------------------------------------------------'
+#      ~/work_dir/pg${old}/bin/pg_ctl start -D ~/work_dir/process_dir/data${old} -l ~/work_dir/pg${old}/bin/logfile && \
+#      ~/work_dir/pg${old}/bin/psql -d 'postgres' -c "SELECT version();" && \
+#      ~/work_dir/pg${old}/bin/pg_ctl stop -D ~/work_dir/process_dir/data${old}
+#      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && kill -9 $pid || echo "socket off"
 
       echo; echo 'New: ----------------------------------------------------------------------------------'
       ~/work_dir/pg${new}/bin/pg_ctl start -D ~/work_dir/process_dir/data${new} -l ~/work_dir/pg${new}/bin/logfile && \
       ~/work_dir/pg${new}/bin/psql -d 'postgres' -c "SELECT version();" && \
+      ~/work_dir/pg${new}/bin/psql -d 'postgres' -c "select * from v;" && \
       ~/work_dir/pg${new}/bin/pg_ctl stop -D ~/work_dir/process_dir/data${new}
-      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && kill -9 $pid || echo "socket off"
+      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (kill -9 $pid && echo "kill -9 ${pid}") || echo "socket off"
 #      result=$?
+
+
 
       (test $result -eq 0 && echo 'Ok' || (echo 'Error' && cat ~/.buffer)) | tee -a output_result
       echo;
@@ -76,4 +82,11 @@ for old in $(seq 1 $((count_versions - 1))); do
 done;
 
 
-
+#
+#После смены:
+#
+#Старый кластер получает каталог с данными новой версии (но он уже остановлен)
+#
+#Новый кластер начинает работать с данными в каталоге старой версии
+#
+#Фактические данные не перемещаются физически!
