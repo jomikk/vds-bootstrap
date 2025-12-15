@@ -141,6 +141,30 @@ done
 
 
 
+```bash
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout origin/PGPRO-16263-ent-master-3
+
+PATCH=~/Downloads/p.patch
+git apply --check ${PATCH} \
+	&& (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
+  ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc)
+
+PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+echo "$(pwd)/ci_base/postmaster.log"
+grep VALGRINDERROR ci_base/postmaster.log
+```
 
 
 

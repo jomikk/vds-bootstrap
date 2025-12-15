@@ -1,0 +1,197 @@
+
+
+### Error pg_upgrade ent-17 -> ent-18 ...
+
+```bash
+
+BRANCHES=~/.branchs_
+
+if [ ! -d "${HOME}" ]; then
+    echo 'Warn: directory $HOME is not exist or is not def.'
+fi
+# ---------------------------------------------------------------------------------------------------------------------
+WORK_DIR=$HOME/work_dir
+PGPRO=~/pgpro
+# ---------------------------------------------------------------------------------------------------------------------
+
+if [ -d "${WORK_DIR}" ]; then
+    echo 'Warn: directory $WORK_DIR is exist, if need re-build PG then remove it.'
+    export WORK_DIR
+    export PROC_DIR=$WORK_DIR/process_dir
+    for version in $(seq 1 $(wc -l < ${BRANCHES})); do
+      export PG${version}=$WORK_DIR/"pg${version}"
+    done
+    echo 'Warn: update environment by $WORK_DIR'
+    return 0
+fi
+
+if [ -d "${PGPRO}" ] && [ -f "${PGPRO}/configure" ] && [ -n $(sed -n -e "s/^PACKAGE_VERSION='\(.*\)'$/\1-build/p" ${PGPRO}/configure) ];
+then
+  echo -e "Info: Go to the PG PRO repository: \n${PGPRO}"
+  cd ${PGPRO}
+else
+  echo -e "Error: The specified argument:\n${PGPRO}\ndoes not match the PG PRO repository."
+  return 0
+fi
+
+
+if [ "$(pwd)/not-dir" != "${PGPRO}" ]; then
+cat << 'EOF'
+===============================================================================
+                            SECURITY WARNING
+===============================================================================
+This script performs destructive operations including:
+  • git reset --hard   (permanent deletion of uncommitted changes)
+  • git clean -fd      (removes untracked files and directories)
+
+To prevent accidental data loss, do NOT execute this script from:
+  - The directory containing PostgreSQL source code
+  - Any directory with uncommitted changes
+  - Your home directory with important files
+===============================================================================
+EOF
+  exit 1
+fi
+
+{
+git --no-pager tag | grep -E 'REL_17_[0-9]$';
+git --no-pager branch -r | grep -E 'origin/ent-17$';
+git --no-pager branch -r | grep -E 'origin/16357-ent-18$';
+} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ${BRANCHES}
+
+label() {
+  case $1 in
+      *STABLE*) echo 'v' ;;
+      *std*)    echo 's' ;;
+      *ent*)    echo 'e' ;;
+      *)        echo '?' ;;  # значение по умолчанию
+  esac
+# # Usage examples:
+# label "origin/REL9_6_STABLE"    # v
+# label "origin/std-16"           # s
+# label "origin/ent-master"       # e
+# label "something-else"          # ?
+}
+
+with-icu() {
+  case $1 in
+      REL9_6_STABLE) echo '' ;;
+            std-9.6) echo '' ;;
+            ent-9.6) echo '' ;;
+                  *) echo '--with-icu' ;;
+  esac
+}
+
+export WORK_DIR
+export PROC_DIR=$WORK_DIR/process_dir
+
+mkdir $WORK_DIR
+mkdir $PROC_DIR
+
+echo "pg_entity = {" > ~/.folder_map.txt
+
+# крайний коммит ветки может меняться, тесты точно повторяемы только на конкретных коммитах - точках гита.
+for version in $(seq $(wc -l < ${BRANCHES})); do
+
+    branch=$(sed -n ${version}p  ${BRANCHES})
+
+    echo -e "Create: version - ${version}; branch - \033[35m${branch}\033[0m"
+
+    export PG${version}=$WORK_DIR/"pg${version}"
+    PG_PATH="PG${version}"
+
+    mkdir "${!PG_PATH}"
+
+    git clean -dfxq
+    git reset --hard
+    git fetch --all
+    git checkout ${branch}
+
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-Og" ./configure \
+      --prefix="${!PG_PATH}" \
+      --enable-debug \
+      --enable-cassert \
+      $(with-icu ${branch#origin/}) \
+      --quiet
+
+    M_GLOBAL='src/Makefile.global'
+    MAJORVERSION=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${M_GLOBAL})
+    echo -e "\033[92mMAJORVERSION = ${MAJORVERSION}\033[0m"
+
+    # PG_CONFIG_H="src/include/pg_config.h";
+    # PG_NUM=$(sed -n -e 's/#define\s\+PG[PRO_]\+VERSION_NUM\s\+//; t changed; b; :changed; ;s/\"//; p' ${PG_CONFIG_H})
+    # echo "PGPRO_VERSION_NUM =  ${PG_NUM}"
+
+    make install -sj$(nproc)
+    make install -sj$(nproc) -C contrib/pageinspect
+
+    # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
+    ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale
+
+    echo "(edition, major) : folder"
+    echo "('$(label ${branch})', $(echo "${MAJORVERSION}" | sed 's/^\([0-9]\+\).*/\1/')) : ${version}," | tee -a ~/.folder_map.txt
+    echo "${MAJORVERSION}" > ${!PG_PATH}/bin/.majorversion
+    echo -e "\033[96m--# - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - #--\033[0m\n"
+done;
+
+echo "}" | tee -a ~/.folder_map.txt
+
+# Fix: ошибка неизветный параметр partition_backend
+sed -i '/partition_backend/d' $PG9/data9/postgresql.conf
+sed -i '/partition_backend/d' $PG10/data10/postgresql.conf
+
+# Return to folder updates_paths_test/
+cd -
+
+cp -f ~/.folder_map.txt ./folder_map.py
+
+
+
+# Пересборка ент17
+
+#
+#    git clean -dfxq
+#    git reset --hard
+#    git fetch --all
+#    git checkout 'origin/ent-17'
+#
+#    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+#
+#    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-Og" ./configure \
+#      --prefix=/home/jomikk/work_dir/pg29 \
+#      --enable-debug \
+#      --enable-cassert \
+#      --quiet
+#
+#    make install -sj$(nproc)
+#    make install -sj$(nproc) -C contrib/pageinspect
+#
+#    # Так отрабатывает ./get_pg_by_PGPRO-16357_test.sh
+#    ~/work_dir/pg29/bin/initdb -k -D ~/work_dir/pg29/data29
+#    # Так ошибка при ./get_pg_by_PGPRO-16357_test.sh, что странно
+#    # ~/work_dir/pg29/bin/initdb -k -D ~/work_dir/pg29/data29 --no-locale
+##command: "/home/jomikk/work_dir/pg30/bin/pg_restore" --host /home/jomikk/work_dir --port 50432 --username jomikk --clean --create --exit-on-error --verbose --transaction-size=1000 --dbname postgres "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251215T110526.236/dump/pg_upgrade_dump_1.custom" >> "/home/jomikk/work_dir/process_dir/data30/pg_upgrade_output.d/20251215T110526.236/log/pg_upgrade_dump_1.log" 2>&1
+##pg_restore: connecting to database for restore
+##pg_restore: executing SELECT pg_catalog.set_config('search_path', '', false);
+##pg_restore: connected to "postgres" database of Postgres Pro cluster with edition: enterprise
+##pg_restore: connected to "postgres" database of Postgres Pro cluster with version: Postgres Pro (enterprise) 18.1.1 on x86_64-pc-linux-gnu, compiled by gcc-15 (GCC) 15.2.1 20250808 (Red Hat 15.2.1-1), 64-bit
+##pg_restore: connected to "postgres" database of Postgres Pro cluster with edition: enterprise
+##pg_restore: dropping DATABASE PROPERTIES template1
+##pg_restore: dropping DATABASE template1
+##pg_restore: creating DATABASE "template1"
+##pg_restore: while PROCESSING TOC:
+##pg_restore: from TOC entry 4511; 1262 1 DATABASE template1 jomikk
+##pg_restore: error: could not execute query: ERROR:  ICU locale cannot be specified unless locale provider is ICU
+##Command was: CREATE DATABASE "template1" WITH TEMPLATE = template0 OID = 1 STRATEGY = FILE_COPY ENCODING = 'SQL_ASCII' LOCALE_PROVIDER = libc LOCALE = 'C' ICU_LOCALE = 'C';
+#
+#     M_GLOBAL='src/Makefile.global'
+#     MAJORVERSION=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${M_GLOBAL})
+#     echo -e "\033[92mMAJORVERSION = ${MAJORVERSION}\033[0m"
+#     echo "${MAJORVERSION}" > ~/work_dir/pg29/bin/.majorversion
+#
+
+
+
+```
