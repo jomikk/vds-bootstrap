@@ -1,0 +1,155 @@
+
+
+#### Main test
+
+```bash
+BRANCHES=~/.16263
+
+cat > ${BRANCHES} << EOF
+origin/PGPRO-16263-ent-master-3
+EOF
+
+cat > .pgsql << EOF
+select version(); 
+select * from pg_config;
+EOF
+
+for branch in $(cat ${BRANCHES}); do
+  
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
+  
+  make -s tree-delete reset configure2 do-install-world initdb start psql-f \
+    BRANCH=${branch} \
+    CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
+    CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+      
+  make -s do-check do-installcheck stop
+  make -s do-check EXT=src/test/recovery PG_TEST_EXTRA=wal_consistency_checking
+  
+done;
+```
+
+```text
+[Run] log
+e91efe4ca0a1a19f28aa86a344a56f748b09c720
+   --> commit date: 2025-12-14 22:22:18 +0300, author date: 2025-09-17 09:33:35 +0900
+   --> Michael Paquier: [PGPRO-16263] Fix shared memory calculation size of PgAioCtl
+
+e62f0cecaf1b59cfc8b225e9344615c6d8fe0478
+   --> commit date: 2025-12-14 22:17:29 +0300, author date: 2025-12-12 15:02:05 +0300
+   --> Maksim Melnikov: [PGPRO-16263] Restore convert_page after vanilla conflicts.
+
+34a65ed5a8ca69359b2aad9f2c596812a8543152
+   --> commit date: 2025-12-14 22:06:17 +0300, author date: 2025-12-11 13:18:51 +0300
+   --> Maksim Melnikov: [PGPRO-16263] Restore page_repar after vanilla conflicts.
+
+26e0828e0cb0900bd4e70e856b414fea3ba67d3e
+   --> commit date: 2025-12-14 22:05:43 +0300, author date: 2025-09-29 11:42:26 +0300
+   --> Svetlana Derevyanko: [PGPRO-16263] Add perl tests for heap_convert
+
+b8d77a24039ec920f5816de9f3bb68f353f48dad
+   --> commit date: 2025-12-14 13:37:06 +0300, author date: 2025-12-14 13:37:06 +0300
+   --> Marina Polyakova: Merge remote-tracking branch 'origin/std-master' into ent-master
+[Ok] log
+
+```
+
+
+
+```bash
+BRANCHES=~/.16263
+
+cat > ${BRANCHES} << EOF
+origin/PGPRO-16263-ent-master-3
+EOF
+
+cat > .pgsql << EOF
+select version(); 
+select * from pg_config;
+EOF
+
+for branch in $(cat ${BRANCHES}); do
+  
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
+  
+  make -s tree-delete reset checkout-26e0828e0cb0900bd4e70e856b414fea3ba67d3e configure2 do-install-world initdb start psql-f \
+    BRANCH=${branch} \
+    CC_='/usr/bin/gcc-15' CFLAGS_="-std=gnu17 -O0" \
+    CONFIGURE_PARAMS='--enable-debug --enable-tap-tests'
+      
+  make -s do-check do-installcheck stop
+  make -s do-check EXT=src/test/recovery PG_TEST_EXTRA=wal_consistency_checking
+  
+done;
+```
+
+
+
+
+```bash
+# Link 
+
+cd ~/pgpro
+
+# <Launch from repo git.postgrespro.ru/pgpro-dev/postgrespro>
+cat > ~/.branch << EOF
+origin/PGPRO-16263-ent-master-3
+EOF
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+date | tee -a ~/valgrind.log
+
+for branch in $(cat ~/.branch); do
+  echo; echo -e "\n\n\033[35m branch: ${branch} \033[0m"
+  {
+    echo "branch: ${branch}"
+    date
+  } | tee -a ~/valgrind.log
+  
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f -B local/${branch#origin/} ${branch}
+
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"  ./configure \
+    --enable-debug \
+    --enable-tap-tests \
+    --quiet \
+    --prefix=$(pwd)/build
+  
+  make -sj$(nproc)
+#  make -sj$(nproc) -C contrib/rum 
+  
+  {
+    echo "build"
+    date
+  } | tee -a ~/valgrind.log
+
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+  {
+    echo "ci_base/postmaster.log: $(date)"
+    grep VALGRINDERROR ci_base/postmaster.log
+  } | tee -a ~/valgrind.log
+
+done
+```
+
+
+
+
+
+
+
+
+
+```bash
+coredumpctl list | grep 2025-12-15
+```
+
+
+
+
