@@ -177,8 +177,10 @@ grep VALGRINDERROR ci_base/postmaster.log
 coredumpctl list | grep 2025-12-16
 ```
 
+### Test 2
 
 
+Проводим стандартно
 ```bash
 cd ~/pgpro
 
@@ -196,7 +198,7 @@ git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author dat
 # git apply --check ${PATCH} \
 #   && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
 
-CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" \
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
   ./configure --enable-debug --enable-tap-tests --with-liburing --quiet --prefix=$(pwd)/build
 
 #CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
@@ -220,11 +222,6 @@ for io in 'worker' 'sync' 'io_uring'; do
   echo "- [${io}] -"
   echo
 
-# PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
-
-# echo "$(pwd)/ci_base/postmaster.log"
-# grep VALGRINDERROR ci_base/postmaster.log
-
   ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
 done;
 
@@ -232,5 +229,46 @@ cd -
 
 ```
 
+Теперь валгриндом с разными параметрами на том что уже собрано  перед этим меняем:
+
+```text
+diff --git a/.ci/run_test_base b/.ci/run_test_base
+index 2fc42ae8fd3..7afe8a1f8e6 100755
+--- a/.ci/run_test_base
++++ b/.ci/run_test_base
+@@ -86,6 +86,13 @@ export PGPORT
+ # start backend
+ # We need word splitting here
+ # shellcheck disable=SC2086
++
++echo "=========== this postgresql.conf; ////////////////////////// $(pwd)  ${IO} ======= "
++
++  echo "Check options - postgresql.conf; $(date)" && \
++  sed -i "s/^#\?io_method = .*$/io_method = ${IO}/" "$PGDATA/postgresql.conf" && \
++  sed -n '/io_method/{=;p}' "$PGDATA/postgresql.conf" && \
++
+ pg_ctl start  -D "${PGDATA}" -l "${PGDATA}/postmaster.log" ${LAUNCHER} &&
+ pg_isready -d postgres -t $WAITTIME
+ start_status="$?"
+```
 
 
+```bash
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+for io in 'worker' 'sync' 'io_uring'; do
+ export IO=${io}
+
+ PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+ echo "$(pwd)/ci_base/postmaster.log"
+ grep VALGRINDERROR ci_base/postmaster.log
+ cp "$(pwd)/ci_base/postmaster.log" ~/postmaster_${io}.log
+
+done;
+
+cd -
+
+```

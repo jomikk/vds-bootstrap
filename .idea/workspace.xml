@@ -20,9 +20,7 @@
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Makefile" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Makefile" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_hypothesis_check.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_hypothesis_check.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -271,7 +269,7 @@
       <workItem from="1765519348036" duration="21925000" />
       <workItem from="1765779297449" duration="24855000" />
       <workItem from="1765824177926" duration="5293000" />
-      <workItem from="1765862683660" duration="6861000" />
+      <workItem from="1765862683660" duration="13005000" />
     </task>
     <servers />
   </component>
