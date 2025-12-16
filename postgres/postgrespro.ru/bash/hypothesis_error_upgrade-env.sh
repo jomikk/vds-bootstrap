@@ -107,8 +107,10 @@ for version in $(seq $(wc -l < ${BRANCHES})); do
       --prefix="${!PG_PATH}" \
       --enable-debug \
       --enable-cassert \
-      $(with-icu ${branch#origin/}) \
-      --quiet
+      --quiet \
+#      --without-icu
+#      $(with-icu ${branch#origin/}) \
+
 
     M_GLOBAL='src/Makefile.global'
     MAJORVERSION=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${M_GLOBAL})
