@@ -35,17 +35,22 @@ git --no-pager branch -r | grep -E 'origin/ent-17.[1-9]$';
 git --no-pager branch -r | grep -E 'origin/16357-ent-18$';
 } | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ${BRANCHES}
 
-cd -
-
 cat ~/.branchs_upgrade
 
 
 for version in $(seq $(wc -l < ${BRANCHES})); do
 
   branch=$(sed -n ${version}p  ${BRANCHES})
+  echo -e "Create: version - ${version}; branch - \033[35m${branch}\033[0m"; echo;
+  
+  git clean -dfxq
+  git reset --hard
+  git fetch --all
+  git checkout ${branch}
+  echo; 
 
-  make -s resetlog BRANCH=${branch}
-
+  git --no-pager log -n 1 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  echo -e "\033[96m--# - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - # - #--\033[0m\n"
 done;
 ```
 

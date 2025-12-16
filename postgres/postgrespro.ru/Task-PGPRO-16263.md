@@ -174,9 +174,63 @@ grep VALGRINDERROR ci_base/postmaster.log
 
 
 ```bash
-coredumpctl list | grep 2025-12-15
+coredumpctl list | grep 2025-12-16
 ```
 
+
+
+```bash
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout origin/PGPRO-16263-ent-master-3
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+# # Patch for hash: e91efe4ca0a1a19f28aa86a344a56f748b09c720
+# PATCH=~/Downloads/p.patch
+# git apply --check ${PATCH} \
+#   && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" \
+  ./configure --enable-debug --enable-tap-tests --with-liburing --quiet --prefix=$(pwd)/build
+
+#CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
+#  ./configure --enable-debug --enable-tap-tests --with-liburing --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc) install-world-bin
+
+./build/bin/initdb -D ./build/data -k --no-locale
+
+for io in 'worker' 'sync' 'io_uring'; do
+  # echo "io_method = ${io}"
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?io_method = .*$/io_method = ${io}/" ./build/data/postgresql.conf && \
+  sed -n '/io_method/{=;p}' ./build/data/postgresql.conf && \
+   
+  ./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+    
+  make -s -C src/test/recovery check installcheck
+
+  echo "- [${io}] -"
+  echo
+
+# PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+# echo "$(pwd)/ci_base/postmaster.log"
+# grep VALGRINDERROR ci_base/postmaster.log
+
+  ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+done;
+
+cd -
+
+```
 
 
 

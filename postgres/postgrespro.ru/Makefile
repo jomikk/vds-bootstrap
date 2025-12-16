@@ -302,7 +302,7 @@ GITLOG_COUNT:=5
 log: commit
 	$(begin) git -C $(SOURCE_CODE_TREE) --no-pager log -n $(GITLOG_COUNT) --pretty=format:$(log-format) --date=iso $(end)
 
-reset: commit
+reset:
 	$(begin) echo "LINK: $(LINK)" && git -C $(SOURCE_CODE_TREE) clean -dfxq && git -C $(SOURCE_CODE_TREE) reset --hard  $(end)
 
 branch: checkout
