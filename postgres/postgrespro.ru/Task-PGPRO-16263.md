@@ -272,3 +272,191 @@ done;
 cd -
 
 ```
+
+
+### Test 3
+
+
+
+```bash
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+#git checkout origin/PGPRO-16263-ent-master-3
+git checkout origin/ent-18
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+# detect_leaks=0          # Отключает обнаружение утечек памяти (можно включить позже)
+# abort_on_error=1        # Немедленно завершает программу при первой ошибке
+# disable_coredump=0      # Разрешает создание core-файлов при падении
+# strict_string_checks=1  # Строгая проверка строковых функций (strcpy и т.д.)
+# check_initialization_order=1  # Проверяет порядок инициализации глобальных переменных
+# strict_init_order=1     # Строгая проверка порядка инициализации
+# detect_odr_violation=0  # Отключает проверку нарушений ODR (One Definition Rule)
+# detect_stack_use_after_return=0  # Отключает проверку использования стека после возврата
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+
+# # C99 с GNU расширениями, без оптимизаций, все предупреждения
+CC='/usr/bin/gcc-15' \
+CFLAGS="-std=gnu17 -O0 -Wall" \
+CPPFLAGS="-Og -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-sanitize=nonnull-attribute -fstack-protector" \
+LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan"  \
+  ./configure \
+    --enable-debug \
+    --enable-tap-tests --enable-cassert \
+    --quiet \
+    --prefix=$(pwd)/build
+
+make -sj$(nproc) world-bin
+
+# Далее каждый номер отдельно
+```
+
+```bash
+# 1
+cd ~/pgpro
+
+make -s -C src/test/recovery check
+```
+
+```bash  
+#2
+cd ~/pgpro
+
+make -s -C src/test/recovery installcheck
+```
+
+```bash
+#3.1
+cd ~/pgpro
+
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+export io_method='worker' # 'worker' 'sync' 'io_uring'
+
+make -sj$(nproc) install-world-bin
+
+./build/bin/initdb -D ./build/data -k --no-locale
+
+echo "Check options - postgresql.conf; $(date)" && \
+sed -i "s/^#\?io_method = .*$/io_method = ${io_method}/" ./build/data/postgresql.conf && \
+sed -n '/io_method/{=;p}' ./build/data/postgresql.conf && \
+   
+./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+  
+cat > .pgsql << EOF
+select version();
+
+-- 1. Создаем тестовую БД
+CREATE DATABASE page_repair_test;
+
+--select * from pg_database;
+
+-- 2. Создаем таблицу и наполняем данными
+CREATE TABLE critical_data (
+    id SERIAL PRIMARY KEY,
+    data TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+INSERT INTO critical_data (data)
+SELECT md5(random()::text) FROM generate_series(1, 100000);
+
+-- 3. Симулируем повреждение страниц
+-- Запоминаем путь к файлу таблицы
+SELECT pg_relation_filepath('critical_data');
+EOF
+
+./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+    
+./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+```
+
+```bash
+#3.2
+cd ~/pgpro
+
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+export io_method='worker' # 'worker' 'sync' 'io_uring'
+
+export fp=./build/data/base/5/16386
+test -f ${fp} && (dd if=/dev/urandom of=${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted') || echo 'the file is NOT corrupted'
+``` 
+
+
+```bash
+cd ~/pgpro
+
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+export io_method='worker' # 'worker' 'sync' 'io_uring'
+
+./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+  
+cat > .pgsql << EOF
+select version();
+
+-- 5. Пытаемся прочитать данные (должна быть ошибка)
+SELECT * FROM critical_data WHERE id = 5;
+EOF
+
+./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+
+        
+cat > .pgsql << EOF
+CREATE EXTENSION IF NOT EXISTS pg_surgery;
+
+-- Проверяем, установлено ли расширение в системе
+SELECT * FROM pg_available_extensions WHERE name = 'pg_surgery';
+
+-- Проверяем, создано ли в текущей БД
+SELECT * FROM pg_extension WHERE extname = 'pg_surgery';
+
+-- Пытаемся восстановить
+SELECT pg_repair_page('critical_data'::regclass, 1);
+
+SELECT * FROM critical_data WHERE id = 5;
+EOF
+
+./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+      
+#make -s -C src/test/recovery check installcheck
+
+echo "- [${io_method}] -"
+echo
+
+./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+
+coredumpctl list | grep 2025-12-16
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
