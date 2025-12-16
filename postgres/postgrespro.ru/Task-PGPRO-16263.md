@@ -321,12 +321,16 @@ make -sj$(nproc) world-bin
 # 1
 cd ~/pgpro
 
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+
 make -s -C src/test/recovery check
 ```
 
 ```bash  
 #2
 cd ~/pgpro
+
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
 
 make -s -C src/test/recovery installcheck
 ```
