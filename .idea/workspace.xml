@@ -19,24 +19,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/data_source_mapping.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/data_source_mapping.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/sqldialects.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/sqldialects.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/guc_tables-ent-17.c" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/guc_tables-ent-17.c" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/guc_tables.c" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/guc_tables.c" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/pgpro-13400.d2.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.d2.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/pgpro-13400.init.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.init.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/pgpro-13400.readme" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.readme" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/pgpro-13400.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/pgpro-13400.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13400/task-pgpro-13400.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/task-pgpro-13400.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13785/Task-PGPRO-13785.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/Task-PGPRO-13785.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13785/oracle23i-free.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/oracle23i-free.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13785/pg-examples-lang.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/pg-examples-lang.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13785/pg_vanilla-17.2_localhost.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/pg_vanilla-17.2_localhost.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/tasks/pgpro-13785/task-pgpro-13785-jomikk--altlinux-11-20639.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/task-pgpro-13785-jomikk--altlinux-11-20639.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -286,7 +270,7 @@
       <workItem from="1765779297449" duration="24855000" />
       <workItem from="1765824177926" duration="5293000" />
       <workItem from="1765862683660" duration="24163000" />
-      <workItem from="1765950454837" duration="17355000" />
+      <workItem from="1765950454837" duration="18201000" />
     </task>
     <servers />
   </component>

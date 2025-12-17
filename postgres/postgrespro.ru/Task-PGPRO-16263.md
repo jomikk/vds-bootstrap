@@ -797,21 +797,40 @@ for ed in 'std' 'ent'; do
   make -sj$(nproc) install-world-bin
 
   ${pfx}/bin/initdb -D ${pfx}/data -k --no-locale
+ 
+# $node_master->append_conf('postgresql.conf', "fsync=on");
+# $node_master->append_conf('postgresql.conf', "synchronous_commit=on");
+# $node_master->append_conf('postgresql.conf', "synchronous_standby_names='*'");
+# $node_master->append_conf('postgresql.conf', "page_repair=on");  
+  
 done;
 )
 ```
 
 ```bash
-./build/bin/pg_ctl start -D ${pfx}/data -l ${pfx}/data/postgresql.logfile
+# Тест
+pfx=$(echo ~)/sandbox/std && cd ${pfx}
 
+./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
 
+cat > .pgsql << EOF
+select version();
+EOF
 
+./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+./bin/pg_ctl stop -D ${pfx}/data
 
-CHECK=0
-./build/bin/psql --pset=pager=off -d 'postgres' -c "create temp table test as select generate_series(0,500500)::text;ALTER TABLE test SET (parallel_workers = 0);create index test_idx on test (generate_series);" || CHECK=1
+pfx=$(echo ~)/sandbox/ent && cd ${pfx}
 
-./build/bin/pg_ctl stop -D ${pfx}/data
+./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
 
+cat > .pgsql << EOF
+select version();
+
+EOF
+
+./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+./bin/pg_ctl stop -D ${pfx}/data
 
 ```
 
