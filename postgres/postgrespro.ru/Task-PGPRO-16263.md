@@ -798,6 +798,18 @@ for ed in 'std' 'ent'; do
 
   ${pfx}/bin/initdb -D ${pfx}/data -k --no-locale
  
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf" && \
+  echo "page_repair = on" >> "${pfx}/data/postgresql.conf"
+#  sed -i "s/^#\?page_repair = .*$/page_repair = on/" "${pfx}/data/postgresql.conf"
+  
+  sed -n '/fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^page_repair/{=;p}' "${pfx}/data/postgresql.conf"
+  
 # $node_master->append_conf('postgresql.conf', "fsync=on");
 # $node_master->append_conf('postgresql.conf', "synchronous_commit=on");
 # $node_master->append_conf('postgresql.conf', "synchronous_standby_names='*'");
@@ -808,18 +820,126 @@ done;
 ```
 
 ```bash
-# Тест
+ctl=
+
+pfx=$(echo ~)/sandbox/std && cd ${pfx}
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf" && \
+    echo " page_repair = on" >> "${pfx}/data/postgresql.conf"
+  
+  sed -n '/^fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/page_repair/{=;p}' "${pfx}/data/postgresql.conf"
+
+  case $ctl in
+    +) ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile ;;
+    -) ./bin/pg_ctl stop -D ${pfx}/data ;;
+    *) echo 'Need +/-' ;;
+  esac
+```
+
+```bash
+# Тест, делаем std
 pfx=$(echo ~)/sandbox/std && cd ${pfx}
 
 ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
 
 cat > .pgsql << EOF
-select version();
+select version(), pg_backend_pid();
+
+CREATE TABLE sensor_readings (
+  reading_id bigserial,
+  device_id integer NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  sensor_type varchar(20) NOT NULL,
+  value double precision NOT NULL,
+  battery_level smallint,
+  location point,
+  metadata jsonb,
+  PRIMARY KEY (reading_id, recorded_at)
+) PARTITION BY RANGE (recorded_at);
+
+-- Создаем партиции по месяцам
+CREATE TABLE sensor_readings_2025_11
+    PARTITION OF sensor_readings
+        FOR VALUES FROM ('2025-11-01') TO ('2025-12-01');
+
+CREATE TABLE sensor_readings_2025_12
+    PARTITION OF sensor_readings
+        FOR VALUES FROM ('2025-12-01') TO ('2026-01-01');
+
+-- Создаем BRIN индекс на каждой партиции
+CREATE INDEX idx_readings_2025_11_brin ON sensor_readings_2025_11
+    USING brin (recorded_at, device_id) WITH (pages_per_range = 32);
+
+CREATE INDEX idx_readings_2025_12_brin ON sensor_readings_2025_12
+    USING brin (recorded_at, device_id) WITH (pages_per_range = 32);
+
+
+-- Генерация с использованием generate_series
+CREATE OR REPLACE FUNCTION generate_iot_data_fast(
+    num_devices integer DEFAULT 100,
+    days_back integer DEFAULT 30,  -- меньший период для скорости
+    interval_minutes integer DEFAULT 5  -- каждые 5 минут
+) RETURNS void AS $$
+DECLARE
+  curr_time timestamptz ;
+BEGIN
+    curr_time := '2025-12-17'::timestamptz;
+INSERT INTO sensor_readings (device_id, recorded_at, sensor_type, value, battery_level)
+SELECT
+    device_id,
+    reading_time,
+    sensor_type,
+    normal_value + anomaly_value as value,
+    100 - (row_number() OVER (PARTITION BY device_id) /
+           (24.0 * 60 / interval_minutes * days_back * 0.1)) as battery_level
+FROM (
+         SELECT
+             d.device_id,
+             t.reading_time,
+             st.sensor_type,
+             -- Нормальное значение + случайный шум
+             20 + random() * 30 as normal_value,
+             -- Аномалии в 5% случаев
+             CASE WHEN random() < 0.05 THEN 50 + random() * 100 ELSE 0 END as anomaly_value
+         FROM
+             generate_series(1, num_devices) as d(device_id),
+             generate_series(curr_time - (days_back || ' days')::interval, curr_time, (interval_minutes || ' minutes')::interval) as t(reading_time),
+             (VALUES ('temperature'), ('humidity'), ('pressure'), ('co2')) as st(sensor_type)
+     ) as data;
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT generate_iot_data_fast(7, 30, 2);
+
+SELECT pg_relation_filepath('idx_readings_2025_11_brin');
+
+-- 1. Статистика по устройствам
+select
+    device_id,
+    count(*) as readings_count,
+    avg(value) as avg_value,
+    min(value) as min_value,
+    max(value) as max_value,
+    percentile_cont(0.95) within group (order by value) as p95_value
+from sensor_readings
+group by device_id
+order by device_id;
 EOF
 
 ./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
 ./bin/pg_ctl stop -D ${pfx}/data
+```
 
+
+
+
+```bash
 pfx=$(echo ~)/sandbox/ent && cd ${pfx}
 
 ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
@@ -834,6 +954,8 @@ EOF
 
 ```
 
+export fp=./build/data/base/5/16386
+test -f ${fp} && (dd if=/dev/urandom of=${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted') || echo 'the file is NOT corrupted'
 
 ```bash
 # Так в JB работает запуски скриптов в IDE
