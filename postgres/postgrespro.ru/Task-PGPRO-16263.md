@@ -753,7 +753,6 @@ cd -
 
 Создаем std-XX на нем большую таблицу и брин индекс, затем обновляем до нашей ветки, смотрим чтобы выжило на новом после запроса данных.
 
-
 ```bash
 cd ~/pgpro
 
@@ -768,7 +767,6 @@ git --no-pager branch -r | grep -E 'origin/16357-ent-18$';
 ```
 
 
-
 ```bash
 # Создаем окружение в виде редакций - стандарт и энтерпрайз.
 
@@ -777,6 +775,7 @@ test -d ~/sandbox && rm -rf ~/sandbox || mkdir -p ~/sandbox
 cd ~/pgpro
 (
 for ed in 'std' 'ent'; do
+  echo; echo "Edition : ${ed}"
   git fetch --all
   git clean -dfxq
   git reset --hard
@@ -796,19 +795,24 @@ for ed in 'std' 'ent'; do
 
   make -sj$(nproc) install-world-bin
 
-  ${pfx}/bin/initdb -D ${pfx}/data -k --no-locale
+#  ${pfx}/bin/initdb -D ${pfx}/data -k --no-locale
+  case $ed in
+    std) ${pfx}/bin/initdb -D ${pfx}/data -k  ;;
+    ent) ${pfx}/bin/initdb -D ${pfx}/data -k --no-locale ;;
+      *) echo 'Ed. error : ${ed}' && exit 1 ;;
+  esac
  
-  echo "Check options - postgresql.conf; $(date)" && \
-  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf" && \
-  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
-  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf" && \
-  echo "page_repair = on" >> "${pfx}/data/postgresql.conf"
+# Если включить на стд на хеше 1ea05030d072fe65d5854271d7b868ec695478aa DDL простейшее зависает 
+#  echo "Check options - postgresql.conf; $(date)" && \
+#  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf" && \
+#  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
+#  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf" && \
 #  sed -i "s/^#\?page_repair = .*$/page_repair = on/" "${pfx}/data/postgresql.conf"
-  
-  sed -n '/fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^page_repair/{=;p}' "${pfx}/data/postgresql.conf"
+#  
+#  sed -n '/^fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
+#  sed -n '/^synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
+#  sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
+#  sed -n '/^page_repair/{=;p}' "${pfx}/data/postgresql.conf"
   
 # $node_master->append_conf('postgresql.conf', "fsync=on");
 # $node_master->append_conf('postgresql.conf', "synchronous_commit=on");
@@ -817,29 +821,7 @@ for ed in 'std' 'ent'; do
   
 done;
 )
-```
-
-```bash
-ctl=
-
-pfx=$(echo ~)/sandbox/std && cd ${pfx}
-
-  echo "Check options - postgresql.conf; $(date)" && \
-  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf" && \
-  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
-  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf" && \
-    echo " page_repair = on" >> "${pfx}/data/postgresql.conf"
-  
-  sed -n '/^fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/page_repair/{=;p}' "${pfx}/data/postgresql.conf"
-
-  case $ctl in
-    +) ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile ;;
-    -) ./bin/pg_ctl stop -D ${pfx}/data ;;
-    *) echo 'Need +/-' ;;
-  esac
+cd -
 ```
 
 ```bash
@@ -847,97 +829,61 @@ pfx=$(echo ~)/sandbox/std && cd ${pfx}
 pfx=$(echo ~)/sandbox/std && cd ${pfx}
 
 ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
-
-cat > .pgsql << EOF
-select version(), pg_backend_pid();
-
-CREATE TABLE sensor_readings (
-  reading_id bigserial,
-  device_id integer NOT NULL,
-  recorded_at timestamptz NOT NULL DEFAULT now(),
-  sensor_type varchar(20) NOT NULL,
-  value double precision NOT NULL,
-  battery_level smallint,
-  location point,
-  metadata jsonb,
-  PRIMARY KEY (reading_id, recorded_at)
-) PARTITION BY RANGE (recorded_at);
-
--- Создаем партиции по месяцам
-CREATE TABLE sensor_readings_2025_11
-    PARTITION OF sensor_readings
-        FOR VALUES FROM ('2025-11-01') TO ('2025-12-01');
-
-CREATE TABLE sensor_readings_2025_12
-    PARTITION OF sensor_readings
-        FOR VALUES FROM ('2025-12-01') TO ('2026-01-01');
-
--- Создаем BRIN индекс на каждой партиции
-CREATE INDEX idx_readings_2025_11_brin ON sensor_readings_2025_11
-    USING brin (recorded_at, device_id) WITH (pages_per_range = 32);
-
-CREATE INDEX idx_readings_2025_12_brin ON sensor_readings_2025_12
-    USING brin (recorded_at, device_id) WITH (pages_per_range = 32);
-
-
--- Генерация с использованием generate_series
-CREATE OR REPLACE FUNCTION generate_iot_data_fast(
-    num_devices integer DEFAULT 100,
-    days_back integer DEFAULT 30,  -- меньший период для скорости
-    interval_minutes integer DEFAULT 5  -- каждые 5 минут
-) RETURNS void AS $$
-DECLARE
-  curr_time timestamptz ;
-BEGIN
-    curr_time := '2025-12-17'::timestamptz;
-INSERT INTO sensor_readings (device_id, recorded_at, sensor_type, value, battery_level)
-SELECT
-    device_id,
-    reading_time,
-    sensor_type,
-    normal_value + anomaly_value as value,
-    100 - (row_number() OVER (PARTITION BY device_id) /
-           (24.0 * 60 / interval_minutes * days_back * 0.1)) as battery_level
-FROM (
-         SELECT
-             d.device_id,
-             t.reading_time,
-             st.sensor_type,
-             -- Нормальное значение + случайный шум
-             20 + random() * 30 as normal_value,
-             -- Аномалии в 5% случаев
-             CASE WHEN random() < 0.05 THEN 50 + random() * 100 ELSE 0 END as anomaly_value
-         FROM
-             generate_series(1, num_devices) as d(device_id),
-             generate_series(curr_time - (days_back || ' days')::interval, curr_time, (interval_minutes || ' minutes')::interval) as t(reading_time),
-             (VALUES ('temperature'), ('humidity'), ('pressure'), ('co2')) as st(sensor_type)
-     ) as data;
-END;
-$$ LANGUAGE plpgsql;
-
-SELECT generate_iot_data_fast(7, 30, 2);
-
-SELECT pg_relation_filepath('idx_readings_2025_11_brin');
-
--- 1. Статистика по устройствам
-select
-    device_id,
-    count(*) as readings_count,
-    avg(value) as avg_value,
-    min(value) as min_value,
-    max(value) as max_value,
-    percentile_cont(0.95) within group (order by value) as p95_value
-from sensor_readings
-group by device_id
-order by device_id;
-EOF
-
-./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
-./bin/pg_ctl stop -D ${pfx}/data
+./bin/psql --pset=pager=off -d 'postgres' -f ${PPG_NOTES}/sql-by-tasks/pgpro-16263/std-data.sql
+./bin/pg_ctl stop -D ./data
+cd -
 ```
 
+```bash
+pfx=$(echo ~)/sandbox/std && cd ${pfx}
 
+# Подставить pg_relation_filepath из пред. output
+export fp=./data/base/5/16411
+test -f ${fp} && (dd if=/dev/urandom of=${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted') || echo 'the file is NOT corrupted'
+cd -
+```
 
+```bash
+pfx=$(echo ~)/sandbox/ent && cd ${pfx}
+
+./bin/pg_upgrade -D ./data -d ./../std/data -B ./bin -b ./../std/bin
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?page_repair = .*$/page_repair = on/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" "${pfx}/data/postgresql.conf"
+  
+  sed -n '/^fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^page_repair/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^log_min_messages/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^log_min_error_statement/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^log_min_duration_statement/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^log_min_duration_sample/{=;p}' "${pfx}/data/postgresql.conf"
+cd -
+```
+```terminaloutput
+...
+Checking for brin indexes                                     warning
+
+Your installation contains brin indexes.  These indexes have different
+internal formats between your old and new clusters, so they must be
+reindexed with the REINDEX command.  The file
+    reindex_brin.sql
+when executed by psql by the database superuser will recreate all invalid
+indexes; until then, none of these indexes will be used.
+...
+
+Upgrade Complete
+----------------
+
+```
 
 ```bash
 pfx=$(echo ~)/sandbox/ent && cd ${pfx}
@@ -947,18 +893,70 @@ pfx=$(echo ~)/sandbox/ent && cd ${pfx}
 cat > .pgsql << EOF
 select version();
 
+SELECT pg_relation_filepath('idx_readings_2025_11_brin');
+
+SET enable_seqscan = off;
+
+SELECT *
+  FROM sensor_readings_2025_11
+ WHERE recorded_at = '2025-11-18'
+   AND device_id = 1;
+
+UPDATE public.sensor_readings_2025_11
+   SET device_id = 2
+ WHERE device_id = 1
+   AND recorded_at = '2025-11-18'
 EOF
 
 ./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
 ./bin/pg_ctl stop -D ${pfx}/data
+cd -
+```
+```terminaloutput
+psql:.pgsql:11: WARNING:  page verification failed, calculated checksum 29858 but expected 36222
+psql:.pgsql:11: ERROR:  invalid page in block 0 of relation base/5/16411
 
+Нормально отрабатывает правка:
+https://git.postgrespro.ru/pgpro-dev/postgrespro/-/commit/e62f0cecaf1b59cfc8b225e9344615c6d8fe0478
+
+convert_page(Form_pg_class rd_rel, Buffer buf, BlockNumber blkno,
+			 bool rel_needs_wal)
+{
+	Page				page = BufferGetPage(buf);
+	PageHeader			hdr = (PageHeader) page;
+	uint16				checksum;
+	XLogRecPtr			lsn;
+	bool				need_xlog,
+						logit,
+						convert_success = true;
+
+	/* Not during XLog replaying */
+	Assert(rd_rel != NULL);
+
+	/* Verify checksum */
+	if (hdr->pd_checksum)
+	{
+		checksum = pg_checksum_page((char *) page, blkno);
+		if (checksum != hdr->pd_checksum)
+		{
+			ereport(WARNING,
+					(errcode(ERRCODE_INDEX_CORRUPTED),
+					 errmsg("page verification failed, calculated checksum %u but expected %u",
+							checksum, hdr->pd_checksum)));
+			return false;
+		}
+	}
+	
+После, если запросить REINDEX INDEX "public"."idx_readings_2025_11_brin"; который повреждал, 
+то бд подвисает в бесконечном ожидании когда закончится реиндекс 
+
+	
 ```
 
-export fp=./build/data/base/5/16386
-test -f ${fp} && (dd if=/dev/urandom of=${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted') || echo 'the file is NOT corrupted'
+#### Общие заметки
 
 ```bash
-# Так в JB работает запуски скриптов в IDE
+# Так в JB работает запуски скриптов в IDE и не закрываются вкладки при exit 1
 (
 set +x  # отключаем вывод команд
 echo 'test exit'
@@ -967,6 +965,129 @@ test -d ~/sandbox && echo 'Ok' || exit 1
 
 
 ```
+
+```bash
+# не часть теста, доп. материал
+ctl=-
+#ctl=-
+
+pfx=$(echo ~)/sandbox/ent && cd ${pfx}
+
+  case $ctl in
+    +) ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile ;;
+    -) ./bin/pg_ctl stop -D ./data ;;
+    *) echo 'Need +/-' ;;
+  esac
+```
+
+#### Если включить на стд на хеше 1ea05030d072fe65d5854271d7b868ec695478aa некоторые настройки в postgresql.conf, то зависают простейшее DDL  
+
+```bash
+# Путь до репозитория pgpro
+cd ~/pgpro
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout 1ea05030d072fe65d5854271d7b868ec695478aa
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+export pfx=$(pwd)/build
+
+./configure --enable-debug --quiet --prefix=${pfx}
+make -sj$(nproc) install-world-bin 
+
+cd ${pfx}
+./bin/initdb -D ./data -k --no-locale
+
+  echo "Change options - postgresql.conf; $(date)"
+  
+#  # Если раскомментировать установку этих опций в postgresql.conf, DDL замирает в бесконечном прогрессе.  
+#  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf"
+#  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf"
+#  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf"
+#  sed -i "s/^#\?page_repair = .*$/page_repair = on/" "${pfx}/data/postgresql.conf"
+  
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" "${pfx}/data/postgresql.conf"
+  
+  echo "Check options - postgresql.conf; $(date)" && \  
+  sed -n '/^fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^page_repair/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^log_min_messages/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^log_min_error_statement/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^log_min_duration_statement/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^log_min_duration_sample/{=;p}' "${pfx}/data/postgresql.conf"
+
+./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+
+cat > .pgsql << EOF
+select version();
+create table test (id int);
+select pg_backend_pid();
+EOF
+
+./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+./bin/pg_ctl stop -D ./data
+cd -
+```
+
+
+### page_repair_failure.patch
+
+```bash
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout origin/PGPRO-16263-ent-18.1-2
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+# # Patch for hash: e91efe4ca0a1a19f28aa86a344a56f748b09c720
+ PATCH=~/Downloads/page_repair_failure.patch
+ git apply --check ${PATCH} \
+   && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
+
+sleep 15
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -DUSE_INJECTION_POINTS -Og" \
+  ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc) world-bin
+
+PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+# PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+
+echo "$(pwd)/ci_base/postmaster.log"
+grep VALGRINDERROR ci_base/postmaster.log
+```
+
+
+
+
+
+### Sockets
+```bash
+ss -xlp | grep .s.PGSQL.
+```
+```bash
+ss -tulpn | grep :14886
+```
+
+### Guid
+```bash
+cat /proc/sys/kernel/random/uuid
+```
+
 
 
 
