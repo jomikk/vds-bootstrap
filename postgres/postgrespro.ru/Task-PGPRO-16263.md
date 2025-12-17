@@ -129,6 +129,8 @@ for branch in $(cat ~/.branch); do
   } | tee -a ~/valgrind.log
 
   PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+  
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
 
   {
     echo "ci_base/postmaster.log: $(date)"
@@ -138,7 +140,17 @@ for branch in $(cat ~/.branch); do
 done
 ```
 
+```bash
+cd ~/pgpro
 
+git fetch --all
+git clean -dfxq
+git reset --hard
+#git checkout origin/PGPRO-16263-ent-master-3
+git checkout origin/ent-17
+
+git --no-pager log --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso | tee ~/buffer-git-ent-17
+```
 
 
 ```bash
@@ -164,6 +176,8 @@ CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og"
 make -sj$(nproc) world-bin
 
 PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
 
 echo "$(pwd)/ci_base/postmaster.log"
 grep VALGRINDERROR ci_base/postmaster.log
@@ -437,6 +451,388 @@ echo
 coredumpctl list | grep 2025-12-16
 
 ```
+
+
+
+
+```bash
+# Проверим падение от https://jira.postgrespro.ru/browse/PGPRO-16481
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout origin/ent-17
+#git checkout origin/PGPRO-16263-ent-master-3
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+# # Patch for hash: e91efe4ca0a1a19f28aa86a344a56f748b09c720
+#PATCH=${PPG_NOTES}/patches/valgrind/valgrind-ent-17-corrected.patch
+#git apply --check ${PATCH} \
+#    && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
+# 
+
+# # Patch for hash: e91efe4ca0a1a19f28aa86a344a56f748b09c720
+# PATCH=~/Downloads/p.patch
+# git apply --check ${PATCH} \
+#   && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
+  ./configure --enable-debug --enable-tap-tests --with-liburing --quiet --prefix=$(pwd)/build
+
+#CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
+#  ./configure --enable-debug --enable-tap-tests --with-liburing --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc) install-world-bin
+
+#./build/bin/initdb -D ./build/data -k --no-locale --data-checksums
+./build/bin/initdb -D ./build/data -k --no-locale
+
+#for io in 'worker' 'sync' 'io_uring'; do
+#  # echo "io_method = ${io}"
+#
+#  echo "Check options - postgresql.conf; $(date)" && \
+#  sed -i "s/^#\?io_method = .*$/io_method = ${io}/" ./build/data/postgresql.conf && \
+#  sed -n '/io_method/{=;p}' ./build/data/postgresql.conf && \
+   
+  ./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+  
+cat > .pgsql << EOF
+select version();
+EOF
+
+  valgrind --leak-check=yes ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql  
+  
+cat > .pgsql << EOF
+create temp table test as select generate_series(0,500500)::text;
+ALTER TABLE test SET (parallel_workers = 0);
+create index test_idx on test (generate_series);
+EOF
+
+  valgrind --leak-check=yes ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+     
+#  make -s -C src/test/recovery check installcheck
+
+  echo "- [${io}] -"
+  echo
+
+  ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+#done;
+
+cd -
+
+```
+
+```bash
+cd ~/pgpro
+
+  ./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+  
+cat > .pgsql << EOF
+select version();
+EOF
+
+  valgrind --leak-check=full --show-leak-kinds=all --tool=memcheck ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql  
+    
+  
+cat > .pgsql << EOF
+create temp table test as select generate_series(0,500500)::text;
+ALTER TABLE test SET (parallel_workers = 0);
+create index test_idx on test (generate_series);
+EOF
+
+  valgrind --leak-check=full --show-leak-kinds=all --tool=memcheck ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+     
+#  make -s -C src/test/recovery check installcheck
+
+  echo "- [${io}] -"
+  echo
+
+  ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+#done;
+
+cd -
+
+```
+
+
+
+
+Теперь валгриндом с разными параметрами на том что уже собрано  перед этим меняем:
+
+```text
+diff --git a/.ci/run_test_base b/.ci/run_test_base
+index 2fc42ae8fd3..7afe8a1f8e6 100755
+--- a/.ci/run_test_base
++++ b/.ci/run_test_base
+@@ -86,6 +86,13 @@ export PGPORT
+ # start backend
+ # We need word splitting here
+ # shellcheck disable=SC2086
++
++echo "=========== this postgresql.conf; ////////////////////////// $(pwd)  ${IO} ======= "
++
++  echo "Check options - postgresql.conf; $(date)" && \
++  sed -i "s/^#\?io_method = .*$/io_method = ${IO}/" "$PGDATA/postgresql.conf" && \
++  sed -n '/io_method/{=;p}' "$PGDATA/postgresql.conf" && \
++
+ pg_ctl start  -D "${PGDATA}" -l "${PGDATA}/postmaster.log" ${LAUNCHER} &&
+ pg_isready -d postgres -t $WAITTIME
+ start_status="$?"
+```
+
+
+```bash
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+#for io in 'worker' 'sync' 'io_uring'; do
+# export IO=${io}
+
+ PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+ echo "$(pwd)/ci_base/postmaster.log"
+ grep VALGRINDERROR ci_base/postmaster.log
+ cp "$(pwd)/ci_base/postmaster.log" ~/postmaster_PGPRO-16481.log
+
+#done;
+
+cd -
+
+```
+
+
+### ASAN_OPTIONS
+
+```bash
+# Проверим падение от https://jira.postgrespro.ru/browse/PGPRO-16481
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+#git checkout origin/ent-17
+git checkout origin/PGPRO-16263-ent-master-3
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+
+# # C99 с GNU расширениями, без оптимизаций, все предупреждения
+CC='/usr/bin/gcc-15' \
+CFLAGS="-std=gnu17 -O0 -Wall" \
+CPPFLAGS="-Og -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-sanitize=nonnull-attribute -fstack-protector" \
+LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan"  \
+  ./configure \
+    --enable-debug \
+    --enable-tap-tests --enable-cassert \
+    --quiet \
+    --prefix=$(pwd)/build
+
+make -sj$(nproc) install-world-bin
+
+#./build/bin/initdb -D ./build/data -k --no-locale --data-checksums
+./build/bin/initdb -D ./build/data -k --no-locale
+
+./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+  
+cat > .pgsql << EOF
+select version();
+EOF
+
+  ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql  
+  
+cat > .pgsql << EOF
+create temp table test as select generate_series(0,500500)::text;
+ALTER TABLE test SET (parallel_workers = 0);
+create index test_idx on test (generate_series);
+EOF
+
+  ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+     
+./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+
+
+cd -
+
+```
+
+```bash
+cd ~/pgpro
+
+  ./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+  
+cat > .pgsql << EOF
+select version();
+EOF
+
+  valgrind --leak-check=full --show-leak-kinds=all --tool=memcheck ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql  
+    
+  
+cat > .pgsql << EOF
+create temp table test as select generate_series(0,500500)::text;
+ALTER TABLE test SET (parallel_workers = 0);
+create index test_idx on test (generate_series);
+EOF
+
+  valgrind --leak-check=full --show-leak-kinds=all --tool=memcheck ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+     
+#  make -s -C src/test/recovery check installcheck
+
+  echo "- [${io}] -"
+  echo
+
+  ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+#done;
+
+cd -
+
+```
+
+
+
+#### Bisect - бисектить. 
+
+```bash
+# Проверим падение от https://jira.postgrespro.ru/browse/PGPRO-16481
+cd ~/pgpro
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+#git checkout origin/ent-17
+git checkout origin/PGPRO-16263-ent-master-3
+
+
+cat > test_script.sh << 'EOF'
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" \
+  ./configure --enable-debug --enable-tap-tests --with-liburing --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc) install-world-bin
+
+rm -rf ./build/data
+
+./build/bin/initdb -D ./build/data -k --no-locale
+./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+
+CHECK=0
+./build/bin/psql --pset=pager=off -d 'postgres' -c "create temp table test as select generate_series(0,500500)::text;ALTER TABLE test SET (parallel_workers = 0);create index test_idx on test (generate_series);" || CHECK=1
+./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+
+if [ $CHECK -eq 0 ]; then
+    exit 0  # good
+else
+    exit 1  # bad
+fi
+EOF
+
+chmod +x test_script.sh
+
+
+git bisect start
+git bisect bad HEAD
+git bisect good 603333f25312c5b6701f6b1eb4eb90af3b76a611
+git bisect run ./test_script.sh
+
+
+cd -
+
+```
+
+
+#### Обязательно провести тесты для сценариев когда конвертация проходит  с ошибками(причины ошибок можно посмотреть в heap_convert)
+
+Создаем std-XX на нем большую таблицу и брин индекс, затем обновляем до нашей ветки, смотрим чтобы выжило на новом после запроса данных.
+
+
+```bash
+cd ~/pgpro
+
+{
+#git --no-pager tag | grep -E 'REL_17_[0-9]$';
+git --no-pager branch -r | grep -E 'origin/std-1[1-9]$';
+git --no-pager branch -r | grep -E 'origin/ent-16.[1-9][0-9]?$';
+git --no-pager branch -r | grep -E 'origin/ent-17.[1-9]$';
+git --no-pager branch -r | grep -E 'origin/16357-ent-18$';
+} | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tee ${BRANCHES}
+
+```
+
+
+
+```bash
+# Создаем окружение в виде редакций - стандарт и энтерпрайз.
+
+test -d ~/sandbox && rm -rf ~/sandbox || mkdir -p ~/sandbox
+
+cd ~/pgpro
+(
+for ed in 'std' 'ent'; do
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+
+  case $ed in
+    std) git checkout origin/std-18 ;;
+    ent) git checkout origin/PGPRO-16263-ent-master-3 ;;
+      *) echo 'Ed. error : ${ed}' && exit 1 ;;
+  esac
+
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+  pfx=$(echo ~)/sandbox/${ed}
+
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" \
+    ./configure --enable-debug --enable-tap-tests --with-liburing --quiet --prefix=${pfx}
+
+  make -sj$(nproc) install-world-bin
+
+  ${pfx}/bin/initdb -D ${pfx}/data -k --no-locale
+done;
+)
+```
+
+```bash
+./build/bin/pg_ctl start -D ${pfx}/data -l ${pfx}/data/postgresql.logfile
+
+
+
+
+CHECK=0
+./build/bin/psql --pset=pager=off -d 'postgres' -c "create temp table test as select generate_series(0,500500)::text;ALTER TABLE test SET (parallel_workers = 0);create index test_idx on test (generate_series);" || CHECK=1
+
+./build/bin/pg_ctl stop -D ${pfx}/data
+
+
+```
+
+
+```bash
+# Так в JB работает запуски скриптов в IDE
+(
+set +x  # отключаем вывод команд
+echo 'test exit'
+test -d ~/sandbox && echo 'Ok' || exit 1
+)
+
+
+```
+
+
+
+
+
+
+
 
 
 
