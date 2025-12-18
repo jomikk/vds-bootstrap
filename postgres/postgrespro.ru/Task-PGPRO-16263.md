@@ -982,14 +982,85 @@ pfx=$(echo ~)/sandbox/ent && cd ${pfx}
 
 #### Если включить на стд на хеше 1ea05030d072fe65d5854271d7b868ec695478aa некоторые настройки в postgresql.conf, то зависают простейшее DDL  
 
-```bash
-# Путь до репозитория pgpro
+Включение настройки synchronous_standby_names = '*' на сервере не являющемся ведущим или ведомым блокирует DDL команды (замирают)
+
+
+Воспроизведение с пояснением:
+Согласно документации https://postgrespro.ru/docs/postgresql/current/runtime-config-replication
+в описании параметра synchronous_standby_names = '*', указано: 
+
+"Если имена синхронных ведомых серверов не определены, синхронная репликация не включается и фиксируемые транзакции не будут ждать репликации. Это поведение по умолчанию."
+
+Нет описания случая, когда сервер не настроен на репликацию, ожидать ли такого же поведения, если такая настройка случайно указана, 
+сейчас происходит ожидание в транзакции, которое отключается, если задать еще один доп параметр synchronous_commit = off, по умолчанию он on.
+
+{noformat}
+# Путь до локального репозитория pgpro
 cd ~/pgpro
 
 git fetch --all
 git clean -dfxq
 git reset --hard
-git checkout 1ea05030d072fe65d5854271d7b868ec695478aa
+git checkout origin/ent-18
+#f10d838579b6beded54f9be295b6e1f7b3f3222b
+#   --> commit date: 2025-12-17 19:55:57 +0300, author date: 2025-12-17 19:55:57 +0300
+#   --> Marina Polyakova: Merge remote-tracking branch 'origin/2025-12-17-ent-18.1' into 2025-12-17-ent-18
+
+# git checkout origin/std-18
+# # 1ea05030d072fe65d5854271d7b868ec695478aa
+# #   --> commit date: 2025-12-16 15:51:58 +0300, author date: 2025-12-16 15:51:58 +0300
+# #   --> e.marchenko: [DOC][PGPRO-16302] Correct the old_password_max possible values description in create_profile.sgml
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+export pfx=$(pwd)/build
+
+./configure --enable-debug --quiet --prefix=${pfx}
+make -sj$(nproc) install-world-bin
+
+cd ${pfx}
+./bin/initdb -D ./data -k --no-locale
+
+echo "Change options - postgresql.conf; $(date)"
+
+# Заставляет мастер-сервер ждать подтверждения от всех доступных синхронных реплик перед фиксацией транзакции.
+# https://www.postgresql.org/docs/18/runtime-config-replication.html#GUC-SYNCHRONOUS-STANDBY-NAMES
+sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf"
+
+echo "Check options - postgresql.conf; $(date)" && \  
+sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf"
+
+./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+
+cat > .pgsql << EOF
+select version();
+create table test (id int);  -- замираем в ожидании
+select pg_backend_pid();
+EOF
+
+./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+./bin/pg_ctl stop -D ./data
+
+{noformat}
+
+
+```bash
+# Путь до локального репозитория pgpro
+cd ~/pgpro
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+ git checkout origin/ent-18
+ #f10d838579b6beded54f9be295b6e1f7b3f3222b
+ #   --> commit date: 2025-12-17 19:55:57 +0300, author date: 2025-12-17 19:55:57 +0300
+ #   --> Marina Polyakova: Merge remote-tracking branch 'origin/2025-12-17-ent-18.1' into 2025-12-17-ent-18
+
+# git checkout origin/std-18
+# # 1ea05030d072fe65d5854271d7b868ec695478aa
+# #   --> commit date: 2025-12-16 15:51:58 +0300, author date: 2025-12-16 15:51:58 +0300
+# #   --> e.marchenko: [DOC][PGPRO-16302] Correct the old_password_max possible values description in create_profile.sgml
+
 git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
 
 export pfx=$(pwd)/build
@@ -1002,32 +1073,21 @@ cd ${pfx}
 
   echo "Change options - postgresql.conf; $(date)"
   
-#  # Если раскомментировать установку этих опций в postgresql.conf, DDL замирает в бесконечном прогрессе.  
-#  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf"
-#  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf"
-#  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf"
-#  sed -i "s/^#\?page_repair = .*$/page_repair = on/" "${pfx}/data/postgresql.conf"
+  # Заставляет мастер-сервер ждать подтверждения от всех доступных синхронных реплик перед фиксацией транзакции.
+  # https://www.postgresql.org/docs/18/runtime-config-replication.html#GUC-SYNCHRONOUS-STANDBY-NAMES
+  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf"
+#  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = off/" "${pfx}/data/postgresql.conf"
   
-  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" "${pfx}/data/postgresql.conf"
-  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" "${pfx}/data/postgresql.conf"
-  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" "${pfx}/data/postgresql.conf"
-  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" "${pfx}/data/postgresql.conf"
+  echo "Check options - postgresql.conf; $(date)"
   
-  echo "Check options - postgresql.conf; $(date)" && \  
-  sed -n '/^fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^page_repair/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^log_min_messages/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^log_min_error_statement/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^log_min_duration_statement/{=;p}' "${pfx}/data/postgresql.conf" && \
-  sed -n '/^log_min_duration_sample/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf"
 
 ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
 
 cat > .pgsql << EOF
 select version();
-create table test (id int);
+create table test (id int);  -- замираем в ожидании
 select pg_backend_pid();
 EOF
 
@@ -1039,6 +1099,8 @@ cd -
 
 ### page_repair_failure.patch
 
+
+#### VALGRIND
 ```bash
 cd ~/pgpro
 
@@ -1059,20 +1121,83 @@ git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author dat
 sleep 15
 
 CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -DUSE_INJECTION_POINTS -Og" \
-  ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/build
+  ./configure \
+  --enable-debug --enable-tap-tests --enable-cassert --with-lz4 --with-libxml --with-openssl --with-icu --enable-injection-points --quiet --prefix=$(pwd)/build
 
 make -sj$(nproc) world-bin
 
 PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
 
-# PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+#PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
 
 echo "$(pwd)/ci_base/postmaster.log"
 grep VALGRINDERROR ci_base/postmaster.log
 ```
+```text
+maxim@lnv-mmelnikov:~/git/postgrespro/src/test/recovery/tmp_check/log$ pwd
+/home/maxim/git/postgrespro/src/test/recovery/tmp_check/log
+maxim@lnv-mmelnikov:~/git/postgrespro/src/test/recovery/tmp_check/log$ ls -ln
+total 28
+-rw------- 1 1000 1000 9352 дек 18 10:31 018_page_repair_failure_master.log
+-rw------- 1 1000 1000 4543 дек 18 10:31 018_page_repair_failure_standby.log
+-rw-rw-r-- 1 1000 1000 6903 дек 18 10:31 regress_log_018_page_repair_failure
+maxim@lnv-mmelnikov:~/git/postgrespro/src/test/recovery/tmp_check/log$
+эти кадай если проблемы будут на том тесте что я кинул
+```
 
 
+### ASAN_OPTIONS
 
+```bash
+# Проверим падение от https://jira.postgrespro.ru/browse/PGPRO-16481
+cd ~/pgpro
+
+export PG_TEST_EXTRA=wal_consistency_checking
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout origin/PGPRO-16263-ent-18.1-2
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+# # Patch for hash: e91efe4ca0a1a19f28aa86a344a56f748b09c720
+ PATCH=~/Downloads/page_repair_failure.patch
+ git apply --check ${PATCH} \
+   && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}") || echo "[No] git apply patch: ${PATCH}"
+
+sleep 15
+
+export ASAN_OPTIONS=detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0
+
+# # C99 с GNU расширениями, без оптимизаций, все предупреждения
+CC='/usr/bin/gcc-15' \
+CFLAGS="-std=gnu17 -O0 -Wall" \
+CPPFLAGS="-Og -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-sanitize=nonnull-attribute -fstack-protector" \
+LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan"  \
+  ./configure \
+    --enable-debug --enable-tap-tests --enable-cassert --with-lz4 --with-libxml --with-openssl --with-icu --enable-injection-points --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc) install-world-bin
+
+#./build/bin/initdb -D ./build/data -k --no-locale --data-checksums
+./build/bin/initdb -D ./build/data -k --no-locale
+
+./build/bin/pg_ctl start -D ./build/data -l ./build/data/logfile
+    
+make -s -C src/test/recovery check installcheck
+
+./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+cd -
+```
+
+```bash
+coredumpctl list | grep 2025-12-18
+```
+```text
+$ coredumpctl gdb 25629
+(gdb) bt
+```
 
 
 ### Sockets
