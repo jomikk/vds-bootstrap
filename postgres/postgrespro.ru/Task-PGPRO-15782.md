@@ -4,7 +4,7 @@
 
 
 ```bash
-cd cd ~/pgpro
+cd ~/pgpro
 
 git fetch --all
 git clean -dfxq
@@ -37,8 +37,25 @@ EOF
 cd -
 ```
 ```terminaloutput
-
-
+Check options - postgresql.conf
+201
+#effective_io_concurrency = 16          # 1-1000; 0 disables issuing multiple simultaneous IO requests
+202
+#maintenance_io_concurrency = 16        # 1-1000; same as effective_io_concurrency
+923
+effective_io_concurrency = 500 #  for NVMe SSD
+924
+#effective_io_concurrency = 200 # for SATA SSD
+925
+#effective_io_concurrency = 1 # for HDD
+437
+#random_page_cost = 4.0                 # same scale as above
+926
+random_page_cost = '1.1' #  for NVMe SSD
+927
+#random_page_cost = 1.3  # for SATA SSD
+928
+#random_page_cost = 4.0  # for HDD
 
 ```
 
@@ -138,25 +155,33 @@ done;
 ### На дисках SATA SSD
 
 ```bash
-# Скопируем репозиторий ~/pgpro на созданный виртуальный sata ssd
-# описание: postgres/postgrespro.ru/_qemu.md
-cd ~/pgpro
+# Склонируем репозиторий ~/pgpro на созданный виртуальный sata ssd
+# описание: postgrespro.ru/_qemu.md
+cd ~/qemu-kvm/mnt/sata-hdd/
 
-git fetch --all
-git clean -dfxq
-git reset --hard
-cd -
+export HUB=git.postgrespro.ru
+export PROJECT=pgpro-dev/postgrespro
 
-cd ~/qemu-kvm/mnt/sata-hdd/ && git clone file://$(echo ~)/pgpro pgpro
+git clone git@${HUB}:${PROJECT}.git pgpro
+#cd ~/qemu-kvm/mnt/sata-hdd/ && git clone file://$(echo ~)/pgpro pgpro
+
 cd -
 ```
 
 ```bash
+cd ~/qemu-kvm/mnt/sata-hdd/
+
+export HUB=git.postgrespro.ru
+export PROJECT=pgpro-dev/postgrespro
+
+git clone git@${HUB}:${PROJECT}.git pgpro
+cd -
+
 cd ~/qemu-kvm/mnt/sata-hdd/pgpro
 
-git fetch --all
-git clean -dfxq
-git reset --hard
+#git fetch --all
+#git clean -dfxq
+#git reset --hard
 git checkout origin/15782-1c-master
 
 git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
@@ -186,23 +211,23 @@ cd -
 ```
 ```terminaloutput
 Check options - postgresql.conf
-256
+201
 #effective_io_concurrency = 16          # 1-1000; 0 disables issuing multiple simultaneous IO requests
-257
+202
 #maintenance_io_concurrency = 16        # 1-1000; same as effective_io_concurrency
-1024
-effective_io_concurrency = 200 #  for SSD
-1025
-#effective_io_concurrency = 500 # for NVMe
-1026
-#effective_io_concurrency = 1           # for HDD
-499
+923
+effective_io_concurrency = 500 #  for NVMe SSD
+924
+#effective_io_concurrency = 200 # for SATA SSD
+925
+#effective_io_concurrency = 1 # for HDD
+437
 #random_page_cost = 4.0                 # same scale as above
-1027
-random_page_cost = '1.1' # for NVMe SSD
-1028
+926
+random_page_cost = '1.1' #  for NVMe SSD
+927
 #random_page_cost = 1.3  # for SATA SSD
-1029
+928
 #random_page_cost = 4.0  # for HDD
 - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = -
 ```
