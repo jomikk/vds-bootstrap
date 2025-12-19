@@ -1134,15 +1134,8 @@ echo "$(pwd)/ci_base/postmaster.log"
 grep VALGRINDERROR ci_base/postmaster.log
 ```
 ```text
-maxim@lnv-mmelnikov:~/git/postgrespro/src/test/recovery/tmp_check/log$ pwd
-/home/maxim/git/postgrespro/src/test/recovery/tmp_check/log
-maxim@lnv-mmelnikov:~/git/postgrespro/src/test/recovery/tmp_check/log$ ls -ln
-total 28
--rw------- 1 1000 1000 9352 дек 18 10:31 018_page_repair_failure_master.log
--rw------- 1 1000 1000 4543 дек 18 10:31 018_page_repair_failure_standby.log
--rw-rw-r-- 1 1000 1000 6903 дек 18 10:31 regress_log_018_page_repair_failure
-maxim@lnv-mmelnikov:~/git/postgrespro/src/test/recovery/tmp_check/log$
-эти кадай если проблемы будут на том тесте что я кинул
+
+
 ```
 
 

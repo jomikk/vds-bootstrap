@@ -427,12 +427,8 @@ grep VALGRINDERROR ci_base/postmaster.log
 
 ```bash
 # Link 
-
 pgpro-git; go-git;
 # <Launch from repo git.postgrespro.ru/pgpro-dev/postgrespro>
-cat > ~/.branch << EOF
-origin/ent-master
-EOF
 
 export PG_TEST_EXTRA=big_values
 

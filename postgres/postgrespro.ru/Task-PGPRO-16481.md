@@ -37,7 +37,7 @@ valgrind \
    ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql  
   
 cat > .pgsql << EOF
-create temp table test as select generate_series(0,1500500)::text;
+create temp table test as select generate_series(0,500500)::text;
 
 ALTER TABLE test SET (parallel_workers = 0);
 

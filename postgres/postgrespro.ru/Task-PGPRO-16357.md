@@ -255,8 +255,6 @@ cp -f ~/.folder_map.txt ./folder_map.py
 ```
 
 
-#### Test.
-
 ```bash
 #!/bin/bash
 

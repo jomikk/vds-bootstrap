@@ -36,22 +36,23 @@ https://jira.postgrespro.ru/browse/IDEA-246
 максимально учесть нюансы обновления, проблемы как PGPRO-12968
 https://jira.postgrespro.ru/browse/IDEA-288
 
-PGPRO-14521	Need QA
-pgpro_stats: Assert при использовании дополнительных метрик в сборке с EXEC_BACKEND
+добавил контекста в https://jira.postgrespro.ru/browse/PGPRO-16485
 
 <!-- =============================================================================================================== -->
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
-
-#### PGPRO-16481 - Ошибка чтения блока при создании индекса на большой временной таблице
-[PGPRO-16481](https://jira.postgrespro.ru/browse/PGPRO-16481)
-> Highest, Ok : 2025-12-19
 
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
 
 #### PGPRO-16208 - Упростить freeze_single_heap_page до heap_page_prune_and_freeze
 [PGPRO-16208](https://jira.postgrespro.ru/browse/PGPRO-16208)
+
+#### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
+[PGPRO-11599](https://jira.postgrespro.ru/browse/PGPRO-11599)
+> на 2025-11-12 ждет проверки ent-master
+> задача на влив 18 ванилы в энт мастер это PGPRO-15125 - влив сделан. Собирает - 2025-12-09
+> Ok: 2025-12-?
 
 #### PGPRO-15782 - [СЕВЕРСТАЛЬ] Разные типы дисков по-умолчанию в pgpro_tune
 [PGPRO-15782](https://jira.postgrespro.ru/browse/PGPRO-15782)
@@ -73,13 +74,7 @@ sudo fdisk -l /dev/nbd0
 sudo mkfs.ext4 /dev/nbd0
 sudo mount /dev/nbd0 /mnt
 ```
-> Ok: ? 2025-12-12
-
-#### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
-[PGPRO-11599](https://jira.postgrespro.ru/browse/PGPRO-11599)
-> на 2025-11-12 ждет проверки ent-master
-> задача на влив 18 ванилы в энт мастер это PGPRO-15125 - влив сделан. Собирает - 2025-12-09
-> Ok: 2025-12-11
+> Ok: 2025-12-?
 
 <!-- =============================================================================================================== -->
 ## In waiting ...
@@ -92,6 +87,10 @@ sudo mount /dev/nbd0 /mnt
 <!-- =============================================================================================================== -->
 ## Done
 <!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-16481 - Ошибка чтения блока при создании индекса на большой временной таблице
+[PGPRO-16481](https://jira.postgrespro.ru/browse/PGPRO-16481)
+> Highest, Ok: 2025-12-19
 
 #### PGPRO-16263 - Разобраться с кодом page_repair в функции WaitReadBuffers после вливания master до 7 апреля в ent-master
 [PGPRO-16263](https://jira.postgrespro.ru/browse/PGPRO-16263)

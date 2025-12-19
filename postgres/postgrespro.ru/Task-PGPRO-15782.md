@@ -1,5 +1,48 @@
 
 
+### На дисках NVMe SSD
+
+
+```bash
+cd cd ~/pgpro
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout origin/15782-1c-master
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" \
+  ./configure --enable-debug --enable-tap-tests --enable-pgpro-tune --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc) install-world-bin
+
+./build/bin/initdb -D ./build/data -k --tune=1c --no-locale
+
+echo "Check options - postgresql.conf" && \
+sed -n '/effective_io_concurrency/{=;p}' ./build/data/postgresql.conf && \
+sed -n '/random_page_cost/{=;p}' ./build/data/postgresql.conf && \
+echo "- = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = -"
+
+./build/bin/pg_ctl start -D ./build/data -l ./build/data/postgresql.logfile
+  
+cat > .pgsql << EOF
+select version();
+EOF
+
+./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql  
+  
+./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+cd -
+```
+```terminaloutput
+
+
+
+```
+
+
 ```bash
 make -s tree-show
 
@@ -90,6 +133,79 @@ for branch in $(cat ${BRANCHES}); do
 done;
 ```
 > Ok, дождаться успешного влива и теста на 15782-1c-master
+
+
+### На дисках SATA SSD
+
+```bash
+# Скопируем репозиторий ~/pgpro на созданный виртуальный sata ssd
+# описание: postgres/postgrespro.ru/_qemu.md
+cd ~/pgpro
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+cd -
+
+cd ~/qemu-kvm/mnt/sata-hdd/ && git clone file://$(echo ~)/pgpro pgpro
+cd -
+```
+
+```bash
+cd ~/qemu-kvm/mnt/sata-hdd/pgpro
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout origin/15782-1c-master
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" \
+  ./configure --enable-debug --enable-tap-tests --enable-pgpro-tune --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc) install-world-bin
+
+./build/bin/initdb -D ./build/data -k --tune=1c --no-locale
+
+echo "Check options - postgresql.conf" && \
+sed -n '/effective_io_concurrency/{=;p}' ./build/data/postgresql.conf && \
+sed -n '/random_page_cost/{=;p}' ./build/data/postgresql.conf && \
+echo "- = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = -"
+
+./build/bin/pg_ctl start -D ./build/data -l ./build/data/postgresql.logfile
+  
+cat > .pgsql << EOF
+select version();
+EOF
+
+./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql  
+  
+./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+cd -
+```
+```terminaloutput
+Check options - postgresql.conf
+256
+#effective_io_concurrency = 16          # 1-1000; 0 disables issuing multiple simultaneous IO requests
+257
+#maintenance_io_concurrency = 16        # 1-1000; same as effective_io_concurrency
+1024
+effective_io_concurrency = 200 #  for SSD
+1025
+#effective_io_concurrency = 500 # for NVMe
+1026
+#effective_io_concurrency = 1           # for HDD
+499
+#random_page_cost = 4.0                 # same scale as above
+1027
+random_page_cost = '1.1' # for NVMe SSD
+1028
+#random_page_cost = 1.3  # for SATA SSD
+1029
+#random_page_cost = 4.0  # for HDD
+- = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = - = -
+```
 
 
 
