@@ -45,7 +45,7 @@ pgpro_stats: Assert при использовании дополнительны
 
 #### PGPRO-16481 - Ошибка чтения блока при создании индекса на большой временной таблице
 [PGPRO-16481](https://jira.postgrespro.ru/browse/PGPRO-16481)
-> Highest,
+> Highest, Ok : 2025-12-19
 
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)

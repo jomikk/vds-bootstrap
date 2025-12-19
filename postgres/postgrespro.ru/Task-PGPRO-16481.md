@@ -1,5 +1,79 @@
 
 
+```bash
+cd ~/pgpro
+
+git fetch --all
+git clean -dfxq
+git reset --hard
+git checkout origin/16481-ent-master
+
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+
+CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
+  ./configure --enable-debug --enable-tap-tests --with-liburing --quiet --prefix=$(pwd)/build
+
+make -sj$(nproc) install-world-bin
+
+#./build/bin/initdb -D ./build/data -k --no-locale --data-checksums
+./build/bin/initdb -D ./build/data -k --no-locale
+
+valgrind \
+  --leak-check=no --read-var-info=yes --time-stamp=yes \
+  --track-origins=yes --trace-children=yes \
+  --log-file=./build/data/postgresql-valgrind.logfile \
+  --gen-suppressions=all --suppressions=./src/tools/valgrind.supp \
+    ./build/bin/pg_ctl start -D ./build/data -l ./build/data/postgresql.logfile
+  
+cat > .pgsql << EOF
+select version();
+EOF
+
+valgrind \
+  --leak-check=no --read-var-info=yes --time-stamp=yes \
+  --track-origins=yes --trace-children=yes \
+  --log-file=./build/data/postgresql-valgrind.logfile \
+  --gen-suppressions=all --suppressions=./src/tools/valgrind.supp \
+   ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql  
+  
+cat > .pgsql << EOF
+create temp table test as select generate_series(0,1500500)::text;
+
+ALTER TABLE test SET (parallel_workers = 0);
+
+create index test_idx on test (generate_series);
+
+create temp table test2 (id serial, t text);
+
+insert into test2 (t)
+select 1 from test;
+
+delete from test;
+
+update test2
+  set t = 'test text 2'
+ where id > 40000; 
+
+delete from test2 where id > 4;
+
+select * from test;
+select * from test2;
+EOF
+
+
+valgrind \
+  --leak-check=no --read-var-info=yes --time-stamp=yes \
+  --track-origins=yes --trace-children=yes \
+  --log-file=./build/data/postgresql-valgrind.logfile \
+  --gen-suppressions=all --suppressions=./src/tools/valgrind.supp \
+   ./build/bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+     
+  ./build/bin/pg_ctl stop -D ./build/data -l ./build/data/logfile
+
+grep VALGRINDERROR ./build/data/postgresql-valgrind.logfile
+cd -
+```
+
 ### ASAN_OPTIONS
 
 ```bash
@@ -48,7 +122,10 @@ LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan"  \
     --prefix=$(pwd)/build
 
 make -sj$(nproc) world-bin
+
+# Наличие обязательно, выяснить почему.
 make -s -k check
+
 #./build/bin/initdb -D ./build/data -k --no-locale --data-checksums
 #./build/bin/initdb -D ./build/data -k --no-locale
 #
