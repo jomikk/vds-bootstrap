@@ -51,15 +51,15 @@ export HUB=github.com PROJECT=gcc-mirror/gcc
 ```
 
 ```bash
-export HUB=github.com PROJECT=jomikk/notes-by
-```
-
-```bash
 export HUB=git.postgrespro.ru PROJECT=pgpro-pkg/makefiles
 ```
 
 ```bash
 export HUB=git.postgrespro.ru PROJECT=pgpro-pkg/buildscripts
+```
+
+```bash
+export HUB=github.com PROJECT=jomikk/notes-by
 ```
 
 ```bash
