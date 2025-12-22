@@ -55,6 +55,24 @@ export HUB=github.com PROJECT=jomikk/notes-by
 ```
 
 ```bash
+export HUB=git.postgrespro.ru PROJECT=pgpro-pkg/makefiles
+```
+
+```bash
+export HUB=git.postgrespro.ru PROJECT=pgpro-pkg/buildscripts
+```
+
+```bash
+export HUB=
+PROJECT=
+```
+
+```bash
+export HUB=
+PROJECT=
+```
+
+```bash
 export HUB=
 PROJECT=
 ```
@@ -68,10 +86,6 @@ cd ${REPO} && test -d ${SOURCE_CODE_TREE} \
 	          && ( git -C ${SOURCE_CODE_TREE} remote -v | grep "git@${HUB}:${PROJECT}.git") \
 	          || ( git clone git@${HUB}:${PROJECT}.git ${SOURCE_CODE_TREE})
 ```
-
-
-
-
 
 
 
