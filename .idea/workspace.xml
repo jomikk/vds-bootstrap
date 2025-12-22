@@ -19,18 +19,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/notes-by.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/notes-by.iml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_repo.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-11599.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-11599.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_qemu.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_qemu.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/upload/out-cc-0.txt" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/upload/out-cc-1.txt" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/upload/out-cc-err.txt" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/upload/out-cc-ok.txt" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/upload/out-conf-0.txt" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/upload/out-conf-1.txt" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -57,48 +48,48 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Makefile Target.checkout (1).executor": "Run",
-    "Makefile Target.checkout.executor": "Run",
-    "Makefile Target.clone.executor": "Run",
-    "Makefile Target.config.executor": "Run",
-    "Makefile Target.git-pg-version.executor": "Run",
-    "Makefile Target.gitstatus.executor": "Run",
-    "Makefile Target.init.executor": "Run",
-    "Makefile Target.log.executor": "Run",
-    "Makefile Target.print-cc.executor": "Run",
-    "Makefile Target.print-cxx.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.RadMigrateCodeStyle": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "SHELLCHECK.PATH": "I do mind",
-    "cf.first.check.clang-format": "false",
-    "cidr.known.project.marker": "true",
-    "git-widget-placeholder": "main",
-    "last_opened_file_path": "/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/build",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Makefile Target.checkout (1).executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.checkout.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.clone.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.config.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.git-pg-version.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.gitstatus.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.init.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.log.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.print-cc.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.print-cxx.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;SHELLCHECK.PATH&quot;: &quot;I do mind&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/jomikk/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro/build&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   },
-  "keyToStringList": {
-    "DatabaseDriversLRU": [
-      "oracle",
-      "postgresql"
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;oracle&quot;,
+      &quot;postgresql&quot;
     ],
-    "com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File": [
-      "Requirements"
+    &quot;com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File&quot;: [
+      &quot;Requirements&quot;
     ]
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action" />
@@ -283,7 +274,9 @@
       <workItem from="1765950454837" duration="40164000" />
       <workItem from="1766035285953" duration="24401000" />
       <workItem from="1766126284497" duration="3553000" />
-      <workItem from="1766388585540" duration="3496000" />
+      <workItem from="1766388585540" duration="8802000" />
+      <workItem from="1766403524879" duration="176000" />
+      <workItem from="1766404410009" duration="4734000" />
     </task>
     <servers />
   </component>

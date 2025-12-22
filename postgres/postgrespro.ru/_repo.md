@@ -1,0 +1,101 @@
+
+
+
+```bash
+export HUB=git.postgrespro.ru PROJECT=pgpro-dev/postgrespro
+```
+
+```bash
+export HUB=git.postgrespro.ru PROJECT=automation/pg-tests
+```
+
+```bash
+export HUB=git.postgrespro.ru PROJECT=qa/utils
+```
+
+```bash
+export HUB=git.postgrespro.ru PROJECT=devops/public-tools/pronode
+```
+
+```bash
+export HUB=git.postgrespro.ru PROJECT=devops/public-tools/proup
+```
+
+```bash
+export HUB=git.postgrespro.ru PROJECT=test-automation/tests-common
+```
+
+```bash
+export HUB=github.com PROJECT=torvalds/linux
+```
+
+```bash
+export HUB=github.com PROJECT=ianlancetaylor/libbacktrace
+```
+
+```bash
+export HUB=github.com PROJECT=postgres/postgres
+```
+
+```bash
+export HUB=github.com PROJECT=PGBuildFarm/client-code
+
+```
+
+```bash
+export HUB=github.com PROJECT=PGBuildFarm/server-code
+```
+
+```bash
+export HUB=github.com PROJECT=gcc-mirror/gcc
+```
+
+```bash
+export HUB=github.com PROJECT=jomikk/notes-by
+```
+
+```bash
+export HUB=
+PROJECT=
+```
+
+
+
+```bash
+export SOURCE_CODE_TREE=~/repo/${HUB}/${PROJECT}
+
+cd ${REPO} && test -d ${SOURCE_CODE_TREE} \
+	          && ( git -C ${SOURCE_CODE_TREE} remote -v | grep "git@${HUB}:${PROJECT}.git") \
+	          || ( git clone git@${HUB}:${PROJECT}.git ${SOURCE_CODE_TREE})
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
