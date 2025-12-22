@@ -498,10 +498,15 @@ cd pgpro-dev/postgrespro-sanitize
 
 ```bash
 # На собранном /usr/bin/gcc недостает библиотек,, либо ссылок на библиотеки, собираем на /usr/bin/gcc-15
-pgpro-git; go-git;
+cd ~/pgpro
 
 BRANCHES=~/.br11599
 LOGFILE=~/combinator11599.log
+
+cat > ${BRANCHES} << EOF
+origin/ent-master
+EOF
+
 
 export QA_UTILS=~/Development/Repo/git.postgrespro.ru/qa/utils/
 
@@ -544,6 +549,7 @@ for branch in $(cat ${BRANCHES}); do
       --prefix=$(pwd)/build
      
   {
+    echo
     echo "configure"
     date
   } | tee -a ${LOGFILE}
@@ -583,13 +589,13 @@ for branch in $(cat ${BRANCHES}); do
 #      # combinator.py
 #      COMBINATOR_HISTORY_DIR=${QA_UTILS}/${LABEL}/comb_${IDATE}
              
-      NO_TEMP_INSTALL=1 \
-      TEMP_CONFIG=${QA_UTILS}/extra.conf \
-      EXTRA_REGRESS_OPTS="--launcher=${QA_UTILS}/combinator.py" \
-      COMBINATOR_HISTORY_DIR=${COMB_DIR} \
-      make check > ${QA_UTILS}/check_${IDATE}.log 2>&1;
+#      NO_TEMP_INSTALL=1 \
+#      TEMP_CONFIG=${QA_UTILS}/extra.conf \
+#      EXTRA_REGRESS_OPTS="--launcher=${QA_UTILS}/combinator.py" \
+#      COMBINATOR_HISTORY_DIR=${COMB_DIR} \
+#      make check > ${QA_UTILS}/check_${IDATE}.log 2>&1;
       
-      echo "combinator + make check"
+#      echo "combinator + make check"
     
       NO_TEMP_INSTALL=1 \
       TEMP_CONFIG=${QA_UTILS}/extra.conf \
