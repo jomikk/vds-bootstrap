@@ -68,7 +68,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
 

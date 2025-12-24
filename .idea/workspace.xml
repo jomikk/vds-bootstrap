@@ -19,24 +19,15 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16579.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/DBSFWUSER.8V9FzQ.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/DBSFWUSER.8V9FzQ.zip" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/DBSNMP.vILSdw.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/DBSNMP.vILSdw.zip" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/DVF.9AkBAA.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/DVF.9AkBAA.zip" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/GGSHAREDCAP.TUCfUw.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/GGSHAREDCAP.TUCfUw.zip" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/OUTLN.MCmBBA.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/OUTLN.MCmBBA.zip" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/REMOTE_SCHEDULER_AGENT.SFS5PQ.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2/storage_v2/_src_/schema/REMOTE_SCHEDULER_AGENT.SFS5PQ.zip" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.zip" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/e25c346b-6500-4d08-9cb0-1140a902f95a.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/e25c346b-6500-4d08-9cb0-1140a902f95a.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/nohup.out" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_repo.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_repo.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16208.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16208.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/.bashrc_postgres" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/.bashrc_postgres" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -63,48 +54,48 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Makefile Target.checkout (1).executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.checkout.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.clone.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.config.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.git-pg-version.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.gitstatus.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.init.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.log.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.print-cc.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.print-cxx.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
-    &quot;SHELLCHECK.PATH&quot;: &quot;I do mind&quot;,
-    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
-    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/jomikk/repo/github.com/jomikk/notes-by&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Makefile Target.checkout (1).executor": "Run",
+    "Makefile Target.checkout.executor": "Run",
+    "Makefile Target.clone.executor": "Run",
+    "Makefile Target.config.executor": "Run",
+    "Makefile Target.git-pg-version.executor": "Run",
+    "Makefile Target.gitstatus.executor": "Run",
+    "Makefile Target.init.executor": "Run",
+    "Makefile Target.log.executor": "Run",
+    "Makefile Target.print-cc.executor": "Run",
+    "Makefile Target.print-cxx.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.RadMigrateCodeStyle": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "SHELLCHECK.PATH": "I do mind",
+    "cf.first.check.clang-format": "false",
+    "cidr.known.project.marker": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "/home/jomikk/pgpro/build",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable",
+    "vue.rearranger.settings.migration": "true"
   },
-  &quot;keyToStringList&quot;: {
-    &quot;DatabaseDriversLRU&quot;: [
-      &quot;oracle&quot;,
-      &quot;postgresql&quot;
+  "keyToStringList": {
+    "DatabaseDriversLRU": [
+      "oracle",
+      "postgresql"
     ],
-    &quot;com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File&quot;: [
-      &quot;Requirements&quot;
+    "com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File": [
+      "Requirements"
     ]
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action" />
@@ -295,7 +286,7 @@
       <workItem from="1766411685166" duration="43000" />
       <workItem from="1766412215705" duration="468000" />
       <workItem from="1766468643453" duration="28494000" />
-      <workItem from="1766552941465" duration="572000" />
+      <workItem from="1766552941465" duration="21689000" />
     </task>
     <servers />
   </component>

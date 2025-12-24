@@ -8,6 +8,294 @@ ss -tulpn | grep :14886
 ```
 
 
+### IDE
+
+```bash
+# PGPRO-16208-ent-master
+# PGPRO-16208-ent-17
+
+cd ~/pgpro && (
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout PGPRO-16208-ent-master
+  
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  
+  mkdir -p build
+   
+  cd build && (
+    echo "pwd : $(pwd)"
+    echo "configure ... "
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+      --enable-debug --enable-tap-tests --enable-nls --enable-cassert --enable-depend \
+      --with-perl --with-python --with-tcl --with-gssapi --with-openssl --with-ldap --with-icu \
+      --quiet \
+      --prefix=$(pwd)/pgsql
+    
+    echo "install-world-bin ..."
+    make -sj$(nproc) install-world-bin 
+  
+    cd pgsql && (
+      echo "pwd : $(pwd)"
+
+      ./bin/initdb -D ./data -k --no-locale
+
+#     echo "Check options - postgresql.conf; $(date)" && \
+#     sed -i "s/^#\?io_method = .*$/io_method = ${io}/" ./build/data/postgresql.conf && \
+#     sed -n '/io_method/{=;p}' ./build/data/postgresql.conf && \
+   
+      ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+      ./bin/psql --pset=pager=off -d 'postgres' -c "select version();"
+      ./bin/pg_ctl stop -D ./data
+    )
+  )
+)
+
+cd -
+```
+
+```text
+Build by CLion.
+1. Run CLion
+2. File > Open and selected folder [build] into postgres
+3. Then open window and need do action - Clean project (created background task - updating includes)
+4. Tools > Makefile > Change Project root and selected folder [postgres] up one level. Yes done - navigate to code
+5. Build > Build Project and wait compile project
+6. Build > Build Install and wait install to folder set by configuration step, which definition by option --prefix.
+```
+
+USE_ASSERT_CHECKING 1
+Define to 1 to build with assertion checks. (--enable-cassert)
+
+```bash
+# re-compile
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro && (
+  
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  
+  rm -rf build
+  
+  mkdir -p build
+  
+  cd build && (
+    echo "pwd : $(pwd)"
+    echo "configure ... "
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+      --disable-cassert \
+      --enable-debug --enable-tap-tests --enable-nls --enable-depend \
+      --with-perl --with-python --with-tcl --with-gssapi --with-openssl --with-ldap --with-icu \
+      --quiet \
+      --prefix=$(pwd)/pgsql
+    
+    echo "install-world-bin ..."
+    make -sj$(nproc) install-world-bin 
+  
+    cd pgsql && (
+      echo "pwd : $(pwd)"
+
+      ./bin/initdb -D ./data -k --no-locale
+
+#     echo "Check options - postgresql.conf; $(date)" && \
+#     sed -i "s/^#\?io_method = .*$/io_method = ${io}/" ./build/data/postgresql.conf && \
+#     sed -n '/io_method/{=;p}' ./build/data/postgresql.conf && \
+   
+      ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+      ./bin/psql --pset=pager=off -d 'postgres' -c "select version();"
+      ./bin/pg_ctl stop -D ./data
+    )
+  )
+)
+
+cd -
+```
+
+
+```bash
+cd ~/pgpro/build/pgsql && (
+
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ./data/postgresql.conf
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ./data/postgresql.conf
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ./data/postgresql.conf
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ./data/postgresql.conf
+    
+  sed -n '/^log_min_messages/{=;p}' ./data/postgresql.conf
+  sed -n '/^log_min_error_statement/{=;p}' ./data/postgresql.conf
+  sed -n '/^log_min_duration_statement/{=;p}' ./data/postgresql.conf
+  sed -n '/^log_min_duration_sample/{=;p}' ./data/postgresql.conf
+
+  ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+) 
+
+cd -
+```
+
+```bash
+cd ~/pgpro/build/pgsql && (
+
+  test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "select * from page_header(get_raw_page('test', 0));;"
+) 
+
+cd -
+```
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro/build/pgsql && (
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
+
+
+
+```sql
+-- Session #1
+
+select pg_backend_pid(), version();
+
+
+drop table if exists test;
+
+create table if not exists test
+(
+    id int,
+    -- Data by Now() it is datetime begin transaction
+    ts_now timestamp,
+    -- Data by clock_timestamp
+    ts_clock timestamp
+) with (autovacuum_enabled = off);
+
+drop table if exists test2;
+
+create table if not exists test2
+(
+    id int,
+    -- Data by Now() it is datetime begin transaction
+    ts_now timestamp,
+    -- Data by clock_timestamp
+    ts_clock timestamp
+) with (autovacuum_enabled = off);
+
+vacuum ;
+
+select * from   test;
+
+-- tr #1
+begin;
+
+insert into test(id, ts_now, ts_clock)
+values (1,now(), clock_timestamp());
+
+insert into test(id, ts_now, ts_clock)
+values (2,now(), clock_timestamp());
+
+insert into test(id, ts_now, ts_clock)
+values (3,now(), clock_timestamp()),
+       (4,now(), clock_timestamp());
+
+commit;
+-- ---------------------------------------------------------------------
+
+
+-- tr #2
+begin;
+
+insert into test(id, ts_now, ts_clock)
+values (5,now(), clock_timestamp());
+
+
+insert into test(id, ts_now, ts_clock)
+select 1, now(), clock_timestamp()
+from generate_series(0,33000);
+
+-- ---------------------------------------------------------------------
+
+
+
+```
+
+
+```sql
+-- Session #2
+select pg_backend_pid();
+
+
+create extension if not exists pageinspect;
+
+
+select * from page_header(get_raw_page('test', 0));;
+
+-- Посмотреть XID на уровне страницы
+select
+    lp as tuple_number,
+    t_xmin as creating_xid,
+    t_xmax as deleting_xid,
+    t_ctid as current_ctid,
+    -- Флаги
+    t_infomask, --t_infomask::bit(16), 256::bit(9),
+    (t_infomask & 256) != 0 as xmin_frozen,    -- HEAP_XMIN_FROZEN
+    (t_infomask & 512) != 0 as xmin_committed, -- HEAP_XMIN_COMMITTED
+    (t_infomask & 1024) != 0 as xmax_committed, -- HEAP_XMAX_COMMITTED
+    tuple_data_split('test'::regclass, t_data, t_infomask, t_infomask2, t_bits, true)
+from heap_page_items(get_raw_page('test', 100))
+
+
+
+```
+
+
+```sql
+
+
+select version(), pg_backend_pid();
+
+
+begin;
+
+update test
+set ts_now = now(),
+    ts_clock = clock_timestamp()
+where id = 1;
+
+commit;
+
+vacuum ;
+
+
+select 0x7FFFFFFF,0x7FFF;
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ```bash
 export TASK=16208 \
        REPO=${PPG_GIT} LINK= \

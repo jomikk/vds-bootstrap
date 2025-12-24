@@ -850,7 +850,7 @@ pfx=$(echo ~)/sandbox/ent && cd ${pfx}
 
   echo "Check options - postgresql.conf; $(date)" && \
   sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf" && \
-  sed -i "s/^#\?synchronous_commit = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?s = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
   sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf" && \
   sed -i "s/^#\?page_repair = .*$/page_repair = on/" "${pfx}/data/postgresql.conf"
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" "${pfx}/data/postgresql.conf"
