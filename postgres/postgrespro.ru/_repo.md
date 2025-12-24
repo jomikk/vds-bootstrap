@@ -63,8 +63,7 @@ export HUB=github.com PROJECT=jomikk/notes-by
 ```
 
 ```bash
-export HUB=
-PROJECT=
+export HUB=git.postgrespro.ru PROJECT=pgpro-pkg/plv8
 ```
 
 ```bash
@@ -87,6 +86,10 @@ cd ${REPO} && test -d ${SOURCE_CODE_TREE} \
 	          || ( git clone git@${HUB}:${PROJECT}.git ${SOURCE_CODE_TREE})
 ```
 
+```bash
+echo "URL=https://${HUB}/${PROJECT}"
+
+```
 
 
 

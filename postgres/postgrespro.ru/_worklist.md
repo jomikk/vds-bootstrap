@@ -68,6 +68,7 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
 
@@ -85,6 +86,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- =============================================================================================================== -->
 ## Done
 <!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-16579 - plv8 не собирается в Ent-18.1.1
+[PGPRO-16579](https://jira.postgrespro.ru/browse/PGPRO-16579)
+> Highest, Ok: 2025-12-24
 
 #### PGPRO-11599 - rum: Индекс с WITH (order_by_attach) теряет строки при SELEC
 [PGPRO-11599](https://jira.postgrespro.ru/browse/PGPRO-11599)
