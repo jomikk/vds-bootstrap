@@ -19,15 +19,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.zip" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/e25c346b-6500-4d08-9cb0-1140a902f95a.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/e25c346b-6500-4d08-9cb0-1140a902f95a.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16208.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16208.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -83,7 +78,7 @@
     "node.js.selected.package.eslint": "(autodetect)",
     "node.js.selected.package.tslint": "(autodetect)",
     "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable",
+    "settings.editor.selected.configurable": "project.propVCSSupport.DirectoryMappings",
     "vue.rearranger.settings.migration": "true"
   },
   "keyToStringList": {
@@ -286,7 +281,8 @@
       <workItem from="1766411685166" duration="43000" />
       <workItem from="1766412215705" duration="468000" />
       <workItem from="1766468643453" duration="28494000" />
-      <workItem from="1766552941465" duration="21689000" />
+      <workItem from="1766552941465" duration="21748000" />
+      <workItem from="1766603943890" duration="6219000" />
     </task>
     <servers />
   </component>
@@ -306,6 +302,11 @@
         </entry>
       </map>
     </option>
+  </component>
+  <component name="VcsManagerConfiguration">
+    <ignored-roots>
+      <path value="$PROJECT_DIR$/postgres/postgrespro.ru/updates_paths_test" />
+    </ignored-roots>
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

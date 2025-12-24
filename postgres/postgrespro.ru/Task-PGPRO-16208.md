@@ -115,35 +115,29 @@ cd -
 
 
 ```bash
+# start/restart
+# ----------------------------------------------------------------------------------------------------------------------
 cd ~/pgpro/build/pgsql && (
 
-  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+  export LOG=./data/postgresql.logfile 
+  export CONF=./data/postgresql.conf
 
   echo "Check options - postgresql.conf; $(date)" && \
-  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ./data/postgresql.conf
-  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ./data/postgresql.conf
-  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ./data/postgresql.conf
-  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ./data/postgresql.conf
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
     
-  sed -n '/^log_min_messages/{=;p}' ./data/postgresql.conf
-  sed -n '/^log_min_error_statement/{=;p}' ./data/postgresql.conf
-  sed -n '/^log_min_duration_statement/{=;p}' ./data/postgresql.conf
-  sed -n '/^log_min_duration_sample/{=;p}' ./data/postgresql.conf
-
-  ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+  sed -n '/^log_min_messages/{=;p}' ${CONF}
+  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+  
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
 ) 
-
 cd -
 ```
 
-```bash
-cd ~/pgpro/build/pgsql && (
-
-  test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "select * from page_header(get_raw_page('test', 0));;"
-) 
-
-cd -
-```
 
 ```bash
 # stop
@@ -153,6 +147,16 @@ cd ~/pgpro/build/pgsql && (
 )
 cd -
 ```
+
+
+```bash
+cd ~/pgpro/build/pgsql && (
+  test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "select * from page_header(get_raw_page('test', 0));;"
+) 
+cd -
+```
+
+
 
 
 
@@ -173,9 +177,9 @@ create table if not exists test
     ts_clock timestamp
 ) with (autovacuum_enabled = off);
 
-drop table if exists test2;
+drop table if exists trash;
 
-create table if not exists test2
+create table if not exists trash
 (
     id int,
     -- Data by Now() it is datetime begin transaction
@@ -184,11 +188,12 @@ create table if not exists test2
     ts_clock timestamp
 ) with (autovacuum_enabled = off);
 
-vacuum ;
+-- vacuum ;
 
 select * from   test;
 
 -- tr #1
+-- Создаем в page=0 небольшой набор данных
 begin;
 
 insert into test(id, ts_now, ts_clock)
@@ -204,19 +209,46 @@ values (3,now(), clock_timestamp()),
 commit;
 -- ---------------------------------------------------------------------
 
-
 -- tr #2
-begin;
+-- Т.к. ПГ перекомпилирован с патчем или вручную, подкрутим счетчик транзакций на мусорной табличке:
 
-insert into test(id, ts_now, ts_clock)
-values (5,now(), clock_timestamp());
+-- diff --git a/src/include/access/transam.h b/src/include/access/transam.h
+-- index 9a39fd6f736..85dde89fc84 100644
+-- --- a/src/include/access/transam.h
+-- +++ b/src/include/access/transam.h
+-- @@ -45,7 +45,7 @@
+--  #define FrozenTransactionId                    UINT64CONST(2)
+--  #define FirstNormalTransactionId       UINT64CONST(3)
+--  #define MaxTransactionId                       UINT64CONST(0xFFFFFFFFFFFFFFFF)
+-- -#define MaxShortTransactionId          ((TransactionId) 0x7FFFFFFF)
+-- +#define MaxShortTransactionId          ((TransactionId) 0x7FFF)
+--
+--  /* First TransactionId after upgrade from 32bit xid */
+--  #define FirstUpgradedTransactionId  ((TransactionId) 1 << 32)
+
+select 0x7FFF as total, 0x7FFF - txid_current()+806 as diff;
+
+do $$
+begin
+insert into trash(id, ts_now, ts_clock)
+values (1,now(), clock_timestamp());
+commit;
+
+for i in 1..795 loop
+            insert into trash(id, ts_now, ts_clock)
+            values (2,now(), clock_timestamp());
+commit;
+end loop;
+
+insert into trash(id, ts_now, ts_clock)
+values (3,now(), clock_timestamp());
+commit;
+end
+$$;
+
+select txid_current();
 
 
-insert into test(id, ts_now, ts_clock)
-select 1, now(), clock_timestamp()
-from generate_series(0,33000);
-
--- ---------------------------------------------------------------------
 
 
 
