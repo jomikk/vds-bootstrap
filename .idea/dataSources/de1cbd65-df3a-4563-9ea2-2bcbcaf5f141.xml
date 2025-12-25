@@ -4,7 +4,7 @@
     <root id="1">
       <DateStyle>mdy</DateStyle>
       <ServerVersion>18 devel</ServerVersion>
-      <StartupTime>1766605499</StartupTime>
+      <StartupTime>1766656477</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -805,7 +805,6 @@ false Zulu
 14342||10|C|G
 14342||-9223372036854775808|U|G
 14342||10|U|G</Grants>
-      <IntrospectionStateNumber>811</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>jomikk</OwnerName>
     </database>
@@ -4292,42 +4291,42 @@ false Zulu
 1.7
 1.6</AvailableUpdates>
       <Comment>inspect the contents of database pages at a low level</Comment>
-      <ObjectId>16387</ObjectId>
-      <StateNumber>2</StateNumber>
+      <ObjectId>16399</ObjectId>
+      <StateNumber>33543</StateNumber>
       <Version>1.13.1</Version>
       <ExtSchemaId>2200</ExtSchemaId>
       <ExtSchemaName>public</ExtSchemaName>
-      <MemberIds>16391
-16392
-16393
-16394
-16395
-16399
-16400
-16401
-16403
+      <MemberIds>16403
 16404
 16405
 16406
 16407
-16408
-16409
-16410
 16411
+16412
+16413
 16415
+16416
+16417
 16418
+16419
+16420
+16421
+16422
+16423
+16427
 16430
-16431
-16432
-16433
-16434
-16435
-16436
-16437
-16438
-16440
-16441
-16442</MemberIds>
+16442
+16443
+16444
+16445
+16446
+16447
+16448
+16449
+16450
+16452
+16453
+16454</MemberIds>
     </extension>
     <extension id="269" parent="2" name="plpgsql">
       <Comment>PL/pgSQL procedural language</Comment>
@@ -32141,17 +32140,17 @@ false Zulu
     </sequence>
     <table id="7021" parent="276" name="test">
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>16450</ObjectId>
+      <ObjectId>16384</ObjectId>
       <Options>autovacuum_enabled=off</Options>
-      <StateNumber>802</StateNumber>
+      <StateNumber>766</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
     <table id="7022" parent="276" name="trash">
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>16456</ObjectId>
+      <ObjectId>16388</ObjectId>
       <Options>autovacuum_enabled=off</Options>
-      <StateNumber>809</StateNumber>
+      <StateNumber>767</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
@@ -78714,39 +78713,58 @@ false Zulu
     </column>
     <column id="19680" parent="7021" name="id">
       <Position>1</Position>
-      <StateNumber>802</StateNumber>
+      <StateNumber>766</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
     <column id="19681" parent="7021" name="ts_now">
       <Position>2</Position>
-      <StateNumber>802</StateNumber>
+      <StateNumber>766</StateNumber>
       <StoredType>timestamp|0s</StoredType>
       <TypeId>1114</TypeId>
     </column>
     <column id="19682" parent="7021" name="ts_clock">
       <Position>3</Position>
-      <StateNumber>802</StateNumber>
+      <StateNumber>766</StateNumber>
       <StoredType>timestamp|0s</StoredType>
       <TypeId>1114</TypeId>
     </column>
     <column id="19683" parent="7022" name="id">
+      <DefaultExpression>nextval(&apos;trash_id_seq&apos;::regclass)</DefaultExpression>
+      <NotNull>1</NotNull>
       <Position>1</Position>
-      <StateNumber>809</StateNumber>
+      <StateNumber>767</StateNumber>
       <StoredType>integer|0s</StoredType>
+      <SequenceId>16387</SequenceId>
       <TypeId>23</TypeId>
     </column>
     <column id="19684" parent="7022" name="ts_now">
       <Position>2</Position>
-      <StateNumber>809</StateNumber>
+      <StateNumber>767</StateNumber>
       <StoredType>timestamp|0s</StoredType>
       <TypeId>1114</TypeId>
     </column>
     <column id="19685" parent="7022" name="ts_clock">
       <Position>3</Position>
-      <StateNumber>809</StateNumber>
+      <StateNumber>767</StateNumber>
       <StoredType>timestamp|0s</StoredType>
       <TypeId>1114</TypeId>
     </column>
+    <index id="19686" parent="7022" name="trash_pkey">
+      <ColNames>id</ColNames>
+      <NameSurrogate>1</NameSurrogate>
+      <ObjectId>16393</ObjectId>
+      <Primary>1</Primary>
+      <StateNumber>767</StateNumber>
+      <Unique>1</Unique>
+      <AccessMethodId>403</AccessMethodId>
+    </index>
+    <key id="19687" parent="7022" name="trash_pkey">
+      <NameSurrogate>1</NameSurrogate>
+      <ObjectId>16394</ObjectId>
+      <Primary>1</Primary>
+      <StateNumber>767</StateNumber>
+      <UnderlyingIndexId>16393</UnderlyingIndexId>
+    </key>
   </database-model>
 </dataSource>

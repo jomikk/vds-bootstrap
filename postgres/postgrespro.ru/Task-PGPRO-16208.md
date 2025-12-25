@@ -115,6 +115,77 @@ cd -
 
 
 ```bash
+# re-initdb
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro/build/pgsql && (
+
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+  
+  rm -rf data
+  ls -la
+  
+  ./bin/initdb -D ./data -k --no-locale
+
+  export LOG=./data/postgresql.logfile
+  export CONF=./data/postgresql.conf
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+    
+  sed -n '/^log_min_messages/{=;p}' ${CONF}
+  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+  
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+  ./bin/psql --pset=pager=off -d 'postgres' -c "select version();"
+) 
+cd -
+```
+
+
+```bash
+# check installcheck
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro && (
+  
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+ 
+  cd build && (
+  
+    cd pgsql && (
+      export LOG=./data/postgresql.logfile
+      > ${LOG}
+      ls -la ${LOG}
+    )
+    cd -
+  
+    echo "pwd : $(pwd)"
+    echo "check installcheck ..."
+    
+    make -sj$(nproc) check installcheck
+  )
+)
+cd -
+```
+
+```bash
+# grep
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro/build/pgsql && (
+  
+  export LOG=./data/postgresql.logfile  
+  grep -c 'freeze_single_heap_page' ${LOG}
+)
+cd -
+```
+
+
+```bash
 # start/restart
 # ----------------------------------------------------------------------------------------------------------------------
 cd ~/pgpro/build/pgsql && (
@@ -155,6 +226,7 @@ cd ~/pgpro/build/pgsql && (
 ) 
 cd -
 ```
+
 
 
 
