@@ -146,6 +146,18 @@ cd ~/pgpro/build/pgsql && (
 cd -
 ```
 
+```bash
+# drop data
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro/build/pgsql && (
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+  rm -rf data
+  ls -la
+) 
+cd -
+```
+
+#### installcheck 
 
 ```bash
 # check installcheck
@@ -167,22 +179,80 @@ cd ~/pgpro && (
     echo "pwd : $(pwd)"
     echo "check installcheck ..."
     
-    make -sj$(nproc) check installcheck
+    make -sj$(nproc) installcheck 
   )
 )
 cd -
 ```
-
 ```bash
 # grep
 # ----------------------------------------------------------------------------------------------------------------------
 cd ~/pgpro/build/pgsql && (
   
-  export LOG=./data/postgresql.logfile  
-  grep -c 'freeze_single_heap_page' ${LOG}
+  export LOG=./data/postgresql.logfile
+  echo -e "\e[1;35mAnalyze by /data/postgresql.logfile\e[0m"
+  echo -e "\e[1;36mfreeze_single_heap_page : $(grep -c 'freeze_single_heap_page' ${LOG})\e[0m"
+  echo -e "\e[1;36mheap_page_prepare_for_xids_internal : $(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})\e[0m"
 )
 cd -
 ```
+```bash
+cd ~/pgpro/build/pgsql && (
+  echo -e "\e[2;34m"
+  test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "select clock_timestamp() as clock, txid_current() as txid;"
+  echo -e "\e[0m"
+) 
+cd -
+```
+
+#### installcheck loop
+
+```bash
+# check installcheck
+# ----------------------------------------------------------------------------------------------------------------------
+for i in $(seq 10); do
+echo -e "\033[1;33mItem : ${i}\033[0m"
+cd ~/pgpro && (
+  
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+ 
+  cd build && (
+  
+    cd pgsql && (
+      export LOG=./data/postgresql.logfile
+      > ${LOG}
+      ls -la ${LOG}
+    )
+    cd -
+  
+    echo "pwd : $(pwd)"
+#    echo "installcheck ..."
+    {
+      echo "installcheck : begin : $(date)"
+      make -sj$(nproc) installcheck
+      echo "-- end -------------------------------------------"
+      echo
+    } >> ~/installcheck.output
+    
+    cd pgsql && (
+  
+      export LOG=./data/postgresql.logfile
+      echo -e "\e[1;35mAnalyze by /data/postgresql.logfile\e[0m"
+      echo -e "\e[1;36mfreeze_single_heap_page : $(grep -c 'freeze_single_heap_page' ${LOG})\e[0m"
+      echo -e "\e[1;36mheap_page_prepare_for_xids_internal : $(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})\e[0m"
+      
+      echo -e "\e[2;34m"
+      test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "select clock_timestamp() as clock, txid_current() as txid;"
+      echo -e "\e[0m"
+    )
+    cd -     
+  )
+)
+cd -
+done;
+```
+
 
 
 ```bash
