@@ -7,10 +7,288 @@ ss -xlp | grep .s.PGSQL.
 ss -tulpn | grep :14886
 ```
 
+### Info
 
-### IDE
+#### heap_page_prepare_for_xids_internal
+
+Функция `heap_page_prepare_for_xids_internal` в коде PostgreSQL является внутренней вспомогательной функцией, 
+которая подготавливает страницу (heap page) для размещения множественных идентификаторов транзакций (XIDs) в её заголовке.
+
+## Основное назначение:
+
+Функция обеспечивает, чтобы на странице было достаточно места в заголовке для хранения дополнительных XID'ов, 
+необходимых для работы с многоверсионностью (MVCC).
+
+## Ключевые задачи:
+
+1. **Проверка и расширение места под XID'ы**:
+    - Проверяет, достаточно ли места в Line Pointer Array для хранения требуемого количества XID'ов
+    - При необходимости перемещает существующие кортежи, чтобы освободить место
+
+2. **Работа с многократными XID'ами**:
+    - Обрабатывает ситуации, когда на одной странице могут находиться кортежи, принадлежащие разным транзакциям
+    - Особенно важно для страниц, участвующих в параллельных операциях
+
+3. **Поддержка MVCC**:
+    - Обеспечивает корректное хранение информации о видимости кортежей
+    - Подготавливает инфраструктуру для хранения xmin/xmax и других MVCC-полей
+
+## Типичные сценарии использования:
+
+- **INSERT операция**: когда на страницу добавляются новые кортежи
+- **UPDATE операция**: когда создаются новые версии кортежей
+- **HOT updates**: особенно важна для обработки Heap-Only Tuples
+- **Параллельные операции**: когда несколько транзакций работают с одной страницей
+
+## Место в архитектуре:
+
+Функция вызывается из более высокоуровневых операций работы с кучей (heap), таких как:
+- `heap_insert`
+- `heap_multi_insert`
+- `heap_update`
+- `heap_delete`
+
+Это низкоуровневая функция, которая работает непосредственно со структурой страницы, 
+обеспечивая её корректное состояние для работы механизма многоверсионности PostgreSQL.
+
+#### freeze_single_heap_page
+
+Функция `freeze_single_heap_page` в PostgreSQL предназначена 
+для **заморозки (freezing) версий кортежей** на отдельной странице heap-таблицы.
+
+## Основная цель:
+
+**Предотвращение "заворачивания" (wraparound) идентификаторов транзакций (XID)** путём превращения старых версий кортежей в "вечно видимые".
+
+## Как работает:
+
+1. **Сканирование кортежей**: Проходит по всем кортежам на странице
+2. **Проверка видимости**: Определяет, какие кортежи являются старыми (уже не видны ни одной транзакции)
+3. **Модификация заголовков**: Устанавливает флаг `HEAP_XMIN_FROZEN` в заголовках кортежей
+4. **Очистка старых xmin/xmax**: Обнуляет или фиксирует поля xmin/xmax, чтобы избежать проблем с 32-битным переполнением XID
+
+## Ключевые аспекты:
+
+### 1. **Борьба с wraparound**
+PostgreSQL использует 32-битные XID (≈ 4 миллиарда значений). Без заморозки:
+- Старые XID могут "обогнать" новые при переполнении
+- Кортежи внезапно станут "видимыми из будущего"
+- База данных станет недоступной (требуется экстренная заморозка)
+
+### 2. **Критерии заморозки**
+Кортеж замораживается, если:
+- Его `xmin` старше `vacuum_freeze_min_age`
+- Или если он невидим для всех текущих транзакций
+- Или принудительно (при anti-wraparound vacuum)
+
+### 3. **Два режима работы:**
+
+```c
+freeze_single_heap_page(Relation relation, Buffer buffer,
+                        TransactionId cutoff_xid,
+                        MultiXactId cutoff_multi,
+                        bool *hastup)
+```
+- **Обычная очистка**: `cutoff_xid` = `freeze_table_age`
+- **Анти-wraparound**: агрессивная заморозка для предотвращения катастрофы
+
+## Вызывается из:
+- `lazy_scan_heap()` - при обычном VACUUM
+- `heap_vacuum_rel()` - при полной очистке таблицы
+- Автоочисткой (autovacuum) для предотвращения wraparound
+
+## Практическое значение:
+
+1. **Производительность**: Замороженные кортежи не проверяются на видимость
+2. **Надёжность**: Предотвращает остановку БД из-за wraparound
+3. **Дисковое пространство**: Замороженные кортежи могут быть позже удалены VACUUM FULL
+
+## Пример работы:
+
+До заморозки:
+```
+Кортеж: xmin=100, xmax=0, флаги=0
+(виден только транзакциям с XID > 100)
+```
+
+После заморозки:
+```
+Кортеж: xmin=0, xmax=0, флаги=HEAP_XMIN_FROZEN
+(виден всем транзакциям навсегда)
+```
+
+## Настройки связанные с заморозкой:
+- `vacuum_freeze_min_age` - минимальный возраст для заморозки
+- `vacuum_freeze_table_age` - порог для агрессивной заморозки
+- `autovacuum_freeze_max_age` - критический порог для автовакуума
+
+Функция критически важна для долговременной стабильности PostgreSQL, 
+особенно для баз с долгоживущими транзакциями или низкой обновляемостью данных.
+
+
+### Code
+
+```c++
+/* src/backend/access/heap/heapam.c */
+/*
+ * Do the bulk of the work here.
+ */
+static void
+heap_page_prepare_for_xids_internal(Relation relation, Buffer buffer,
+									XidRange range, bool multi)
+{
+	Page				page = BufferGetPage(buffer);
+	HeapPageSpecial		pageSpecial = HeapPageGetSpecial(page);
+	TransactionId		base;
+	XidRange			currentRange;
+	int					i;
+
+    /* 
+      range - структура, которая содержит xid 
+     
+    */
+
+	Assert(range.xmin <= range.xmax);
+	Assert(TransactionIdIsNormal(range.xmin));
+
+	if (!XidRangeFitsPage(range))
+		ereport(ERROR,
+				(errmsg("transaction's xmin/xmax distance too large"),
+				 errdetail("xmin = %llu, "
+						   "xmax = %llu, "
+						   "multi = %s, "
+						   "on page %u of %s",
+						   (unsigned long long) range.xmin,
+						   (unsigned long long) range.xmax,
+						   multi ? "true" : "false",
+						   BufferGetBlockNumber(buffer),
+						   relpathperm(relation->rd_locator,
+									   MAIN_FORKNUM))));
+
+	for (i = 0; i < 2; i++)
+	{
+		XidRange	validRange,
+					jointRange;
+
+		base = multi ? pageSpecial->pd_multi_base : pageSpecial->pd_xid_base;
+		validRange = XidRangeCreateFromBase(base);
+
+		elog(DEBUG1, "heap_page_prepare_for_xids_internal : validRange( %u, %u), range( %u, %u) <-|",
+		validRange.xmin, validRange.xmax, range.xmin, range.xmax);
+
+		/* Can we already store this xid range? */
+		if (XidRangeContains(validRange, range))
+		{
+#ifdef USE_ASSERT_CHECKING
+			if (!force_page_shift_base)
+				return;
+#else
+			return;
+#endif
+		}
+
+		/* Find current xid range on the page */
+		currentRange = heap_page_xid_range(page, multi);
+		jointRange = XidRangeUnion(currentRange, range);
+
+		/* Can we just shift base on the page? */
+		if (XidRangeFitsPage(jointRange))
+		{
+			TransactionId	newBase = XidRangeGetBase(jointRange);
+			XidRange		newRange = XidRangeCreateFromBase(newBase);
+			TransactionId	freeXidSpace;
+			int64			delta;
+
+			Assert(XidRangeContains(newRange, jointRange));
+
+			/*
+			 * Let's keep a bit of space behind xmin, but prefer to move
+			 * forward.
+			 */
+			freeXidSpace = newRange.xmax - jointRange.xmax;
+			newBase -= Min(newBase, freeXidSpace / PAGE_BASE_XMIN_SHIFT_BIAS);
+			newRange = XidRangeCreateFromBase(newBase);
+			delta = (int64) (newBase - base);
+			if (!XidRangeContains(newRange, jointRange))
+				ereport(FATAL,
+						(errcode(ERRCODE_INTERNAL_ERROR),
+						 errmsg("xid base calculation error"),
+						 errdetail("xmin = %llu, "
+								   "xmax = %llu, "
+								   "page xmin = %llu, "
+								   "page xmax = %llu, "
+								   "free xid space = %llu, "
+								   "base = %llu, "
+								   "new base = %llu, "
+								   "delta = %lld, "
+								   "multi = %s, "
+								   "on page %u of %s",
+								   (unsigned long long) range.xmin,
+								   (unsigned long long) range.xmax,
+								   (unsigned long long) currentRange.xmin,
+								   (unsigned long long) currentRange.xmax,
+								   (unsigned long long) freeXidSpace,
+								   (unsigned long long) base,
+								   (unsigned long long) newBase,
+								   (long long) delta,
+								   multi ? "true" : "false",
+								   BufferGetBlockNumber(buffer),
+								   relpathperm(relation->rd_locator,
+											   MAIN_FORKNUM))));
+
+			heap_page_shift_base(relation, buffer, page, multi, delta);
+
+#ifdef USE_ASSERT_CHECKING
+			if (force_page_shift_base)
+				elog(DEBUG1, "forced xid base shift: delta = %lld on page %u of %s",
+					 (long long) delta, BufferGetBlockNumber(buffer),
+					 relpathperm(relation->rd_locator, MAIN_FORKNUM));
+#endif
+
+			base = multi ? pageSpecial->pd_multi_base : pageSpecial->pd_xid_base;
+			validRange = XidRangeCreateFromBase(base);
+			Assert(XidRangeContains(validRange, jointRange));
+
+			return;
+		}
+
+		if (i == 1)
+			break;
+
+		/* Have to try freeing the page... */
+		freeze_single_heap_page(relation, buffer);
+	}
+
+	ereport(ERROR,
+			(errcode(ERRCODE_INTERNAL_ERROR),
+			 errmsg("cannot fit xid into page"),
+			 errdetail("xmin = %llu, "
+					   "xmax = %llu, "
+					   "page xmin = %llu, "
+					   "page xmax = %llu, "
+					   "base = %llu, "
+					   "multi = %s, "
+					   "on page %u of %s",
+					   (unsigned long long) range.xmin,
+					   (unsigned long long) range.xmax,
+					   (unsigned long long) currentRange.xmin,
+					   (unsigned long long) currentRange.xmax,
+					   (unsigned long long) base,
+					   multi ? "true" : "false",
+					   BufferGetBlockNumber(buffer),
+					   relpathperm(relation->rd_locator,
+								   MAIN_FORKNUM))));
+}
+
+```
+
+
+### IDE, Compile
 
 ```bash
+# compile
+# ----------------------------------------------------------------------------------------------------------------------
+
 # PGPRO-16208-ent-master
 # PGPRO-16208-ent-17
 
@@ -66,8 +344,8 @@ Build by CLion.
 6. Build > Build Install and wait install to folder set by configuration step, which definition by option --prefix.
 ```
 
-USE_ASSERT_CHECKING 1
-Define to 1 to build with assertion checks. (--enable-cassert)
+
+### Re-compile without reset repo.
 
 ```bash
 # re-compile
@@ -84,6 +362,9 @@ cd ~/pgpro && (
   cd build && (
     echo "pwd : $(pwd)"
     echo "configure ... "
+    
+    # USE_ASSERT_CHECKING 1, Define to 1 to build with assertion checks. (--enable-cassert)
+    
     CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
       --disable-cassert \
       --enable-debug --enable-tap-tests --enable-nls --enable-depend \
@@ -113,6 +394,8 @@ cd ~/pgpro && (
 cd -
 ```
 
+
+### Re-initdb, start/restart, stop, pgsql, drop data
 
 ```bash
 # re-initdb
@@ -147,6 +430,46 @@ cd -
 ```
 
 ```bash
+# start/restart
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro/build/pgsql && (
+
+  export LOG=./data/postgresql.logfile 
+  export CONF=./data/postgresql.conf
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+    
+  sed -n '/^log_min_messages/{=;p}' ${CONF}
+  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+  
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+) 
+cd -
+```
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro/build/pgsql && (
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
+
+```bash
+cd ~/pgpro/build/pgsql && (
+  test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "select * from page_header(get_raw_page('test', 0));;"
+) 
+cd -
+```
+
+```bash
 # drop data
 # ----------------------------------------------------------------------------------------------------------------------
 cd ~/pgpro/build/pgsql && (
@@ -157,7 +480,8 @@ cd ~/pgpro/build/pgsql && (
 cd -
 ```
 
-#### installcheck 
+
+### Test
 
 ```bash
 # check installcheck
@@ -205,10 +529,9 @@ cd ~/pgpro/build/pgsql && (
 cd -
 ```
 
-#### installcheck loop
 
 ```bash
-# check installcheck
+# installcheck loop
 # ----------------------------------------------------------------------------------------------------------------------
 for i in $(seq 10); do
 echo -e "\033[1;33mItem : ${i}\033[0m"
@@ -254,48 +577,6 @@ done;
 ```
 
 
-
-```bash
-# start/restart
-# ----------------------------------------------------------------------------------------------------------------------
-cd ~/pgpro/build/pgsql && (
-
-  export LOG=./data/postgresql.logfile 
-  export CONF=./data/postgresql.conf
-
-  echo "Check options - postgresql.conf; $(date)" && \
-  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
-  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
-  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
-  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
-    
-  sed -n '/^log_min_messages/{=;p}' ${CONF}
-  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
-  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
-  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
-  
-  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
-) 
-cd -
-```
-
-
-```bash
-# stop
-# ----------------------------------------------------------------------------------------------------------------------
-cd ~/pgpro/build/pgsql && (
-  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
-)
-cd -
-```
-
-
-```bash
-cd ~/pgpro/build/pgsql && (
-  test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "select * from page_header(get_raw_page('test', 0));;"
-) 
-cd -
-```
 
 
 
