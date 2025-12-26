@@ -67,8 +67,8 @@ export HUB=git.postgrespro.ru PROJECT=pgpro-pkg/plv8
 ```
 
 ```bash
-export HUB=
-PROJECT=
+# Testing tools for 64xid
+export HUB=git.postgrespro.ru PROJECT=pgpro-dev/xid_tools
 ```
 
 ```bash

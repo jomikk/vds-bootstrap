@@ -144,7 +144,7 @@ heap_page_prepare_for_xids_internal(Relation relation, Buffer buffer,
 	int					i;
 
     /* 
-      range - структура, которая содержит xid 
+      range - структура, которая содержит xid кортежа, для отношения relation и буфера в память buffer
      
     */
 
@@ -177,6 +177,7 @@ heap_page_prepare_for_xids_internal(Relation relation, Buffer buffer,
 		validRange.xmin, validRange.xmax, range.xmin, range.xmax);
 
 		/* Can we already store this xid range? */
+		/* Можно ли уже сейчас сохранить этот диапазон xid? */
 		if (XidRangeContains(validRange, range))
 		{
 #ifdef USE_ASSERT_CHECKING
@@ -256,6 +257,10 @@ heap_page_prepare_for_xids_internal(Relation relation, Buffer buffer,
 			break;
 
 		/* Have to try freeing the page... */
+		/* 
+		  Заморозить идентификаторы XID на одной странице кучи. Полезно, 
+		  когда мы не можем разместить новый идентификатор XID даже при смещении базы.
+		*/
 		freeze_single_heap_page(relation, buffer);
 	}
 
@@ -282,6 +287,74 @@ heap_page_prepare_for_xids_internal(Relation relation, Buffer buffer,
 
 ```
 
+### Patch
+
+```bash
+git --no-pager diff
+```
+```text
+diff --git a/src/backend/access/heap/heapam.c b/src/backend/access/heap/heapam.c
+index f0989bdf36c..e09bd6c11de 100644
+--- a/src/backend/access/heap/heapam.c
++++ b/src/backend/access/heap/heapam.c
+@@ -2528,6 +2528,10 @@ freeze_single_heap_page(Relation relation, Buffer buffer)
+ 
+        vistest = GlobalVisTestFor(relation);
+ 
++       elog(DEBUG1,
++               "freeze_single_heap_page : OffsetNumber is %u, TransactionId is %lu, MultiXactId is %lu",
++               dummy_off_loc, new_relfrozen_xid, new_relmin_mxid);
++
+        heap_page_prune_and_freeze(relation, buffer, vistest,
+                                                           HEAP_PAGE_PRUNE_FREEZE, &cutoffs, &presult,
+                                                           PRUNE_ON_ACCESS, &dummy_off_loc,
+@@ -2536,6 +2540,8 @@ freeze_single_heap_page(Relation relation, Buffer buffer)
+        if (presult.ndeleted > presult.nnewlpdead)
+                pgstat_update_heap_dead_tuples(relation,
+                                                                           presult.ndeleted - presult.nnewlpdead);
++
++       /*elog(DEBUG1, "freeze_single_heap_page : exit ...");*/
+ }
+ 
+ inline XidRange
+@@ -2697,6 +2703,10 @@ heap_page_prepare_for_xids_internal(Relation relation, Buffer buffer,
+                base = multi ? pageSpecial->pd_multi_base : pageSpecial->pd_xid_base;
+                validRange = XidRangeCreateFromBase(base);
+ 
++               elog(DEBUG1,
++                       "heap_page_prepare_for_xids_internal : validRange( %lu, %lu), range( %lu, %lu) <-|",
++                       validRange.xmin, validRange.xmax, range.xmin, range.xmax);
++
+                /* Can we already store this xid range? */
+                if (XidRangeContains(validRange, range))
+                {
+diff --git a/src/backend/access/heap/pruneheap.c b/src/backend/access/heap/pruneheap.c
+index f819e45802e..380621dc980 100644
+--- a/src/backend/access/heap/pruneheap.c
++++ b/src/backend/access/heap/pruneheap.c
+@@ -590,6 +590,8 @@ heap_page_prune_and_freeze(Relation relation, Buffer buffer,
+        bool            hint_bit_fpi;
+        int64           fpi_before = pgWalUsage.wal_fpi;
+ 
++       elog(DEBUG1, "heap_page_prune_and_freeze : label by the entrance");
++
+        /* Copy parameters to prstate */
+        prstate.vistest = vistest;
+        prstate.mark_unused_now = (options & HEAP_PAGE_PRUNE_MARK_UNUSED_NOW) != 0;
+diff --git a/src/include/access/transam.h b/src/include/access/transam.h
+index 9a39fd6f736..baf85269e5e 100644
+--- a/src/include/access/transam.h
++++ b/src/include/access/transam.h
+@@ -45,7 +45,7 @@
+ #define FrozenTransactionId                    UINT64CONST(2)
+ #define FirstNormalTransactionId       UINT64CONST(3)
+ #define MaxTransactionId                       UINT64CONST(0xFFFFFFFFFFFFFFFF)
+-#define MaxShortTransactionId          ((TransactionId) 0x7FFFFFFF)
++#define MaxShortTransactionId          ((TransactionId) 0x2000)
+ 
+ /* First TransactionId after upgrade from 32bit xid */
+ #define FirstUpgradedTransactionId  ((TransactionId) 1 << 32)
+```
 
 ### IDE, Compile
 
@@ -365,7 +438,8 @@ cd ~/pgpro && (
     
     # USE_ASSERT_CHECKING 1, Define to 1 to build with assertion checks. (--enable-cassert)
     
-    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" \
+      ./../configure \
       --disable-cassert \
       --enable-debug --enable-tap-tests --enable-nls --enable-depend \
       --with-perl --with-python --with-tcl --with-gssapi --with-openssl --with-ldap --with-icu \
@@ -379,11 +453,6 @@ cd ~/pgpro && (
       echo "pwd : $(pwd)"
 
       ./bin/initdb -D ./data -k --no-locale
-
-#     echo "Check options - postgresql.conf; $(date)" && \
-#     sed -i "s/^#\?io_method = .*$/io_method = ${io}/" ./build/data/postgresql.conf && \
-#     sed -n '/io_method/{=;p}' ./build/data/postgresql.conf && \
-   
       ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
       ./bin/psql --pset=pager=off -d 'postgres' -c "select version();"
       ./bin/pg_ctl stop -D ./data
@@ -531,15 +600,46 @@ cd -
 
 
 ```bash
+# preparation
+# ----------------------------------------------------------------------------------------------------------------------
+
+cat > ~/pgsql << EOF
+
+drop table if exists info;
+
+create table if not exists info
+(
+    id serial primary key,
+    txid bigint,
+    -- Data by Now() it is datetime begin transaction
+    ts_now timestamp,
+    -- Data by clock_timestamp
+    ts_clock timestamp,
+    freezes bigint,
+    prepare bigint
+) with (autovacuum_enabled = off);
+
+select clock_timestamp() as clock, txid_current() as txid;
+EOF
+
+cd ~/pgpro/build/pgsql && (
+
+  echo -e "\e[2;34m"
+  test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -f ~/pgsql
+  echo -e "\e[0m"
+) 
+cd -
+```
+```bash
 # installcheck loop
 # ----------------------------------------------------------------------------------------------------------------------
-for i in $(seq 10); do
+for i in $(seq 5); do
 echo -e "\033[1;33mItem : ${i}\033[0m"
 cd ~/pgpro && (
   
   echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
- 
+
   cd build && (
   
     cd pgsql && (
@@ -565,8 +665,16 @@ cd ~/pgpro && (
       echo -e "\e[1;36mfreeze_single_heap_page : $(grep -c 'freeze_single_heap_page' ${LOG})\e[0m"
       echo -e "\e[1;36mheap_page_prepare_for_xids_internal : $(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})\e[0m"
       
+      export freezes=$(grep -c 'freeze_single_heap_page' ${LOG})
+      export prepare=$(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})
+      
+      export pgsql="insert into info (txid, ts_now, ts_clock, freezes, prepare) \
+                              values (txid_current()::text::bigint, now(), clock_timestamp(), ${freezes}, ${prepare} );"
+      
+      echo "pgsql : ${pgsql}"
+      
       echo -e "\e[2;34m"
-      test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "select clock_timestamp() as clock, txid_current() as txid;"
+      test -f ./data/postmaster.pid && ./bin/psql --pset=pager=off -d 'postgres' -c "${pgsql}; select clock_timestamp() as clock, txid_current() as txid;"
       echo -e "\e[0m"
     )
     cd -     
@@ -576,8 +684,56 @@ cd -
 done;
 ```
 
+```bash
+# start/restart
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/pgpro/build/pgsql && (
+
+  export LOG=./data/postgresql.logfile 
+  export CONF=./data/postgresql.conf
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+    
+  sed -n '/^log_min_messages/{=;p}' ${CONF}
+  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+  
+  valgrind --leak-check=no \
+           --track-origins=yes --read-var-info=yes --time-stamp=yes --trace-children=yes \
+           --gen-suppressions=all \
+           --suppressions=../../src/tools/valgrind.supp \
+           --log-file=${LOG} \
+           ./bin/postgres -D ./data
+   
+  make -sj$(nproc) installcheck
+  grep VALGRINDERROR ${LOG}
+) 
+cd -
+```
+```bash
+cd ~/pgpro/build && (
+  export LOG=./data/postgresql.logfile 
+  
+  make -sj$(nproc) installcheck
+  grep VALGRINDERROR ${LOG}
+)
+cd -
+```
 
 
+
+```bash
+cd ~/pgpro && (
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind build
+  grep VALGRINDERROR ci_base/postmaster.log
+)
+cd -
+```
 
 
 

@@ -4,7 +4,7 @@
     <root id="1">
       <DateStyle>mdy</DateStyle>
       <ServerVersion>18 devel</ServerVersion>
-      <StartupTime>1766656477</StartupTime>
+      <StartupTime>1766737590</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -78735,7 +78735,6 @@ false Zulu
       <Position>1</Position>
       <StateNumber>767</StateNumber>
       <StoredType>integer|0s</StoredType>
-      <SequenceId>16387</SequenceId>
       <TypeId>23</TypeId>
     </column>
     <column id="19684" parent="7022" name="ts_now">
