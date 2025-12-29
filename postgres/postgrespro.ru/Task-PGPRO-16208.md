@@ -292,7 +292,11 @@ heap_page_prepare_for_xids_internal(Relation relation, Buffer buffer,
 ```bash
 git --no-pager diff
 ```
-```text
+```bash
+export PATCH=/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches/tasks/pgpro-16208/pgpro-16208.patch
+
+
+cat > ${PATCH} << EOF
 diff --git a/src/backend/access/heap/heapam.c b/src/backend/access/heap/heapam.c
 index f0989bdf36c..e09bd6c11de 100644
 --- a/src/backend/access/heap/heapam.c
@@ -354,6 +358,7 @@ index 9a39fd6f736..baf85269e5e 100644
  
  /* First TransactionId after upgrade from 32bit xid */
  #define FirstUpgradedTransactionId  ((TransactionId) 1 << 32)
+EOF
 ```
 
 ### IDE, Compile
@@ -733,6 +738,105 @@ cd ~/pgpro && (
   grep VALGRINDERROR ci_base/postmaster.log
 )
 cd -
+```
+
+
+### Valgrind
+
+```bash
+export HUB=git.postgrespro.ru PROJECT=pgpro-dev/postgrespro
+export SOURCE_CODE_TREE=~/pg-valgrind
+
+test -d ${SOURCE_CODE_TREE} \
+        && ( git -C ${SOURCE_CODE_TREE} remote -v | grep "git@${HUB}:${PROJECT}.git") \
+	    || ( git clone git@${HUB}:${PROJECT}.git ${SOURCE_CODE_TREE})
+```
+
+```bash
+export PATCH=/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches/tasks/pgpro-16208/pgpro-16208.patch
+cd ~/pgpro && (git --no-pager diff > ${PATCH})
+cd -
+```
+
+```bash
+# compile
+# ----------------------------------------------------------------------------------------------------------------------
+
+# PGPRO-16208-ent-master
+# PGPRO-16208-ent-17
+
+cd ~/pg-valgrind
+  
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout PGPRO-16208-ent-master
+  
+  echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  
+  # Patch for hash: e91efe4ca0a1a19f28aa86a344a56f748b09c720
+  export PATCH=/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches/tasks/pgpro-16208/pgpro-16208.patch
+  git apply --check ${PATCH} \
+      && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}" ) || echo "[No] git apply patch: ${PATCH}"
+
+  sleep 15
+
+  echo "pwd : $(pwd)"
+  echo "configure ... "
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./configure \
+            --disable-cassert \
+            --enable-debug --enable-tap-tests \
+            --quiet \
+            --prefix=$(pwd)/build
+            # если поменять префикс на такой, .ci не отработает, это какая-то ерунда.
+            # --prefix=$(pwd)/pgsql
+
+  echo "world-bin ..."
+  make -sj$(nproc)
+  
+  # Patch for CI
+  export PATCH=/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches/tasks/pgpro-16208/pgpro-16208-ci.patch
+  patch .ci/run_test_base < ${PATCH} && echo "[Ok] apply patch: ${PATCH}" || echo "[No] apply patch: ${PATCH}"
+           
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+     
+  export LOG=ci_base/postmaster.log
+  echo -e "\e[1;35mAnalyze by ${LOG}\e[0m"
+  echo -e "\e[1;36mfreeze_single_heap_page : $(grep -c 'freeze_single_heap_page' ${LOG})\e[0m"
+  echo -e "\e[1;36mheap_page_prepare_for_xids_internal : $(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})\e[0m"
+          
+  grep VALGRINDERROR ci_base/postmaster.log
+
+cd -
+```
+
+
+```bash
+cd ~/pg-valgrind && (  
+while true; do
+  export LOG=ci_base/postmaster.log
+  echo -e "\e[1;35mAnalyze by ${LOG}, $(date)\e[0m" && \
+  echo -e "\e[1;36mfreeze_single_heap_page : $(grep -c 'freeze_single_heap_page' ${LOG})\e[0m" && \
+  echo -e "\e[1;36mheap_page_prepare_for_xids_internal : $(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})\n\e[0m"
+  sleep 15
+done
+)  
+cd -
+```
+
+
+```bash
+echo "# +++ regress install-check in src/test/regress +++" && 
+../../../src/test/regress/pg_regress 
+--inputdir=. 
+--bindir='/home/jomikk/pg-valgrind/ci_install/bin'    
+--dlpath=. 
+--max-concurrent-tests=20  
+--schedule=./parallel_schedule 
+--max-connections=1 
+# +++ regress install-check in src/test/regress +++
+
 ```
 
 

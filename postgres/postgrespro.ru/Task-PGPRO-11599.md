@@ -421,6 +421,7 @@ make -sj$(nproc)
 make -sj$(nproc) -C contrib/rum 
 
 PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/rum
+#PYTHONMALLOC=malloc .ci/run_install_check src/test/regress
 
 grep VALGRINDERROR ci_base/postmaster.log
 ```

@@ -46,6 +46,8 @@ Git — система контроля версий кода - источник
 
 Фермы ВМ
 
+[Памятка для менеджеров разработки](https://confluence.postgrespro.ru/pages/diffpagesbyversion.action?pageId=101909955&selectedPageVersions=83&selectedPageVersions=82)
+
 
 ```bash
 ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
