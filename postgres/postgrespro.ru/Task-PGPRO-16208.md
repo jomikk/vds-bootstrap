@@ -864,8 +864,6 @@ echo "# +++ regress install-check in src/test/regress +++" &&
 
 ```bash
 # На собранном /usr/bin/gcc недостает библиотек,, либо ссылок на библиотеки, собираем на /usr/bin/gcc-15
-cd ~/pgpro
-
 BRANCHES=~/.16208
 LOGFILE=~/combinator-16208.log
 
@@ -874,8 +872,20 @@ origin/PGPRO-16208-ent-master
 EOF
 
 
-export UTILS=~/Development/Repo/git.postgrespro.ru/qa/utils/
+export UTILS=~/repo/git.postgrespro.ru/qa/utils/
 chmod a+x ${UTILS}/combinator.py
+    
+cat > ${UTILS}/extra.conf << EOF
+fsync = off
+client_min_messages = log
+log_min_messages = notice
+log_min_error_statement = log
+log_connections = on
+log_disconnections = on
+log_line_prefix = '%m|%u|%d|%c|'
+log_statement = 'all'
+log_autovacuum_min_duration = 0
+EOF
     
 cd ~/pg-valgrind
 
@@ -884,7 +894,7 @@ for branch in $(cat ${BRANCHES}); do
   git fetch --all
   git clean -dfxq
   git reset --hard
-  git checkout PGPRO-16208-ent-master
+  git checkout ${branch}
   
   echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
