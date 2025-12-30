@@ -814,6 +814,7 @@ cd -
 ```
 ```bash
 cd ~/pg-valgrind
+for i in $(seq 25); do
 #  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
   PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
      
@@ -823,6 +824,7 @@ cd ~/pg-valgrind
   echo -e "\e[1;36mheap_page_prepare_for_xids_internal : $(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})\n\e[0m"
           
   grep VALGRINDERROR ci_base/postmaster.log
+done;
 cd -
 ```
 
