@@ -770,6 +770,7 @@ cd ~/pg-valgrind
   git fetch --all
   git clean -dfxq
   git reset --hard
+#  git checkout ent-master
   git checkout PGPRO-16208-ent-master
   
   echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
@@ -799,7 +800,8 @@ cd ~/pg-valgrind
   export PATCH=/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches/tasks/pgpro-16208/pgpro-16208-ci.patch
   patch .ci/run_test_base < ${PATCH} && echo "[Ok] apply patch: ${PATCH}" || echo "[No] apply patch: ${PATCH}"
            
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
      
   export LOG=ci_base/postmaster.log
   echo -e "\e[1;35mAnalyze by ${LOG}\e[0m"
@@ -810,7 +812,19 @@ cd ~/pg-valgrind
 
 cd -
 ```
-
+```bash
+cd ~/pg-valgrind
+#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+     
+  export LOG=ci_base/postmaster.log
+  echo -e "\e[1;35mAnalyze by ${LOG}, $(date)\e[0m" && \
+  echo -e "\e[1;36mfreeze_single_heap_page : $(grep -c 'freeze_single_heap_page' ${LOG})\e[0m" && \
+  echo -e "\e[1;36mheap_page_prepare_for_xids_internal : $(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})\n\e[0m"
+          
+  grep VALGRINDERROR ci_base/postmaster.log
+cd -
+```
 
 ```bash
 cd ~/pg-valgrind && (  
@@ -821,9 +835,12 @@ while true; do
   echo -e "\e[1;36mheap_page_prepare_for_xids_internal : $(grep -c 'heap_page_prepare_for_xids_internal' ${LOG})\n\e[0m"
   sleep 15
 done
-)  
+)
 cd -
 ```
+
+
+
 
 
 ```bash
