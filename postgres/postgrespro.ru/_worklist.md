@@ -73,9 +73,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
 
-#### PGPRO-16208 - Упростить freeze_single_heap_page до heap_page_prune_and_freeze
-[PGPRO-16208](https://jira.postgrespro.ru/browse/PGPRO-16208)
-> Поймана - https://jira.postgrespro.ru/browse/PGPRO-16485
 
 <!-- =============================================================================================================== -->
 ## In waiting ...
@@ -88,6 +85,11 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- =============================================================================================================== -->
 ## Done
 <!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-16208 - Упростить freeze_single_heap_page до heap_page_prune_and_freeze
+[PGPRO-16208](https://jira.postgrespro.ru/browse/PGPRO-16208)
+> Поймана - https://jira.postgrespro.ru/browse/PGPRO-16485
+> Ok: 2026-01-12
 
 #### PGPRO-16579 - plv8 не собирается в Ent-18.1.1
 [PGPRO-16579](https://jira.postgrespro.ru/browse/PGPRO-16579)

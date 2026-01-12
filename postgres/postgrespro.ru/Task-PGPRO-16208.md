@@ -770,8 +770,8 @@ cd ~/pg-valgrind
   git fetch --all
   git clean -dfxq
   git reset --hard
-#  git checkout ent-master
-  git checkout PGPRO-16208-ent-master
+  git checkout PGPRO-16208-ent-17
+#  git checkout PGPRO-16208-ent-master
   
   echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso

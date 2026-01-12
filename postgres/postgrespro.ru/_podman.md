@@ -3,19 +3,18 @@
 
 ## Подготовка ВМ для Podman
 
-Требуется ВМ для работы с инструментом контейнеризации - [Podman](https://podman.io/).
+Task: Требуется ВМ для работы с инструментом контейнеризации - [Podman](https://podman.io/).
 
 Используемые понятия: 
-
-Ферма - хостинг ВМ
-ВМ - хостинг контейнеров podman
-Хост (локальный хост)
+> Ферма - хостинг ВМ
+> ВМ - хостинг контейнеров podman
+> Хост (локальный хост)
 
 ```bash
 # Подключение к ферме #5 виртуальных машин, для создания ВМ и обратного туннеля (reverse tunnel).
 # - Синтаксис команды использует псевдоним, результат настроек **~/.ssh/config**  
 ssh tstfrm5
-# --> [  ]
+# --> [$ ... ]
 
 cd /pgpro/i.mikhaylovskiy/pg-tests
 
@@ -25,11 +24,10 @@ cd /pgpro/i.mikhaylovskiy/pg-tests
 # Просмотр доступных ВМ с указанным префиксом
 vl | grep jomikk
 
-# Создадим тоннель от ВМ с фермы во внутреннюю сеть для подключения с внешних PC
-# - Аутоидентификация по парлю без ключа: (User, Pass) = (test,TestPass1), 
-#   **tstfrm5.l.postgrespro.ru** - общедоступное имя сервера фермы на которой создали туннель.
-# - На рабочем ноутбуке или в приложении, например dbeaver настроим доступ по ssh:
-#   ssh -p 25069 test@tstfrm5.l.postgrespro.ru
+# Создадим обратный тоннель (reverse tunnel) от ВМ с фермы во внутреннюю сеть для подключения с внешних PC (хостов)
+# - Аутентификация по паролю без ключа: (User, Pass) = (test,TestPass1), 
+# - Общедоступное имя сервера фермы на котором создали туннель: **tstfrm5.l.postgrespro.ru**
+# - На рабочем ноутбуке (хосте) или в приложении (например dbeaver) доступ по ssh: ssh -p 25069 test@tstfrm5.l.postgrespro.ru
 
 # Обратный туннель (reverse tunnel):
 # - Вы подключаетесь извне к машине 192.168.122.91
@@ -54,7 +52,7 @@ kill -9 <pid найденного тоннеля>
 # Подключаемся к созданной ВМ.
 # - При подключении будут выведены параметры и расход ресурсов ВМ, включая ip адрес
 vssh jomikk-podman--ubuntu-25.04-8088
-# --> [ --> [  ] ]
+# --> [ --> [$ ... ] ]
 
 # OS Ubuntu -----------------------------------------------
 sudo apt update
@@ -104,7 +102,7 @@ Fast startup can be helpful in CI/CD scenarios. To start an Oracle Database Free
 run the following command where,<oracle-db> can be any custom name for the container:
 
 ```bash
-# Загружаем образ (image) Oracle
+# Загружаем образ (image) Oracle на хостинге контейнеров podman
 podman pull container-registry.oracle.com/database/free:latest
 ```
 
@@ -199,8 +197,8 @@ https://oracle-internals.com/blog/
 
 либо загрузить ZIP-архив с клиентом и извлечь содержимое архива в каталог /opt/oracle.
 
-Проверить версию glibc
 ```bash
+# Проверить версию glibc
 getconf GNU_LIBC_VERSION
 ```
 
@@ -253,7 +251,7 @@ jomikk@fedora:~$ cat /etc/ld.so.conf.d/oracle-instantclient.conf
 ```
 
 Чтобы использовать двоичные файлы из пакета инструментов, yum
-установите пакет, а затем обновите PATHпеременную окружения, например:
+установите пакет, а затем обновите PATH переменную окружения, например:
 
 ```bash
 export ORACLE_HOME=/usr/lib/oracle/19.29/client64
@@ -262,7 +260,7 @@ export TNS_ADMIN=$ORACLE_HOME/lib/network/admin
 ```
 
 ```bash
-# Создаем тоннель до тунелля на ферме
+# Создаем туннель до туннеля на ферме (соединяем туннель с туннелем)
 
 # Что делает команда:
 # - Подключается к серверу tstfrm5.l.postgrespro.ru по SSH (порт 25069)
