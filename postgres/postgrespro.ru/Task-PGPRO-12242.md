@@ -145,6 +145,41 @@ test "${TASK}" = "12242" && make -se stop || echo 'Err - env is not by task !!! 
 /home/jomikk/nodes/1/build/contrib/oracle_fdw/README.md
 
 
+```bash
+# start/restart
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/nodes/1/ && (
+
+  export LOG=./pgdata/postgresql.logfile 
+  export CONF=./pgdata/postgresql.conf
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+    
+  sed -n '/^log_min_messages/{=;p}' ${CONF}
+  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+  
+  ./install/bin/pg_ctl $(test -f ./pgdata/postmaster.pid && echo 'restart' || echo 'start' ) -D ./pgdata -l ${LOG}
+) 
+cd -
+```
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/nodes/1/ && (
+  test -f ./pgdata/postmaster.pid && ./install/bin/pg_ctl stop -D ./pgdata
+)
+cd -
+```
+
+
+
 #### Console of Postgres
 
 ```sql
