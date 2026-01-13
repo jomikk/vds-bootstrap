@@ -66,29 +66,31 @@ dolphin --new-window $(make -s tree-ls-repo)/contrib/oracle_fdw &
 ```
 
 ```bash
+# Запуск make в репозитории проекта, это скачет версию для сборки 
 make -s -C $(make -s tree-ls-repo)/contrib/oracle_fdw
 ```
 
 
 ```bash
-test -d $(make -s tree-ls-build)/contrib/oracle_fdw && rm -rf $(make -s tree-ls-build)/contrib/oracle_fdw
-mkdir -p $(make -s tree-ls-build)/contrib/oracle_fdw
-cp -rp $(make -s tree-ls-repo)/contrib/oracle_fdw/oracle_fdw/* $(make -s tree-ls-build)/contrib/oracle_fdw/
-
+# Копирование версии для сборки в дерево сборки ПГ
+test -d $(make -s tree-ls-build)/contrib/oracle_fdw && (
+  rm -rf $(make -s tree-ls-build)/contrib/oracle_fdw
+  mkdir -p $(make -s tree-ls-build)/contrib/oracle_fdw
+  cp -rp $(make -s tree-ls-repo)/contrib/oracle_fdw/oracle_fdw/* $(make -s tree-ls-build)/contrib/oracle_fdw/
+)
 ```
 
 
 ```bash
+# Установка путей к клиенту oracle
 export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
 export ORACLE_HOME=/usr/lib/oracle/19.29/client64
 export TNS_ADMIN=$ORACLE_HOME/lib/network/admin
-
 ```
 
 ```bash
-# /home/jomikk/nodes/1/install/bin/pg_config
-make -s -C $(make -s tree-ls-build)/contrib/oracle_fdw
-
+# Сборка расширения, перед сборкой установить путь к pg_config
+make -s -C $(make -s tree-ls-build)/contrib/oracle_fdw PG_CONFIG=/home/jomikk/nodes/1/install/bin/pg_config
 ```
 
 
@@ -117,16 +119,14 @@ fi
 
 ```bash
 # Start
+# ----------------------------------------------------------------------------------------------------------------------
 echo $ORACLE_HOME
 test "${TASK}" = "12242" && make -se start || echo 'Err - env is not by task !!! '
 ```
 
-
-
-
 ```bash
 # SQL
-
+# ----------------------------------------------------------------------------------------------------------------------
 cat > .pgsql << EOF
 select version(); 
 select * from pg_config;
@@ -136,20 +136,118 @@ EOF
 test "${TASK}" = "12242" && make -se psql-f || echo 'Err - env is not by task !!! '
 ```
 
-
-
-
-
 ```bash
 # Stop
+# ----------------------------------------------------------------------------------------------------------------------
 test "${TASK}" = "12242" && make -se stop || echo 'Err - env is not by task !!! '
 ```
-
-
 
 /home/jomikk/nodes/1/build/contrib/oracle_fdw/README.md
 
 
+#### Console of Postgres
+
+```sql
+
+-- Create extensions --------------------------------------------------------------------------------------------------
+    
+-- Показать все доступные расширения в базе данных
+select * from pg_available_extensions;
+
+create extension if not exists oracle_fdw;
+
+-- Показать все установленные расширения в базе данных
+select * from pg_extension;
+
+-- Create server by oracle_fdw ----------------------------------------------------------------------------------------
+
+drop server if exists oradb cascade;
+
+-- ok
+create server oradb foreign data wrapper oracle_fdw
+    options (dbserver 'conn1');
+
+-- ok
+-- create server oradb foreign data wrapper oracle_fdw
+--     options (dbserver 'localhost:1521/free');
+
+-- err
+-- create server oradb foreign data wrapper oracle_fdw
+--     options (dbserver 'conn1 as sysdba');
+
+-- err
+-- create server oradb foreign data wrapper oracle_fdw
+--     options (dbserver '//localhost:1521/free as sysdba');
+
+
+grant usage on foreign server oradb to jomikk;
+
+create user mapping for jomikk
+     server oradb
+    options (user 'C##FDW', password '123456');
+
+-- не работает, хотя команда отрабатывает
+-- [HV00N] ERROR: connection for foreign table "oratab" cannot be authenticated
+--   Detail: ORA-01017: invalid credential or not authorized; logon denied
+-- create user mapping for jomikk
+--      server oradb
+--     options (user 'sys as sysdba'  , password '123456');
+
+-- Create object database ---------------------------------------------------------------------------------------------
+
+drop foreign table if exists ora_test;
+
+create foreign table ora_test
+(
+  id        integer           options (key 'true')  not null,
+  text      character varying(30),
+  floating  double precision  not null
+) server oradb options (schema 'C##FDW', table 'TEST');
+
+-- Data ---------------------------------------------------------------------------------------------------------------
+
+-- PostgreSQL: Генератор 1000 строк
+insert into ora_test (id, text, floating)
+select
+    -- id от 1 до 1000
+    g.id,
+    -- текст случайной длины (до 30 символов)
+    substr(md5(random()::text), 1, (random() * 30)::int),
+    -- число с плавающей точкой от 0.0 до 100000.0
+    (random() * 100000)::double precision
+from
+    generate_series(1, 1000) as g(id);
+
+
+select * from ora_test;
+
+
+
+
+
+```
+
+
+
+
+
+#### Console of Oracle
+
+```sql
+-- В Oracle 23c появилась поддержка IF EXISTS
+drop table if exists test;
+
+create table test
+(
+    id       number(5) not null ,
+    text     varchar2(30),
+    floating number(7,2) not null
+);
+
+select * from test;
+
+
+```
 
 
 
@@ -157,6 +255,51 @@ test "${TASK}" = "12242" && make -se stop || echo 'Err - env is not by task !!! 
 
 
 
+```text
+
+function sys_utils.writelog(integer, integer, integer, text, bigint, vdocdescr => unknown) does not exist
+ ������������ �������������������� �������������� 16911
+ #{#
+ "processid": 0,
+ "messid": 74,
+ "addtext": 
+ " @ PL/pgSQL function \"etran.pkg_invoice_docflow_xm\".trg_app_func_16911(bigint,integer) line 49 at PERFORM
+SQL statement \"select \"etran.pkg_invoice_docflow_xm\".trg_app_func_16911($2, $1)\"
+PL/pgSQL function docs.triggerexecute(bigint,bigint,integer,integer,integer,integer,integer,integer,character varying,timestamp without time zone,bigint,integer,integer,bigint) line 46 at EXECUTE
+SQL statement \"SELECT docs.triggerexecute(pdocid
+ , vOper_ID
+ , porgtypeid
+ , porgid
+ , ppostid
+ , puserid
+ , pworkplaceid
+ , pvalue
+ , vRemark
+ , COALESCE(pfact_date, vCurTime/*sysdate()*/)
+ , pnode
+ , pAfterQuery => 1
+ , pNewOperID => NULL)\"
+PL/pgSQL function docs.f_stateecpsetdocoper(bigint,integer,integer,integer,integer,integer,integer,character varying,timestamp without time zone,bigint,character varying) line 238 at PERFORM
+SQL statement \"SELECT poperid FROM docs.f_stateecpsetdocoper(pdocid, porgtypeid, porgid, ppostid, puserid, pworkplaceid, pvalue, premark, pfact_date, pnode, ptoken)\"
+PL/pgSQL function docs.f_setdocoper(bigint,integer,integer,integer,integer,integer,integer,character varying,timestamp without time zone,bigint,character varying) line 5 at SQL statement
+PL/pgSQL function docs.f_setdocflow(bigint,integer,integer,character varying,character varying,integer,integer,integer,integer,integer,timestamp without time zone,bigint) line 25 at assignment
+SQL statement \"SELECT * FROM docs.f_setdocflow(pdocid => p_doc_id
+                              , presultid => p_result_id
+                              , popertypeid => p_oper_type_id
+                              , pdoctoken => p_token
+                              , premark => p_remark
+                              , pfact_date => p_factdate)\"
+PL/pgSQL function sys_app_funcs.app_func_23001(bigint,integer,character varying,character varying,timestamp without time zone) line 10 at SQL statement",
+     "errortype": "2",
+     "params":
+     [
+     "function sys_utils.writelog(integer, integer, integer, text, bigint, vdocdescr => unknown) does not exist
+","16911"
+     ]
+ #}#
+
+```
+S
 
 
 
