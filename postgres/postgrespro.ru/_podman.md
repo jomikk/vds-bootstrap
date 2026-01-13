@@ -8,7 +8,7 @@ Task: Требуется ВМ для работы с инструментом к
 Используемые понятия: 
 > Ферма - хостинг ВМ
 > ВМ - хостинг контейнеров podman
-> Хост (локальный хост)
+> PC (Хост) - локальный хост в корпоративной сети.
 
 ```bash
 # Подключение к ферме #5 виртуальных машин, для создания ВМ и обратного туннеля (reverse tunnel).
@@ -25,18 +25,21 @@ cd /pgpro/i.mikhaylovskiy/pg-tests
 vl | grep jomikk
 
 # Создадим обратный тоннель (reverse tunnel) от ВМ с фермы во внутреннюю сеть для подключения с внешних PC (хостов)
-# - Аутентификация по паролю без ключа: (User, Pass) = (test,TestPass1), 
-# - Общедоступное имя сервера фермы на котором создали туннель: **tstfrm5.l.postgrespro.ru**
-# - На рабочем ноутбуке (хосте) или в приложении (например dbeaver) доступ по ssh: ssh -p 25069 test@tstfrm5.l.postgrespro.ru
+# - Аутентификация по паролю без ключа: 
+#     (User, Pass) = (test,TestPass1), 
+# - Общедоступное имя сервера фермы на котором создали туннель: 
+#     tstfrm5.l.postgrespro.ru
+# - На рабочем ноутбуке (хосте) или в приложении (например dbeaver) доступ к ВМ по ssh: 
+#     ssh -p 25069 test@tstfrm5.l.postgrespro.ru
 
-# Обратный туннель (reverse tunnel):
+# Обратный туннель (reverse tunnel) ?AI:
 # - Вы подключаетесь извне к машине 192.168.122.91
 # - На вашей локальной машине (откуда запускается команда) открывается порт 25069
 # - Когда кто-то подключается к ваш_IP:25069, соединение:
 # - - Идет через SSH-туннель к 192.168.122.91
 # - - Там перенаправляется на SSH-сервер (127.0.0.1:22 этой же машины)
 # - 
-# Типичный сценарий использования:
+# Типичный сценарий использования ?AI:
 # - У вас есть сервер 192.168.122.91 в частной сети (за NAT/фаерволом)
 # - Этот сервер не может принимать входящие подключения из интернета
 # - Но он может инициировать исходящие соединения
@@ -54,7 +57,7 @@ kill -9 <pid найденного тоннеля>
 vssh jomikk-podman--ubuntu-25.04-8088
 # --> [ --> [$ ... ] ]
 
-# OS Ubuntu -----------------------------------------------
+# OS Ubuntu -----------------------------------------------------------------------------------------------------------
 sudo apt update
 sudo apt upgrade -y
 
@@ -63,32 +66,25 @@ sudo apt install -y podman podman-docker uidmap slirp4netns fuse-overlayfs
 # Включить поддержку unprivileged user namespace
 echo "kernel.unprivileged_userns_clone=1" | sudo tee /etc/sysctl.d/99-userns.conf
 sudo sysctl -p /etc/sysctl.d/99-userns.conf
-# ---------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------------------
 
-# OS Fedora -----------------------------------------------
+# OS Fedora -----------------------------------------------------------------------------------------------------------
 sudo dnf -y install podman
-# ---------------------------------------------------------
+# ---------------------------------------------------------------------------------------------------------------------
 
 # Проверить установку
 podman --version
 podman info --format '{{.Host.OS}} {{.Host.Arch}}'
 
+# Теперь можно разворачивать контейнеры приложений на ВМ
+# ---------------------------------------------------------------------------------------------------------------------
 
-# cp from laptop to tstfrm5
-# scp ${MAKEFILES2}/*.mk tstfrm5:/pgpro/i.mikhaylovskiy/pg-tests/upload/
+# Копирование с хоста на ферму
+# scp <path>/<template files> tstfrm5:/pgpro/i.mikhaylovskiy/pg-tests/<directory>
 
-# cp from tstfrm5 to VM and (User, Pass) = (test,TestPass1)
-# scp ./*.mk tstfrm5:upload/ test@192.168.122.191:/home/test/pgpro/postgrespro/
-
+# Копирование с фермss на ВМ, доступ (User, Pass) = (test,TestPass1)
+# scp ./<template files> tstfrm5:<directory>/ test@192.168.122.191:<path on VM>
 ```
-> Настройка псевдонима ssh в **~/.ssh/config**
-> ```text
->  Host tstfrm5
->    Hostname tstfrm5.l.postgrespro.ru
->    User tester
->    IdentityFile ~/.ssh/id-mikhaylovskiy-gitlab
->    IdentitiesOnly yes
->  ```
 
 
 ### Oracle
@@ -162,13 +158,11 @@ watch -n 1 'podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
 watch -c 'podman ps --format="table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
 ```
 
-
 ```bash
 podman start 694ada53a978
 podman stop 694ada53a978
 podman rm oracle23i
 ```
-
 
 ```bash
 # Установить пароль
@@ -229,13 +223,13 @@ sudo yum install -y ~/Downloads/oracle-instantclient19.29-sqlplus-19.29.0.0.0-1.
 ```
 
 ```text
-jomikk@fedora:notes-by$ which sqlplus
+$ which sqlplus
 /usr/bin/sqlplus
 
-jomikk@fedora:~$ cat /etc/ld.so.conf
+$ cat /etc/ld.so.conf
 include ld.so.conf.d/*.conf
 
-jomikk@fedora:~$ ls -la /etc/ld.so.conf.d
+$ ls -la /etc/ld.so.conf.d
 total 24
 drwxr-xr-x. 1 root root  232 Dec  8 16:57 .
 drwxr-xr-x. 1 root root 5450 Dec  9 09:02 ..
@@ -246,7 +240,7 @@ drwxr-xr-x. 1 root root 5450 Dec  9 09:02 ..
 -rw-r--r--. 1 root root   16 Aug 25 03:00 root-x86_64.conf
 -rw-r--r--  1 root root   17 Oct 31 03:00 R-x86_64.conf
 
-jomikk@fedora:~$ cat /etc/ld.so.conf.d/oracle-instantclient.conf
+$ cat /etc/ld.so.conf.d/oracle-instantclient.conf
 /usr/lib/oracle/19.29/client64/lib
 ```
 
@@ -281,12 +275,13 @@ ssh -Nf -L 1521:localhost:1521 -p 25069 test@tstfrm5.l.postgrespro.ru
 
 ```bash
 # Когда установлен sshpass, чтобы не вводить пароль
+# Требуется повторять команду после перезагрузки хоста.
 sshpass -p 'TestPass1'  ssh -Nf -L 1521:localhost:1521 -p 25069 test@tstfrm5.l.postgrespro.ru
 ```
 
 
 ```bash
-# ?
+# После создания туннеля к туннелю, подключение к oracle будет выглядеть на хосте как локальное при использовании настроей:
 sudo tee "${TNS_ADMIN}/tnsnames.ora" << EOF
 CONN1 =
   (DESCRIPTION =
@@ -302,37 +297,60 @@ CONN1 =
   )
 EOF
 
-jomikk@fedora:~$ sqlplus /nolog
-
-SQL*Plus: Release 19.0.0.0.0 - Production on Tue Dec 9 16:26:51 2025
-Version 19.29.0.0.0
-
-Copyright (c) 1982, 2025, Oracle.  All rights reserved.
-
-SQL> 
-SQL> connect sys/123456@CONN1 
-ERROR:
-ORA-28009: connection as SYS should be as SYSDBA or SYSOPER
-
-SQL> connect sys/123456@CONN1 as sysdba
-Connected.
-SQL> 
-
-
+# Запускаем sql клиент без предварительного соединения:
+sqlplus /nolog
 ```
 
+> Команды внутри консольной утилиты sqlplus: 
+> ```text
+> SQL*Plus: Release 19.0.0.0.0 - Production on Tue Dec 9 16:26:51 2025
+> Version 19.29.0.0.0
+> 
+> Copyright (c) 1982, 2025, Oracle.  All rights reserved.
+> 
+> SQL> 
+> SQL> connect sys/123456@CONN1 
+> ERROR:
+> ORA-28009: connection as SYS should be as SYSDBA or SYSOPER
+> 
+> SQL> connect sys/123456@CONN1 as sysdba
+> Connected.
+> SQL> 
+> ```
 
 ```bash
-# Подключаемся но oracle_fdw с таким подключением не работает  - мешает необходимость указывать способ аутоидентификации в виде: as sysdba
+# Запускаем sql клиент с предварительным соединением as sysdba:
 sqlplus SYS/123456@localhost:1521/FREE as sysdba
 
-# select sysdate from dual; select current_date from dual;
-# select SYSTIMESTAMP, SYSTIMESTAMP AT TIME ZONE 'Europe/Moscow' from dual;
+# На постгрес подключение к oracle через oracle_fdw с такой аутоидентификацией не работает.
+# Причина - мешает (баг?) необходимость указывать способ аутоидентификации в виде: as sysdba
+```
+```sql
+create extension oracle_fdw;
+
+select * from pg_extension;
+
+DROP SERVER oradb  CASCADE ;
+
+-- ok
+CREATE SERVER oradb FOREIGN DATA WRAPPER oracle_fdw
+    OPTIONS (dbserver 'CONN1');
+
+-- ok
+-- CREATE SERVER oradb FOREIGN DATA WRAPPER oracle_fdw
+--     OPTIONS (dbserver 'localhost:1521/FREE');
+
+-- err
+-- CREATE SERVER oradb FOREIGN DATA WRAPPER oracle_fdw
+--     OPTIONS (dbserver 'CONN1 AS SYSDBA');
+
+-- err
+-- CREATE SERVER oradb FOREIGN DATA WRAPPER oracle_fdw
+--     OPTIONS (dbserver '//localhost:1521/FREE as sysdba');
 ```
 
 ```sql
--- Создадим нового пользователя в оракл
-
+-- Создадим нового пользователя в oracle
 
 -- 1. Создание пользователя C##FDW
 CREATE USER C##FDW IDENTIFIED BY "123456"
@@ -378,28 +396,26 @@ GRANT SELECT ON SYS.ALL_USERS TO C##FDW;
 
 -- 6. Для работы с внешними таблицами (если нужно)
 GRANT CREATE TABLE TO C##FDW;
-
-
 ```
 
 ```bash
-# Подключаемся по аутоидентификайии по умолчанию с юзером и паролем.
+#  Запускаем sql клиент с предварительным соединением под новым юзером и паролем.
 sqlplus C##FDW/123456@localhost:1521/FREE
 
-# select sysdate from dual; select current_date from dual;
-# select SYSTIMESTAMP, SYSTIMESTAMP AT TIME ZONE 'Europe/Moscow' from dual;
+# Можно попробовать сделать запросы:
+# SQL> select sysdate from dual; select current_date from dual;
+# SQL> select SYSTIMESTAMP, SYSTIMESTAMP AT TIME ZONE 'Europe/Moscow' from dual;
 ```
 ```bash
-# Подключаемся по аутоидентификайии по умолчанию с юзером и паролем.
+# Вариант подключения с аутоидентификацией по умолчанию под новым юзером и паролем.
 sqlplus C##FDW/123456@CONN1
 ```
 
 
-
 ### MS Sql Server
 
-```
-$ podman pull mcr.microsoft.com/mssql/server:2025-latest
+```bash
+podman pull mcr.microsoft.com/mssql/server:2025-latest
 ```
 
 
@@ -424,9 +440,8 @@ Host oracle-vm
 sudo dnf -y install sshpass
 ```
 
-Добавить пароль на псевдоним соединения:
-
 ```bash
+# Добавить пароль на псевдоним соединения:
 sshpass -p 'TestPass1' ssh oracle-vm
 ```
 
@@ -442,5 +457,13 @@ sshpass -p 'TestPass1' ssh oracle-vm "podman ps --format 'table {{.ID}}\t{{.Name
 alias ssh-oracle='sshpass -p "ваш_пароль" ssh oracle-vm'
 ```
 
+> Настройка псевдонима ssh в **~/.ssh/config**
+> ```text
+>  Host tstfrm5
+>    Hostname tstfrm5.l.postgrespro.ru
+>    User tester
+>    IdentityFile ~/.ssh/id-mikhaylovskiy-gitlab
+>    IdentitiesOnly yes
+>  ```
 
 

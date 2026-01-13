@@ -1,4 +1,12 @@
 
+### Sockets
+```bash
+ss -xlp | grep .s.PGSQL.
+```
+```bash
+ss -tulpn | grep :14886
+```
+
 ### Repo
 
 [Внутренний](https://git.postgrespro.ru/pgpro-pkg/oracle_fdw/)
