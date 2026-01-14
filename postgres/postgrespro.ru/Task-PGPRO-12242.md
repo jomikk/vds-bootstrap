@@ -21,8 +21,9 @@ ss -tulpn | grep :14886
 mkdir -p ~/task/12242/
 
 cd ~/task/12242/ && (
-
+      
   test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
+  test -d oracle_fdw ||git clone git@git.postgrespro.ru:pgpro-pkg/oracle_fdw.git oracle_fdw
   
   cd pgpro && (
   
@@ -31,10 +32,32 @@ cd ~/task/12242/ && (
     git reset --hard
     git checkout origin/ent-17
   
-    echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+    echo -e "\033[92m repo : $(git remote -v) \033[0m"
+    echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
+    
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
     
+    git -C ../oracle_fdw fetch --all
+    git -C ../oracle_fdw clean -dfxq
+    git -C ../oracle_fdw reset --hard
+    git -C ../oracle_fdw checkout master
     
+    echo -e "\033[92m repo : $(git -C ../oracle_fdw remote -v) \033[0m"
+    echo -e "\033[92m commit : $(git -C ../oracle_fdw rev-parse HEAD) \033[0m"
+    
+    git -C ../oracle_fdw --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    # Запуск make в репозитории проекта oracle_fdw, это загрузит версию для сборки 
+    make -s -C ../oracle_fdw
+    
+    # Копирование версии для сборки в дерево сборки ПГ
+    mkdir -p contrib/oracle_fdw
+    cp -rp ../oracle_fdw/oracle_fdw/* contrib/oracle_fdw/
+    
+      # Установка путей к клиенту oracle
+      export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
+      export ORACLE_HOME=/usr/lib/oracle/19.29/client64
+      export TNS_ADMIN=$ORACLE_HOME/lib/network/admin    
   
     mkdir -p build
    
@@ -43,24 +66,23 @@ cd ~/task/12242/ && (
       echo "configure ... "    
       CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
       
-      
-      
-    
       echo "install-world-bin ..."
-      make -sj$(nproc) install-world-bin 
-  
-      cd install && (
-        echo "pwd : $(pwd)"
-
-        ./bin/initdb -D ./data -k --no-locale
+      make -sj$(nproc) install-world-bin
  
-        # Check options - postgresql.conf
-        # --spin--
-      
-        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
-        ./bin/psql --pset=pager=off -d 'postgres' -c "select version();"
-        ./bin/pg_ctl stop -D ./data
-      )
+#      make -s -C contrib/oracle_fdw install PG_CONFIG=$(pwd)/install/bin/pg_config
+
+#      cd install && (
+#        echo "pwd : $(pwd)"
+#
+#        ./bin/initdb -D ./data -k --no-locale
+# 
+#        # Check options - postgresql.conf
+#        # --spin--
+#      
+#        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+#        ./bin/psql --pset=pager=off -d 'postgres' -c "select version();"
+#        ./bin/pg_ctl stop -D ./data
+#      )
     )
   )
 )
