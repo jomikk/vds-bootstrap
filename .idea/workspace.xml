@@ -19,8 +19,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/b953994a-9f57-407c-b5a0-33ddb14e8ea2.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-12242.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-12242.md" afterDir="false" />
     </list>
@@ -292,6 +290,8 @@
       <workItem from="1767094871391" duration="7958000" />
       <workItem from="1768201606599" duration="10275000" />
       <workItem from="1768286174080" duration="19574000" />
+      <workItem from="1768332294344" duration="5411000" />
+      <workItem from="1768367789889" duration="5038000" />
     </task>
     <servers />
   </component>

@@ -16,6 +16,65 @@ ss -tulpn | grep :14886
 
 
 ```bash
+# compile
+# ----------------------------------------------------------------------------------------------------------------------
+mkdir -p ~/task/12242/
+
+cd ~/task/12242/ && (
+
+  test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
+  
+  cd pgpro && (
+  
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout origin/ent-17
+  
+    echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    
+  
+    mkdir -p build
+   
+    cd build && (
+      echo "pwd : $(pwd)"
+      echo "configure ... "    
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      
+      
+      
+    
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin 
+  
+      cd install && (
+        echo "pwd : $(pwd)"
+
+        ./bin/initdb -D ./data -k --no-locale
+ 
+        # Check options - postgresql.conf
+        # --spin--
+      
+        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+        ./bin/psql --pset=pager=off -d 'postgres' -c "select version();"
+        ./bin/pg_ctl stop -D ./data
+      )
+    )
+  )
+)
+
+cd -
+```
+
+
+
+
+
+
+
+```bash
 export TASK=12242 
 ```
 
