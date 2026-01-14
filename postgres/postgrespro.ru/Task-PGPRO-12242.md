@@ -50,15 +50,15 @@ cd ~/task/12242/ && (
     # Запуск make в репозитории проекта oracle_fdw, это загрузит версию для сборки 
     make -s -C ../oracle_fdw
     
-    # Копирование версии для сборки в дерево сборки ПГ
+    # Копирование версии для сборки в дерево исходного кода ПГ
     mkdir -p contrib/oracle_fdw
     cp -rp ../oracle_fdw/oracle_fdw/* contrib/oracle_fdw/
     
-      # Установка путей к клиенту oracle
-      export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
-      export ORACLE_HOME=/usr/lib/oracle/19.29/client64
-      export TNS_ADMIN=$ORACLE_HOME/lib/network/admin    
-  
+    # Установка путей к клиенту oracle (необходимо для сборки расширения)
+    export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
+    export ORACLE_HOME=/usr/lib/oracle/19.29/client64
+    export TNS_ADMIN=$ORACLE_HOME/lib/network/admin    
+      
     mkdir -p build
    
     cd build && (
@@ -68,21 +68,25 @@ cd ~/task/12242/ && (
       
       echo "install-world-bin ..."
       make -sj$(nproc) install-world-bin
- 
-#      make -s -C contrib/oracle_fdw install PG_CONFIG=$(pwd)/install/bin/pg_config
 
-#      cd install && (
-#        echo "pwd : $(pwd)"
-#
-#        ./bin/initdb -D ./data -k --no-locale
-# 
-#        # Check options - postgresql.conf
-#        # --spin--
-#      
-#        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
-#        ./bin/psql --pset=pager=off -d 'postgres' -c "select version();"
-#        ./bin/pg_ctl stop -D ./data
-#      )
+      echo "../contrib/oracle_fdw install ..."
+      # сборка расширения oracle_fdw      
+      make -s -C ../contrib/oracle_fdw install PG_CONFIG=$(pwd)/install/bin/pg_config
+
+      cd install && (
+        echo "pwd : $(pwd)"
+
+        ./bin/initdb -D ./data -k --no-locale
+ 
+        # Check options - postgresql.conf
+        # --spin--
+      
+        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+        # Версия и список доступных fdw расширений в базе данных     
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select version();select * from pg_available_extensions where name like '%fdw';"
+        ./bin/pg_ctl stop -D ./data
+      )
     )
   )
 )
