@@ -14,9 +14,10 @@ ss -tulpn | grep :14886
 
 ### Task
 
+#### Creation of a test bench (создание испытательного стенда)
 
 ```bash
-# compile
+# Скрипт подготовки БД с доступными расширениями fdw, при условии что все необходимые клиенты установлены.
 # ----------------------------------------------------------------------------------------------------------------------
 mkdir -p ~/task/12242/
 
@@ -79,7 +80,7 @@ cd ~/task/12242/ && (
         ./bin/initdb -D ./data -k --no-locale
  
         # Check options - postgresql.conf
-        # --spin--
+        # --snip--
       
         ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
         # Версия и список доступных fdw расширений в базе данных     
@@ -93,6 +94,65 @@ cd ~/task/12242/ && (
 
 cd -
 ```
+```terminaloutput
+--snip--
+server started
+                                                   version                                                   
+-------------------------------------------------------------------------------------------------------------
+ PostgreSQL 17.7 on x86_64-pc-linux-gnu, compiled by gcc-15 (GCC) 15.2.1 20250808 (Red Hat 15.2.1-1), 64-bit
+(1 row)
+
+     name     | default_version | installed_version |                      comment                       
+--------------+-----------------+-------------------+----------------------------------------------------
+ file_fdw     | 1.0             |                   | foreign-data wrapper for flat file access
+ postgres_fdw | 1.1             |                   | foreign-data wrapper for remote PostgreSQL servers
+ oracle_fdw   | 1.2             |                   | foreign data wrapper for Oracle access
+(3 rows)
+
+waiting for server to shut down.... done
+server stopped
+```
+
+
+#### Start, stop, restart.
+
+```bash
+# start/restart
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/task/12242/pgpro/build/install/ && (
+
+  export LOG=./data/postgresql.logfile
+  export CONF=./data/postgresql.conf
+  
+  rm 
+
+  echo "Check options - postgresql.conf; $(date)"
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+    
+  sed -n '/^log_min_messages/{=;p}' ${CONF}
+  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+  
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+)
+cd -
+```
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/task/12242/pgpro/build/install/ && (
+
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
+
+
 
 
 
