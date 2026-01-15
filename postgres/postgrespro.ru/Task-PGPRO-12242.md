@@ -117,6 +117,17 @@ server stopped
 #### Start, stop, restart.
 
 ```bash
+# Когда установлен sshpass, чтобы не вводить пароль
+# Требуется повторять команду после перезагрузки хоста.
+sshpass -p 'TestPass1'  ssh -Nf -L 1521:localhost:1521 -p 25069 test@tstfrm5.l.postgrespro.ru
+```
+```bash
+# Найти работающий туннель, закрыть используя: kill -9 <pid>
+ps aux | grep [1]521
+```
+
+
+```bash
 # start/restart
 # ----------------------------------------------------------------------------------------------------------------------
 cd ~/task/12242/pgpro/build/install/ && (
