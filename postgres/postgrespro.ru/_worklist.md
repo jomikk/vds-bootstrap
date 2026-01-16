@@ -72,7 +72,7 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 #### PGPRO-16341 - Конфликт опций mox в initdb с фиксом мультиксидов из апстрима
 [PGPRO-16341](https://jira.postgrespro.ru/browse/PGPRO-16341)
-> Highest,
+> Highest, 
 
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
