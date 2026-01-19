@@ -70,13 +70,11 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-16341 - Конфликт опций mox в initdb с фиксом мультиксидов из апстрима
-[PGPRO-16341](https://jira.postgrespro.ru/browse/PGPRO-16341)
-> Highest, 
-
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
 
+#### PGPRO-16534 - Отложенное создание страниц временных таблиц и aio
+[PGPRO-16534](https://jira.postgrespro.ru/browse/PGPRO-16534)
 
 <!-- =============================================================================================================== -->
 ## In waiting ...
@@ -90,10 +88,18 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## Done
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+[2026]
+
+#### PGPRO-16341 - Конфликт опций mox в initdb с фиксом мультиксидов из апстрима
+[PGPRO-16341](https://jira.postgrespro.ru/browse/PGPRO-16341)
+> Highest, Ok: 2026-01-19
+
 #### PGPRO-16208 - Упростить freeze_single_heap_page до heap_page_prune_and_freeze
 [PGPRO-16208](https://jira.postgrespro.ru/browse/PGPRO-16208)
 > Поймана - https://jira.postgrespro.ru/browse/PGPRO-16485
 > Ok: 2026-01-12
+
+[2025]
 
 #### PGPRO-16579 - plv8 не собирается в Ent-18.1.1
 [PGPRO-16579](https://jira.postgrespro.ru/browse/PGPRO-16579)

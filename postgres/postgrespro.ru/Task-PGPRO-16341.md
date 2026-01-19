@@ -171,7 +171,7 @@ cd ${TASK} && (
  
   cd valgrind && (
   
-    for branch in 'origin/16341-ent-17'; do 
+    for branch in 'origin/16341-std-15'; do 
 #    branch='origin/16341-ent-16'
     # fix by make -s -C src/bin/initdb check
     # branch='155e8c76d1dcc3bdb3cf146e84c78805e3a451bc'
@@ -203,7 +203,7 @@ cd ${TASK} && (
       
       PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/bin/initdb
       PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
-      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/atx
+      test -d src/test/atx && PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/atx
 
 #      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
 #      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
@@ -262,4 +262,123 @@ cd ${TASK} && (
 
 cd -
 ```
+
+
+### Upgrade
+
+
+```bash
+# Подготовка двух версий ПГ старой и новой для тестирования обновления.
+export upd=~/task/16341/upd && mkdir -p ${upd}
+
+cd ${upd} && (
+
+  for version in 'old' 'new'; do
+    
+    test -d ${version} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${version}
+ 
+    cd ${version} && (
+    
+      # err commit : 3e246c9cc8b72df61ab23a87a12aa3bff733ac25 on branch origin/16341-ent-16
+      branch=''
+      test "${version}" = "old" && branch='origin/16341-std-14'
+      test "${version}" = "new" && branch='origin/16341-std-18-2'
+   
+      git fetch --all
+      git clean -dfxq
+      git reset --hard
+      git checkout ${branch}
+    
+      echo -e "\033[92m repo : $(git remote -v) \033[0m"
+      echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
+      git status
+      
+      git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+      echo "configure ... "    
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      
+      M_GLOBAL='src/Makefile.global'
+      MAJORVERSION=$(sed -n -e 's/MAJORVERSION\s\+=\s\+//; t changed; b; :changed; ;s/\"//; p' ${M_GLOBAL})
+      echo -e "\033[92mMAJORVERSION = ${MAJORVERSION}\033[0m"
+  
+      echo "world-bin ..."
+      make -sj$(nproc) install-world-bin
+        
+  
+      cd install && (
+        echo "pwd : $(pwd)"
+
+        ./bin/initdb -D ./data -k --no-locale
+ 
+        # Check options - postgresql.conf
+        # --snip--
+        
+        # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version
+        # ${!PG_PATH}/bin/initdb -k -D ${!PG_PATH}/data$version --no-locale      
+        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+        # Версия и список доступных fdw расширений в базе данных     
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select version();select * from pg_available_extensions where name like '%fdw';"
+        ./bin/pg_ctl stop -D ./data
+      )
+      cd ..
+    )
+    cd ..
+  done;
+)
+cd -
+```
+
+
+```bash
+# Проверка апгрейда
+export upd=~/task/16341/upd
+
+cd ${upd} && (
+  echo; echo 'Upgrade: ------------------------------------------------------------------------------'
+  new/install/bin/pg_upgrade \
+        -D new/install/data -d old/install/data \
+        -B new/install/bin  -b old/install/bin
+  
+  cd new/install && (
+        echo "pwd : $(pwd)"
+
+        # Check options - postgresql.conf
+        # --snip--
+        
+        bin/pg_ctl start -D data -l data/postgresql.logfile
+
+        # Версия и список доступных fdw расширений в базе данных     
+        bin/psql --pset=pager=off -d 'postgres' \
+                                  -c "select version();select * from pg_available_extensions where name like '%fdw';"
+        bin/pg_ctl stop -D data
+  )
+)
+cd -
+```
+
+
+
+
+
+
+
+      echo; echo '-----> After --------------------------------------------------------------------------'
+
+#      echo; echo 'Old: ----------------------------------------------------------------------------------'
+#      ~/work_dir/pg${old}/bin/pg_ctl start -D ~/work_dir/process_dir/data${old} -l ~/work_dir/pg${old}/bin/logfile && \
+#      ~/work_dir/pg${old}/bin/psql -d 'postgres' -c "SELECT version();" && \
+#      ~/work_dir/pg${old}/bin/pg_ctl stop -D ~/work_dir/process_dir/data${old}
+#      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && kill -9 $pid || echo "socket off"
+
+      echo; echo 'New: ----------------------------------------------------------------------------------'
+      ~/work_dir/pg${new}/bin/pg_ctl start -D ~/work_dir/process_dir/data${new} -l ~/work_dir/pg${new}/bin/logfile && \
+      ~/work_dir/pg${new}/bin/psql -d 'postgres' -c "SELECT version();" && \
+      ~/work_dir/pg${new}/bin/psql -d 'postgres' -c "select * from v;" && \
+      ~/work_dir/pg${new}/bin/pg_ctl stop -D ~/work_dir/process_dir/data${new}
+      pid=$(ss -xlp | grep .s.PGSQL. | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (kill -9 $pid && echo "kill -9 ${pid}") || echo "socket off"
+#      result=$?
+
+
 
