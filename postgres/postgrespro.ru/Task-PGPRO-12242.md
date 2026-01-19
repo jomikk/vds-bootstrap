@@ -31,7 +31,7 @@ cd ~/task/12242/ && (
     git fetch --all
     git clean -dfxq
     git reset --hard
-    git checkout origin/ent-17
+    git checkout origin/ent-13
   
     echo -e "\033[92m repo : $(git remote -v) \033[0m"
     echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
