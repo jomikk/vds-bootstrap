@@ -616,14 +616,21 @@
       <DefaultTablespaceName>SYSTEM</DefaultTablespaceName>
       <TemporaryTablespaceName>TEMP</TemporaryTablespaceName>
     </user>
-    <table id="82" parent="6" name="TEST">
+    <table id="82" parent="6" name="ARCHIVE">
+      <CreatedTimestamp>2026-01-19.23:03:36</CreatedTimestamp>
+      <DetailsLevel>2</DetailsLevel>
+      <ModifiedTimestamp>2026-01-19.23:03:36</ModifiedTimestamp>
+      <ObjectId>96853</ObjectId>
+      <TemporaryPreserve>1</TemporaryPreserve>
+    </table>
+    <table id="83" parent="6" name="TEST">
       <CreatedTimestamp>2026-01-13.15:16:27</CreatedTimestamp>
       <DetailsLevel>3</DetailsLevel>
       <ModifiedTimestamp>2026-01-13.15:16:27</ModifiedTimestamp>
       <ObjectId>93447</ObjectId>
       <TemporaryPreserve>1</TemporaryPreserve>
     </table>
-    <data-file id="83" parent="40" name="/opt/oracle/oradata/FREE/sysaux01.dbf">
+    <data-file id="84" parent="40" name="/opt/oracle/oradata/FREE/sysaux01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>3</FileId>
@@ -634,7 +641,7 @@
       <Position>1024</Position>
       <UserSize>202508</UserSize>
     </data-file>
-    <data-file id="84" parent="41" name="/opt/oracle/oradata/FREE/system01.dbf">
+    <data-file id="85" parent="41" name="/opt/oracle/oradata/FREE/system01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>1</FileId>
@@ -645,7 +652,7 @@
       <Position>1024</Position>
       <UserSize>139392</UserSize>
     </data-file>
-    <data-file id="85" parent="42" name="/opt/oracle/oradata/FREE/temp01.dbf">
+    <data-file id="86" parent="42" name="/opt/oracle/oradata/FREE/temp01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <FileId>1</FileId>
       <FileSize>10752</FileSize>
@@ -654,7 +661,7 @@
       <Position>1</Position>
       <UserSize>10624</UserSize>
     </data-file>
-    <data-file id="86" parent="43" name="/opt/oracle/oradata/FREE/undotbs01.dbf">
+    <data-file id="87" parent="43" name="/opt/oracle/oradata/FREE/undotbs01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>11</FileId>
@@ -665,7 +672,7 @@
       <Position>1024</Position>
       <UserSize>7552</UserSize>
     </data-file>
-    <data-file id="87" parent="44" name="/opt/oracle/oradata/FREE/users01.dbf">
+    <data-file id="88" parent="44" name="/opt/oracle/oradata/FREE/users01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>7</FileId>
@@ -676,16 +683,20 @@
       <Position>1024</Position>
       <UserSize>8604</UserSize>
     </data-file>
-    <column id="88" parent="82" name="ID">
+    <column id="89" parent="82" name="ID">
+      <Position>1</Position>
+      <StoredType>NUMBER(*)|0s</StoredType>
+    </column>
+    <column id="90" parent="83" name="ID">
       <NotNull>1</NotNull>
       <Position>1</Position>
       <StoredType>NUMBER(5)|0s</StoredType>
     </column>
-    <column id="89" parent="82" name="TEXT">
+    <column id="91" parent="83" name="TEXT">
       <Position>2</Position>
       <StoredType>VARCHAR2(30 byte)|0s</StoredType>
     </column>
-    <column id="90" parent="82" name="FLOATING">
+    <column id="92" parent="83" name="FLOATING">
       <NotNull>1</NotNull>
       <Position>3</Position>
       <StoredType>NUMBER(7,2)|0s</StoredType>

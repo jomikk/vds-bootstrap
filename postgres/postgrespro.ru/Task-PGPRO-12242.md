@@ -134,8 +134,6 @@ cd ~/task/12242/pgpro/build/install/ && (
 
   export LOG=./data/postgresql.logfile
   export CONF=./data/postgresql.conf
-  
-  rm 
 
   echo "Check options - postgresql.conf; $(date)"
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
@@ -163,12 +161,277 @@ cd ~/task/12242/pgpro/build/install/ && (
 cd -
 ```
 
+#### Repeat by other task.
+
+Ветка origin/6353-ent-17 для postgres_fdw на которой возникала схожая проблема, переключившись на ветку, видим:
+```bash
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+```
+```text
+debfcf996eff1561c64f031b2681dfe1c354be78
+   --> commit date: 2024-11-02 18:03:19 +0300, author date: 2024-10-03 01:12:28 +0300
+   --> Koval Dmitry: [PGPRO-6353] Changes for ATX and postgres_fdw compatibility
+
+e8306ec3a01de704649ff458281edb08b2e2b9b3
+   --> commit date: 2024-10-22 20:11:41 +0300, author date: 2024-10-22 20:11:41 +0300
+   --> Marina Polyakova: Merge remote-tracking branch 'origin/11492-std-17' into 11492-ent-17
+
+cfc41946fb3649f371bcca4744e920eb852f83f5
+   --> commit date: 2024-10-22 20:07:44 +0300, author date: 2024-10-22 20:07:44 +0300
+   --> Marina Polyakova: Merge remote-tracking branch 'origin/11492-1c-17' into 11492-std-17
+
+b99dbb7ab732469f249540658107850d7cdb2017
+   --> commit date: 2024-10-22 20:05:19 +0300, author date: 2024-10-22 20:05:19 +0300
+   --> Marina Polyakova: Merge remote-tracking branch 'origin/2024-10-21-std-17.0' into 11492-std-17
+
+a278dd18af535e9c6f1ab1be4638438250666de6
+   --> commit date: 2024-10-22 20:00:00 +0300, author date: 2024-10-22 20:00:00 +0300
+   --> Marina Polyakova: Merge remote-tracking branch 'origin/10154-ent-17' into 11492-ent-17
+```
+
+Следовательно, на коммите e8306ec3a01de704649ff458281edb08b2e2b9b3 можно воспроизвести проблему из https://jira.postgrespro.ru/browse/PGPRO-6353
 
 
+```bash
+# Скрипт подготовки БД с доступными расширениями fdw, при условии что все необходимые клиенты установлены.
+# ----------------------------------------------------------------------------------------------------------------------
+export item=~/task/6353/ && mkdir -p ${item}
+
+cd ${item} && (
+      
+  test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
+  test -d oracle_fdw ||git clone git@git.postgrespro.ru:pgpro-pkg/oracle_fdw.git oracle_fdw
+  
+  cd pgpro && (
+  
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout e8306ec3a01de704649ff458281edb08b2e2b9b3
+  
+    echo -e "\033[92m repo : $(git remote -v) \033[0m"
+    echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
+    
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    git -C ../oracle_fdw fetch --all
+    git -C ../oracle_fdw clean -dfxq
+    git -C ../oracle_fdw reset --hard
+    git -C ../oracle_fdw checkout master
+    
+    echo -e "\033[92m repo : $(git -C ../oracle_fdw remote -v) \033[0m"
+    echo -e "\033[92m commit : $(git -C ../oracle_fdw rev-parse HEAD) \033[0m"
+    
+    git -C ../oracle_fdw --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    # Запуск make в репозитории проекта oracle_fdw, это загрузит версию для сборки 
+    make -s -C ../oracle_fdw
+    
+    # Копирование версии для сборки в дерево исходного кода ПГ
+    mkdir -p contrib/oracle_fdw
+    cp -rp ../oracle_fdw/oracle_fdw/* contrib/oracle_fdw/
+    
+    # Установка путей к клиенту oracle (необходимо для сборки расширения)
+    export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
+    export ORACLE_HOME=/usr/lib/oracle/19.29/client64
+    export TNS_ADMIN=$ORACLE_HOME/lib/network/admin    
+      
+    mkdir -p build
+   
+    cd build && (
+      echo "pwd : $(pwd)"
+      echo "configure ... "    
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin
+
+      echo "../contrib/oracle_fdw install ..."
+      # сборка расширения oracle_fdw      
+      make -s -C ../contrib/oracle_fdw install PG_CONFIG=$(pwd)/install/bin/pg_config
+
+      cd install && (
+        echo "pwd : $(pwd)"
+
+        ./bin/initdb -D ./data -k --no-locale
+ 
+        # Check options - postgresql.conf
+        # --snip--
+      
+        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+        # Версия и список доступных fdw расширений в базе данных     
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select version();select * from pg_available_extensions where name like '%fdw';"
+        ./bin/pg_ctl stop -D ./data
+      )
+    )
+  )
+)
+
+cd -
+```
 
 
+```bash
+# start/restart
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/task/6353/pgpro/build/install/ && (
+
+  export LOG=./data/postgresql.logfile
+  export CONF=./data/postgresql.conf
+
+  echo "Check options - postgresql.conf; $(date)"
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+    
+  sed -n '/^log_min_messages/{=;p}' ${CONF}
+  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+  
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+)
+cd -
+```
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/task/6353/pgpro/build/install/ && (
+
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
+
+Воспроизведение
+
+```sql
+-- В БД postgres:
+CREATE TABLE archive (id int);
+INSERT INTO archive VALUES (1);
+CREATE DATABASE test;
+
+-- bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+
+-- В БД test:
+CREATE TABLE t2(id int);
+
+CREATE EXTENSION postgres_fdw;
+
+CREATE SERVER postgres_fdw
+   FOREIGN DATA WRAPPER postgres_fdw
+   OPTIONS (host '127.0.0.1', port '5432', dbname 'postgres');
+
+CREATE USER MAPPING FOR jomikk
+   SERVER postgres_fdw
+   OPTIONS (user 'jomikk');
+
+CREATE FOREIGN TABLE archive (
+   id int
+   )
+   SERVER postgres_fdw
+   OPTIONS (table_name 'archive');
 
 
+CREATE OR REPLACE PROCEDURE try_recurs_ext(IN p_level integer)
+    LANGUAGE plpgsql
+AS 
+$procedure$
+DECLARE
+    doc archive;
+BEGIN
+    RAISE NOTICE 'уровень %', p_level;
+
+    SELECT *
+    INTO DOC
+    FROM archive LIMIT 1;
+
+    IF p_level = 1 THEN
+        CALL try_crash_ext();
+        RAISE NOTICE 'after try_crash_ext';
+
+        RETURN;
+    END IF;
+
+    CALL try_recurs_ext((p_level - 1));
+
+EXCEPTION WHEN OTHERS THEN NULL;
+END;
+$procedure$;
+
+CREATE OR REPLACE PROCEDURE try_crash_ext()
+    LANGUAGE plpgsql
+AS $procedure$
+DECLARE
+    doc archive;
+    x record;
+BEGIN AUTONOMOUS
+RAISE NOTICE 'START';
+
+SELECT *
+INTO doc
+FROM archive LIMIT 1;
+
+BEGIN
+    RAISE NOTICE 'Зашли в блок';
+EXCEPTION    WHEN no_data_found THEN NULL;
+END;
+
+SELECT *
+INTO doc
+FROM archive a
+WHERE a.id=1  LIMIT 1;
+
+INSERT INTO t2 VALUES (1);
+RAISE NOTICE 'FINISH';
+
+call try_recurs_ext(1);
+
+--perform postgres_fdw_disconnect_all();
+exception
+    when others then
+        RAISE NOTICE 'УПАЛ!';
+END;
+$procedure$;
+
+
+-- bin/psql --pset=pager=off -d 'test' -f .pgsql
+
+
+-- PANIC into DB test:
+call try_recurs_ext(2);
+
+-- bin/psql --pset=pager=off -d 'test' -f .pgsql
+```
+Лог содержит PANIC
+```text
+2026-01-19 22:15:37.393 MSK [22071] STATEMENT:  call try_recurs_ext(2)
+2026-01-19 22:15:37.393 MSK [22071] WARNING:  AbortSubTransaction while in ABORT state
+2026-01-19 22:15:37.393 MSK [22071] CONTEXT:  PL/pgSQL function try_recurs_ext(integer) line 12 during exception cleanup
+	SQL statement "CALL try_recurs_ext((p_level - 1))"
+	PL/pgSQL function try_recurs_ext(integer) line 18 at CALL
+2026-01-19 22:15:37.393 MSK [22071] STATEMENT:  call try_recurs_ext(2)
+2026-01-19 22:15:37.393 MSK [22071] WARNING:  AbortSubTransaction while in ABORT state
+2026-01-19 22:15:37.393 MSK [22071] CONTEXT:  PL/pgSQL function try_recurs_ext(integer) line 18 during exception cleanup
+2026-01-19 22:15:37.393 MSK [22071] STATEMENT:  call try_recurs_ext(2)
+2026-01-19 22:15:37.393 MSK [22071] ERROR:  missed cleaning up remote subtransaction at level 3
+2026-01-19 22:15:37.393 MSK [22071] CONTEXT:  PL/pgSQL function try_recurs_ext(integer) line 18 during exception cleanup
+2026-01-19 22:15:37.393 MSK [22071] STATEMENT:  call try_recurs_ext(2)
+2026-01-19 22:15:37.393 MSK [22071] WARNING:  AbortSubTransaction while in ABORT state
+2026-01-19 22:15:37.393 MSK [22071] ERROR:  missed cleaning up remote subtransaction at level 3
+2026-01-19 22:15:37.393 MSK [22071] WARNING:  AbortSubTransaction while in ABORT state
+2026-01-19 22:15:37.393 MSK [22071] ERROR:  missed cleaning up remote subtransaction at level 3
+2026-01-19 22:15:37.393 MSK [22071] WARNING:  AbortSubTransaction while in ABORT state
+2026-01-19 22:15:37.393 MSK [22071] ERROR:  missed cleaning up remote subtransaction at level 3
+2026-01-19 22:15:37.393 MSK [22071] WARNING:  AbortSubTransaction while in ABORT state
+2026-01-19 22:15:37.393 MSK [22071] ERROR:  missed cleaning up remote subtransaction at level 3
+2026-01-19 22:15:37.393 MSK [22071] PANIC:  ERRORDATA_STACK_SIZE exceeded
+```
+
+#### By my makefile
 
 
 ```bash
