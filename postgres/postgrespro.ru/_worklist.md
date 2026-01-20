@@ -70,9 +70,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
-[PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
-
 #### PGPRO-16534 - Отложенное создание страниц временных таблиц и aio
 [PGPRO-16534](https://jira.postgrespro.ru/browse/PGPRO-16534)
 
@@ -89,6 +86,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
+[PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
+> Заявленного бага нет, 2026-01-20
 
 #### PGPRO-16341 - Конфликт опций mox в initdb с фиксом мультиксидов из апстрима
 [PGPRO-16341](https://jira.postgrespro.ru/browse/PGPRO-16341)
