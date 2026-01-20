@@ -3,7 +3,7 @@
   <database-model serializer="dbm" dbms="ORACLE" family-id="ORACLE" format-version="4.53">
     <root id="1">
       <ServerVersion>23.26.0.0.0</ServerVersion>
-      <TablespacesHash>27498743971</TablespacesHash>
+      <TablespacesHash>27687836457</TablespacesHash>
       <TenantCategory>CDB</TenantCategory>
     </root>
     <schema id="2" parent="1" name="ANONYMOUS">
@@ -44,13 +44,13 @@
       <AutoIntrospectionLevel>3</AutoIntrospectionLevel>
       <CreatedTimestamp>2026-01-13.15:16:27</CreatedTimestamp>
       <Current>1</Current>
-      <LastIntrospectionL1Timestamp>2026-01-13.16:33:26</LastIntrospectionL1Timestamp>
-      <LastIntrospectionL2Timestamp>2026-01-13.16:33:26</LastIntrospectionL2Timestamp>
-      <LastIntrospectionL3Timestamp>2026-01-13.16:33:26</LastIntrospectionL3Timestamp>
+      <LastIntrospectionL1Timestamp>2026-01-20.08:41:58</LastIntrospectionL1Timestamp>
+      <LastIntrospectionL2Timestamp>2026-01-20.08:41:58</LastIntrospectionL2Timestamp>
+      <LastIntrospectionL3Timestamp>2026-01-20.08:41:58</LastIntrospectionL3Timestamp>
       <LastIntrospectionLevel>3</LastIntrospectionLevel>
-      <LastIntrospectionLocalTimestamp>2026-01-13.13:33:26</LastIntrospectionLocalTimestamp>
+      <LastIntrospectionLocalTimestamp>2026-01-20.05:42:01</LastIntrospectionLocalTimestamp>
       <LastIntrospectionVersion>200820</LastIntrospectionVersion>
-      <ModifiedTimestamp>2026-01-13.15:16:27</ModifiedTimestamp>
+      <ModifiedTimestamp>2026-01-20.08:39:01</ModifiedTimestamp>
       <ObjectId>136</ObjectId>
     </schema>
     <schema id="7" parent="1" name="CTXSYS">
@@ -617,20 +617,27 @@
       <TemporaryTablespaceName>TEMP</TemporaryTablespaceName>
     </user>
     <table id="82" parent="6" name="ARCHIVE">
-      <CreatedTimestamp>2026-01-19.23:03:36</CreatedTimestamp>
+      <CreatedTimestamp>2026-01-20.09:53:29</CreatedTimestamp>
       <DetailsLevel>2</DetailsLevel>
-      <ModifiedTimestamp>2026-01-19.23:03:36</ModifiedTimestamp>
-      <ObjectId>96853</ObjectId>
+      <ModifiedTimestamp>2026-01-20.09:53:29</ModifiedTimestamp>
+      <ObjectId>96879</ObjectId>
       <TemporaryPreserve>1</TemporaryPreserve>
     </table>
-    <table id="83" parent="6" name="TEST">
+    <table id="83" parent="6" name="ORATAB">
+      <CreatedTimestamp>2026-01-20.10:00:33</CreatedTimestamp>
+      <DetailsLevel>2</DetailsLevel>
+      <ModifiedTimestamp>2026-01-20.10:00:33</ModifiedTimestamp>
+      <ObjectId>96883</ObjectId>
+      <TemporaryPreserve>1</TemporaryPreserve>
+    </table>
+    <table id="84" parent="6" name="TEST">
       <CreatedTimestamp>2026-01-13.15:16:27</CreatedTimestamp>
       <DetailsLevel>3</DetailsLevel>
       <ModifiedTimestamp>2026-01-13.15:16:27</ModifiedTimestamp>
       <ObjectId>93447</ObjectId>
       <TemporaryPreserve>1</TemporaryPreserve>
     </table>
-    <data-file id="84" parent="40" name="/opt/oracle/oradata/FREE/sysaux01.dbf">
+    <data-file id="85" parent="40" name="/opt/oracle/oradata/FREE/sysaux01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>3</FileId>
@@ -641,7 +648,7 @@
       <Position>1024</Position>
       <UserSize>202508</UserSize>
     </data-file>
-    <data-file id="85" parent="41" name="/opt/oracle/oradata/FREE/system01.dbf">
+    <data-file id="86" parent="41" name="/opt/oracle/oradata/FREE/system01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>1</FileId>
@@ -652,7 +659,7 @@
       <Position>1024</Position>
       <UserSize>139392</UserSize>
     </data-file>
-    <data-file id="86" parent="42" name="/opt/oracle/oradata/FREE/temp01.dbf">
+    <data-file id="87" parent="42" name="/opt/oracle/oradata/FREE/temp01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <FileId>1</FileId>
       <FileSize>10752</FileSize>
@@ -661,18 +668,18 @@
       <Position>1</Position>
       <UserSize>10624</UserSize>
     </data-file>
-    <data-file id="87" parent="43" name="/opt/oracle/oradata/FREE/undotbs01.dbf">
+    <data-file id="88" parent="43" name="/opt/oracle/oradata/FREE/undotbs01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>11</FileId>
-      <FileSize>7680</FileSize>
+      <FileSize>8320</FileSize>
       <IncrementBy>640</IncrementBy>
       <MaxSize>4294967293</MaxSize>
       <OnlineStatus>E</OnlineStatus>
       <Position>1024</Position>
-      <UserSize>7552</UserSize>
+      <UserSize>8192</UserSize>
     </data-file>
-    <data-file id="88" parent="44" name="/opt/oracle/oradata/FREE/users01.dbf">
+    <data-file id="89" parent="44" name="/opt/oracle/oradata/FREE/users01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>7</FileId>
@@ -683,20 +690,24 @@
       <Position>1024</Position>
       <UserSize>8604</UserSize>
     </data-file>
-    <column id="89" parent="82" name="ID">
+    <column id="90" parent="82" name="ID">
       <Position>1</Position>
       <StoredType>NUMBER(*)|0s</StoredType>
     </column>
-    <column id="90" parent="83" name="ID">
+    <column id="91" parent="83" name="ID">
+      <Position>1</Position>
+      <StoredType>NUMBER(*)|0s</StoredType>
+    </column>
+    <column id="92" parent="84" name="ID">
       <NotNull>1</NotNull>
       <Position>1</Position>
       <StoredType>NUMBER(5)|0s</StoredType>
     </column>
-    <column id="91" parent="83" name="TEXT">
+    <column id="93" parent="84" name="TEXT">
       <Position>2</Position>
       <StoredType>VARCHAR2(30 byte)|0s</StoredType>
     </column>
-    <column id="92" parent="83" name="FLOATING">
+    <column id="94" parent="84" name="FLOATING">
       <NotNull>1</NotNull>
       <Position>3</Position>
       <StoredType>NUMBER(7,2)|0s</StoredType>
