@@ -24,7 +24,7 @@ ps aux | grep bin/[p]ostgres
 ```text
 $ git diff
 diff --git a/src/backend/storage/smgr/smgr.c b/src/backend/storage/smgr/smgr.c
-index c1a195f26fc..0c257d98014 100644
+index c1a195f26fc..42029831a0f 100644
 --- a/src/backend/storage/smgr/smgr.c
 +++ b/src/backend/storage/smgr/smgr.c
 @@ -901,6 +901,8 @@ smgrstartreadv(PgAioHandle *ioh,
@@ -36,15 +36,19 @@ index c1a195f26fc..0c257d98014 100644
         HOLD_INTERRUPTS();
  
         if (reln->smgr_rlocator.backend != INVALID_PROC_NUMBER &&
-@@ -908,6 +910,8 @@ smgrstartreadv(PgAioHandle *ioh,
+@@ -908,9 +910,12 @@ smgrstartreadv(PgAioHandle *ioh,
         {
                 smgrTempTableInfo tti = smgr_lookup_temptable_info(reln);
  
-+               elog(DEBUG1, "test jomikk : 2: smgrstartreadv %u, %u, %u", nblocks, blocknum, tti.tti_real_nblocks);
++               elog(DEBUG1, "test jomikk : 2 : smgrstartreadv %u, %u, %u", nblocks, blocknum, tti.tti_real_nblocks);
 +
                 while (nblocks > 0 &&
                            blocknum + nblocks - 1 >= tti.tti_real_nblocks)
                 {
++                       elog(DEBUG1, "test jomikk : 3 : smgrstartreadv %u, %u, %u", nblocks, blocknum, tti.tti_real_nblocks);
+                        MemSet(buffers[nblocks-1], 0, BLCKSZ);
+                        nblocks--;
+                }
 $ git diff > ~/task/16534/log.patch
 ```
 
@@ -117,14 +121,20 @@ cd ~/task/16534/ && (
         ./bin/psql --pset=pager=off -d 'postgres' \
                                     -c "select version();select * from pg_available_extensions where name like '%fdw';"
 #        ./bin/pg_ctl stop -D ./data
+         sleep 5
       )
       cd ..
       
       # Сделает все тесты которые по сути директории в src/test 
       # make -s -C src/test check
       
-      make -s -C src/test installcheck
-      make -s -C src/test/modules/test_aio installcheck
+      make -s -C src/test/postmaster installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+      make -s -C src/test/regress installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+      make -s -C src/test/authentication installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+      # make -s -C src/test installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+      # make -s -C src/test/modules/test_aio installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+      
+      
     )
   )
 )
@@ -133,15 +143,27 @@ cd -
 ```
 
 ```bash
+cd ~/task/16534/pgpro/build/ && (  
+#      make -s -C src/test/postmaster installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+#      make -s -C src/test/regress installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+#      make -s -C src/test/authentication installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+      make -s -C src/test/modules/test_aio installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+)
+cd -
+```
+
+
+```bash
 cd ~/task/16534/pgpro/build/install/ && (  
 while true; do
   export LOG=data/postgresql.logfile
-  echo -e "\e[1;35mAnalyze by ${LOG}, $(date)\e[0m" && \
+  echo -e "\e[1;35mAnalyze by ${LOG}\e[0m" && \
   echo -e "\e[1;36mtest jomikk : 1 : $(grep -c 'test jomikk : 1' ${LOG})\e[0m" && \
-  echo -e "\e[1;36mtest jomikk : 2 : $(grep -c 'test jomikk : 2' ${LOG})\e[0m"
-  sleep 15
+  echo -e "\e[1;36mtest jomikk : 2 : $(grep -c 'test jomikk : 2' ${LOG})\e[0m" && \
+  echo -e "\e[1;36mtest jomikk : 3 : $(grep -c 'test jomikk : 3' ${LOG})\e[0m"
+  sleep 5
 done
-)
+) 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
 cd -
 ```
 

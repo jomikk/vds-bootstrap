@@ -1701,6 +1701,12 @@ test@ubuntu-2504:~/pgpro/deploy/bin$
 
 ### Utils
 
+#### moreutils
+Для использования ts (из пакета moreutils)
+```bash
+sudo dnf install moreutils -y
+```
+
 #### htop
 
 ```bash
