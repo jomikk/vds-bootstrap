@@ -1,3 +1,231 @@
 
 
 https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/16534-ent-18
+
+
+
+
+### Sockets
+```bash
+ss -xlp | grep .s.PGSQL.
+```
+```bash
+ss -tulpn | grep :14886
+```
+
+
+```bash
+ps aux | grep bin/[p]ostgres
+```
+
+
+### Task
+
+```text
+$ git diff
+diff --git a/src/backend/storage/smgr/smgr.c b/src/backend/storage/smgr/smgr.c
+index c1a195f26fc..0c257d98014 100644
+--- a/src/backend/storage/smgr/smgr.c
++++ b/src/backend/storage/smgr/smgr.c
+@@ -901,6 +901,8 @@ smgrstartreadv(PgAioHandle *ioh,
+                           SMgrRelation reln, ForkNumber forknum, BlockNumber blocknum,
+                           void **buffers, BlockNumber nblocks)
+ {
++       elog(DEBUG1, "test jomikk : 1 : smgrstartreadv %u, %u", nblocks, blocknum);
++
+        HOLD_INTERRUPTS();
+ 
+        if (reln->smgr_rlocator.backend != INVALID_PROC_NUMBER &&
+@@ -908,6 +910,8 @@ smgrstartreadv(PgAioHandle *ioh,
+        {
+                smgrTempTableInfo tti = smgr_lookup_temptable_info(reln);
+ 
++               elog(DEBUG1, "test jomikk : 2: smgrstartreadv %u, %u, %u", nblocks, blocknum, tti.tti_real_nblocks);
++
+                while (nblocks > 0 &&
+                           blocknum + nblocks - 1 >= tti.tti_real_nblocks)
+                {
+$ git diff > ~/task/16534/log.patch
+```
+
+
+```bash
+# Скрипт подготовки БД.
+# ----------------------------------------------------------------------------------------------------------------------
+mkdir -p ~/task/16534/
+
+cd ~/task/16534/ && (
+      
+  test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
+  
+  cd pgpro && (
+  
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout origin/16534-ent-18
+  
+    echo -e "\033[92m repo : $(git remote -v) \033[0m"
+    echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
+    
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    export PATCH=./../log.patch
+    git apply --check ${PATCH} \
+      && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}" ) || echo "[No] git apply patch: ${PATCH}"
+
+    sleep 15
+      
+    mkdir -p build
+   
+    cd build && (
+      echo "pwd : $(pwd)"
+      echo "configure ... "    
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin
+      
+      make -s -C src/test/modules/test_aio install    
+
+      cd install && (
+        echo "pwd : $(pwd)"
+
+        ./bin/initdb -D ./data -k --no-locale
+ 
+        # Check options - postgresql.conf
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+      
+        echo "Check options - postgresql.conf; $(date)"
+        sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug3/" ${CONF}
+        sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+        sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+#        sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
+        sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
+  
+        sed -n '/^log_min_messages/{=;p}' ${CONF}
+        sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+        sed -n '/io_method/{=;p}' ${CONF}
+        sed -n '/io_max_concurrency/{=;p}' ${CONF}
+      
+        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+        # Версия и список доступных fdw расширений в базе данных     
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select version();select * from pg_available_extensions where name like '%fdw';"
+#        ./bin/pg_ctl stop -D ./data
+      )
+      cd ..
+      
+      # Сделает все тесты которые по сути директории в src/test 
+      # make -s -C src/test check
+      
+      make -s -C src/test installcheck
+      make -s -C src/test/modules/test_aio installcheck
+    )
+  )
+)
+
+cd -
+```
+
+```bash
+cd ~/task/16534/pgpro/build/install/ && (  
+while true; do
+  export LOG=data/postgresql.logfile
+  echo -e "\e[1;35mAnalyze by ${LOG}, $(date)\e[0m" && \
+  echo -e "\e[1;36mtest jomikk : 1 : $(grep -c 'test jomikk : 1' ${LOG})\e[0m" && \
+  echo -e "\e[1;36mtest jomikk : 2 : $(grep -c 'test jomikk : 2' ${LOG})\e[0m"
+  sleep 15
+done
+)
+cd -
+```
+
+
+
+```bash
+# start/restart
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/task/16534/pgpro/build/install/ && (
+
+  export LOG=./data/postgresql.logfile
+  export CONF=./data/postgresql.conf
+
+  echo "Check options - postgresql.conf; $(date)"
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug5/" ${CONF}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+  # for io in 'worker' 'sync' 'io_uring'; do
+  sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
+  sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
+  
+  
+  sed -n '/^log_min_messages/{=;p}' ${CONF}
+  sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+  sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+  sed -n '/io_method/{=;p}' ${CONF}
+  sed -n '/io_max_concurrency/{=;p}' ${CONF}
+   
+    
+  
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+)
+cd -
+```
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/task/16534/pgpro/build/install/ && (
+
+  pwd
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
+
+
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/task/16534/pgpro/build/ && (
+
+  make -s -C src/test/modules/test_aio install installcheck
+)
+cd -
+```
+
+```bash
+ps aux | grep bin/[p]ostgres
+```
+
+
+```text
+код тестов находится в ~/task/16534/pgpro/src/test/modules/test_aio/
+запуск с дерева сборки ~/task/16534/pgpro/build/ т.е make -s -C src/test/modules/test_aio [check | installcheck]
+результат запуска тестов в ~/task/16534/pgpro/build/src/test/modules/test_aio/tmp_check/log/001_aio_worker.log
+
+check - ok
+
+installcheck - err
+2026-01-21 11:25:13.904 MSK [114322] DEBUG:  registering background worker "logical replication launcher"
+2026-01-21 11:25:13.904 MSK [114322] DEBUG:  find_in_path: trying "/home/jomikk/task/16534/pgpro/build/install/lib/test_aio"
+2026-01-21 11:25:13.904 MSK [114322] DEBUG:  find_in_path: trying "/home/jomikk/task/16534/pgpro/build/install/lib/test_aio.so"
+2026-01-21 11:25:13.904 MSK [114322] FATAL:  could not access file "test_aio": No such file or directory
+
+лечение, сделать перед installcheck установку модуля
+
+make -s -C src/test/modules/test_aio install installcheck
+
+```
+
+
+
+

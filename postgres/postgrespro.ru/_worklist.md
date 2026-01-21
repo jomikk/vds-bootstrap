@@ -89,7 +89,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
-> Заявленного бага нет, 2026-01-20
+> Заявленного бага нет (излечили под 6353, до правок воспроизведение дает тот же лог клиента под текущей задачей),
+> 2026-01-20
 
 #### PGPRO-16341 - Конфликт опций mox в initdb с фиксом мультиксидов из апстрима
 [PGPRO-16341](https://jira.postgrespro.ru/browse/PGPRO-16341)
