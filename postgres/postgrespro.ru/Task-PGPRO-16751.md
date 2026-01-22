@@ -1,6 +1,21 @@
 
 
 ```bash
+mkdir -p ~/task/16751/
+
+cd ~/task/16751/ && (
+  mkdir patch
+  mv ~/Downloads/assert.patch patch
+  ls -la patch
+)
+
+cd -
+```
+
+
+
+
+```bash
 # Подключение к ферме #5 виртуальных машин, для создания ВМ и обратного туннеля (reverse tunnel).
 # - Синтаксис команды использует псевдоним, результат настроек **~/.ssh/config**  
 ssh tstfrm5
@@ -13,11 +28,6 @@ cd /pgpro/i.mikhaylovskiy/pg-tests
 
 # Просмотр доступных ВМ с указанным префиксом
 vl | grep jomikk
-
-
-# $ vl | grep jomikk
-#  341720   jomikk-podman--ubuntu-25.04-8088             running
-#  378617   jomikk--redos-8-118                          running
 
 # Создадим обратный тоннель (reverse tunnel) от ВМ с фермы во внутреннюю сеть для подключения с внешних PC (хостов)
 # - Аутентификация по паролю без ключа: 
@@ -36,13 +46,7 @@ kill -9 <pid найденного тоннеля>
 # Подключаемся к созданной ВМ.
 # - При подключении будут выведены параметры и расход ресурсов ВМ, включая ip адрес
 vssh jomikk--redos-8-118
-# --> [ --> [$ ... ] ]
-# Warning: Permanently added '192.168.122.212' (ED25519) to the list of known hosts.
-# Activate the web console with: systemctl enable --now cockpit.socket
-#
-# Last login: Thu Jan 22 14:20:26 2026 from 192.168.122.1
-
-
+# --> [ --> [$ ... ip : 192.168.122.212] ]
 
 
 $ sudo systemctl status systemd-coredump.socket
@@ -111,6 +115,10 @@ sudo dnf install perl-FindBin -y
 
 sudo dnf install perl-CPAN -y
 sudo cpan install File::Compare
+
+# Для использования ts (из пакета moreutils)
+sudo dnf install moreutils -y
+
 ```
 
 
@@ -157,26 +165,70 @@ git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author dat
 cd && cd pgpro && (
   echo $(nproc)
 )
+```
 
 
+```bash
+# Подключится к ВМ с ПГ
+sshpass -p 'TestPass1' ssh -p 25068 test@tstfrm5.l.postgrespro.ru
+```
+
+```bash
+# Отправить файл с PC на ВМ с ПГ
+sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/assert.patch test@tstfrm5.l.postgrespro.ru:~/
+```
+
+```bash
+ss -xlp | grep .s.PGSQL.
+```
+```bash
+ss -tulpn | grep :14886
+```
+```bash
+ps aux | grep bin/[p]ostgres
+```
+
+
+```bash
 cd && cd pgpro && (
   git clean -dfxq
   git reset --hard
   git checkout origin/ent-16  
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  export PATCH=~/assert.patch
+  git apply --check ${PATCH} \
+      && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}" ) || echo "[No] git apply patch: ${PATCH}"
   echo "configure ... "  
-  CFLAGS="-std=gnu17 -O0 -Wall" ./configure  --quiet --prefix=$(pwd)/install
+  CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
   echo "install-world-bin ..."
   make -sj$(nproc) install-world-bin
   cd install && (
     echo "pwd : $(pwd)"
     ./bin/initdb -D ./data -k --no-locale
-    echo 'check options'
-    
+    echo 'postgresql.conf ...'
+    export CONF=./data/postgresql.conf
+    sed -i "s/^#\?listen_addresses = .*$/log_min_duration_sample = '*'/" ${CONF}
+    sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+    sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+    sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+    sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+    sed -n '/^#\?listen_addresses/{=;p}' ${CONF}    
+    sed -n '/^log_min_messages/{=;p}' ${CONF}
+    sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+    sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+    sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+       
+    echo 'pg_hba.conf ...'
+    export CONF=./data/pg_hba.conf
+    sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host    all             all             0.0.0.0\/0            md5/" ${CONF}
+    sed -n '/^host\s*all\s*all\s*/{=;p}' ${CONF}
+        
     ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
     ./bin/psql --pset=pager=off -d 'postgres'  -c "select version();select * from pg_available_extensions where name like '%fdw';"
     # ./bin/pg_ctl stop -D ./data
   )
+  cd ..
+  make -s -C src/test/recovery installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
 )
   
 
@@ -188,8 +240,20 @@ sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host    all             all       
 
 ```
 
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd && cd pgpro/install/ && (
 
+  pwd
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
 
+```bash
+vi install/data/postgresql.logfile
+```
 
 
 #### PC
