@@ -128,19 +128,49 @@ cd ~/task/16534/ && (
       # Сделает все тесты которые по сути директории в src/test 
       # make -s -C src/test check
       
-      make -s -C src/test/postmaster installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
-      make -s -C src/test/regress installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
-      make -s -C src/test/authentication installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
-      # make -s -C src/test installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
-      # make -s -C src/test/modules/test_aio installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
-      
-      
+      export LOG=install/data/postgresql.logfile
+     
+#      make -s -C src/test/postmaster installcheck 2>&1 | \
+#        ts '[%Y-%m-%d %H:%M:%S]' && \
+#        xargs -I {} echo -e "\e[1;36m[LOG: $(grep -c 'test jomikk : 1' ${LOG}), $(grep -c 'test jomikk : 2' ${LOG}), $(grep -c 'test jomikk : 3' ${LOG})]\e[0m {}"
+#      make -s -C src/test/regress installcheck 2>&1 | \
+#        ts '[%Y-%m-%d %H:%M:%S]' | \
+#        xargs -I {} echo -e "\e[1;36m[LOG: $(grep -c 'test jomikk : 1' ${LOG}), $(grep -c 'test jomikk : 2' ${LOG}), $(grep -c 'test jomikk : 3' ${LOG})]\e[0m {}"
+#      make -s -C src/test/authentication installcheck 2>&1 | \
+#        ts '[%Y-%m-%d %H:%M:%S]' | \
+#        xargs -I {} echo -e "\e[1;36m[LOG: $(grep -c 'test jomikk : 1' ${LOG}), $(grep -c 'test jomikk : 2' ${LOG}), $(grep -c 'test jomikk : 3' ${LOG})]\e[0m {}"
+#      # make -s -C src/test installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+#      make -s -C src/test/modules/test_aio installcheck 2>&1 | \
+#        ts '[%Y-%m-%d %H:%M:%S]' | \
+#        xargs -I {} echo -e "\e[1;36m[LOG: $(grep -c 'test jomikk : 1' ${LOG}), $(grep -c 'test jomikk : 2' ${LOG}), $(grep -c 'test jomikk : 3' ${LOG})]\e[0m {}"
+#           
     )
   )
 )
 
+ss -xlp | grep .s.PGSQL.
 cd -
 ```
+
+
+```bash
+cd ~/task/16534/pgpro/build/ && ( 
+  export LOG=install/data/postgresql.logfile
+ 
+  #  make -s -C src/test/postmaster installcheck 2>&1 | \
+  #    ts "[%Y-%m-%d %H:%M:%S] add text [$(date)]"
+  
+  make -s -C src/test/regress installcheck 2>&1 | \
+    while read line; do
+      ts1=$(date '+[%Y-%m-%d %H:%M:%S]')
+      ts2="\e[1;36m[LOG: $(grep -c 'test jomikk : 1' ${LOG}), $(grep -c 'test jomikk : 2' ${LOG}), $(grep -c 'test jomikk : 3' ${LOG})]\e[0m"
+      echo -e "$ts1 with $ts2 - $line"
+    done
+)
+  
+cd -
+```
+
 
 ```bash
 cd ~/task/16534/pgpro/build/ && (  

@@ -1,0 +1,295 @@
+
+
+```bash
+# Подключение к ферме #5 виртуальных машин, для создания ВМ и обратного туннеля (reverse tunnel).
+# - Синтаксис команды использует псевдоним, результат настроек **~/.ssh/config**  
+ssh tstfrm5
+# --> [$ ... ]
+
+cd /pgpro/i.mikhaylovskiy/pg-tests
+
+# Создание ВМ на ферме (однократно)
+./testrun.py --target redos-8 --vm_prefix=jomikk --vm_ram 8092 --keep
+
+# Просмотр доступных ВМ с указанным префиксом
+vl | grep jomikk
+
+
+# $ vl | grep jomikk
+#  341720   jomikk-podman--ubuntu-25.04-8088             running
+#  378617   jomikk--redos-8-118                          running
+
+# Создадим обратный тоннель (reverse tunnel) от ВМ с фермы во внутреннюю сеть для подключения с внешних PC (хостов)
+# - Аутентификация по паролю без ключа: 
+#     (User, Pass) = (test,TestPass1), 
+# - Общедоступное имя сервера фермы на котором создали туннель: 
+#     tstfrm5.l.postgrespro.ru
+# - На рабочем ноутбуке (хосте) или в приложении (например dbeaver) доступ к ВМ по ssh: 
+#     ssh -p 25068 test@tstfrm5.l.postgrespro.ru
+ssh -Nf -L 0.0.0.0:25068:127.0.0.1:22 test@192.168.122.212
+
+# Закрыть туннель:
+ps aux | grep [2]506[89]
+kill -9 <pid найденного тоннеля>
+
+
+# Подключаемся к созданной ВМ.
+# - При подключении будут выведены параметры и расход ресурсов ВМ, включая ip адрес
+vssh jomikk--redos-8-118
+# --> [ --> [$ ... ] ]
+# Warning: Permanently added '192.168.122.212' (ED25519) to the list of known hosts.
+# Activate the web console with: systemctl enable --now cockpit.socket
+#
+# Last login: Thu Jan 22 14:20:26 2026 from 192.168.122.1
+
+
+
+
+$ sudo systemctl status systemd-coredump.socket
+ systemd-coredump.socket - Process Core Dump Socket
+     Loaded: loaded (/usr/lib/systemd/system/systemd-coredump.socket; static)
+     Active: active (listening) since Thu 2026-01-22 14:18:52 MSK; 5min ago
+       Docs: man:systemd-coredump(8)
+     Listen: /run/systemd/coredump (SequentialPacket)
+   Accepted: 0; Connected: 0;
+     CGroup: /system.slice/systemd-coredump.socket
+   
+Это означает, что systemd-coredump работает правильно, но корка не выводилась  
+
+# 1. Проверим сокет
+echo "Сокет активен: $(systemctl is-active systemd-coredump.socket)"
+
+# 2. Проверим настройки ядра
+echo "Core pattern: $(cat /proc/sys/kernel/core_pattern)"
+
+# 3. Проверим ulimit
+echo "Ulimit core: $(ulimit -c)"
+
+# 4. Создадим и запустим тест
+cd /tmp && cat > test.c <<'EOF' && gcc -g -o test test.c && ./test
+int main(){int*p=0;return*p;}
+EOF
+
+# 5. Проверим результат
+echo "Core dump создан: $(coredumpctl list test 2>/dev/null | wc -l)"
+     
+Быстрое решение
+
+# 1. Исправляем core_pattern
+sudo sysctl -w kernel.core_pattern="|/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h"
+
+# 2. Делаем постоянным
+echo "kernel.core_pattern=|/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h" | sudo tee /etc/sysctl.d/99-coredump.conf
+
+# 3. Тестируем
+cd /tmp
+cat > test.c <<'EOF' && gcc -g -o test test.c && ./test
+int main(){int*p=0;return*p;}
+EOF
+
+# 4. Проверяем
+$ coredumpctl list test 
+  TIME                         PID  UID  GID SIG     COREFILE EXE        SIZE
+  Thu 2026-01-22 14:35:07 MSK 1308 1000 1000 SIGSEGV present  /tmp/test 16.2K
+   
+  
+   
+```
+
+
+
+```bash
+sudo dnf install git flex bison -y
+# чтобы не использовать флаг --without-zlib, установим необходимую библиотеку
+sudo dnf install zlib zlib-devel -y
+# чтобы не использовать флаг --without-readlinec, установим необходимую библиотеку
+sudo dnf install readline-devel -y
+# чтобы не использовать флаг --without-icu, установим необходимую библиотеку (на RED OS установлен в ВМ)
+sudo dnf install libicu libicu-devel -y
+
+sudo dnf install perl-FindBin -y
+
+sudo dnf install perl-CPAN -y
+sudo cpan install File::Compare
+```
+
+
+Clone source code from repo gitlab:
+```bash
+cd && (test -d pgpro || mkdir pgpro) && cd pgpro && pwd
+# output:
+# /home/test/pgpro
+
+#по учетным данным как от jira до перехода на FreeIPA
+git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git .
+# output:
+# Клонирование в «.»...
+# Username for 'https://git.postgrespro.ru': i.mikhaylovskiy
+# Password for 'https://i.mikhaylovskiy@git.postgrespro.ru': 
+# --snip--
+
+git checkout origin/ent-16
+
+echo -e "\033[92m repo : $(git remote -v) \033[0m"
+echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
+    
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+# d5acc515ea0bbad5086978a641b41f7ba1087cbb
+#   --> commit date: 2026-01-19 17:42:14 +0300, author date: 2026-01-19 17:42:14 +0300
+#   --> Marina Polyakova: Merge remote-tracking branch 'origin/16529-std-16' into 16529-ent-16
+#
+# 17845de67ebc21109f24d88478e1cfcd10d21ed3
+#   --> commit date: 2026-01-19 17:42:03 +0300, author date: 2026-01-19 17:42:03 +0300
+#   --> Marina Polyakova: Merge remote-tracking branch 'origin/16529-1c-16' into 16529-std-16
+#
+# fc57b9263e14a966700c8c771e1ed8cf95efe9dd
+#   --> commit date: 2026-01-19 17:41:45 +0300, author date: 2026-01-19 17:41:45 +0300
+#   --> Marina Polyakova: Merge remote-tracking branch 'origin/1c-16.12' into 16529-1c-16
+#
+# 070bebf052c53c7c3fc5d3bbea05e3bc45d0a5a3
+#   --> commit date: 2026-01-16 14:15:02 +0300, author date: 2026-01-16 10:18:54 +0300
+#   --> e.marchenko: [DOC][PGPRO-16131] Add minor fixes to auto-dump.sgml
+#
+# db43f9d521a2fd9c2fca9f773fe5f3540fcfe450
+#   --> commit date: 2026-01-15 20:51:58 +0300, author date: 2026-01-15 20:51:58 +0300
+#   --> Marina Polyakova: Merge remote-tracking branch 'origin/PGPRO-14343-ent-16' into 16529-ent-16
+
+cd && cd pgpro && (
+  echo $(nproc)
+)
+
+
+cd && cd pgpro && (
+  git clean -dfxq
+  git reset --hard
+  git checkout origin/ent-16  
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  echo "configure ... "  
+  CFLAGS="-std=gnu17 -O0 -Wall" ./configure  --quiet --prefix=$(pwd)/install
+  echo "install-world-bin ..."
+  make -sj$(nproc) install-world-bin
+  cd install && (
+    echo "pwd : $(pwd)"
+    ./bin/initdb -D ./data -k --no-locale
+    echo 'check options'
+    
+    ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+    ./bin/psql --pset=pager=off -d 'postgres'  -c "select version();select * from pg_available_extensions where name like '%fdw';"
+    # ./bin/pg_ctl stop -D ./data
+  )
+)
+  
+
+sed -i "s/^#\?listen_addresses = .*$/log_min_duration_sample = '*'/" postgresql.conf
+sed -n '/^#\?listen_addresses/{=;p}' postgresql.conf
+
+sed -n '/^host\s*all\s*all\s*127.0.0.1\/32/{=;p}' pg_hba.conf
+sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host    all             all             0.0.0.0\/0            md5/" pg_hba.conf
+
+```
+
+
+
+
+
+#### PC
+
+```bash
+# Создаем туннель до туннеля на ферме (соединяем туннель с туннелем)
+
+# Что делает команда:
+# - Подключается к серверу tstfrm5.l.postgrespro.ru по SSH (порт 25069)
+# - Создает на вашем компьютере локальный порт 1521
+# - Весь трафик, отправленный на ваш localhost:1521 на ВМ, будет:
+# - - Зашифрован через SSH
+# - - Передан на удаленный сервер
+# - - Там расшифрован и отправлен на порт 1521 того же самого удаленного сервера
+# - 
+# Типичное использование:
+# На удаленном сервере работает база данных (Oracle, т.к. порт 1521 стандартный для Oracle), которая:
+# - Недоступна напрямую из интернета
+# - Доступна только с самого сервера (localhost)
+# - Теперь вы можете подключиться к ней как будто она работает локально
+ps aux | grep [5]4320
+
+ssh -Nf -L 54320:localhost:5432 -p 25068 test@tstfrm5.l.postgrespro.ru
+```
+
+```bash
+# Когда установлен sshpass, чтобы не вводить пароль
+# Требуется повторять команду после перезагрузки хоста.
+sshpass -p 'TestPass1' ssh -Nf -L 54320:localhost:5432 -p 25068 test@tstfrm5.l.postgrespro.ru
+```
+
+```sql
+/*
+Настраиваем IDE на порт 54320, ДБ - postgres, Пользователь - test, Пароль - 123456
+*/
+
+
+
+select version();
+
+
+
+select * from pg_available_extensions where name like '%cit%';
+
+/*
+
+galaktika_db=# \d+ galaktika_db.events
+                   Table "galaktika_db.events"
+   Column   |  Type   | Collation | Nullable | Default | Storage  | Compression | Stats target | Description
+------------+---------+-----------+----------+---------+----------+-------------+--------------+-------------
+ nrec       | bigint  |           | not null | 0       | plain    |             |              |
+ emoment    | bigint  |           | not null | 0       | plain    |             |              |
+ cuser      | bigint  |           | not null | 0       | plain    |             |              |
+ cstation   | bigint  |           | not null | 0       | plain    |             |              |
+ typeevent  | integer |           | not null | 0       | plain    |             |              |
+ event      | citext  |           |          |         | extended |             |              |
+ info       | bigint  |           |          |         | plain    |             |              |
+Indexes:
+    "events0_idx" UNIQUE, btree (nrec)
+    "events1_idx" UNIQUE, btree (emoment, nrec)
+    "events2_idx" UNIQUE, btree (typeevent, nrec)
+    "events3_idx" UNIQUE, btree (cuser, nrec)
+    "events4_idx" UNIQUE, btree (cuser, cstation, nrec)
+Triggers:
+    crevents_px BEFORE INSERT OR UPDATE ON galaktika_db.events FOR EACH ROW EXECUTE FUNCTION galaktika_db.crevets()
+    "jdm$48" AFTER DELETE ON galaktika_db.events FOR EACH ROW EXECUTE FUNCTION galaktika_db."jdm$48_tp"()
+    nrevets BEFORE INSERT ON galaktika_db.events FOR EACH ROW EXECUTE FUNCTION galaktika_db.nr_nrec_universal()
+    upevents BEFORE UPDATE OF nrec ON galaktika_db.events FOR EACH ROW EXECUTE FUNCTION galaktika_db.upd_universal_tp()
+Access method: heap
+
+*/
+
+create extension if not exists citext;
+
+create table events
+(
+    nrec bigint,
+    emoment bigint not null,
+    cuser bigint not null,
+    cstation bigint not null,
+    typeevent integer not null,
+    event citext,
+    info  bigint
+);
+
+
+create unique index events0_idx on events USING btree(nrec);
+create unique index events1_idx on events USING btree (emoment, nrec);
+create unique index events2_idx on events USING btree (typeevent, nrec);
+create unique index events3_idx on events USING btree (cuser, nrec);
+create unique index events4_idx on events USING btree (cuser, cstation, nrec);
+
+
+
+```
+
+
+
+
+
+
+
+
