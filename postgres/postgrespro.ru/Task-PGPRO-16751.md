@@ -175,7 +175,12 @@ sshpass -p 'TestPass1' ssh -p 25068 test@tstfrm5.l.postgrespro.ru
 
 ```bash
 # Отправить файл с PC на ВМ с ПГ
-sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/assert.patch test@tstfrm5.l.postgrespro.ru:~/
+sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/force_rehash.patch test@tstfrm5.l.postgrespro.ru:~/
+```
+
+```bash
+# Отправить файл с ВМ с ПГ на PC
+sshpass -p 'TestPass1' scp -P 25068 test@tstfrm5.l.postgrespro.ru:~/pgpro/install/data/postgresql.logfile ~/task/16751/upload/
 ```
 
 ```bash
@@ -195,9 +200,10 @@ cd && cd pgpro && (
   git reset --hard
   git checkout origin/ent-16  
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-  export PATCH=~/assert.patch
+  export PATCH=~/force_rehash.patch
   git apply --check ${PATCH} \
-      && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}" ) || echo "[No] git apply patch: ${PATCH}"
+      && (git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}" ) \
+      || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
   echo "configure ... "  
   CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
   echo "install-world-bin ..."
@@ -220,7 +226,7 @@ cd && cd pgpro && (
        
     echo 'pg_hba.conf ...'
     export CONF=./data/pg_hba.conf
-    sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host    all             all             0.0.0.0\/0            md5/" ${CONF}
+    sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${CONF}
     sed -n '/^host\s*all\s*all\s*/{=;p}' ${CONF}
         
     ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
@@ -230,15 +236,65 @@ cd && cd pgpro && (
   cd ..
   make -s -C src/test/recovery installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
 )
-  
-
-sed -i "s/^#\?listen_addresses = .*$/log_min_duration_sample = '*'/" postgresql.conf
-sed -n '/^#\?listen_addresses/{=;p}' postgresql.conf
-
-sed -n '/^host\s*all\s*all\s*127.0.0.1\/32/{=;p}' pg_hba.conf
-sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host    all             all             0.0.0.0\/0            md5/" pg_hba.conf
-
 ```
+
+```bash
+# src/test/recovery
+# make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+# ----------------------------------------------------------------------------------------------------------------------
+cd && cd pgpro && (
+  while true; do 
+    echo "Test" | ts '[%Y-%m-%d %H:%M:%S]'
+    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+    test $result -eq 0 || break
+  done
+)
+cd -
+```
+
+```bash
+# src/test/recovery
+# make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+# ----------------------------------------------------------------------------------------------------------------------
+cd && cd pgpro && (
+  while true; do 
+    echo "Test" | ts '[%Y-%m-%d %H:%M:%S]'
+#    ./install/bin/pg_ctl $(test -f ./install/data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./install/data -l ./install/data/postgresql.logfile
+#    sleep 1
+    ./install/bin/psql --pset=pager=off -d 'postgres'  -c "select pg_backend_pid();
+insert into events(info,emoment,cuser,cstation,typeevent,event)
+select null,
+       EXTRACT(EPOCH FROM
+               TIMESTAMP '2024-01-01 00:00:00' +
+               (random() * INTERVAL '365 days')
+       )::bigint as emoment,
+       200030004000 +(random() * 1)::bigint + 1 as cuser,
+       300040005000 +(random() * 1)::bigint + 1 as cstation,
+       (random() * 9)::integer as typeevent,
+       CASE (random() * 9)::integer
+           WHEN 1 THEN 'FIRST'
+           WHEN 2 THEN 'SECOND'
+           WHEN 3 THEN 'THIRD'
+           WHEN 4 THEN 'FOURTH'
+           WHEN 5 THEN 'FIFTH'
+           WHEN 6 THEN 'SIXTH'
+           WHEN 7 THEN 'SEVENTH'
+           WHEN 8 THEN 'EIGHTH'
+           WHEN 9 THEN 'NINTH'
+           ELSE 'INFO'
+       END as event
+FROM generate_series(1, 5)
+RETURNING nrec, xmin;"
+#    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+    test $result -eq 0 || break
+  done
+)
+cd -
+```
+
+
+
+DROP TABLE IF EXISTS ctlt4, ctlt10, ctlt11, ctlt11a, ctlt12;
 
 ```bash
 # stop
@@ -290,6 +346,8 @@ sshpass -p 'TestPass1' ssh -Nf -L 54320:localhost:5432 -p 25068 test@tstfrm5.l.p
 Настраиваем IDE на порт 54320, ДБ - postgres, Пользователь - test, Пароль - 123456
 */
 
+-- У клиента
+-- Postgres Pro (enterprise) 16.9.1 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 12.4.1 20240730 (RED SOFT 12.4.0-1), 64-bit
 
 
 select version();
@@ -346,6 +404,43 @@ create unique index events2_idx on events USING btree (typeevent, nrec);
 create unique index events3_idx on events USING btree (cuser, nrec);
 create unique index events4_idx on events USING btree (cuser, cstation, nrec);
 
+
+create or replace function getnextnrec(
+    table_name text,
+    current_value integer,
+    field_name text default 'nrec'
+) returns integer as $$
+declare
+next_val integer;
+begin
+    -- если значение уже установлено, возвращаем его
+    if current_value is not null then
+        return current_value;
+end if;
+
+    -- получаем максимальное значение из таблицы
+execute format('select coalesce(max(%i), 0) + 1 from %i',
+               field_name, table_name) into next_val;
+
+return next_val;
+end;
+$$ language plpgsql;
+
+   
+create or replace function nr_nrec_universal()
+    returns trigger
+    language 'plpgsql'
+    cost 100
+    volatile not leakproof security definer
+as $body$
+
+begin
+    new.nrec := getnextnrec(tg_table_name, new.nrec, 'nrec');
+return new;
+end;
+$body$;
+
+grant execute on function nr_nrec_universal() to public;
 
 
 ```

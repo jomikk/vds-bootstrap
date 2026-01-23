@@ -70,9 +70,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-16751 -
-[PGPRO-16751]()
+#### PGPRO-16751 - [Транснефть] Segfault при INSERT
+[PGPRO-16751](https://jira.postgrespro.ru/browse/PGPRO-16751)
 > Highest, 
+> Падения которые иногда ловим на src/test/recovery для PGPRO-16751 это видимо тоже что и в https://jira.postgrespro.ru/browse/PGPRO-16485
 
 #### PGPRO-16534 - Отложенное создание страниц временных таблиц и aio
 [PGPRO-16534](https://jira.postgrespro.ru/browse/PGPRO-16534)
@@ -99,6 +100,9 @@ https://jira.postgrespro.ru/browse/IDEA-288
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
 > Заявленного бага нет (излечили под 6353, до правок воспроизведение дает тот же лог клиента под текущей задачей),
 > 2026-01-20
+> Представленные клиентом артефакты говорят о проблеме с postgres_fdw, которые исправлены в [PGPRO-6353](https://jira.postgrespro.ru/browse/PGPRO-6353), 
+> аналогичных проблем на oracle_fdw не обнаружено. Уточнить у клиента почему он связывает предоставляемые артефакты с oracle_fdw нет возможности.
+> У клиента версия ПГ на которой есть проблема с postgres_fdw обозначенные в PGPRO-6353.
 
 #### PGPRO-16341 - Конфликт опций mox в initdb с фиксом мультиксидов из апстрима
 [PGPRO-16341](https://jira.postgrespro.ru/browse/PGPRO-16341)
