@@ -175,7 +175,7 @@ sshpass -p 'TestPass1' ssh -p 25068 test@tstfrm5.l.postgrespro.ru
 
 ```bash
 # Отправить файл с PC на ВМ с ПГ
-sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/force_rehash.patch test@tstfrm5.l.postgrespro.ru:~/
+sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/on_cache_debug.patch test@tstfrm5.l.postgrespro.ru:~/
 ```
 
 ```bash
@@ -198,13 +198,13 @@ ps aux | grep bin/[p]ostgres
 cd && cd pgpro && (
   git clean -dfxq
   git reset --hard
-  git checkout origin/ent-16  
+  git checkout origin/ent-16
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-  export PATCH=~/force_rehash.patch
+  export PATCH=~/on_cache_debug_3.patch
   git apply --check ${PATCH} \
       && (git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}" ) \
       || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
-  echo "configure ... "  
+  echo "configure ... "
   CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
   echo "install-world-bin ..."
   make -sj$(nproc) install-world-bin
@@ -214,8 +214,8 @@ cd && cd pgpro && (
     echo 'postgresql.conf ...'
     export CONF=./data/postgresql.conf
     sed -i "s/^#\?listen_addresses = .*$/log_min_duration_sample = '*'/" ${CONF}
-    sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
-    sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+    sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug2/" ${CONF}
+    sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug2/" ${CONF}
     sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
     sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
     sed -n '/^#\?listen_addresses/{=;p}' ${CONF}    
@@ -234,8 +234,10 @@ cd && cd pgpro && (
     # ./bin/pg_ctl stop -D ./data
   )
   cd ..
-  make -s -C src/test/recovery installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+  make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1
+#  make -s -C src/test/recovery installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
 )
+cd -
 ```
 
 ```bash
@@ -246,11 +248,67 @@ cd && cd pgpro && (
   while true; do 
     echo "Test" | ts '[%Y-%m-%d %H:%M:%S]'
     make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+    # make -s -C src/test/recovery installcheck 2>&1 ; result=$?
+    test $result -eq 0 || break
+  done
+  echo "ERROR: src/test/recovery installcheck" > ~/result
+)
+cd -
+```
+
+```bash
+# src/test/recovery
+# make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+# ----------------------------------------------------------------------------------------------------------------------
+cd && cd pgpro && (
+  while true; do 
+    echo "Test" | ts '[%Y-%m-%d %H:%M:%S]'
+#    ./install/bin/pg_ctl $(test -f ./install/data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./install/data -l ./install/data/postgresql.logfile
+#    sleep 1
+    ./install/bin/psql --pset=pager=off -d 'postgres'  -c "select pg_backend_pid();
+    create extension if not exists citext;
+
+create table events
+(
+    nrec bigint,
+        emoment bigint not null,
+        cuser bigint not null,
+        cstation bigint not null,
+        typeevent integer not null,
+        event citext,
+        info  bigint
+);
+insert into events(info,emoment,cuser,cstation,typeevent,event)
+select null,
+       EXTRACT(EPOCH FROM
+               TIMESTAMP '2024-01-01 00:00:00' +
+               (random() * INTERVAL '365 days')
+       )::bigint as emoment,
+       200030004000 +(random() * 1)::bigint + 1 as cuser,
+       300040005000 +(random() * 1)::bigint + 1 as cstation,
+       (random() * 9)::integer as typeevent,
+       CASE (random() * 9)::integer
+           WHEN 1 THEN 'FIRST'
+           WHEN 2 THEN 'SECOND'
+           WHEN 3 THEN 'THIRD'
+           WHEN 4 THEN 'FOURTH'
+           WHEN 5 THEN 'FIFTH'
+           WHEN 6 THEN 'SIXTH'
+           WHEN 7 THEN 'SEVENTH'
+           WHEN 8 THEN 'EIGHTH'
+           WHEN 9 THEN 'NINTH'
+           ELSE 'INFO'
+       END as event
+FROM generate_series(1, 5000)
+RETURNING nrec, xmin;"
+#    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
     test $result -eq 0 || break
   done
 )
 cd -
 ```
+
+
 
 ```bash
 # src/test/recovery
