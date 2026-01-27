@@ -19,14 +19,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/test.kkQ2AA.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/test.kkQ2AA/schema/public.abK9xQ.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/test.kkQ2AA/schema/public.abK9xQ.zip" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/data_source_mapping.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/data_source_mapping.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16751.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16751.md" afterDir="false" />
     </list>
@@ -313,7 +305,7 @@
       <workItem from="1769406910382" duration="17718000" />
       <workItem from="1769448753733" duration="6222000" />
       <workItem from="1769455317393" duration="5333000" />
-      <workItem from="1769490573223" duration="22213000" />
+      <workItem from="1769490573223" duration="25179000" />
     </task>
     <servers />
   </component>

@@ -1,23 +1,10 @@
 
 
 ```bash
-mkdir -p ~/task/16751/
-
-cd ~/task/16751/ && (
-  mkdir patch
-  mv ~/Downloads/assert.patch patch
-  ls -la patch
-)
-
-cd -
-```
-
-
-
-
-```bash
-# Подключение к ферме #5 виртуальных машин, для создания ВМ и обратного туннеля (reverse tunnel).
-# - Синтаксис команды использует псевдоним, результат настроек **~/.ssh/config**  
+# Сценарий воспроизведения на RED OS 8
+# ----------------------------------------------------------------------------------------------------------------------
+# Подключение к ферме #5 виртуальных машин (для создания ВМ и обратного туннеля (reverse tunnel)).
+#   - Синтаксис команды использует псевдоним, результат настроек **~/.ssh/config**  
 ssh tstfrm5
 # --> [$ ... ]
 
@@ -30,11 +17,11 @@ cd /pgpro/i.mikhaylovskiy/pg-tests
 vl | grep jomikk
 
 # Создадим обратный тоннель (reverse tunnel) от ВМ с фермы во внутреннюю сеть для подключения с внешних PC (хостов)
-# - Аутентификация по паролю без ключа: 
+#   - Аутентификация по паролю без ключа: 
 #     (User, Pass) = (test,TestPass1), 
-# - Общедоступное имя сервера фермы на котором создали туннель: 
+#   - Общедоступное имя сервера фермы на котором создали туннель: 
 #     tstfrm5.l.postgrespro.ru
-# - На рабочем ноутбуке (хосте) или в приложении (например dbeaver) доступ к ВМ по ssh: 
+#   - На рабочем ноутбуке (хосте) или в приложении (например dbeaver) доступ к ВМ по ssh: 
 #     ssh -p 25068 test@tstfrm5.l.postgrespro.ru
 ssh -Nf -L 0.0.0.0:25068:127.0.0.1:22 test@192.168.122.212
 
@@ -42,67 +29,56 @@ ssh -Nf -L 0.0.0.0:25068:127.0.0.1:22 test@192.168.122.212
 ps aux | grep [2]506[89]
 kill -9 <pid найденного тоннеля>
 
-
 # Подключаемся к созданной ВМ.
 # - При подключении будут выведены параметры и расход ресурсов ВМ, включая ip адрес
 vssh jomikk--redos-8-118
 # --> [ --> [$ ... ip : 192.168.122.212] ]
 
-
-$ sudo systemctl status systemd-coredump.socket
- systemd-coredump.socket - Process Core Dump Socket
-     Loaded: loaded (/usr/lib/systemd/system/systemd-coredump.socket; static)
-     Active: active (listening) since Thu 2026-01-22 14:18:52 MSK; 5min ago
-       Docs: man:systemd-coredump(8)
-     Listen: /run/systemd/coredump (SequentialPacket)
-   Accepted: 0; Connected: 0;
-     CGroup: /system.slice/systemd-coredump.socket
-   
-Это означает, что systemd-coredump работает правильно, но корка не выводилась  
-
+sudo systemctl status systemd-coredump.socket
+# [output]
+# systemd-coredump.socket - Process Core Dump Socket
+#     Loaded: loaded (/usr/lib/systemd/system/systemd-coredump.socket; static)
+#     Active: active (listening) since Thu 2026-01-22 14:18:52 MSK; 5min ago
+#       Docs: man:systemd-coredump(8)
+#     Listen: /run/systemd/coredump (SequentialPacket)
+#   Accepted: 0; Connected: 0;
+#     CGroup: /system.slice/systemd-coredump.socket
+# Это означает, что systemd-coredump работает правильно, но корка не выводилась  
 # 1. Проверим сокет
 echo "Сокет активен: $(systemctl is-active systemd-coredump.socket)"
-
 # 2. Проверим настройки ядра
 echo "Core pattern: $(cat /proc/sys/kernel/core_pattern)"
-
 # 3. Проверим ulimit
 echo "Ulimit core: $(ulimit -c)"
-
 # 4. Создадим и запустим тест
 cd /tmp && cat > test.c <<'EOF' && gcc -g -o test test.c && ./test
 int main(){int*p=0;return*p;}
 EOF
-
 # 5. Проверим результат
 echo "Core dump создан: $(coredumpctl list test 2>/dev/null | wc -l)"
-     
-Быстрое решение
-
+# None ...     
+# Быстрое решение
 # 1. Исправляем core_pattern
 sudo sysctl -w kernel.core_pattern="|/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h"
-
 # 2. Делаем постоянным
 echo "kernel.core_pattern=|/usr/lib/systemd/systemd-coredump %P %u %g %s %t %c %h" | sudo tee /etc/sysctl.d/99-coredump.conf
-
 # 3. Тестируем
 cd /tmp
 cat > test.c <<'EOF' && gcc -g -o test test.c && ./test
 int main(){int*p=0;return*p;}
 EOF
-
 # 4. Проверяем
-$ coredumpctl list test 
-  TIME                         PID  UID  GID SIG     COREFILE EXE        SIZE
-  Thu 2026-01-22 14:35:07 MSK 1308 1000 1000 SIGSEGV present  /tmp/test 16.2K
-   
-  
+coredumpctl list test 
+#  TIME                         PID  UID  GID SIG     COREFILE EXE        SIZE
+#  Thu 2026-01-22 14:35:07 MSK 1308 1000 1000 SIGSEGV present  /tmp/test 16.2K
+#  Ok.
    
 ```
 
 
 
 ```bash
+# Установка необходимых пакетов на RED OS для сборки Postgres
 sudo dnf install git flex bison -y
 # чтобы не использовать флаг --without-zlib, установим необходимую библиотеку
 sudo dnf install zlib zlib-devel -y
@@ -128,7 +104,7 @@ cd && (test -d pgpro || mkdir pgpro) && cd pgpro && pwd
 # output:
 # /home/test/pgpro
 
-#по учетным данным как от jira до перехода на FreeIPA
+# по учетным данным как от jira до перехода на FreeIPA
 git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git .
 # output:
 # Клонирование в «.»...
@@ -187,14 +163,12 @@ sshpass -p 'TestPass1' scp -P 25068 test@tstfrm5.l.postgrespro.ru:~/pgpro/instal
 ss -xlp | grep .s.PGSQL.
 ```
 ```bash
-ss -tulpn | grep :14886
-```
-```bash
 ps aux | grep bin/[p]ostgres
 ```
 
 
 ```bash
+# Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
 cd && cd pgpro && (
   git clean -dfxq
   git reset --hard
@@ -239,6 +213,47 @@ cd && cd pgpro && (
 )
 cd -
 ```
+
+```bash
+# Упрощение для Jira.
+# ----------------------------------------------------------------------------------------------------------------------
+# Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
+cd && cd pgpro && (
+  git clean -dfxq
+  git reset --hard
+  git checkout origin/ent-16
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  export PATCH=~/force_rehash.patch
+  git apply --check ${PATCH} \
+      && (
+           git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}"
+           echo "configure ... "
+           CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+           echo "world-bin ..."
+           make -sj$(nproc) world-bin
+           echo "time to run the test ..."
+         ) \
+      || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
+)
+cd -
+```
+```bash
+# Упрощение для Jira.
+# ----------------------------------------------------------------------------------------------------------------------
+cd && cd pgpro && (
+  counter=1
+  while true; do 
+    echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}" | ts '[%Y-%m-%d %H:%M:%S]'
+    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+    test $result -eq 0 \
+      || (grep 'Failed process was running:' src/test/recovery/tmp_check/log/027_stream_regress_primary.log)
+    ((counter++))
+  done
+)
+```
+
+
+
 
 ```c++
 /* src/include/utils/catcache.h
