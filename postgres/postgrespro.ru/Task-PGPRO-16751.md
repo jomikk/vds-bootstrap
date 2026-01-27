@@ -175,7 +175,7 @@ sshpass -p 'TestPass1' ssh -p 25068 test@tstfrm5.l.postgrespro.ru
 
 ```bash
 # Отправить файл с PC на ВМ с ПГ
-sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/on_cache_debug.patch test@tstfrm5.l.postgrespro.ru:~/
+sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/force_rehash_2.patch test@tstfrm5.l.postgrespro.ru:~/
 ```
 
 ```bash
@@ -200,7 +200,7 @@ cd && cd pgpro && (
   git reset --hard
   git checkout origin/ent-16
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-  export PATCH=~/on_cache_debug_3.patch
+  export PATCH=~/force_rehash_2.patch
   git apply --check ${PATCH} \
       && (git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}" ) \
       || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
@@ -234,27 +234,146 @@ cd && cd pgpro && (
     # ./bin/pg_ctl stop -D ./data
   )
   cd ..
-  make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1
-#  make -s -C src/test/recovery installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+  #  make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1
+  #  make -s -C src/test/recovery installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
 )
 cd -
 ```
 
+```c++
+/* src/include/utils/catcache.h
+ *		struct catctup:			individual tuple in the cache. (отдельный кортеж в кэше.)
+ *		struct catclist:		list of tuples matching a partial key. (список кортежей, соответствующих частичному ключу.)
+ *		struct catcache:		information for managing a cache. (информация для управления кэшем.)
+ *		struct catcacheheader:	information for managing all the caches. (информация для управления всеми кэшами.)
+ */
+ 
+ /* Move all entries from old hash table to new. (Переместить все записи из старой хеш-таблицы в новую.)*/
+ 
+```
+
+```sql
+
+select pg_backend_pid();
+
+
+create extension if not exists citext;
+
+create table test
+(
+    id int not null,
+    nums bigint not null,
+    event citext
+);
+
+create index test_idx on test USING btree(id);
+
+
+```
+
+
 ```bash
 # src/test/recovery
 # make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+# надо искать - create table part_default partition
 # ----------------------------------------------------------------------------------------------------------------------
 cd && cd pgpro && (
+  counter=1
   while true; do 
     echo "Test" | ts '[%Y-%m-%d %H:%M:%S]'
-    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
-    # make -s -C src/test/recovery installcheck 2>&1 ; result=$?
-    test $result -eq 0 || break
+    echo "Item: $counter"
+    
+#    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+#             EXTRA_REGRESS_OPTS="--temp-config=./install/data/postgresql.conf --port=5432 --host=localhost --user=jomikk" \
+#             2>&1 ; result=$?
+    
+    make -s -C src/test/recovery installcheck 2>&1 ; result=$?
+#    test $result -eq 0 || break
+    test $result -eq 0 || echo "$(date), ${counter}" >> ~/027_stream_regress_primary_err
+    ((counter++))
   done
   echo "ERROR: src/test/recovery installcheck" > ~/result
 )
 cd -
 ```
+
+
+```bash
+# src/test/recovery
+# make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+# надо искать - Failed process was running:, существуют одинаковые падения.
+# grep 'Failed process was running:' 027_stream_regress_primary_.log
+# for counter in $(seq 1000); do
+#   # echo "${counter} : 027_stream_regress_primary_${counter}.log"
+#   test -f "027_stream_regress_primary_${counter}.log" || break
+#   grep 'Failed process was running:' "027_stream_regress_primary_${counter}.log" && echo -e "by file : ${counter}\n"
+# done;
+# ----------------------------------------------------------------------------------------------------------------------
+cd && cd pgpro && (
+  mkdir -p ~/027_stream_regress
+  counter=1
+  while true; do 
+    echo "Test, item: ${counter}" | ts '[%Y-%m-%d %H:%M:%S]'
+    # test $counter -eq 2 && sleep 30    
+    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+    test $result -eq 0 \
+      && (echo "Ok : $(date), item : ${counter}" >> ~/027_stream_regress/027_stream_regress_primary_err) \
+      || (echo "Er : $(date), item : ${counter}" >> ~/027_stream_regress/027_stream_regress_primary_err)
+    cp src/test/recovery/tmp_check/log/027_stream_regress_primary.log ~/027_stream_regress/"027_stream_regress_primary_c${counter}.log"
+    cp src/test/recovery/tmp_check/regression.out ~/027_stream_regress/"regression_c${counter}.out"
+    grep 'Failed process was running:' ~/027_stream_regress/"027_stream_regress_primary_c${counter}.log"  
+    # test $result -eq 0 || break
+    ((counter++))
+  done
+)
+cd -
+```
+
+
+```text
+2026-01-27 08:27:36.603 MSK [25252] DETAIL:  Failed process was running: select atx_28_update_func();
+by file : 7
+
+2026-01-27 08:37:04.348 MSK [40947] DETAIL:  Failed process was running: SELECT subname AS "Name"
+by file : 16
+
+2026-01-27 09:11:55.553 MSK [99000] DETAIL:  Failed process was running: DROP ROLE regress_subscription_user;
+by file : 49
+
+2026-01-27 09:15:43.278 MSK [106187] DETAIL:  Failed process was running: DROP ROLE regress_subscription_user;
+by file : 53
+
+2026-01-27 09:17:21.170 MSK [109836] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
+by file : 55
+
+2026-01-27 09:25:20.762 MSK [124184] DETAIL:  Failed process was running: CREATE SUBSCRIPTION regress_testsub3 CONNECTION 'dbname=regress_doesnotexist' PUBLICATION testpub WITH (slot_name = NONE, connect = false);
+by file : 63
+
+2026-01-27 09:41:58.611 MSK [152791] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
+by file : 79
+
+2026-01-27 09:55:10.821 MSK [174995] DETAIL:  Failed process was running: SELECT subname AS "Name"
+by file : 91
+
+2026-01-27 10:01:16.374 MSK [185972] DETAIL:  Failed process was running: DROP SUBSCRIPTION regress_testsub3;
+by file : 97
+
+2026-01-27 10:04:02.090 MSK [191426] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
+by file : 100
+
+2026-01-27 10:10:01.544 MSK [202119] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
+by file : 106
+
+2026-01-27 10:32:40.845 MSK [241095] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
+by file : 127
+
+2026-01-27 10:33:18.812 MSK [242583] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
+by file : 128
+
+jomikk@fedora:027_stream_regress$ 
+
+```
+
 
 ```bash
 # src/test/recovery

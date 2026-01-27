@@ -2,7 +2,7 @@
 <project version="4">
   <component name="dataSourceStorageLocal" created-in="CL-252.23892.426">
     <data-source name="test" uuid="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141">
-      <database-info product="PostgreSQL" version="17.0" jdbc-version="4.2" driver-name="PostgreSQL JDBC Driver" driver-version="42.7.3" dbms="POSTGRES" exact-version="17.0" exact-driver-version="42.7">
+      <database-info product="PostgreSQL" version="16.11" jdbc-version="4.2" driver-name="PostgreSQL JDBC Driver" driver-version="42.7.3" dbms="POSTGRES" exact-version="16.11" exact-driver-version="42.7">
         <identifier-quote-string>&quot;</identifier-quote-string>
       </database-info>
       <case-sensitivity plain-identifiers="lower" quoted-identifiers="exact" />
@@ -10,13 +10,8 @@
       <user-name>jomikk</user-name>
       <schema-mapping>
         <introspection-scope>
-          <node negative="1">
-            <node kind="database" qname="@" negative="1">
-              <node kind="schema" negative="1" />
-            </node>
-            <node kind="database" qname="@">
-              <node kind="schema" qname="@" negative="1" />
-            </node>
+          <node kind="database" negative="1">
+            <node kind="schema" negative="1" />
           </node>
         </introspection-scope>
       </schema-mapping>
@@ -71,6 +66,12 @@
           </node>
         </introspection-scope>
       </schema-mapping>
+    </data-source>
+    <data-source name="postgres@localhost" uuid="a6511c02-354b-4772-ad1c-d3f42575fbb9">
+      <database-info product="" version="" jdbc-version="" driver-name="" driver-version="" dbms="POSTGRES" />
+      <secret-storage>master_key</secret-storage>
+      <user-name>jomikk</user-name>
+      <schema-mapping />
     </data-source>
   </component>
 </project>
