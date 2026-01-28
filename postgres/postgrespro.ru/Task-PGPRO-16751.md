@@ -95,6 +95,9 @@ sudo cpan install File::Compare
 # Для использования ts (из пакета moreutils)
 sudo dnf install moreutils -y
 
+sudo dnf reinstall tmux ncurses ncurses-devel -y
+# try update if output by launch : tmux: symbol lookup error: tmux: undefined symbol: tiparm_s
+sudo dnf update
 ```
 
 
@@ -151,7 +154,9 @@ sshpass -p 'TestPass1' ssh -p 25068 test@tstfrm5.l.postgrespro.ru
 
 ```bash
 # Отправить файл с PC на ВМ с ПГ
-sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/force_rehash_2.patch test@tstfrm5.l.postgrespro.ru:~/
+for f in 'force_rehash.patch' 'parallel_schedule'; do
+  sshpass -p 'TestPass1' scp -P 25068 ~/task/16751/patch/${f} test@tstfrm5.l.postgrespro.ru:~/
+done
 ```
 
 ```bash
@@ -218,19 +223,46 @@ cd -
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
 # Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
-cd && cd pgpro && (
+cd ~/pgpro && (
   git clean -dfxq
   git reset --hard
-  git checkout origin/ent-16
+  git checkout origin/ent-16 # 1572
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-  export PATCH=~/force_rehash.patch
+  # export PATCH=~/force_rehash.patch
+  export PATCH=~/force_rehash_2.patch
   git apply --check ${PATCH} \
       && (
            git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}"
            echo "configure ... "
            CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
-           echo "world-bin ..."
-           make -sj$(nproc) world-bin
+           echo "install-world-bin ..."
+           make -sj$(nproc) install-world-bin
+#           cp -f ~/parallel_schedule src/test/regress/
+           cd install && (
+             echo "pwd : $(pwd)"
+             ./bin/initdb -D ./data -k --no-locale
+             
+#             echo 'postgresql.conf ...'
+#             export CONF=./data/postgresql.conf
+#             sed -i "s/^#\?listen_addresses = .*$/log_min_duration_sample = '*'/" ${CONF}
+#             sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug2/" ${CONF}
+#             sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug2/" ${CONF}
+#             sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+#             sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+#             sed -n '/^#\?listen_addresses/{=;p}' ${CONF}    
+#             sed -n '/^log_min_messages/{=;p}' ${CONF}
+#             sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+#             sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+#             sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+#                   
+#             echo 'pg_hba.conf ...'
+#             export CONF=./data/pg_hba.conf
+#             sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${CONF}
+#             sed -n '/^host\s*all\s*all\s*/{=;p}' ${CONF}
+             
+             ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+             ./bin/psql --pset=pager=off -d 'postgres'  -c "select pg_backend_pid(), version();"
+           )
            echo "time to run the test ..."
          ) \
       || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
@@ -240,16 +272,157 @@ cd -
 ```bash
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
-cd && cd pgpro && (
+export LOG=~/027_stream_regress/027_stream_regress_primary_err_1.log
+
+cd ~/pgpro && (
+  echo "Info - patch:/home/jomikk/force_rehash_2.patch, not add conf, not cp shed" >> ${LOG}
   counter=1
   while true; do 
-    echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}" | ts '[%Y-%m-%d %H:%M:%S]'
+    echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
     make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
-    test $result -eq 0 \
-      || (grep 'Failed process was running:' src/test/recovery/tmp_check/log/027_stream_regress_primary.log)
+#    test $result -eq 0 \
+#      || (grep 'Failed process was running:' src/test/recovery/tmp_check/log/027_stream_regress_primary.log)
+    {
+      test $result -eq 0 \
+        && echo "Ok : $(date), item : ${counter}" \
+        || echo "Error : --------------------------------------- : $(date), item : ${counter}"
+    } >> ${LOG}
+    test $result -eq 0 || (
+      {
+        grep   'Failed process was running:' src/test/recovery/tmp_check/log/027_stream_regress_primary.log;
+        sed -n '/^not ok [0-9][0-9]*/{p;q;}' src/test/recovery/tmp_check/regression.out;
+        echo "----- : ---------------------------------------";
+      } >> ${LOG}
+    )
     ((counter++))
   done
 )
+```
+
+
+```bash
+# on RED OS
+
+tmux new-session -s test
+
+# detach: [Ctrl+b],[d]
+
+tmux ls
+tmux attach -t test
+
+ss -xlp | grep .s.PGSQL.
+
+# Последний выданный PID (Linux 4.3+)
+cat /proc/sys/kernel/ns_last_pid
+
+# Упрощение для Jira.
+# ----------------------------------------------------------------------------------------------------------------------
+# Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
+cd ~/pgpro && (
+  git clean -dfxq
+  git reset --hard
+  git checkout origin/ent-16 # 1572
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  export PATCH=~/force_rehash.patch
+  # export PATCH=~/force_rehash_2.patch
+  git apply --check ${PATCH} \
+      && (
+           git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}"
+           echo "configure ... "
+           CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+           echo "install-world-bin ..."
+           make -sj$(nproc) install-world-bin
+           cd install && (
+             echo "pwd : $(pwd)"
+             ./bin/initdb -D ./data -k --no-locale
+             ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+             ./bin/psql --pset=pager=off -d 'postgres'  -c "select pg_backend_pid(), version();"
+           )
+           echo "time to run the test ..."
+         ) \
+      || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
+)
+cd -
+
+# Упрощение для Jira.
+# ----------------------------------------------------------------------------------------------------------------------
+export LOG=~/027_stream_regress_primary_err_r1.log
+
+cd ~/pgpro && (
+  echo "Info - patch force_rehash.patch, not add conf, not cp shed" >> ${LOG}
+  counter=1
+  while true; do 
+    echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
+    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+    {
+      test $result -eq 0 \
+        && echo "Ok : $(date), item : ${counter}" \
+        || echo "Error : --------------------------------------- : $(date), item : ${counter}"
+    } >> ${LOG}
+    test $result -eq 0 || (
+      {
+        grep   'Failed process was running:' src/test/recovery/tmp_check/log/027_stream_regress_primary.log;
+        sed -n '/^not ok [0-9][0-9]*/{p;q;}' src/test/recovery/tmp_check/regression.out;
+        echo "----- : ---------------------------------------";
+      } >> ${LOG}
+    )
+    ((counter++))
+  done
+)
+
+
+```
+
+
+
+
+
+
+
+
+
+```bash
+# pgbench -p 5432 -U jomikk -i testdb
+cd ~/pgpro/install/ && (
+
+cat > custom_script.sql << EOF
+\set schema_id random(1, 1000)
+\set table_id random(1, 10000)
+\set column_id random(1, 100)
+\set index_id random(1, 5000)
+\set view_id random(1, 2000)
+
+-- Случайный выбор действия: 1-создание, 2-удаление, 3-изменение
+\set action random(1, 3)
+
+-- BEGIN транзакция для создания/удаления объектов
+BEGIN;
+
+-- Действие 1: Создание объектов
+SELECT CASE WHEN :action = 1 THEN
+    -- Создание временной таблицы
+    format('CREATE TABLE IF NOT EXISTS temp_table_%s (id serial, data text)', :table_id)::text
+WHEN :action = 2 THEN
+    -- Удаление таблицы (если существует)
+    format('DROP TABLE IF EXISTS temp_table_%s', :table_id)::text
+ELSE
+    -- Изменение таблицы (добавление столбца)
+    format('ALTER TABLE IF EXISTS temp_table_%s ADD COLUMN IF NOT EXISTS col_%s integer', 
+           :table_id, :column_id)::text
+END AS sql_command
+\gset
+
+-- Выполнение сгенерированной команды
+:sql_command;
+
+COMMIT;
+EOF
+
+
+  ./bin/pgbench -p 5432 -T 1000 -f custom_script.sql postgres
+
+)
+
 ```
 
 
