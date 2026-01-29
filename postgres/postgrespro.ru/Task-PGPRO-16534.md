@@ -1,5 +1,6 @@
 
 
+
 https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/16534-ent-18
 
 
@@ -9,11 +10,6 @@ https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/16534-ent-18
 ```bash
 ss -xlp | grep .s.PGSQL.
 ```
-```bash
-ss -tulpn | grep :14886
-```
-
-
 ```bash
 ps aux | grep bin/[p]ostgres
 ```
@@ -68,23 +64,82 @@ cd ~/task/16534/ && (
     git clean -dfxq
     git reset --hard
     git checkout origin/16534-ent-18
+    echo -e "\033[92m repo : $(git remote -v) \033[0m"
+    echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    mkdir -p build
+    cd build && (
+      echo "configure ..."    
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin
+      cd install && (
+        echo "pwd : $(pwd)"
+        ./bin/initdb -D ./data -k --no-locale
+ 
+        # Check options - postgresql.conf
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+      
+        echo "Check options - postgresql.conf; $(date)"
+        sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+        sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+#        sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
+        sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
+  
+        sed -n '/^log_min_messages/{=;p}' ${CONF}
+        sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+        sed -n '/io_method/{=;p}' ${CONF}
+        sed -n '/io_max_concurrency/{=;p}' ${CONF}
+      
+        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select pg_backend_pid(), version();"
+#        ./bin/pg_ctl stop -D ./data
+      )
+    )
+  )
+)
+
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+
+
+```bash
+# Скрипт подготовки БД.
+# ----------------------------------------------------------------------------------------------------------------------
+mkdir -p ~/task/16534/
+
+cd ~/task/16534/ && (
+      
+  test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
+  
+  cd pgpro && (
+  
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout origin/16534-ent-18
   
     echo -e "\033[92m repo : $(git remote -v) \033[0m"
     echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
     
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
     
-    export PATCH=./../log.patch
-    git apply --check ${PATCH} \
-      && (git apply  ${PATCH} && echo "[Ok] git apply patch: ${PATCH}" ) || echo "[No] git apply patch: ${PATCH}"
-
-    sleep 15
+#    export PATCH=./../patch/log.patch
+#    git apply --check ${PATCH} \
+#      && (git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}") \
+#      || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
       
     mkdir -p build
    
     cd build && (
-      echo "pwd : $(pwd)"
-      echo "configure ... "    
+      echo "configure ..."    
       CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
       
       echo "install-world-bin ..."
@@ -94,7 +149,6 @@ cd ~/task/16534/ && (
 
       cd install && (
         echo "pwd : $(pwd)"
-
         ./bin/initdb -D ./data -k --no-locale
  
         # Check options - postgresql.conf
@@ -102,7 +156,7 @@ cd ~/task/16534/ && (
         export CONF=./data/postgresql.conf
       
         echo "Check options - postgresql.conf; $(date)"
-        sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug3/" ${CONF}
+        sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
         sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
         sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
         sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
@@ -119,16 +173,15 @@ cd ~/task/16534/ && (
         ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
         # Версия и список доступных fdw расширений в базе данных     
         ./bin/psql --pset=pager=off -d 'postgres' \
-                                    -c "select version();select * from pg_available_extensions where name like '%fdw';"
+                                    -c "select pg_backend_pid(), version();"
 #        ./bin/pg_ctl stop -D ./data
-         sleep 5
       )
       cd ..
       
       # Сделает все тесты которые по сути директории в src/test 
       # make -s -C src/test check
       
-      export LOG=install/data/postgresql.logfile
+#      export LOG=install/data/postgresql.logfile
      
 #      make -s -C src/test/postmaster installcheck 2>&1 | \
 #        ts '[%Y-%m-%d %H:%M:%S]' && \
@@ -143,7 +196,6 @@ cd ~/task/16534/ && (
 #      make -s -C src/test/modules/test_aio installcheck 2>&1 | \
 #        ts '[%Y-%m-%d %H:%M:%S]' | \
 #        xargs -I {} echo -e "\e[1;36m[LOG: $(grep -c 'test jomikk : 1' ${LOG}), $(grep -c 'test jomikk : 2' ${LOG}), $(grep -c 'test jomikk : 3' ${LOG})]\e[0m {}"
-#           
     )
   )
 )

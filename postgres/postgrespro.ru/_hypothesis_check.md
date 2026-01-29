@@ -55,7 +55,13 @@ done;
 ```
 
 
+```bash
+{
+  echo "test string 1"; pwd
+  ls -la  
+} | tee ~/temp.log
 
+```
 
 
 

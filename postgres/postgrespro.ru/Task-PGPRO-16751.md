@@ -163,6 +163,10 @@ done
 # Отправить файл с ВМ с ПГ на PC
 sshpass -p 'TestPass1' scp -P 25068 test@tstfrm5.l.postgrespro.ru:~/pgpro/install/data/postgresql.logfile ~/task/16751/upload/
 ```
+```bash
+# Отправить файл с ВМ с ПГ на PC
+sshpass -p 'TestPass1' scp -P 25068 test@tstfrm5.l.postgrespro.ru:~/027_stream_regress_primary_err_r1.log ~/Downloads/
+```
 
 ```bash
 ss -xlp | grep .s.PGSQL.
@@ -315,13 +319,17 @@ ss -xlp | grep .s.PGSQL.
 # Последний выданный PID (Linux 4.3+)
 cat /proc/sys/kernel/ns_last_pid
 
+git fetch --all
+
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
 # Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
 cd ~/pgpro && (
+  # git fetch --all
   git clean -dfxq
   git reset --hard
-  git checkout origin/ent-16 # 1572
+  git checkout origin/ent-16
+  # git checkout origin/PGPRO-16751-ent-16
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
   export PATCH=~/force_rehash.patch
   # export PATCH=~/force_rehash_2.patch
@@ -346,10 +354,12 @@ cd -
 
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
-export LOG=~/027_stream_regress_primary_err_r1.log
+export LOG=~/027_stream_regress_primary_err_r2.log
 
 cd ~/pgpro && (
   echo "Info - patch force_rehash.patch, not add conf, not cp shed" >> ${LOG}
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso >> ${LOG}
+  echo "----- :";
   counter=1
   while true; do 
     echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
@@ -369,15 +379,49 @@ cd ~/pgpro && (
     ((counter++))
   done
 )
+  
+  
+  
+# Упрощение для Jira.
+# ----------------------------------------------------------------------------------------------------------------------
+export LOG=~/027_stream_regress_primary_err_r2.log
 
+cd ~/pgpro && (
+  echo "Info - src/test/regress installcheck-parallel MAX_CONNECTIONS=20, patch force_rehash.patch, not add conf, not cp shed" >> ${LOG}
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso >> ${LOG}
+  echo "----- :";
+  counter=1
+  while true; do 
+    echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
+#    export MAX_CONNECTIONS=2000
+    make -s -C src/test/regress installcheck-parallel MAX_CONNECTIONS=20 -f GNUmakefile 2>&1 ; result=$?
+    {
+      test $result -eq 0 \
+        && echo "Ok : $(date), item : ${counter}" \
+        || echo "Error : --------------------------------------- : $(date), item : ${counter}"
+    } >> ${LOG}
+    test $result -eq 0 || (
+      {
+        grep   'Failed process was running:' install/data/postgresql.logfile;
+        sed -n '/^not ok [0-9][0-9]*/{p;q;}' src/test/regress/regression.out;
+        echo "----- : ---------------------------------------";
+      } >> ${LOG}
+    )
+    ((counter++))
+  done
+)  
+  
+
+grep 'Failed process was running:' ~/pgpro/install/data/postgresql.logfile
 
 ```
 
+src/test/regress/GNUmakefile
 
 
-
-
-
+cd ~/pgpro && (
+git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+)
 
 
 
@@ -671,6 +715,19 @@ cd && cd pgpro/install/ && (
 )
 cd -
 ```
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+cd && cd pgpro/install/ && (
+
+  pwd
+  test -f ./data/postmaster.pid || ./bin/pg_ctl start -D ./data
+)
+cd -
+```
+
+
 
 ```bash
 vi install/data/postgresql.logfile
