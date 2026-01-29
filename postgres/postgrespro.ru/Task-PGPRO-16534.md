@@ -131,10 +131,10 @@ cd ~/task/16534/ && (
     
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
     
-#    export PATCH=./../patch/log.patch
-#    git apply --check ${PATCH} \
-#      && (git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}") \
-#      || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
+    export PATCH=./../patch/log.patch
+    git apply --check ${PATCH} \
+      && (git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}") \
+      || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
       
     mkdir -p build
    
