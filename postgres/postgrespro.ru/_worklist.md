@@ -70,6 +70,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+#### PGPRO-16913 - Добавить возможность хранить временные объекты в permanent tablespace
+[PGPRO-16913](https://jira.postgrespro.ru/browse/PGPRO-16913)
+> Ждать ревью или можно смотреть?
+
 #### PGPRO-16751 - [Транснефть] Segfault при INSERT
 [PGPRO-16751](https://jira.postgrespro.ru/browse/PGPRO-16751)
 > Highest, 

@@ -307,11 +307,9 @@ cd ~/pgpro && (
 ```bash
 # on RED OS
 
-tmux new-session -s test
-
-# detach: [Ctrl+b],[d]
-
 tmux ls
+tmux new-session -s test
+# detach: [Ctrl+b],[d]
 tmux attach -t test
 
 ss -xlp | grep .s.PGSQL.
@@ -324,15 +322,44 @@ git fetch --all
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
 # Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
+export PATCH=~/force_rehash.patch
+export CHECK=origin/PGPRO-16751-ent-17
+# the commit before fix on origin/PGPRO-16751-ent-16
+# export CHECK=d5acc515ea0bbad5086978a641b41f7ba1087cbb
+
+cd ~/pgpro && (
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout ${CHECK} 
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  git apply --check ${PATCH} \
+      && (
+           git apply ${PATCH}
+           CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+           make -sj$(nproc) install-world-bin
+           cd install && (
+             ./bin/initdb -D ./data -k --no-locale
+             ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+             ./bin/psql --pset=pager=off -d 'postgres'  -c "select pg_backend_pid(), version();"
+           )
+           echo "Time to run the test."
+         ) \
+      || echo -e "[Err] git apply patch ${PATCH}"
+)
+cd -
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
+export PATCH=~/force_rehash.patch
+export CHECK=origin/PGPRO-16751-ent-18
+
 cd ~/pgpro && (
   # git fetch --all
   git clean -dfxq
   git reset --hard
-  git checkout origin/ent-16
-  # git checkout origin/PGPRO-16751-ent-16
+  git checkout ${CHECK} 
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-  export PATCH=~/force_rehash.patch
-  # export PATCH=~/force_rehash_2.patch
   git apply --check ${PATCH} \
       && (
            git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}"
@@ -341,23 +368,23 @@ cd ~/pgpro && (
            echo "install-world-bin ..."
            make -sj$(nproc) install-world-bin
            cd install && (
-             echo "pwd : $(pwd)"
+             echo "install : $(pwd)"
              ./bin/initdb -D ./data -k --no-locale
              ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
              ./bin/psql --pset=pager=off -d 'postgres'  -c "select pg_backend_pid(), version();"
            )
-           echo "time to run the test ..."
+           echo -e "\033[32mTime to run the test.\033[0m"
          ) \
-      || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
+      || echo -e "\033[31m[Err] git apply patch:\033[0m${PATCH}"
 )
 cd -
 
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
-export LOG=~/027_stream_regress_primary_err_r2.log
+export LOG=~/027_stream_regress_primary_err_ee18.log
 
 cd ~/pgpro && (
-  echo "Info - patch force_rehash.patch, not add conf, not cp shed" >> ${LOG}
+  echo "Info - PGPRO-16751-ent-17, fix, patch force_rehash.patch" >> ${LOG}
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso >> ${LOG}
   echo "----- :";
   counter=1
@@ -381,8 +408,7 @@ cd ~/pgpro && (
 )
   
   
-  
-# Упрощение для Jira.
+# Разбираемся с installcheck-parallel 
 # ----------------------------------------------------------------------------------------------------------------------
 export LOG=~/027_stream_regress_primary_err_r2.log
 
@@ -414,6 +440,18 @@ cd ~/pgpro && (
 
 grep 'Failed process was running:' ~/pgpro/install/data/postgresql.logfile
 
+```
+
+
+```terminaloutput
+[test@localhost ~]$ grep   'Failed process was running:' 027_stream_regress_primary_err_r3.log
+2026-01-30 08:20:13.414 MSK [181645] DETAIL:  Failed process was running: DROP SCHEMA collate_tests CASCADE;
+2026-01-30 08:22:26.032 MSK [184683] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
+2026-01-30 08:49:13.217 MSK [215885] DETAIL:  Failed process was running: DROP SCHEMA collate_tests CASCADE;
+2026-01-30 09:01:39.411 MSK [230533] DETAIL:  Failed process was running: DROP SUBSCRIPTION regress_testsub3;
+2026-01-30 09:15:23.047 MSK [247061] DETAIL:  Failed process was running: DROP FUNCTION IF EXISTS atx_test_30_two();
+2026-01-30 09:39:16.676 MSK [274971] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
+[test@localhost ~]$ 
 ```
 
 src/test/regress/GNUmakefile

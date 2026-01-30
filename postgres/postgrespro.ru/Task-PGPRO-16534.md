@@ -4,8 +4,6 @@
 https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/16534-ent-18
 
 
-
-
 ### Sockets
 ```bash
 ss -xlp | grep .s.PGSQL.
@@ -50,29 +48,53 @@ $ git diff > ~/task/16534/log.patch
 
 
 ```bash
+export upstream=origin/16534-ent-18
+export repo=~/task/16534/pgpro
+
+test -d ${repo} && (
+  git -C ${repo} fetch origin
+  echo
+  echo "local:"
+  git --no-pager -C ${repo} log -n 5 \
+      --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  echo
+  echo "upstream:"    
+  git --no-pager -C ${repo} log ${upstream} -n 5 \
+      --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso      
+)
+```
+
+
+```bash
 # Скрипт подготовки БД.
 # ----------------------------------------------------------------------------------------------------------------------
-mkdir -p ~/task/16534/
+export task=~/task/16534/
+export upstream=origin/16534-ent-18
+export patch=./../patch/log.patch
 
-cd ~/task/16534/ && (
+mkdir -p ${task}
+cd ${task} && (
       
   test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
   
-  cd pgpro && (
-  
+  cd pgpro && ( 
     git fetch --all
     git clean -dfxq
     git reset --hard
-    git checkout origin/16534-ent-18
+    git checkout ${upstream}
     echo -e "\033[92m repo : $(git remote -v) \033[0m"
     echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    git apply --check ${patch} \
+      && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}") \
+      || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
     mkdir -p build
     cd build && (
       echo "configure ..."    
       CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
       echo "install-world-bin ..."
       make -sj$(nproc) install-world-bin
+      make -s -C src/test/modules/test_aio install
       cd install && (
         echo "pwd : $(pwd)"
         ./bin/initdb -D ./data -k --no-locale
@@ -227,7 +249,7 @@ cd -
 ```bash
 cd ~/task/16534/pgpro/build/ && (  
 #      make -s -C src/test/postmaster installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
-#      make -s -C src/test/regress installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+      make -s -C src/test/regress installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
 #      make -s -C src/test/authentication installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
       make -s -C src/test/modules/test_aio installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
 )
