@@ -381,10 +381,10 @@ cd -
 
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
-export LOG=~/027_stream_regress_primary_err_ee18.log
+export LOG=~/027_stream_regress_primary_err_ee18_catch_mistake.log
 
 cd ~/pgpro && (
-  echo "Info - PGPRO-16751-ent-17, fix, patch force_rehash.patch" >> ${LOG}
+  echo "Info - PGPRO-16751-ent-18, fix, patch force_rehash.patch" >> ${LOG}
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso >> ${LOG}
   echo "----- :";
   counter=1
@@ -402,6 +402,7 @@ cd ~/pgpro && (
         sed -n '/^not ok [0-9][0-9]*/{p;q;}' src/test/recovery/tmp_check/regression.out;
         echo "----- : ---------------------------------------";
       } >> ${LOG}
+      test $result -eq 0 || break
     )
     ((counter++))
   done
@@ -453,6 +454,38 @@ grep 'Failed process was running:' ~/pgpro/install/data/postgresql.logfile
 2026-01-30 09:39:16.676 MSK [274971] DETAIL:  Failed process was running: DROP TABLE ctlt1, ctlt2, ctlt3, ctlt4, ctlt12_storage, ctlt12_comments, ctlt1_inh, ctlt13_inh, ctlt13_like, ctlt_all, ctla, ctlb CASCADE;
 [test@localhost ~]$ 
 ```
+
+```terminaloutput
+[test@localhost ~]$ 
+[test@localhost ~]$ grep 'Error' 027_stream_regress_primary_err_ee18.log
+Error : --------------------------------------- : Пт 30 янв 2026 19:31:41 MSK, item : 103
+Error : --------------------------------------- : Пт 30 янв 2026 22:15:39 MSK, item : 197
+Error : --------------------------------------- : Сб 31 янв 2026 21:19:14 MSK, item : 991
+Error : --------------------------------------- : Сб 31 янв 2026 23:42:13 MSK, item : 1073
+[test@localhost ~]$ grep 'not ok' 027_stream_regress_primary_err_ee18.log
+not ok 110   + btree_index                              8822 ms
+not ok 110   + btree_index                              9231 ms
+not ok 110   + btree_index                              9021 ms
+not ok 110   + btree_index                              8963 ms
+[test@localhost ~]$
+[test@localhost ~]$ coredumpctl list | grep 2026-01-31
+[test@localhost ~]$ 
+[test@localhost ~]$ 
+[test@localhost ~]$ coredumpctl list | grep 2026-01-3
+Fri 2026-01-30 08:20:13 MSK  182496 1000 1000 SIGSEGV present  /home/test/pgpro/install/bin/postgres   1.9M
+Fri 2026-01-30 08:22:26 MSK  185522 1000 1000 SIGSEGV present  /home/test/pgpro/install/bin/postgres   1.6M
+Fri 2026-01-30 08:49:13 MSK  216739 1000 1000 SIGSEGV present  /home/test/pgpro/install/bin/postgres   1.8M
+Fri 2026-01-30 09:01:39 MSK  231729 1000 1000 SIGSEGV present  /home/test/pgpro/install/bin/postgres   1.5M
+Fri 2026-01-30 09:15:23 MSK  247858 1000 1000 SIGSEGV present  /home/test/pgpro/install/bin/postgres   1.5M
+Fri 2026-01-30 09:39:16 MSK  275814 1000 1000 SIGSEGV present  /home/test/pgpro/install/bin/postgres   1.7M
+Fri 2026-01-30 09:39:16 MSK  275822 1000 1000 SIGSEGV present  /home/test/pgpro/install/bin/postgres   1.9M
+Fri 2026-01-30 09:59:26 MSK  297934 1000 1000 SIGABRT present  /home/test/pgpro/install/bin/postgres 652.0K
+[test@localhost ~]$ 
+[test@localhost ~]$ 
+
+
+```
+
 
 src/test/regress/GNUmakefile
 
