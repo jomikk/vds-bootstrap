@@ -23,6 +23,9 @@
 https://git.postgrespro.ru/qa/utils
 https://git.postgrespro.ru/automation/pg-tests
 
+## Расписание релизов
+
+https://confluence.postgrespro.ru/x/ZInuEg
 
 ## Инструменты QA, по иерархии:
 
@@ -70,17 +73,18 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-16913 - Добавить возможность хранить временные объекты в permanent tablespace
-[PGPRO-16913](https://jira.postgrespro.ru/browse/PGPRO-16913)
-> Ждать ревью или можно смотреть?
+#### PGPRO-16857 - Сделать вызов HeapTupleGetUpdateXid возможным в критической секции
+[PGPRO-16857](https://jira.postgrespro.ru/browse/PGPRO-16857)
+> Highest, Postgres ProPGPRO-13227
+
+#### PGPRO-15685 - Ускорить TRUNCATE в local temp buffers большого размера
+[PGPRO-15685](https://jira.postgrespro.ru/browse/PGPRO-15685)
+> По мотивам PGPRO-16534, только ускорение, ждет хаестов
 
 #### PGPRO-16751 - [Транснефть] Segfault при INSERT
 [PGPRO-16751](https://jira.postgrespro.ru/browse/PGPRO-16751)
 > Highest, 
 > Падения которые иногда ловим на src/test/recovery для PGPRO-16751 это видимо тоже что и в https://jira.postgrespro.ru/browse/PGPRO-16485
-
-#### PGPRO-16534 - Отложенное создание страниц временных таблиц и aio
-[PGPRO-16534](https://jira.postgrespro.ru/browse/PGPRO-16534)
 
 <!-- =============================================================================================================== -->
 ## In waiting ...
@@ -99,6 +103,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-16534 - Отложенное создание страниц временных таблиц и aio
+[PGPRO-16534](https://jira.postgrespro.ru/browse/PGPRO-16534)
+> Ok: 2026-02-02
 
 #### PGPRO-12242 - [РЖД] PANIC: ERRORDATA_STACK_SIZE exceeded при использовании oracle_fdw
 [PGPRO-12242](https://jira.postgrespro.ru/browse/PGPRO-12242)
