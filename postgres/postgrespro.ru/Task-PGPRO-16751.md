@@ -381,7 +381,7 @@ cd -
 
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
-export LOG=~/027_stream_regress_primary_err_ee18_catch_mistake.log
+export LOG=~/027_stream_regress_primary_err_ee18_catch_mistake_2.log
 
 cd ~/pgpro && (
   echo "Info - PGPRO-16751-ent-18, fix, patch force_rehash.patch" >> ${LOG}
