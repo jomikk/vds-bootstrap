@@ -3,7 +3,7 @@
   <database-model serializer="dbm" dbms="ORACLE" family-id="ORACLE" format-version="4.53">
     <root id="1">
       <ServerVersion>23.26.0.0.0</ServerVersion>
-      <TablespacesHash>27687836457</TablespacesHash>
+      <TablespacesHash>26260084262</TablespacesHash>
       <TenantCategory>CDB</TenantCategory>
     </root>
     <schema id="2" parent="1" name="ANONYMOUS">
@@ -44,13 +44,13 @@
       <AutoIntrospectionLevel>3</AutoIntrospectionLevel>
       <CreatedTimestamp>2026-01-13.15:16:27</CreatedTimestamp>
       <Current>1</Current>
-      <LastIntrospectionL1Timestamp>2026-01-20.08:41:58</LastIntrospectionL1Timestamp>
-      <LastIntrospectionL2Timestamp>2026-01-20.08:41:58</LastIntrospectionL2Timestamp>
-      <LastIntrospectionL3Timestamp>2026-01-20.08:41:58</LastIntrospectionL3Timestamp>
+      <LastIntrospectionL1Timestamp>2026-02-03.11:37:56</LastIntrospectionL1Timestamp>
+      <LastIntrospectionL2Timestamp>2026-02-03.11:37:56</LastIntrospectionL2Timestamp>
+      <LastIntrospectionL3Timestamp>2026-02-03.11:37:56</LastIntrospectionL3Timestamp>
       <LastIntrospectionLevel>3</LastIntrospectionLevel>
-      <LastIntrospectionLocalTimestamp>2026-01-20.05:42:01</LastIntrospectionLocalTimestamp>
+      <LastIntrospectionLocalTimestamp>2026-02-03.08:37:56</LastIntrospectionLocalTimestamp>
       <LastIntrospectionVersion>200820</LastIntrospectionVersion>
-      <ModifiedTimestamp>2026-01-20.08:39:01</ModifiedTimestamp>
+      <ModifiedTimestamp>2026-02-03.10:48:43</ModifiedTimestamp>
       <ObjectId>136</ObjectId>
     </schema>
     <schema id="7" parent="1" name="CTXSYS">
@@ -618,16 +618,16 @@
     </user>
     <table id="82" parent="6" name="ARCHIVE">
       <CreatedTimestamp>2026-01-20.09:53:29</CreatedTimestamp>
-      <DetailsLevel>2</DetailsLevel>
+      <DetailsLevel>3</DetailsLevel>
       <ModifiedTimestamp>2026-01-20.09:53:29</ModifiedTimestamp>
       <ObjectId>96879</ObjectId>
       <TemporaryPreserve>1</TemporaryPreserve>
     </table>
     <table id="83" parent="6" name="ORATAB">
-      <CreatedTimestamp>2026-01-20.10:00:33</CreatedTimestamp>
-      <DetailsLevel>2</DetailsLevel>
-      <ModifiedTimestamp>2026-01-20.10:00:33</ModifiedTimestamp>
-      <ObjectId>96883</ObjectId>
+      <CreatedTimestamp>2026-02-03.10:48:43</CreatedTimestamp>
+      <DetailsLevel>3</DetailsLevel>
+      <ModifiedTimestamp>2026-02-03.10:48:43</ModifiedTimestamp>
+      <ObjectId>104070</ObjectId>
       <TemporaryPreserve>1</TemporaryPreserve>
     </table>
     <table id="84" parent="6" name="TEST">
@@ -641,23 +641,23 @@
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>3</FileId>
-      <FileSize>211200</FileSize>
+      <FileSize>212480</FileSize>
       <IncrementBy>1280</IncrementBy>
       <MaxSize>4294967293</MaxSize>
       <OnlineStatus>E</OnlineStatus>
       <Position>1024</Position>
-      <UserSize>202508</UserSize>
+      <UserSize>203788</UserSize>
     </data-file>
     <data-file id="86" parent="41" name="/opt/oracle/oradata/FREE/system01.dbf">
       <AutoExtensible>1</AutoExtensible>
       <AvailabilityStatus>A</AvailabilityStatus>
       <FileId>1</FileId>
-      <FileSize>139520</FileSize>
+      <FileSize>140800</FileSize>
       <IncrementBy>1280</IncrementBy>
       <MaxSize>4294967293</MaxSize>
       <OnlineStatus>S</OnlineStatus>
       <Position>1024</Position>
-      <UserSize>139392</UserSize>
+      <UserSize>140672</UserSize>
     </data-file>
     <data-file id="87" parent="42" name="/opt/oracle/oradata/FREE/temp01.dbf">
       <AutoExtensible>1</AutoExtensible>

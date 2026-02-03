@@ -9,11 +9,18 @@ ss -xlp | grep .s.PGSQL.
 ps aux | grep bin/[p]ostgres
 ```
 
+```bash
+# Сброс отслеживаемых файлов к последнему коммиту:
+git reset --hard   
+# Удаление неотслеживаемых файлов и директорий:
+git clean -dfxq
+```
+
 
 ```bash
 # Скрипт подготовки БД.
 # ----------------------------------------------------------------------------------------------------------------------
-export task=~ #/task/15685/
+export task=~/task/15685/
 export upstream=origin/15685-ent-18-qa
 export patch=./../patch/log.patch
 
@@ -27,8 +34,8 @@ cd ${task} && (
     git clean -dfxq
     git reset --hard
     git checkout ${upstream}
-    echo -e "\033[92m repo : $(git remote -v) \033[0m"
-    echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
+    echo -e "\033[92mRepo : $(git remote -v) \033[0m"
+    echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
 #    git apply --check ${patch} \
 #      && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}") \
@@ -39,8 +46,8 @@ cd ${task} && (
       CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
       echo "install-world-bin ..."
       make -sj$(nproc) install-world-bin
-      make -s -C src/test/modules/test_aio install
-      make -s -C src/test/modules/test_tempbuffers install
+#      make -s -C src/test/modules/test_aio install
+#      make -s -C src/test/modules/test_tempbuffers install
       cd install && (
         echo "pwd : $(pwd)"
         ./bin/initdb -D ./data -k --no-locale
@@ -69,7 +76,7 @@ cd ${task} && (
                                     -c "select pg_backend_pid(), version();"
                                     
         
-        ./bin/pg_ctl stop -D ./data
+#        ./bin/pg_ctl stop -D ./data
       )
       cd ..
 #      make -s -C src/test installcheck
@@ -220,16 +227,15 @@ EOF
 
 ### 3. Запуск с санитайзерами GCC
 
-
 ```bash
 # На собранном /usr/bin/gcc недостает библиотек,, либо ссылок на библиотеки, собираем на /usr/bin/gcc-15
 export task=~/task/15685/
 export upstream=origin/15685-ent-18-qa
 
-export UTILS=~/repo/git.postgrespro.ru/qa/utils/
-chmod a+x ${UTILS}/combinator.py
+export utils=~/repo/git.postgrespro.ru/qa/utils/
+chmod a+x ${utils}/combinator.py
     
-cat > ${UTILS}/extra.conf << EOF
+cat > ${utils}/extra.conf << EOF
 fsync = off
 client_min_messages = log
 log_min_messages = notice
@@ -246,11 +252,10 @@ cd ${task} && (
   test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
   cd pgpro && (
     git fetch --all
+    git reset --hard   
     git clean -dfxq
-    git reset --hard
     git checkout ${upstream}
-  
-    echo -e "\033[92m commit: $(git rev-parse HEAD) \033[0m"
+    git rev-parse HEAD
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
   
 #    export PATCH=./../patch/log.patch
@@ -272,44 +277,350 @@ cd ${task} && (
             # если поменять префикс на такой, .ci не отработает, это какая-то ерунда.
             # --prefix=$(pwd)/pgsql
       
-    echo "install-world-bin ..."
+    echo "install ..."
     make -sj$(nproc) install-world-bin
     make -s -C src/test/modules/test_aio install
     make -s -C src/test/modules/test_tempbuffers install   
     
     make -s -C src/test check      
-    make -s -C src/test/modules/test_aio check
-    make -s -C src/test/modules/test_tempbuffers check
+#    make -s -C src/test/modules/test_aio check
+#    make -s -C src/test/modules/test_tempbuffers check
   
-    LABEL=$(echo ${upstream} | sed -n 's/origin\///p')
+    label=$(echo ${upstream} | sed -n 's/origin\///p')
     
     for i in $(seq 100); do
-      IDATE=$(date +"%Y%m%d_%H%M%S_%3N")
-           
-      echo -e "\033[31mIteration ${i}\033[0m";
-      echo "date: ${IDATE}"
+      id=$(date +"%Y%m%d_%H%M%S_%3N")
+
+      echo -e "Iteration ${i}, date: ${id}"
     
-      COMBINATOR=${UTILS}/${LABEL}/comb_${IDATE}
-      mkdir -p ${COMBINATOR}
-      mkdir -p ${COMBINATOR}/log
+      combinator=${utils}/${label}/comb_${id}
+      mkdir -p ${combinator}, ${combinator}/log
       
       # Makefile.global
-  
       NO_TEMP_INSTALL=1 \
-      TEMP_CONFIG=${UTILS}/extra.conf \
-      EXTRA_REGRESS_OPTS="--launcher=${UTILS}/combinator.py" \
-      COMBINATOR_HISTORY_DIR=${COMBINATOR} \
-      make check > ${UTILS}/check_${IDATE}.log 2>&1;
+      TEMP_CONFIG=${utils}/extra.conf \
+      EXTRA_REGRESS_OPTS="--launcher=${utils}/combinator.py" \
+      COMBINATOR_HISTORY_DIR=${combinator} \
+      make -C src/test check > ${utils}/check_${id}.log 2>&1;
         
-      cp -f src/test/regress/log/* ${COMBINATOR}/log/
+      cp -f src/test/regress/log/* ${combinator}/log/
       
       sleep 3;
     done;
   )
 )
+ss -xlp | grep .s.PGSQL.
+cd -
 ```
 
 
 ```bash
 coredumpctl list | grep 2025-02-02
 ```
+
+
+
+###  Тест с oracle_fdw
+
+```bash
+# Когда установлен sshpass, чтобы не вводить пароль
+# Требуется повторять команду после перезагрузки хоста.
+sshpass -p 'TestPass1'  ssh -Nf -L 1521:localhost:1521 -p 25069 test@tstfrm5.l.postgrespro.ru
+```
+```bash
+# Найти работающий туннель, закрыть используя: kill -9 <pid>
+ps aux | grep [1]521
+```
+
+
+```bash
+# Запускаем sql клиент с предварительным соединением as sysdba:
+sqlplus SYS/123456@localhost:1521/FREE as sysdba
+```
+```sql
+-- Найдите процессы, потребляющие много PGA
+SELECT s.sid, s.serial#, s.username, s.program, p.PGA_ALLOC_MEM/1024/1024 AS PGA_MB
+FROM v$session s JOIN v$process p ON s.paddr = p.addr
+ORDER BY p.PGA_ALLOC_MEM DESC;
+
+-- Лимиты PGA
+SELECT name, value/1024/1024/1024 AS GB FROM v$parameter WHERE name LIKE '%pga%';
+
+-- Убить проблемные сессии
+ALTER SYSTEM KILL SESSION 'sid,serial#' IMMEDIATE;
+```
+
+### Guid
+```bash
+cat /proc/sys/kernel/random/uuid
+```
+
+
+```bash
+# Link 3a8cda16-2570-4e70-b5f2-9ba2b0cbf656
+# Скрипт подготовки БД с доступными расширениями fdw, при условии что все необходимые клиенты установлены.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/15685/
+export upstream=origin/15685-ent-18-qa
+
+mkdir -p ${task}
+cd ${task} && (
+      
+  test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
+  test -d oracle_fdw ||git clone git@git.postgrespro.ru:pgpro-pkg/oracle_fdw.git oracle_fdw
+  
+  cd pgpro && (
+  
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout ${upstream}
+  
+    echo -e "\033[92m repo : $(git remote -v) \033[0m"
+    echo -e "\033[92m commit : $(git rev-parse HEAD) \033[0m"
+    
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    git -C ../oracle_fdw fetch --all
+    git -C ../oracle_fdw clean -dfxq
+    git -C ../oracle_fdw reset --hard
+    git -C ../oracle_fdw checkout master
+    
+    echo -e "\033[92m repo : $(git -C ../oracle_fdw remote -v) \033[0m"
+    echo -e "\033[92m commit : $(git -C ../oracle_fdw rev-parse HEAD) \033[0m"
+    
+    git -C ../oracle_fdw --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    # Запуск make в репозитории проекта oracle_fdw, это загрузит версию для сборки 
+    make -s -C ../oracle_fdw
+    
+    # Копирование версии для сборки в дерево исходного кода ПГ
+    mkdir -p contrib/oracle_fdw
+    cp -rp ../oracle_fdw/oracle_fdw/* contrib/oracle_fdw/
+    
+    # Установка путей к клиенту oracle (необходимо для сборки расширения)
+    export PATH=/usr/lib/oracle/19.29/client64/bin:$PATH
+    export ORACLE_HOME=/usr/lib/oracle/19.29/client64
+    export TNS_ADMIN=$ORACLE_HOME/lib/network/admin    
+      
+    mkdir -p build
+   
+    cd build && (
+      echo "pwd : $(pwd)"
+      echo "configure ... "    
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin
+
+      echo "../contrib/oracle_fdw install ..."
+      # сборка расширения oracle_fdw      
+      make -s -C ../contrib/oracle_fdw install PG_CONFIG=$(pwd)/install/bin/pg_config
+
+      cd install && (
+        echo "pwd : $(pwd)"
+
+        ./bin/initdb -D ./data -k --no-locale
+ 
+        # Check options - postgresql.conf
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+      
+        echo "Check options - postgresql.conf; $(date)"
+        sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+        sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+#        sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
+        sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
+  
+        sed -n '/^log_min_messages/{=;p}' ${CONF}
+        sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+        sed -n '/io_method/{=;p}' ${CONF}
+        sed -n '/io_max_concurrency/{=;p}' ${CONF}
+      
+        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select pg_backend_pid(), version();select * from pg_available_extensions where name like '%fdw';"
+      
+#        ./bin/pg_ctl stop -D ./data
+      )
+    )
+  )
+)
+
+cd -
+```
+
+#### Oracle
+
+```sql
+-- В Oracle 23c появилась поддержка IF EXISTS
+drop table if exists oratab;
+
+create table oratab (id int);
+insert into oratab(ID) select LEVEL AS generated_number from dual connect by LEVEL <= 500010;
+commit;
+
+-- Проверяем количество после изменений из ПГ
+select count(*) from oratab;
+
+```
+
+#### Postgres
+
+```sql
+select pg_backend_pid(), version();
+
+
+-- Показать все доступные расширения в базе данных
+select * from pg_available_extensions;
+
+create extension if not exists oracle_fdw;
+
+-- Показать все установленные расширения в базе данных
+select * from pg_extension;
+
+-- Server by oracle_fdw ----------------------------------------------------------------------------------------
+drop server if exists oradb cascade;
+
+-- postgres/postgrespro.ru/_podman.md
+create server oradb foreign data wrapper oracle_fdw options (dbserver 'conn1');
+grant usage on foreign server oradb to jomikk;
+create user mapping for jomikk server oradb options (user 'C##FDW', password '123456');
+
+drop foreign table if exists fdw_oratab;
+create foreign table fdw_oratab(id int) server oradb options (schema 'C##FDW', table 'ORATAB');
+
+-- Data ---------------------------------------------------------------------------------------------------------------
+
+-- PostgreSQL: Генератор 1000 строк
+insert into fdw_oratab (id) select g.id from generate_series(1, 1000) as g(id);
+
+select count(*) from fdw_oratab;
+
+drop table if exists test;
+create temp table test as select * from fdw_oratab;
+ALTER TABLE test SET (parallel_workers = 0);
+create index test_idx on test (id);
+
+drop table if exists test2;
+create temp table test2 as select * from generate_series(0,500) as a, test;
+ALTER TABLE test2 SET (parallel_workers = 3);
+create index test_idx2 on test2 (a, generate_series);
+
+
+drop table if exists test3;
+create temp table test3 as select * from generate_series(0,500) as b, test2;
+ALTER TABLE test3 SET (parallel_workers = 2);
+create index test_idx3 on test3 (b, a, generate_series);
+
+reindex index test_idx3;
+reindex index test_idx2;
+
+select * from test3;
+
+
+select pg_relation_filepath('test'), pg_relation_filepath('test2'), pg_relation_filepath('test3');
+
+select
+    pg_relation_filepath('test3') AS relative_path,
+    current_setting('data_directory') || '/' || pg_relation_filepath('test3') AS absolute_path;
+
+
+create extension if not exists pageinspect;
+
+
+select * from page_header(get_raw_page('test', 0));
+
+-- Посмотреть XID на уровне страницы
+select
+    lp as tuple_number,
+    t_xmin as creating_xid,
+    t_xmax as deleting_xid,
+    t_ctid as current_ctid,
+    -- Флаги
+    t_infomask, --t_infomask::bit(16), 256::bit(9),
+    (t_infomask & 256) != 0 as xmin_frozen,    -- HEAP_XMIN_FROZEN
+    (t_infomask & 512) != 0 as xmin_committed, -- HEAP_XMIN_COMMITTED
+    (t_infomask & 1024) != 0 as xmax_committed, -- HEAP_XMAX_COMMITTED
+    tuple_data_split('test3'::regclass, t_data, t_infomask, t_infomask2, t_bits, true)
+from heap_page_items(get_raw_page('test3', 1000));
+
+
+update test3 set a=1 where b=2;
+
+
+```
+
+
+
+
+```bash
+# stop
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/15685/
+
+cd ${task}/pgpro/build/install/ && 
+(
+  test -f ./data/postmaster.pid && ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
+
+
+
+
+
+
+
+## By PGPRO-14014
+
+```sql
+-- https://jira.postgrespro.ru/browse/PGPRO-14014
+-- Собрано postgres/postgrespro.ru/Task-PGPRO-15685.md, Link 3a8cda16-2570-4e70-b5f2-9ba2b0cbf656
+
+
+-- session 1 :
+select pg_backend_pid(), version();
+
+drop table if exists test;
+create temp table test (id int);
+insert into test select generate_series(1, 1000);
+
+
+-- Находим pg_temp_N, где N - номер бэкенда
+select schemaname, tablename, tableowner, tablespace from pg_tables where tablename = 'test';
+
+-- session 2 : ---------------------------------------------------------------------------------------------------- -->
+-- select pg_backend_pid(), version();
+-- drop table pg_temp_1.test;
+
+select schemaname, tablename, tableowner, tablespace from pg_tables where tablename = 'test';
+
+-- session 1:
+create temp table test (id int);
+-- [42P07] ERROR: relation "test" already exists
+
+drop table if exists test;
+-- [XX000] ERROR: tuple concurrently deleted
+
+
+-- session 2 : ---------------------------------------------------------------------------------------------------- -->
+-- commit;
+
+drop table if exists test;
+-- [XX000] ERROR: could not open relation with OID 16386
+
+-- session 2 : ---------------------------------------------------------------------------------------------------- -->
+-- create temp table test (id int);
+-- Ok
+```
+
+
+
+
+
+
