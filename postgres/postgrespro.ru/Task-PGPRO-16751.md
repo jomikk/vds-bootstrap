@@ -169,6 +169,11 @@ sshpass -p 'TestPass1' scp -P 25068 test@tstfrm5.l.postgrespro.ru:~/027_stream_r
 ```
 
 ```bash
+# Отправить файл с ВМ с ПГ на PC
+sshpass -p 'TestPass1' scp -r -P 25068 test@tstfrm5.l.postgrespro.ru:~/pgpro/src/test/recovery ~/task/16751/upload/
+```
+
+```bash
 ss -xlp | grep .s.PGSQL.
 ```
 ```bash
@@ -352,7 +357,7 @@ cd -
 # ----------------------------------------------------------------------------------------------------------------------
 # Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
 export PATCH=~/force_rehash.patch
-export CHECK=origin/PGPRO-16751-ent-18
+export CHECK=origin/PGPRO-16751-ent-master
 
 cd ~/pgpro && (
   # git fetch --all
@@ -381,7 +386,7 @@ cd -
 
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
-export LOG=~/027_stream_regress_primary_err_ee18_catch_mistake_3.log
+export LOG=~/027_stream_regress_primary_err_ee19.log
 
 cd ~/pgpro && (
   echo "Info - PGPRO-16751-ent-18, fix, patch force_rehash.patch" >> ${LOG}
@@ -403,7 +408,7 @@ cd ~/pgpro && (
         echo "----- : ---------------------------------------";
       } >> ${LOG}
     )
-    test $result -eq 0 || break
+#    test $result -eq 0 || break
     ((counter++))
   done
 )
@@ -940,8 +945,68 @@ grant execute on function nr_nrec_universal() to public;
 
 
 
+### Воспроизводит падение PGPRO-16540 4 на 1000 итераций
 
+```bash
+# ----------------------------------------------------------------------------------------------------------------------
+# Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
+export PATCH=~/force_rehash.patch
+export CHECK=origin/PGPRO-16751-ent-18
 
+cd ~/pgpro && (
+  # git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout ${CHECK} 
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  git apply --check ${PATCH} \
+      && (
+           git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}"
+           echo "configure ... "
+           CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+           echo "install-world-bin ..."
+           make -sj$(nproc) install-world-bin
+           cd install && (
+             echo "install : $(pwd)"
+             ./bin/initdb -D ./data -k --no-locale
+             ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+             ./bin/psql --pset=pager=off -d 'postgres'  -c "select pg_backend_pid(), version();"
+           )
+           echo -e "\033[32mTime to run the test.\033[0m"
+         ) \
+      || echo -e "\033[31m[Err] git apply patch:\033[0m${PATCH}"
+)
+cd -
 
+# Упрощение для Jira.
+# ----------------------------------------------------------------------------------------------------------------------
+export LOG=~/027_stream_regress_primary_err_ee18_catch_mistake_4.log
+
+cd ~/pgpro && (
+  echo "Info - PGPRO-16751-ent-18, fix, patch force_rehash.patch" >> ${LOG}
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso >> ${LOG}
+  echo "----- :";
+  counter=1
+  while true; do 
+    echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
+    make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+    {
+      test $result -eq 0 \
+        && echo "Ok : $(date), item : ${counter}" \
+        || echo "Error : --------------------------------------- : $(date), item : ${counter}"
+    } >> ${LOG}
+    test $result -eq 0 || (
+      {
+        grep   'Failed process was running:' src/test/recovery/tmp_check/log/027_stream_regress_primary.log;
+        sed -n '/^not ok [0-9][0-9]*/{p;q;}' src/test/recovery/tmp_check/regression.out;
+        echo "----- : ---------------------------------------";
+      } >> ${LOG}
+    )
+    test $result -eq 0 || break
+    ((counter++))
+  done
+)
+  
+```
 
 

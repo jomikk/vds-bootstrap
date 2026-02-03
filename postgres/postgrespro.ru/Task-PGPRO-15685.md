@@ -288,7 +288,7 @@ cd ${task} && (
   
     label=$(echo ${upstream} | sed -n 's/origin\///p')
     
-    for i in $(seq 100); do
+    for i in $(seq 1000); do
       id=$(date +"%Y%m%d_%H%M%S_%3N")
 
       echo -e "Iteration ${i}, date: ${id}"
@@ -315,7 +315,7 @@ cd -
 
 
 ```bash
-coredumpctl list | grep 2025-02-02
+coredumpctl list | grep 2025-02-03
 ```
 
 
