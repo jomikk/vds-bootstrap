@@ -381,7 +381,7 @@ cd -
 
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
-export LOG=~/027_stream_regress_primary_err_ee18_catch_mistake_2.log
+export LOG=~/027_stream_regress_primary_err_ee18_catch_mistake_3.log
 
 cd ~/pgpro && (
   echo "Info - PGPRO-16751-ent-18, fix, patch force_rehash.patch" >> ${LOG}
@@ -402,8 +402,8 @@ cd ~/pgpro && (
         sed -n '/^not ok [0-9][0-9]*/{p;q;}' src/test/recovery/tmp_check/regression.out;
         echo "----- : ---------------------------------------";
       } >> ${LOG}
-      test $result -eq 0 || break
     )
+    test $result -eq 0 || break
     ((counter++))
   done
 )
