@@ -908,22 +908,55 @@ $ git clone git@github.com:postgrespro/rum.git ./postgrespro/rum
 
 [Шпаргалка по работе с Tmux (терминальный мультиплексор)](https://habr.com/ru/articles/327630/)
 
-```
-$ sudo apt-get install tmux
-```
-
-Создать новую сессию:
-```
-$ tmux new-session -s <имя>
+```bash
+# Ubuntu
+sudo apt-get install tmux -y
+# Fedora/RED OS
+sudo dnf install tmux -y
 ```
 
-Подключится к сессии:
+```bash
+# Создать новую сессию:
+tmux new-session -s <имя>
 ```
-$ tmux attach -t <имя> или $ tmux a -t <имя> - 
-```
-Отключится от сессии ```[ctrl] + [b],[d]``` 
 
-Не делать ```$ exit ``` это закроет сессию все запущенные процессы будут завершены.
+```bash
+# Отключиться  от сессии ( [ctrl] + [b],[d] ):
+tmux detach
+```
+
+```bash
+# Подключится к сессии:
+tmux attach -t <имя>
+tmux a -t <имя>
+```
+
+Не делать ```exit ``` для выхода из сессии, это закроет сессию все запущенные под ней процессы будут завершены.
+
+
+```bash
+# Внутри сессии
+
+# Просмотр всех настроек:
+tmux show-options -g
+# Установить лимит в 50000 строк 
+tmux set-option history-limit 50000
+# Включить мышь для скроллинга
+tmux set-option mouse on 
+# Войти в режим копирования (прокрутки) ( [ctrl] + [b], [, затем используя PageUp/PageDown или стрелки
+# Выйти из режима копирования [q] или [Esc]
+```
+
+```bash
+# Настройки tmux через файл конфигурации
+cat > ~/.tmux.conf << EOF
+set -g history-limit 50000      # 50 тысяч строк истории
+set -g mouse on                 # Включить мышь для скроллинга
+EOF
+
+tmux source-file ~/.tmux.conf
+```
+
 
 ```bash
 #!/bin/bash
