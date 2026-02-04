@@ -22,6 +22,7 @@ git clean -dfxq
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/15685/
 export upstream=origin/15685-ent-18-qa
+#export upstream=d45fac335eead86da97447081c9cee2a37096a73
 export patch=./../patch/log.patch
 
 mkdir -p ${task}
@@ -46,8 +47,8 @@ cd ${task} && (
       CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
       echo "install-world-bin ..."
       make -sj$(nproc) install-world-bin
-#      make -s -C src/test/modules/test_aio install
-#      make -s -C src/test/modules/test_tempbuffers install
+      make -s -C src/test/modules/test_aio install
+      make -s -C src/test/modules/test_tempbuffers install
       cd install && (
         echo "pwd : $(pwd)"
         ./bin/initdb -D ./data -k --no-locale
@@ -87,6 +88,39 @@ cd ${task} && (
 ss -xlp | grep .s.PGSQL.
 cd -
 ```
+
+```bash
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/15685/
+export log=${task}/test_tempbuffers.log
+
+cd ${task}/pgpro/build && (
+  echo "Info - ~/task/15685/" >> ${log}
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso >> ${log}
+  echo "----- :";
+  counter=1
+  while true; do 
+    echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
+    make -s -C src/test/modules/test_tempbuffers installcheck 2>&1 ; result=$?
+    {
+      test $result -eq 0 \
+        && echo "Ok : $(date), item : ${counter}" \
+        || echo "Error : --------------------------------------- : $(date), item : ${counter}"
+    } >> ${log}
+    test $result -eq 0 || (
+      {
+        grep   'Failed process was running:' src/test/recovery/tmp_check/log/027_stream_regress_primary.log;
+        sed -n '/^not ok [0-9][0-9]*/{p;q;}' src/test/recovery/tmp_check/regression.out;
+        echo "----- : ---------------------------------------";
+      } >> ${log}
+    )
+#    test $result -eq 0 || break
+    ((counter++))
+  done
+)
+
+```
+
 ```sql
 ~/task/15685/pgpro
 select pg_backend_pid(), version();

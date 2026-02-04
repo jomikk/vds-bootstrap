@@ -386,7 +386,7 @@ cd -
 
 # Упрощение для Jira.
 # ----------------------------------------------------------------------------------------------------------------------
-export LOG=~/027_stream_regress_primary_err_ee19.log
+export LOG=~/027_stream_regress_primary_err_ee19_2.log
 
 cd ~/pgpro && (
   echo "Info - PGPRO-16751-ent-18, fix, patch force_rehash.patch" >> ${LOG}
@@ -396,6 +396,8 @@ cd ~/pgpro && (
   while true; do 
     echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
     make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+    # Попробовать такой запуск: регрессионный тест
+    make -C src/test/regress installcheck FILE=btree_index 2>&1 ; result=$?
     {
       test $result -eq 0 \
         && echo "Ok : $(date), item : ${counter}" \

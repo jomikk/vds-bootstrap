@@ -77,22 +77,9 @@ https://jira.postgrespro.ru/browse/IDEA-288
 [PGPRO-16857](https://jira.postgrespro.ru/browse/PGPRO-16857)
 > Highest, Postgres ProPGPRO-13227
 
-#### PGPRO-15685 - Ускорить TRUNCATE в local temp buffers большого размера
-[PGPRO-15685](https://jira.postgrespro.ru/browse/PGPRO-15685)
-> По мотивам PGPRO-16534, только ускорение, ждет хаестов
-
-#### PGPRO-16751 - [Транснефть] Segfault при INSERT
-[PGPRO-16751](https://jira.postgrespro.ru/browse/PGPRO-16751)
-> Highest, 
-> Падения которые иногда ловим на src/test/recovery для PGPRO-16751 это видимо тоже что и в https://jira.postgrespro.ru/browse/PGPRO-16485
-
 <!-- =============================================================================================================== -->
 ## In waiting ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
-
-#### PGPRO-15685 - Ускорить TRUNCATE в local temp buffers большого размера
-[PGPRO-15685](https://jira.postgrespro.ru/browse/PGPRO-15685)
-> Подписался на нее сделать как будет готова так как перекликается PGPRO-16534
 
 #### PGPRO-15002 - [ЦОКР (Казначейство)] SVAP. Ситуация с подменой данных через FDW
 [PGPRO-15002](https://jira.postgrespro.ru/browse/PGPRO-15002)
@@ -103,6 +90,18 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-15685 - Ускорить TRUNCATE в local temp buffers большого размера
+[PGPRO-15685](https://jira.postgrespro.ru/browse/PGPRO-15685)
+> По мотивам PGPRO-16534, только ускорение, ждет хаестов.
+> Хотел поживится идяеми на PGPRO-14014, но обозначилась дополнительная проблема для той же PGPRO-14014.
+> Ok: 2026-02-04
+
+#### PGPRO-16751 - [Транснефть] Segfault при INSERT
+[PGPRO-16751](https://jira.postgrespro.ru/browse/PGPRO-16751)
+> Highest, Ok: 2026-02-04
+> Падения которые иногда ловим на src/test/recovery для PGPRO-16751 это видимо тоже что и в https://jira.postgrespro.ru/browse/PGPRO-16485
+> Встретилось падение для PGPRO-16540
 
 #### PGPRO-16534 - Отложенное создание страниц временных таблиц и aio
 [PGPRO-16534](https://jira.postgrespro.ru/browse/PGPRO-16534)
