@@ -20,6 +20,11 @@ pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -
 ps aux | grep bin/[p]ostgres
 ```
 
+```bash
+# Принудительное переключение (потеряет изменения!)
+git checkout -f origin/16857-ent-18
+```
+
 ### PGPRO
 
 ```bash
@@ -110,21 +115,136 @@ elog(LOG, "[src//backend//access//heap//heapam.c:9017:return MultiXactIdSafeGetU
 
 
 ```bash
-# Скрипт подготовки кода и БД под upstream для IDE.
+# 1.1 Собираем БД на std на котором XID is 32bit, проверяем версию и останавливаем БД.
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16857/
+export pgpro=std
+export upstream=origin/std-18
+
+mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+      
+  test -d ${pgpro} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pgpro}
+  
+  cd ${pgpro} && ( 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout ${upstream}
+    echo -e "\033[92mRepo : $(git remote -v) \033[0m"
+    echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    mkdir -p build
+    cd build && (
+      echo "configure ..."    
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin
+      cd install && (
+        echo "pwd : $(pwd)"
+        # ./bin/initdb -D ./data -k --no-locale
+        ./bin/initdb -D ./data -k
+ 
+        # Check options - postgresql.conf
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+      
+        echo "Check options - postgresql.conf; $(date)"
+        sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+        sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+        # sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
+        sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
+  
+        sed -n '/^log_min_messages/{=;p}' ${CONF}
+        sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+        sed -n '/io_method/{=;p}' ${CONF}
+        sed -n '/io_max_concurrency/{=;p}' ${CONF}
+      
+        ./bin/pg_ctl start -D ./data -l ${LOG}
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select pg_backend_pid(), version();"
+        # ./bin/pg_ctl stop -D ./data
+      )
+      cd ..
+      # Сделает все тесты которые по сути директории в src/test 
+      make -s -C src/test installcheck
+  
+    )
+  )
+)
+
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+
+```bash
+# 1.1.2 Создаем объекты БД для тестирования на std. 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+export pgpro=std
+
+cd ${task}/${pgpro}/build/install && (
+  
+  export LOG=./data/postgresql.logfile
+
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+  sleep 5
+  # ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/data_to_std.sql  
+  ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/northwind.sql  
+  ./bin/pg_ctl stop -D ./data
+)
+
+cd -
+```
+
+```bash
+# 1.1.2 Создаем объекты БД для тестирования на std. 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+export pgpro=std
+
+cd ${task}/${pgpro}/build/install && (
+  
+  export LOG=./data/postgresql.logfile
+
+  #./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+  # sleep 5
+  # ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/data_to_std.sql  
+  # ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/northwind.sql  
+  ./bin/pg_ctl stop -D ./data
+)
+
+cd -
+```
+
+
+
+```bash
+# 1.2 Собираем БД на ent на котором XID is 64bit, проверяем версию и останавливаем БД.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+export pgpro=ent
 export upstream=origin/16857-ent-18
 export patch=./../patch//log-16857.patch
 
 mkdir -p ${task}
 cd ${task} && (
 
-  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
     && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
       
-  test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
+  test -d ${pgpro} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pgpro}
   
-  cd pgpro && ( 
+  cd ${pgpro} && ( 
     git fetch --all
     git clean -dfxq
     git reset --hard
@@ -156,7 +276,7 @@ cd ${task} && (
         sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
         sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
         sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
-#        sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
+        # sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
         sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
   
         sed -n '/^log_min_messages/{=;p}' ${CONF}
@@ -166,16 +286,299 @@ cd ${task} && (
         sed -n '/io_method/{=;p}' ${CONF}
         sed -n '/io_max_concurrency/{=;p}' ${CONF}
       
-        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
-        ./bin/psql --pset=pager=off -d 'postgres' \
-                                    -c "select pg_backend_pid(), version();"
-        ./bin/pg_ctl stop -D ./data
+#        ./bin/pg_ctl start -D ./data -l ${LOG}
+#        ./bin/psql --pset=pager=off -d 'postgres' \
+#                                    -c "select pg_backend_pid(), version();"
+#        ./bin/pg_ctl stop -D ./data
       )
     )
   )
 )
 
 ss -xlp | grep .s.PGSQL.
+cd -
+```
+```bash
+# 1.2.1 данные для ent.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+cd ${task}
+
+cat > check.sql << EOF
+
+select pg_backend_pid(), current_timestamp, version();
+
+-- create extension if not exists pg_surgery;
+
+-- проверяем, установлено ли расширение в системе
+-- select * from pg_available_extensions where name = 'pg_surgery';
+
+-- проверяем, создано ли в текущей бд
+-- select * from pg_extension where extname = 'pg_surgery';
+
+-- пытаемся восстановить
+-- select pg_repair_page('critical_data'::regclass, 1);
+
+select * from critical_data where id = 5;
+
+select count(1) from critical_data;
+
+EOF
+
+ls -la
+cd -
+```
+
+
+```bash
+# 1.2.2  pg_upgrade. 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+export old=std
+export new=ent
+
+cd ${task}/${new}/build/install/ && 
+(
+  ./bin/pg_upgrade \
+     -D ./data -d ${task}/${old}/build/install/data \
+     -B ./bin  -b ${task}/${old}/build/install/bin; result=$?
+
+  test $result -eq 0 && 
+  (
+    echo '[Ok] pg_upgrade'
+  
+    export LOG=./data/postgresql.logfile
+  
+    ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+    sleep 5
+  
+    grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
+    grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
+    grep 'compute_xid_min_max' ${LOG} | echo "compute_xid_min_max = $(wc -l)"
+    grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
+    grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
+    grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
+    grep 'buffer_readv_report' ${LOG} | echo "buffer_readv_report = $(wc -l)"
+    grep 'shared_buffer_readv_complete_local' ${LOG} | echo "shared_buffer_readv_complete_local = $(wc -l)"
+    grep 'MultiXactIdSafeGetUpdateXid' ${LOG} | echo "MultiXactIdSafeGetUpdateXid = $(wc -l)"
+    
+    # ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/check.sql  
+    ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/query.sql  
+
+    grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
+    grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
+    grep 'compute_xid_min_max' ${LOG} | echo "compute_xid_min_max = $(wc -l)"
+    grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
+    grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
+    grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
+    grep 'buffer_readv_report' ${LOG} | echo "buffer_readv_report = $(wc -l)"
+    grep 'shared_buffer_readv_complete_local' ${LOG} | echo "shared_buffer_readv_complete_local = $(wc -l)"
+    grep 'MultiXactIdSafeGetUpdateXid' ${LOG} | echo "MultiXactIdSafeGetUpdateXid = $(wc -l)"
+    
+    ./bin/pg_ctl stop -D ./data    
+  
+  ) || echo '[Err] pg_upgrade'
+)
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+```terminaloutput
+
+[Ok] pg_upgrade
+waiting for server to start.... done
+server started
+convert_heap = 0
+convert_page = 0
+compute_xid_min_max = 0
+HeapTupleSafeGetUpdateXid = 0
+repack_heap_tuples = 0
+buffer_readv_complete = 1
+buffer_readv_report = 0
+shared_buffer_readv_complete_local = 0
+MultiXactIdSafeGetUpdateXid = 0
+ pg_backend_pid |       current_timestamp       |                                                   version                                                   
+----------------+-------------------------------+-------------------------------------------------------------------------------------------------------------
+         129609 | 2026-02-06 12:37:20.332967+03 | PostgreSQL 18.1 on x86_64-pc-linux-gnu, compiled by gcc-15 (GCC) 15.2.1 20250808 (Red Hat 15.2.1-1), 64-bit
+(1 row)
+
+ id |               data               |         created_at         
+----+----------------------------------+----------------------------
+  5 | 39c33ff73bbc7693ec28eb815b226448 | 2026-02-06 12:32:47.315782
+(1 row)
+
+ count  
+--------
+ 100000
+(1 row)
+
+convert_heap = 935
+convert_page = 938
+compute_xid_min_max = 100000
+HeapTupleSafeGetUpdateXid = 0
+repack_heap_tuples = 935
+buffer_readv_complete = 178
+buffer_readv_report = 0
+shared_buffer_readv_complete_local = 0
+MultiXactIdSafeGetUpdateXid = 0
+waiting for server to shut down.... done
+server stopped
+```
+
+
+
+
+```bash
+# 2.  Запускаем все возможные installcheck в src/test, смотрим как отрабатывает БД на измененном коде. 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+export pgpro=ent
+
+cd ${task}/${pgpro}/build/ && 
+(
+  # ./install/bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+  # sleep 5
+  
+  # Сделает все тесты которые по сути директории в src/test 
+  make -s -C src/test installcheck
+  
+  cd install && (
+    
+    export LOG=./data/postgresql.logfile
+
+    grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
+    grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
+    grep 'compute_xid_min_max' ${LOG} | echo "compute_xid_min_max = $(wc -l)"
+    grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
+    grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
+    grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
+    grep 'buffer_readv_report' ${LOG} | echo "buffer_readv_report = $(wc -l)"
+    grep 'shared_buffer_readv_complete_local' ${LOG} | echo "shared_buffer_readv_complete_local = $(wc -l)"
+    grep 'MultiXactIdSafeGetUpdateXid' ${LOG} | echo "MultiXactIdSafeGetUpdateXid = $(wc -l)"
+  )
+)
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+
+
+```bash
+# 3 тестовые запросы. 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+cd ${task}
+
+cat > step_1.sql << EOF
+
+select pg_backend_pid(), current_timestamp, version();
+
+-- 1. создаем тестовую бд
+-- create database page_repair_test;
+
+--select * from pg_database;
+
+-- 2. создаем таблицу и наполняем данными
+create table critical_data (
+                               id serial primary key,
+                               data text not null,
+                               created_at timestamp default now()
+);
+
+insert into critical_data (data)
+select md5(random()::text) from generate_series(1, 100000);
+
+-- 3. симулируем повреждение страниц
+-- запоминаем путь к файлу таблицы
+select pg_relation_filepath('critical_data');
+
+EOF
+
+
+cat > step_2.sql << EOF
+
+select pg_backend_pid(), current_timestamp, version();
+
+create extension if not exists pg_surgery;
+
+-- проверяем, установлено ли расширение в системе
+select * from pg_available_extensions where name = 'pg_surgery';
+
+-- проверяем, создано ли в текущей бд
+select * from pg_extension where extname = 'pg_surgery';
+
+-- пытаемся восстановить
+-- select pg_repair_page('critical_data'::regclass, 1);
+
+select * from critical_data where id = 5;
+
+EOF
+
+ls -la
+cd -
+```
+
+```bash
+# 4 Создаем объекты БД для тестирования, далее будем портить страницу. 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+
+cd ${task}/pgpro/build/install && (
+  
+  export LOG=./data/postgresql.logfile
+
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+  sleep 5
+  ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/step_1.sql  
+  ./bin/pg_ctl stop -D ./data
+)
+
+cd -
+```
+
+```bash
+# 5 Портим страницу, путь к файлу таблицы из: select pg_relation_filepath('critical_data'); 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+
+# Указываем путь к файлу таблицы
+export fp=./data/base/5/86371
+
+cd ${task}/pgpro/build/install && (
+  
+  test -f ${fp} && (dd if=/dev/urandom of=${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted') || echo 'the file is NOT corrupted'
+)
+
+cd -
+``` 
+
+
+```bash
+# 6 Попытка восстановить страницу. 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+
+cd ${task}/pgpro/build/install && (
+  
+  export LOG=./data/postgresql.logfile
+
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+  sleep 5
+  ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/step_2.sql  
+  # ./bin/pg_ctl stop -D ./data
+  
+    export LOG=./data/postgresql.logfile
+
+    grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
+    grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
+    grep 'could not convert block' ${LOG} | echo "could not convert block = $(wc -l)"
+    grep 'compute_xid_min_max' ${LOG} | echo "compute_xid_min_max = $(wc -l)"
+    grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
+    grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
+    grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
+    grep 'buffer_readv_report' ${LOG} | echo "buffer_readv_report = $(wc -l)"
+    grep 'shared_buffer_readv_complete_local' ${LOG} | echo "shared_buffer_readv_complete_local = $(wc -l)"
+    grep 'MultiXactIdSafeGetUpdateXid' ${LOG} | echo "MultiXactIdSafeGetUpdateXid = $(wc -l)"
+)
+
 cd -
 ```
 
@@ -192,3 +595,96 @@ cd -
 
 
 
+
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+
+cd ${task}/pgpro/build/install/ && 
+(
+  export LOG=./data/postgresql.logfile
+      
+    grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
+    grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
+    grep 'could not convert block' ${LOG} | echo "could not convert block = $(wc -l)"
+    grep 'compute_xid_min_max' ${LOG} | echo "compute_xid_min_max = $(wc -l)"
+    grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
+    grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
+    grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
+    grep 'buffer_readv_report' ${LOG} | echo "buffer_readv_report = $(wc -l)"
+    grep 'shared_buffer_readv_complete_local' ${LOG} | echo "shared_buffer_readv_complete_local = $(wc -l)"
+    grep 'MultiXactIdSafeGetUpdateXid' ${LOG} | echo "MultiXactIdSafeGetUpdateXid = $(wc -l)"
+)
+cd -
+```
+
+
+
+```bash
+# Шаблон структуры деревьев: source, build, install
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+export upstream=origin/16857-ent-18
+export patch=./../patch//log-16857.patch
+
+mkdir -p ${task}
+cd ${task} && (
+
+  echo "task folder: $(pwd)"
+  
+  cd pgpro && ( 
+  
+    echo "tree source code: $(pwd)"
+    
+    cd build && (
+      
+      echo "tree build: $(pwd)"
+      
+      cd install && (
+         echo "tree install: $(pwd)"
+      )
+    )
+  )
+)
+
+cd -
+```
+
+
+
+
+```bash
+# 1.1.1 данные для std. 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+cd ${task}
+
+cat > data_to_std.sql << EOF
+
+select pg_backend_pid(), current_timestamp, version();
+
+-- 1. создаем тестовую бд
+-- create database page_repair_test;
+
+--select * from pg_database;
+
+-- 2. создаем таблицу и наполняем данными
+create table critical_data (
+                               id serial primary key,
+                               data text not null,
+                               created_at timestamp default now()
+);
+
+insert into critical_data (data)
+select md5(random()::text) from generate_series(1, 100000);
+
+-- 3. симулируем повреждение страниц
+-- запоминаем путь к файлу таблицы
+select pg_relation_filepath('critical_data');
+
+EOF
+
+ls -la
+cd -
+```

@@ -183,15 +183,26 @@ ps aux | grep bin/[p]ostgres
 
 ```bash
 # Сборка, установка, запуск инстанса ПГ с патчем force_rehash.patch.
+export task=~/task/16751/
+export patch=~/force_rehash.patch
+export upstream=origin/PGPRO-16751-ent-18
+
+mkdir -p ${task}
+cd ${task} && (
+ 
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p') && [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+           
+  test -d pgpro || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro
+  
 cd && cd pgpro && (
   git clean -dfxq
   git reset --hard
-  git checkout origin/ent-16
+  git checkout ${upstream}
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-  export PATCH=~/force_rehash_2.patch
-  git apply --check ${PATCH} \
-      && (git apply ${PATCH} && echo -e "\033[32m[Ok] git apply patch:\033[0m${PATCH}" ) \
-      || echo -e "\033[31m[No] git apply patch:\033[0m${PATCH}"
+  git apply --check ${patch} \
+      && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}" ) \
+      || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
   echo "configure ... "
   CFLAGS="-std=gnu17 -O0 -Wall" ./configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
   echo "install-world-bin ..."
@@ -212,18 +223,19 @@ cd && cd pgpro && (
     sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
     sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
        
-    echo 'pg_hba.conf ...'
-    export CONF=./data/pg_hba.conf
-    sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${CONF}
-    sed -n '/^host\s*all\s*all\s*/{=;p}' ${CONF}
+#    echo 'pg_hba.conf ...'
+#    export CONF=./data/pg_hba.conf
+#    sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${CONF}
+#    sed -n '/^host\s*all\s*all\s*/{=;p}' ${CONF}
         
     ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
     ./bin/psql --pset=pager=off -d 'postgres'  -c "select version();select * from pg_available_extensions where name like '%fdw';"
     # ./bin/pg_ctl stop -D ./data
   )
-  cd ..
+  # cd ..
   #  make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1
   #  make -s -C src/test/recovery installcheck 2>&1 | ts '[%Y-%m-%d %H:%M:%S]'
+)
 )
 cd -
 ```
