@@ -113,9 +113,9 @@ elog(LOG, "[src//backend//access//heap//heapam.c:9010:HeapTupleSafeGetUpdateXid]
 elog(LOG, "[src//backend//access//heap//heapam.c:9017:return MultiXactIdSafeGetUpdateXid]: %d", 0);
 ```
 
-
-```bash
 # 1.1 Собираем БД на std на котором XID is 32bit, проверяем версию и останавливаем БД.
+```bash
+
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16857/
 export pgpro=std
@@ -600,8 +600,10 @@ cd -
 # Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16857/
+export old=std
+export new=ent
 
-cd ${task}/pgpro/build/install/ && 
+cd ${task}/${new}/build/install/ && 
 (
   export LOG=./data/postgresql.logfile
       
