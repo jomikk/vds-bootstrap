@@ -160,6 +160,9 @@ cd ${task} && (
         sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
         # sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
         sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
+        sed -i "s/^#\?autovacuum = .*$/autovacuum = off/" ${CONF}
+        sed -i "s/^#\?autovacuum_worker_slots = .*$/autovacuum_worker_slots = 1/" ${CONF}
+        sed -i "s/^#\?autovacuum_naptime = .*$/autovacuum_naptime = 10000min/" ${CONF}
   
         sed -n '/^log_min_messages/{=;p}' ${CONF}
         sed -n '/^log_min_error_statement/{=;p}' ${CONF}
@@ -167,15 +170,18 @@ cd ${task} && (
         sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
         sed -n '/io_method/{=;p}' ${CONF}
         sed -n '/io_max_concurrency/{=;p}' ${CONF}
+        sed -n '/autovacuum/{=;p}' ${CONF}
+        sed -n '/autovacuum_worker_slots/{=;p}' ${CONF}
+        sed -n '/autovacuum_naptime/{=;p}' ${CONF}
       
         ./bin/pg_ctl start -D ./data -l ${LOG}
         ./bin/psql --pset=pager=off -d 'postgres' \
                                     -c "select pg_backend_pid(), version();"
-        # ./bin/pg_ctl stop -D ./data
+        ./bin/pg_ctl stop -D ./data
       )
       cd ..
       # Сделает все тесты которые по сути директории в src/test 
-      make -s -C src/test installcheck
+      # make -s -C src/test installcheck
   
     )
   )
@@ -233,7 +239,7 @@ cd -
 export task=~/task/16857/
 export pgpro=ent
 export upstream=origin/16857-ent-18
-export patch=./../patch//log-16857.patch
+export patch=./../patch//log-16857-2.patch
 
 mkdir -p ${task}
 cd ${task} && (
@@ -354,7 +360,12 @@ cd ${task}/${new}/build/install/ &&
   
     grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
     grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
-    grep 'compute_xid_min_max' ${LOG} | echo "compute_xid_min_max = $(wc -l)"
+    grep '387:compute_xid_min_max' ${LOG} | echo "387:compute_xid_min_max = $(wc -l)"
+    grep '392:compute_xid_min_max' ${LOG} | echo "392:compute_xid_min_max = $(wc -l)"
+    grep '397:compute_xid_min_max' ${LOG} | echo "397:compute_xid_min_max = $(wc -l)"
+    grep '404:compute_xid_min_max' ${LOG} | echo "404:compute_xid_min_max = $(wc -l)"
+    grep '408:compute_xid_min_max' ${LOG} | echo "408:compute_xid_min_max = $(wc -l)"
+    grep '412:compute_xid_min_max' ${LOG} | echo "412:compute_xid_min_max = $(wc -l)"
     grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
     grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
     grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
@@ -367,7 +378,12 @@ cd ${task}/${new}/build/install/ &&
 
     grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
     grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
-    grep 'compute_xid_min_max' ${LOG} | echo "compute_xid_min_max = $(wc -l)"
+    grep '387:compute_xid_min_max' ${LOG} | echo "387:compute_xid_min_max = $(wc -l)"
+    grep '392:compute_xid_min_max' ${LOG} | echo "392:compute_xid_min_max = $(wc -l)"
+    grep '397:compute_xid_min_max' ${LOG} | echo "397:compute_xid_min_max = $(wc -l)"
+    grep '404:compute_xid_min_max' ${LOG} | echo "404:compute_xid_min_max = $(wc -l)"
+    grep '408:compute_xid_min_max' ${LOG} | echo "408:compute_xid_min_max = $(wc -l)"
+    grep '412:compute_xid_min_max' ${LOG} | echo "412:compute_xid_min_max = $(wc -l)"
     grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
     grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
     grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
