@@ -21,9 +21,8 @@
 49739||10|C|G
 49739||-9223372036854775808|T|G
 49739||10|T|G</Grants>
-      <IntrospectionStateNumber>768</IntrospectionStateNumber>
       <ServerVersion>18.1</ServerVersion>
-      <StartupTime>1770651394</StartupTime>
+      <StartupTime>1770708862</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -823,7 +822,6 @@ false Zulu
 14342||10|C|G
 14342||-9223372036854775808|U|G
 14342||10|U|G</Grants>
-      <IntrospectionStateNumber>779</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>jomikk</OwnerName>
     </database>
@@ -836,62 +834,62 @@ false Zulu
       <Replication>1</Replication>
       <SuperRole>1</SuperRole>
     </role>
-    <role id="4" parent="1" name="pg_checkpoint">
-      <ObjectId>4544</ObjectId>
-    </role>
-    <role id="5" parent="1" name="pg_create_subscription">
-      <ObjectId>6304</ObjectId>
-    </role>
-    <role id="6" parent="1" name="pg_create_tablespace">
-      <ObjectId>8786</ObjectId>
-    </role>
-    <role id="7" parent="1" name="pg_database_owner">
+    <role id="4" parent="1" name="pg_database_owner">
       <ObjectId>6171</ObjectId>
     </role>
-    <role id="8" parent="1" name="pg_execute_server_program">
-      <ObjectId>4571</ObjectId>
+    <role id="5" parent="1" name="pg_read_all_data">
+      <ObjectId>6181</ObjectId>
     </role>
-    <role id="9" parent="1" name="pg_maintain">
-      <ObjectId>6337</ObjectId>
+    <role id="6" parent="1" name="pg_write_all_data">
+      <ObjectId>6182</ObjectId>
     </role>
-    <role id="10" parent="1" name="pg_manage_profiles">
-      <ObjectId>8787</ObjectId>
-    </role>
-    <role id="11" parent="1" name="pg_monitor">
+    <role id="7" parent="1" name="pg_monitor">
       <ObjectId>3373</ObjectId>
       <RoleGrants>3374
 3375
 3377</RoleGrants>
     </role>
-    <role id="12" parent="1" name="pg_read_all_data">
-      <ObjectId>6181</ObjectId>
-    </role>
-    <role id="13" parent="1" name="pg_read_all_settings">
+    <role id="8" parent="1" name="pg_read_all_settings">
       <ObjectId>3374</ObjectId>
     </role>
-    <role id="14" parent="1" name="pg_read_all_stats">
+    <role id="9" parent="1" name="pg_read_all_stats">
       <ObjectId>3375</ObjectId>
     </role>
-    <role id="15" parent="1" name="pg_read_server_files">
-      <ObjectId>4569</ObjectId>
-    </role>
-    <role id="16" parent="1" name="pg_signal_autovacuum_worker">
-      <ObjectId>6392</ObjectId>
-    </role>
-    <role id="17" parent="1" name="pg_signal_backend">
-      <ObjectId>4200</ObjectId>
-    </role>
-    <role id="18" parent="1" name="pg_stat_scan_tables">
+    <role id="10" parent="1" name="pg_stat_scan_tables">
       <ObjectId>3377</ObjectId>
     </role>
-    <role id="19" parent="1" name="pg_use_reserved_connections">
+    <role id="11" parent="1" name="pg_read_server_files">
+      <ObjectId>4569</ObjectId>
+    </role>
+    <role id="12" parent="1" name="pg_write_server_files">
+      <ObjectId>4570</ObjectId>
+    </role>
+    <role id="13" parent="1" name="pg_execute_server_program">
+      <ObjectId>4571</ObjectId>
+    </role>
+    <role id="14" parent="1" name="pg_signal_backend">
+      <ObjectId>4200</ObjectId>
+    </role>
+    <role id="15" parent="1" name="pg_checkpoint">
+      <ObjectId>4544</ObjectId>
+    </role>
+    <role id="16" parent="1" name="pg_maintain">
+      <ObjectId>6337</ObjectId>
+    </role>
+    <role id="17" parent="1" name="pg_use_reserved_connections">
       <ObjectId>4550</ObjectId>
     </role>
-    <role id="20" parent="1" name="pg_write_all_data">
-      <ObjectId>6182</ObjectId>
+    <role id="18" parent="1" name="pg_create_subscription">
+      <ObjectId>6304</ObjectId>
     </role>
-    <role id="21" parent="1" name="pg_write_server_files">
-      <ObjectId>4570</ObjectId>
+    <role id="19" parent="1" name="pg_create_tablespace">
+      <ObjectId>8786</ObjectId>
+    </role>
+    <role id="20" parent="1" name="pg_manage_profiles">
+      <ObjectId>8787</ObjectId>
+    </role>
+    <role id="21" parent="1" name="pg_signal_autovacuum_worker">
+      <ObjectId>6392</ObjectId>
     </role>
     <tablespace id="22" parent="1" name="pg_default">
       <ObjectId>1663</ObjectId>
@@ -4965,8 +4963,6 @@ false Zulu
 14680||10|t|G
 14680||10|D|G
 14680||10|w|G</Grants>
-      <LastIntrospectionL1Xid>768</LastIntrospectionL1Xid>
-      <LastIntrospectionL2Xid>768</LastIntrospectionL2Xid>
       <LastIntrospectionLevel>2</LastIntrospectionLevel>
       <LastIntrospectionLocalTimestamp>2026-02-09.15:36:45</LastIntrospectionLocalTimestamp>
       <ObjectId>14333</ObjectId>
@@ -4976,7 +4972,6 @@ false Zulu
     <schema id="280" parent="2" name="pg_catalog">
       <AutoIntrospectionLevel>1</AutoIntrospectionLevel>
       <Comment>system catalog schema</Comment>
-      <LastIntrospectionL1Xid>768</LastIntrospectionL1Xid>
       <LastIntrospectionLevel>1</LastIntrospectionLevel>
       <LastIntrospectionLocalTimestamp>2026-02-09.15:36:45</LastIntrospectionLocalTimestamp>
       <ObjectId>11</ObjectId>
@@ -4987,9 +4982,6 @@ false Zulu
       <AutoIntrospectionLevel>3</AutoIntrospectionLevel>
       <Comment>standard public schema</Comment>
       <Current>1</Current>
-      <LastIntrospectionL1Xid>768</LastIntrospectionL1Xid>
-      <LastIntrospectionL2Xid>768</LastIntrospectionL2Xid>
-      <LastIntrospectionL3Xid>768</LastIntrospectionL3Xid>
       <LastIntrospectionLevel>3</LastIntrospectionLevel>
       <LastIntrospectionLocalTimestamp>2026-02-09.15:36:45</LastIntrospectionLocalTimestamp>
       <ObjectId>2200</ObjectId>
@@ -32234,7 +32226,7 @@ false Zulu
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>16384</ObjectId>
       <Options>autovacuum_enabled=false</Options>
-      <StateNumber>763</StateNumber>
+      <StateNumber>762</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
@@ -78861,13 +78853,13 @@ false Zulu
     <column id="19696" parent="7028" name="id">
       <NotNull>1</NotNull>
       <Position>1</Position>
-      <StateNumber>763</StateNumber>
+      <StateNumber>762</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
     <column id="19697" parent="7028" name="data">
       <Position>2</Position>
-      <StateNumber>763</StateNumber>
+      <StateNumber>762</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
@@ -78876,7 +78868,7 @@ false Zulu
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>16390</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>763</StateNumber>
+      <StateNumber>762</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
@@ -78884,7 +78876,7 @@ false Zulu
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>16391</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>763</StateNumber>
+      <StateNumber>762</StateNumber>
       <UnderlyingIndexId>16390</UnderlyingIndexId>
     </key>
   </database-model>

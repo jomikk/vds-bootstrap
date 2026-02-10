@@ -19,6 +19,163 @@ ps aux | grep bin/[p]ostgres
 git checkout -f origin/16857-ent-18
 ```
 
+```text
+$ gcc --target-help
+The following options are target specific:
+  --param=x86-stlf-window-ninsns= Instructions number above which STFL stall penalty can be compensated.
+  --param=x86-stv-max-visits=<1,1000000> The maximum number of use and def visits when discovering a STV chain before the discovery is aborted.
+  -m128bit-long-double        sizeof(long double) is 16.
+  -m16                        Generate 16bit i386 code.
+  -m32                        Generate 32bit i386 code.
+  -m3dnow                     Support 3DNow! built-in functions.
+
+Проверьте поддержку -m32 вашим gcc-15:
+bash
+/usr/bin/gcc-15 -m32 --print-multi-lib
+
+Убедитесь, что у вас установлены 32-битные библиотеки:
+bash
+# Для Ubuntu/Debian:
+sudo apt-get install gcc-multilib libc6-dev-i386
+
+# Для Fedora/RHEL:
+sudo dnf install glibc-devel.i686 libgcc.i686 -y
+
+Проверьте что файл X собран под 32х битную систему
+$ file example.o
+example.o: ELF 32-bit LSB relocatable, Intel 80386, version 1 (SYSV), not stripped
+
+$ readelf -h example.o | grep "Class\|Machine"
+  Class:                             ELF32
+  Machine:                           Intel 80386
+
+Проверить архитектуру ядра
+bash
+# Проверка режима ядра (до запуска linux32)
+uname -m
+
+# После запуска linux32
+linux32 uname -m
+
+Результаты:
+- x86_64        - 64-битный режим
+- i686, i386    - 32-битный режим  
+```
+
+```text
+jomikk@fedora:~$ ssh -p 22065 test@tstfrm5.l.postgrespro.ru
+The authenticity of host '[tstfrm5.l.postgrespro.ru]:22065 ([10.5.0.15]:22065)' can't be established.
+ED25519 key fingerprint is SHA256:QHSZSqHCNdzwwjbEjKtIVSXMZd7RbuxIDqfoYSEgXkY.
+This key is not known by any other names.
+Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
+Warning: Permanently added '[tstfrm5.l.postgrespro.ru]:22065' (ED25519) to the list of known hosts.
+test@tstfrm5.l.postgrespro.ru's password: 
+Linux debian 6.1.0-42-686-pae #1 SMP PREEMPT_DYNAMIC Debian 6.1.159-1 (2025-12-30) i686
+
+The programs included with the Debian GNU/Linux system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+Last login: Tue Feb 10 04:18:03 2026 from 127.0.0.1
+test@debian:~$ 
+test@debian:~$ 
+test@debian:~$ 
+test@debian:~$ exit
+logout
+Connection to tstfrm5.l.postgrespro.ru closed.
+jomikk@fedora:~$ 
+jomikk@fedora:~$ sshpass -p 'TestPass1' ssh -p 22065 test@tstfrm5.l.postgrespro.ru
+Linux debian 6.1.0-42-686-pae #1 SMP PREEMPT_DYNAMIC Debian 6.1.159-1 (2025-12-30) i686
+
+The programs included with the Debian GNU/Linux system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+Last login: Tue Feb 10 04:42:49 2026 from 127.0.0.1
+test@debian:~$ 
+
+```
+
+### pg_upgrade
+
+```bash
+# for VM
+export task=~/task/16857/
+
+
+#export pgpro=std-17
+#export upstream=origin/std-17
+#export pgpro=std-18
+#export upstream=origin/std-18
+
+#export pgpro=ent-17
+#export upstream=origin/ent-17
+#export pgpro=ent-18
+#export upstream=origin/ent-18
+
+#export pgpro=std-17
+#export upstream=origin/std-17
+#export pgpro=ent-18
+#export upstream=origin/ent-18
+
+export pgpro=std-18
+export upstream=origin/std-18
+#export pgpro=ent-18
+#export upstream=origin/ent-18
+
+mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+      
+  test -d ${pgpro} || git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git ${pgpro}
+  
+  cd ${pgpro} && ( 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout ${upstream}
+    echo -e "\033[92mRepo : $(git remote -v) \033[0m"
+    echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    mkdir -p build
+    cd build && (
+      echo "configure ..." 
+      # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+      CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+        --enable-debug --enable-tap-tests \
+        --without-readline --without-zlib --without-icu \
+        --quiet --prefix=$(pwd)/install
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin
+      cd install && (
+        echo "pwd : $(pwd)"
+        # ./bin/initdb -D ./data -k --no-locale
+        ./bin/initdb -D ./data -k
+ 
+        # Check options - postgresql.conf
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+      
+        ./bin/pg_ctl start -D ./data -l ${LOG}
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select pg_backend_pid(), version();"
+        ./bin/pg_ctl stop -D ./data
+      )
+    )
+  )
+)
+
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+
 
 ```bash
 # Собираем БД на std на котором XID is 32bit, проверяем версию и останавливаем БД.
@@ -26,8 +183,170 @@ git checkout -f origin/16857-ent-18
 # ----------------------------------------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16857/
-export pgpro=std
-export upstream=origin/std-18
+export patch=./../patch/By17131.patch
+
+#export pgpro=std-17
+#export upstream=origin/std-17
+#export pgpro=std-18
+#export upstream=origin/std-18
+
+#export pgpro=ent-17
+#export upstream=origin/ent-17
+export pgpro=ent-18
+export upstream=origin/ent-18
+
+#export pgpro=std-17
+#export upstream=origin/std-17
+#export pgpro=ent-18
+#export upstream=origin/ent-18
+
+#export pgpro=std-18
+#export upstream=origin/std-18
+#export pgpro=ent-18
+#export upstream=origin/ent-18
+
+mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+      
+  test -d ${pgpro} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pgpro}
+  
+  cd ${pgpro} && ( 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout ${upstream}
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    git apply --check ${patch} \
+        && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}") \
+        || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
+    mkdir -p build
+    cd build && (
+      echo "configure ..." 
+      
+      # # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      # CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+      #   --enable-debug --enable-tap-tests \
+      #   --quiet --prefix=$(pwd)/install
+      
+      # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+      CC='/usr/bin/gcc -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+        --enable-debug --enable-tap-tests \
+        --without-readline --without-zlib --without-icu \
+        --quiet --prefix=$(pwd)/install
+        
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin
+      cd install && (
+        echo "pwd : $(pwd)"
+        # ./bin/initdb -D ./data -k --no-locale
+        ./bin/initdb -D ./data -k
+        ./bin/pg_ctl start -D ./data -l ./data/postgresql.logfile
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select pg_backend_pid(), version();"
+        ./bin/pg_ctl stop -D ./data
+      )
+    )
+  )
+)
+cd -
+```
+
+
+```bash
+# pg_upgrade. 
+# ----------------------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+
+#export old=std-17
+#export new=std-18
+# ok
+
+export old=ent-17
+export new=ent-18
+# ok
+
+#export old=std-17
+#export new=ent-18
+# old and new pg_controldata maximum TOAST chunk sizes are invalid or do not match Failure, exiting
+
+#export old=std-18
+#export new=ent-18
+# old and new pg_controldata maximum TOAST chunk sizes are invalid or do not match Failure, exiting
+
+cd ${task}/${new}/build/install/ && 
+(
+  ./bin/pg_upgrade \
+     -D ./data -d ${task}/${old}/build/install/data \
+     -B ./bin  -b ${task}/${old}/build/install/bin; result=$?
+)
+cd -
+```
+```
+drwxr-xr-x 10 test test 4096 Feb 10 06:23 ent-18
+drwxr-xr-x 10 test test 4096 Feb 10 06:19 std-18
+test@debian:~$
+test@debian:~$
+test@debian:~$ export task=~/task/16857/
+export old=std-18
+export new=ent-18
+
+cd ${task}/${new}/build/install/ &&
+(
+./bin/pg_upgrade \
+-D ./data -d ${task}/${old}/build/install/data \
+-B ./bin  -b ${task}/${old}/build/install/bin; result=$?
+)
+cd -
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+Checking cluster editions                                     ok
+
+old and new pg_controldata maximum TOAST chunk sizes are invalid or do not match
+Failure, exiting
+/home/test
+test@debian:~$
+test@debian:~$
+
+```
+
+
+
+### Task
+
+
+```bash
+# Собираем БД на std на котором XID is 32bit, проверяем версию и останавливаем БД.
+# ----------------------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16857/
+
+#export pgpro=std-17
+#export upstream=origin/std-17
+#export pgpro=std-18
+#export upstream=origin/std-18
+
+#export pgpro=ent-17
+#export upstream=origin/ent-17
+#export pgpro=ent-18
+#export upstream=origin/ent-18
+
+#export pgpro=std-17
+#export upstream=origin/std-17
+#export pgpro=ent-18
+#export upstream=origin/ent-18
+
+#export pgpro=std-18
+#export upstream=origin/std-18
+export pgpro=ent-18
+export upstream=origin/ent-18
 
 mkdir -p ${task}
 cd ${task} && (
@@ -48,8 +367,16 @@ cd ${task} && (
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
     mkdir -p build
     cd build && (
-      echo "configure ..."    
-      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      echo "configure ..." 
+      # 
+#      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+#        --enable-debug --enable-tap-tests \
+#        --quiet --prefix=$(pwd)/install     
+      # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+      CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+        --enable-debug --enable-tap-tests \
+        --without-readline --without-zlib --without-icu \
+        --quiet --prefix=$(pwd)/install
       echo "install-world-bin ..."
       make -sj$(nproc) install-world-bin
       cd install && (
@@ -85,7 +412,7 @@ cd ${task} && (
         ./bin/pg_ctl start -D ./data -l ${LOG}
         ./bin/psql --pset=pager=off -d 'postgres' \
                                     -c "select pg_backend_pid(), version();"
-        # ./bin/pg_ctl stop -D ./data
+        ./bin/pg_ctl stop -D ./data
       )
       cd ..
       # Сделает все тесты которые по сути директории в src/test 
@@ -98,6 +425,7 @@ cd ${task} && (
 ss -xlp | grep .s.PGSQL.
 cd -
 ```
+
 
 ```bash
 # Собираем БД на ent на котором XID is 64bit, проверяем версию и останавливаем БД.
@@ -132,12 +460,17 @@ cd ${task} && (
     mkdir -p build
     cd build && (
       echo "configure ..."    
-      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests --quiet --prefix=$(pwd)/install
+      # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure --enable-debug --enable-tap-tests \
+        --quiet --prefix=$(pwd)/install     
+      # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+#      CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+#        --enable-debug --enable-tap-tests \
+#        --without-readline --without-zlib --without-icu \
+#        --quiet --prefix=$(pwd)/install
       echo "install-world-bin ..."
       make -sj$(nproc) install-world-bin
-#      make -s -C src/test/modules/test_aio install
-#      make -s -C src/test/modules/test_tempbuffers install
-      cd install && (
+      cd install2 && (
         echo "pwd : $(pwd)"
         ./bin/initdb -D ./data -k --no-locale
  
@@ -382,6 +715,90 @@ WITH page_info AS (
 )
 SELECT * FROM page_info;
 
+-- =====================================================================================================================
+-- step 1, session #1
+begin;
+select pg_backend_pid(), version();
+drop table if exists target_table;
+create table target_table (id int primary key, data text) with (autovacuum_enabled = false);
+
+insert into target_table values (1, 'initial_value');
+insert into target_table values (2, 'initial_value');
+insert into target_table select seq.id, 'initial_value' from generate_series(3,10) as seq(id);
+
+
+commit;
+
+
+-- step 2, session #1
+begin;
+
+select * from target_table where id < 5 for update;
+
+update target_table
+set data = 'updated_by_session_1'
+where id < 2;
+
+begin autonomous;
+update target_table
+set data = 'updated_by_session_1_1'
+where id = 1;
+begin autonomous;
+update target_table
+set data = 'updated_by_session_1_2'
+where id < 2;
+begin autonomous;
+
+update target_table
+set data = 'updated_by_session_1_3'
+where id < 3;
+begin autonomous;
+update target_table
+set data = 'updated_by_session_1_4'
+where id < 4;
+begin autonomous;
+update target_table
+set data = 'updated_by_session_1_5'
+where id < 5;
+
+
+
+-- step 6, session #1
+insert into target_table select seq.id, 'initial_value' from generate_series(11,15) as seq(id);
+
+commit;
+
+
+-- step 3, session #2
+begin;
+select pg_backend_pid(), version();
+update target_table set data = 'updated_by_session_2' where id < 2;
+
+begin autonomous;
+update target_table
+set data = 'updated_by_session_2_1'
+where id = 1;
+begin autonomous;
+update target_table
+set data = 'updated_by_session_2_2'
+where id < 2;
+
+
+-- step 7, session #2
+commit;
+
+
+-- step 4, session #3
+begin;
+select pg_backend_pid(), version();
+select * from target_table where id = 1 for update;
+update target_table set data = 'updated_by_session_3' where id = 1;
+
+
+-- step 5, session #4
+begin;
+select pg_backend_pid(), version();
+update target_table set data = 'updated_by_session_4' where id = 2;
 
 ```
 
