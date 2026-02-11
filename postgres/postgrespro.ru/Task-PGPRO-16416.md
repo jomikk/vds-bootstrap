@@ -50,9 +50,269 @@ ss -xlp | grep .s.PGSQL.
 cd -
 ```
 
+### Task
+
+
+```bash
+# Собираем БД на std на котором XID is 32bit, проверяем версию и останавливаем БД.
+# ----------------------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------------------------------------
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16416/
+
+export pgpro=ent-18
+export upstream=origin/PGPRO-16416-ent-18
+
+mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+      
+  test -d ${pgpro} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pgpro}
+  
+  cd ${pgpro} && ( 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout ${upstream}
+    echo -e "\033[92mRepo : $(git remote -v) \033[0m"
+    echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    mkdir -p build
+    cd build && (
+      echo "configure ..." 
+      # # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+        --enable-debug --enable-tap-tests \
+        --quiet --prefix=$(pwd)/install
+
+      # # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+      # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+      #   --enable-debug --enable-tap-tests \
+      #   --without-readline --without-zlib --without-icu \
+      #   --quiet --prefix=$(pwd)/install
+      echo "install-world-bin ..."
+      make -sj$(nproc) install-world-bin
+      cd install && (
+        echo "pwd : $(pwd)"
+        # ./bin/initdb -D ./data -k --no-locale
+        ./bin/initdb -D ./data -k
+ 
+        # Check options - postgresql.conf
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+      
+        echo "Check options - postgresql.conf; $(date)"
+        sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
+        sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
+        sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
+        # sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
+        # sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
+        # sed -i "s/^#\?autovacuum = .*$/autovacuum = off/" ${CONF}
+        # sed -i "s/^#\?autovacuum_worker_slots = .*$/autovacuum_worker_slots = 1/" ${CONF}
+        # sed -i "s/^#\?autovacuum_naptime = .*$/autovacuum_naptime = 10000min/" ${CONF}
+  
+        sed -n '/^log_min_messages/{=;p}' ${CONF}
+        sed -n '/^log_min_error_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_statement/{=;p}' ${CONF}
+        sed -n '/^log_min_duration_sample/{=;p}' ${CONF}
+        sed -n '/io_method/{=;p}' ${CONF}
+        sed -n '/io_max_concurrency/{=;p}' ${CONF}
+        sed -n '/autovacuum/{=;p}' ${CONF}
+        sed -n '/autovacuum_worker_slots/{=;p}' ${CONF}
+        sed -n '/autovacuum_naptime/{=;p}' ${CONF}
+      
+        ./bin/pg_ctl start -D ./data -l ${LOG}
+        ./bin/psql --pset=pager=off -d 'postgres' \
+                                    -c "select pg_backend_pid(), version();"
+        # Не останавливаем для проведения installcheck
+        # ./bin/pg_ctl stop -D ./data
+      )
+      cd ..
+      # Сделает все тесты которые по сути директории в src/test 
+      make -s -C src/test installcheck
+  
+    )
+  )
+)
+
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+
+
+#### VALGRIND
+
+```bash
+export task=~/task/16416/
+export patch=./../patch/log-16416-2.patch
+
+export pgpro=valg-ent-18
+export upstream=origin/PGPRO-16416-ent-18
+
+mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+      
+  test -d ${pgpro} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pgpro}
+  
+  cd ${pgpro} && ( 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout ${upstream}
+    echo -e "\033[92mRepo : $(git remote -v) \033[0m"
+    echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    git apply --check ${patch} \
+        && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}") \
+        || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
+    
+      echo "configure ..." 
+      # # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./configure \
+        --enable-debug --enable-tap-tests --enable-injection-points \
+        --quiet --prefix=$(pwd)/install
+      
+      echo "install-world-bin ..."
+      make -sj$(nproc) world-bin
+
+      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl
+      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl
+
+      #PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+
+      echo "$(pwd)/ci_base/postmaster.log"
+      grep VALGRINDERROR ci_base/postmaster.log    
+
+  )
+)
+ss -xlp | grep .s.PGSQL.
+cd -
+```
 
 
 
+
+
+```sql
+-- zero_damaged_pages (boolean) #
+-- При выявлении повреждённого заголовка страницы Postgres Pro обычно сообщает об ошибке и прерывает текущую транзакцию. 
+-- Если параметр zero_damaged_pages включён, вместо этого система выдаёт предупреждение, 
+-- обнуляет повреждённую страницу в памяти и продолжает обработку. 
+-- Это поведение разрушает данные, а именно все строки в повреждённой странице. 
+-- Однако включив его, вы можете обойти ошибку и получить строки из неповреждённых страниц, которые могут находиться в таблице.
+select * from pg_settings;
+
+```
+
+#### 1.Протестировать поведение системы в случае синхронного и асинхронного режима чтения файлов.
+
+
+```text
+# Изменим настройки в postgresql.conf для тестов
+
+Конфигурация для синхронного режима (default):
+
+synchronous_commit = on
+fsync = on
+full_page_writes = on
+wal_sync_method = fsync  # или fdatasync
+
+Конфигурация для асинхронного режима:
+
+synchronous_commit = off
+fsync = off  # ОПАСНО! Только для тестов!
+full_page_writes = off
+
+```
+
+
+
+
+
+
+
+
+
+
+
+### Log
+
+```c++
+static void
+ProcessStandbyRepairBlockMessage(void)
+{
+	const char *bufBlock,
+			   *message;
+	elog(LOG, "[src//backend//replication//walsender.c:2802:ProcessStandbyRepairBlockMessage]: %d", 0);
+	if (pg_atomic_read_membarrier_u32(&WalSndCtl->block_repair_walsnd_pid) != MyProcPid
+		|| !RprBlockState->need_repair)
+	{
+		ereport(WARNING,
+				(errmsg("walsender doesn't expect a repair block from a walreceiver")));
+		return;
+	}
+
+	elog(DEBUG1, "process repair block from the standby");
+```
+
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16416/
+export pgpro=valg-ent-18
+
+cd ${task}/${pgpro}/ && 
+(
+  export LOG=./ci_base/postmaster.log
+  tokens=(
+    'walsender.c:356:InitWalSender'
+    'walsender.c:392:InitWalSender'
+    'walsender.c:2802:ProcessStandbyRepairBlockMessage'
+    'walsender.c:2915:WalSndLoop'
+    'walsender.c:2961:WalSndLoop'
+    'walsender.c:4178:WalSndIsRepairingReplicaRun'
+    'walsender.c:4874:WalSndReleaseRepairBlock'
+    'walsender.c:4877:WalSndReleaseRepairBlock'
+    'block_repair.c:36:RepairCorruptedBlock'
+    'block_repair.c:53:RepairCorruptedBlock'
+    'block_repair.c:69:RepairCorruptedBlock'
+    'bufmgr.c:1669:ProcessReadBuffersResult'
+    'bufmgr.c:3148:MarkBufferDirtyIoLocked'
+    'bufmgr.c:7520:ProcessPageRepair'
+    'bufmgr.c:7675:buffer_readv_complete_one'
+  )
+  for token in "${tokens[@]}"; do grep ${token} ${LOG} | echo "${token} = $(wc -l)"; done    
+)
+cd -
+```
+
+```terminaloutput
+$ grep -r 'elog(LOG, \"\[src'
+src/backend/replication/walsender.c:    elog(LOG, "[src//backend//replication//walsender.c:356:InitWalSender]: %d", 0);
+src/backend/replication/walsender.c:    elog(LOG, "[src//backend//replication//walsender.c:392:InitWalSender]: %d", 1);
+src/backend/replication/walsender.c:    elog(LOG, "[src//backend//replication//walsender.c:2802:ProcessStandbyRepairBlockMessage]: %d", 0);
+src/backend/replication/walsender.c:    elog(LOG, "[src//backend//replication//walsender.c:2915:WalSndLoop]: %d", 0);
+src/backend/replication/walsender.c:    elog(LOG, "[src//backend//replication//walsender.c:2961:WalSndLoop]: %d", (int) RprBlockState->need_repair);
+src/backend/replication/walsender.c:    elog(LOG, "[src//backend//replication//walsender.c:4178:WalSndIsRepairingReplicaRun]: %d", 0);
+src/backend/replication/walsender.c:    elog(LOG, "[src//backend//replication//walsender.c:4874:WalSndReleaseRepairBlock]: %d", 0);
+src/backend/replication/walsender.c:    elog(LOG, "[src//backend//replication//walsender.c:4877:WalSndReleaseRepairBlock]: %d", 1);
+src/backend/storage/buffer/block_repair.c:      elog(LOG, "[src//backend//storage//buffer//block_repair.c:36:RepairCorruptedBlock]: %d", 0);
+src/backend/storage/buffer/block_repair.c:      elog(LOG, "[src//backend//storage//buffer//block_repair.c:53:RepairCorruptedBlock]: %d", 1);
+src/backend/storage/buffer/block_repair.c:      elog(LOG, "[src//backend//storage//buffer//block_repair.c:69:RepairCorruptedBlock]: %d", 2);
+src/backend/storage/buffer/bufmgr.c:    elog(LOG, "[src//backend//storage//buffer//bufmgr.c:1669:ProcessReadBuffersResult]: %d", 0);
+src/backend/storage/buffer/bufmgr.c:    elog(LOG, "[src//backend//storage//buffer//bufmgr.c:1675:ProcessReadBuffersResult]: %d", 1);
+src/backend/storage/buffer/bufmgr.c:    elog(LOG, "[src//backend//storage//buffer//bufmgr.c:3148:MarkBufferDirtyIoLocked]: ID: %d", buffer);
+src/backend/storage/buffer/bufmgr.c:    elog(LOG, "[src//backend//storage//buffer//bufmgr.c:7520:ProcessPageRepair]: %d", 0);
+src/backend/storage/buffer/bufmgr.c:    elog(LOG, "[src//backend//storage//buffer//bufmgr.c:7675:buffer_readv_complete_one]: %d", 0);
+```
 
 
 

@@ -73,9 +73,9 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-16857 - Сделать вызов HeapTupleGetUpdateXid возможным в критической секции
-[PGPRO-16857](https://jira.postgrespro.ru/browse/PGPRO-16857)
-> Highest, Postgres ProPGPRO-13227
+#### PGPRO-16416 - Переосмыслить архитектуру page_repair после добавления AIO
+[PGPRO-16416](https://jira.postgrespro.ru/browse/PGPRO-16416)
+> Highest,
 
 <!-- =============================================================================================================== -->
 ## In waiting ...
@@ -90,6 +90,11 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-16857 - Сделать вызов HeapTupleGetUpdateXid возможным в критической секции
+[PGPRO-16857](https://jira.postgrespro.ru/browse/PGPRO-16857)
+> Highest, Postgres ProPGPRO-13227
+> Ok: 2026-02-10
 
 #### PGPRO-15685 - Ускорить TRUNCATE в local temp buffers большого размера
 [PGPRO-15685](https://jira.postgrespro.ru/browse/PGPRO-15685)
