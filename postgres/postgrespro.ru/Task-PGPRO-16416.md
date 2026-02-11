@@ -59,6 +59,7 @@ cd -
 # ----------------------------------------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16416/
+export patch=./../patch/log-16416-1.patch
 
 export pgpro=ent-18
 export upstream=origin/PGPRO-16416-ent-18
@@ -80,12 +81,15 @@ cd ${task} && (
     echo -e "\033[92mRepo : $(git remote -v) \033[0m"
     echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    git apply --check ${patch} \
+        && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}") \
+        || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
     mkdir -p build
     cd build && (
       echo "configure ..." 
       # # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
       CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
-        --enable-debug --enable-tap-tests \
+        --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
         --quiet --prefix=$(pwd)/install
 
       # # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
@@ -95,6 +99,10 @@ cd ${task} && (
       #   --quiet --prefix=$(pwd)/install
       echo "install-world-bin ..."
       make -sj$(nproc) install-world-bin
+      make -s -C src/test/modules/injection_points install
+      make -s -C src/test/modules/test_aio install
+      make -s -C src/test/modules/test_tempbuffers install
+      
       cd install && (
         echo "pwd : $(pwd)"
         # ./bin/initdb -D ./data -k --no-locale
@@ -109,7 +117,8 @@ cd ${task} && (
         sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${CONF}
         sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${CONF}
         sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${CONF}
-        # sed -i "s/^#\?io_method = .*$/io_method = io_uring/" ${CONF}
+        # io_method : 'worker' 'sync' 'io_uring'
+        sed -i "s/^#\?io_method = .*$/io_method = sync/" ${CONF}
         # sed -i "s/^#\?io_max_concurrency = .*$/io_max_concurrency = 4/" ${CONF}
         # sed -i "s/^#\?autovacuum = .*$/autovacuum = off/" ${CONF}
         # sed -i "s/^#\?autovacuum_worker_slots = .*$/autovacuum_worker_slots = 1/" ${CONF}
@@ -133,7 +142,10 @@ cd ${task} && (
       )
       cd ..
       # Сделает все тесты которые по сути директории в src/test 
-      make -s -C src/test installcheck
+      # make -s -C src/test installcheck
+
+      make -s -C src/test/recovery installcheck PROVE_TESTS=t/018_page_repair.pl
+      make -s -C src/test/recovery installcheck PROVE_TESTS=t/018_page_repair_failure.pl
   
     )
   )
@@ -142,6 +154,142 @@ cd ${task} && (
 ss -xlp | grep .s.PGSQL.
 cd -
 ```
+
+
+```bash
+export task=~/task/16416/
+export pgpro=ent-18
+
+cat > ${task}/${pgpro}/build/install/test-1.sql << EOF
+
+select version();
+
+-- Создаем таблицу и наполняем данными
+CREATE TABLE critical_data (
+    id SERIAL PRIMARY KEY,
+    data TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+INSERT INTO critical_data (data)
+SELECT md5(random()::text) FROM generate_series(1, 100000);
+
+-- Для симуляции повреждения страниц, запоминаем путь к файлу таблицы
+SELECT pg_relation_filepath('critical_data');
+EOF
+
+cd ${task}/${pgpro}/build/install/ && 
+(
+  # Check options - postgresql.conf
+  export LOG=./data/postgresql.logfile
+  export CONF=./data/postgresql.conf
+  
+  # io_method : 'worker' 'sync' 'io_uring'
+  sed -i "s/^#\?io_method = .*$/io_method = sync/" ${CONF}
+  
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+  ./bin/psql --pset=pager=off -d 'postgres' -f 'test-1.sql'
+  ./bin/pg_ctl stop -D ./data 
+)
+cd -
+```
+
+```bash
+export task=~/task/16416/
+export pgpro=ent-18
+
+
+cd ${task}/${pgpro}/build/install/ && 
+(
+  export fp=./data/base/5/16385
+  test -f ${fp} \
+    && (dd if=/dev/urandom of=${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted') \
+    || echo 'the file is NOT corrupted'
+
+)
+cd -
+``` 
+
+
+```bash
+export task=~/task/16416/
+export pgpro=ent-18
+
+cat > ${task}/${pgpro}/build/install/test-2.sql << EOF
+
+select version();
+
+-- 5. Пытаемся прочитать данные (должна быть ошибка)
+SELECT * FROM critical_data WHERE id = 5;
+EOF
+
+cat > ${task}/${pgpro}/build/install/test-3.sql << EOF
+
+CREATE EXTENSION IF NOT EXISTS pg_surgery;
+
+-- Проверяем, установлено ли расширение в системе
+SELECT * FROM pg_available_extensions WHERE name = 'pg_surgery';
+
+-- Проверяем, создано ли в текущей БД
+SELECT * FROM pg_extension WHERE extname = 'pg_surgery';
+
+-- Пытаемся восстановить
+SELECT pg_repair_page('critical_data'::regclass, 1);
+
+SELECT * FROM critical_data WHERE id = 5;
+EOF
+
+
+cd ${task}/${pgpro}/build/install/ && 
+(
+  # Check options - postgresql.conf
+  export LOG=./data/postgresql.logfile
+  export CONF=./data/postgresql.conf
+  
+  ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
+  ./bin/psql --pset=pager=off -d 'postgres' -f 'test-2.sql'
+  ./bin/psql --pset=pager=off -d 'postgres' -f 'test-3.sql'
+  ./bin/pg_ctl stop -D ./data 
+  
+  coredumpctl list | grep 2026-02-11
+)
+cd -
+```
+
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16416/
+export pgpro=ent-18
+
+cd ${task}/${pgpro}/build/install/ && 
+(
+  export LOG=./data/postgresql.logfile
+  tokens=(
+    'walsender.c:356:InitWalSender'
+    'walsender.c:392:InitWalSender'
+    'walsender.c:2802:ProcessStandbyRepairBlockMessage'
+    'walsender.c:2915:WalSndLoop'
+    'walsender.c:2961:WalSndLoop'
+    'walsender.c:4178:WalSndIsRepairingReplicaRun'
+    'walsender.c:4874:WalSndReleaseRepairBlock'
+    'walsender.c:4877:WalSndReleaseRepairBlock'
+    'block_repair.c:36:RepairCorruptedBlock'
+    'block_repair.c:53:RepairCorruptedBlock'
+    'block_repair.c:69:RepairCorruptedBlock'
+    'bufmgr.c:1669:ProcessReadBuffersResult'
+    'bufmgr.c:3148:MarkBufferDirtyIoLocked'
+    'bufmgr.c:7520:ProcessPageRepair'
+    'bufmgr.c:7674:buffer_readv_complete_one'
+  )
+  for token in "${tokens[@]}"; do grep ${token} ${LOG} | echo "${token} = $(wc -l)"; done    
+)
+cd -
+```
+
+
+
+
 
 
 #### VALGRIND
@@ -287,7 +435,7 @@ cd ${task}/${pgpro}/ &&
     'bufmgr.c:1669:ProcessReadBuffersResult'
     'bufmgr.c:3148:MarkBufferDirtyIoLocked'
     'bufmgr.c:7520:ProcessPageRepair'
-    'bufmgr.c:7675:buffer_readv_complete_one'
+    'bufmgr.c:7674:buffer_readv_complete_one'
   )
   for token in "${tokens[@]}"; do grep ${token} ${LOG} | echo "${token} = $(wc -l)"; done    
 )
