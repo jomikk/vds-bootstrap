@@ -59,7 +59,7 @@ cd -
 # ----------------------------------------------------------------------------------------------------------------------
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16416/
-export patch=./../patch/log-16416-1.patch
+export patch=./../patch/log-16416-2.patch
 
 export pgpro=ent-18
 export upstream=origin/PGPRO-16416-ent-18
@@ -88,7 +88,7 @@ cd ${task} && (
     cd build && (
       echo "configure ..." 
       # # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
         --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
         --quiet --prefix=$(pwd)/install
 
@@ -144,8 +144,8 @@ cd ${task} && (
       # Сделает все тесты которые по сути директории в src/test 
       # make -s -C src/test installcheck
 
-      make -s -C src/test/recovery installcheck PROVE_TESTS=t/018_page_repair.pl
-      make -s -C src/test/recovery installcheck PROVE_TESTS=t/018_page_repair_failure.pl
+      valgrind make -s -C src/test/recovery installcheck PROVE_TESTS=t/018_page_repair.pl
+      valgrind make -s -C src/test/recovery installcheck PROVE_TESTS=t/018_page_repair_failure.pl
   
     )
   )
@@ -262,9 +262,9 @@ cd -
 export task=~/task/16416/
 export pgpro=ent-18
 
-cd ${task}/${pgpro}/build/install/ && 
+cd ${task}/${pgpro}/build/ && 
 (
-  export LOG=./data/postgresql.logfile
+  
   tokens=(
     'walsender.c:356:InitWalSender'
     'walsender.c:392:InitWalSender'
@@ -281,8 +281,20 @@ cd ${task}/${pgpro}/build/install/ &&
     'bufmgr.c:3148:MarkBufferDirtyIoLocked'
     'bufmgr.c:7520:ProcessPageRepair'
     'bufmgr.c:7674:buffer_readv_complete_one'
-  )
-  for token in "${tokens[@]}"; do grep ${token} ${LOG} | echo "${token} = $(wc -l)"; done    
+    'VALGRINDERROR'
+  );
+    
+  logs=(
+    'install/data/postgresql.logfile'
+    'src/test/recovery/tmp_check/log/018_page_repair_failure_master.log'
+    'src/test/recovery/tmp_check/log/018_page_repair_failure_standby.log'
+  );
+    
+    
+  for log in "${logs[@]}"; do
+    echo "log : ${log}"
+    for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+  done
 )
 cd -
 ```
@@ -296,7 +308,7 @@ cd -
 
 ```bash
 export task=~/task/16416/
-export patch=./../patch/log-16416-2.patch
+export patch=./../patch/log-16416-t4.patch
 
 export pgpro=valg-ent-18
 export upstream=origin/PGPRO-16416-ent-18
@@ -330,14 +342,15 @@ cd ${task} && (
       
       echo "install-world-bin ..."
       make -sj$(nproc) world-bin
+      make -s -C src/test/modules/injection_points install
 
-      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl
-      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl
+      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl
+      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl
 
-      #PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+      # # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
 
-      echo "$(pwd)/ci_base/postmaster.log"
-      grep VALGRINDERROR ci_base/postmaster.log    
+      # echo "$(pwd)/ci_base/postmaster.log"
+      # grep VALGRINDERROR ci_base/postmaster.log    
 
   )
 )
@@ -347,6 +360,109 @@ cd -
 
 
 
+```bash
+export task=~/task/16416/
+export pgpro=valg-ent-18
+
+cd ${task}/${pgpro} && ( 
+  counter=1
+  while true; do 
+    echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
+    
+    PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl 2>&1 ; result=$?
+    test $result -eq 0 || break
+    
+    PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl 2>&1 ; result=$?
+    test $result -eq 0 || break
+    
+    test $(grep -c VALGRINDERROR ci_base/postmaster.log) -eq 0 || break
+    
+    tokens=(
+      'walsender.c:356:InitWalSender'
+      'walsender.c:392:InitWalSender'
+      'walsender.c:2802:ProcessStandbyRepairBlockMessage'
+      'walsender.c:2915:WalSndLoop'
+      'walsender.c:2961:WalSndLoop'
+      'walsender.c:4178:WalSndIsRepairingReplicaRun'
+      'walsender.c:4874:WalSndReleaseRepairBlock'
+      'walsender.c:4877:WalSndReleaseRepairBlock'
+      'block_repair.c:36:RepairCorruptedBlock'
+      'block_repair.c:53:RepairCorruptedBlock'
+      'block_repair.c:69:RepairCorruptedBlock'
+      'bufmgr.c:1669:ProcessReadBuffersResult'
+      'bufmgr.c:3148:MarkBufferDirtyIoLocked'
+      'bufmgr.c:7520:ProcessPageRepair'
+      'bufmgr.c:7674:buffer_readv_complete_one'
+      'Failed'
+      'VALGRINDERROR'
+    );
+      
+    logs=(
+      'ci_base/postmaster.log'
+      'src/test/recovery/tmp_check/log/018_page_repair_failure_master.log'
+      'src/test/recovery/tmp_check/log/018_page_repair_failure_standby.log'
+    );      
+      
+    for log in "${logs[@]}"; do
+      echo "log : ${log}"
+      for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+    done
+    
+    ((counter++))
+  done
+)
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16416/
+export pgpro=valg-ent-18
+
+cd ${task}/${pgpro}/ && 
+(
+  
+  tokens=(
+    'walsender.c:356:InitWalSender'
+    'walsender.c:392:InitWalSender'
+    'walsender.c:2802:ProcessStandbyRepairBlockMessage'
+    'walsender.c:2915:WalSndLoop'
+    'walsender.c:2961:WalSndLoop'
+    'walsender.c:4178:WalSndIsRepairingReplicaRun'
+    'walsender.c:4874:WalSndReleaseRepairBlock'
+    'walsender.c:4877:WalSndReleaseRepairBlock'
+    'block_repair.c:36:RepairCorruptedBlock'
+    'block_repair.c:53:RepairCorruptedBlock'
+    'block_repair.c:69:RepairCorruptedBlock'
+    'bufmgr.c:1669:ProcessReadBuffersResult'
+    'bufmgr.c:3148:MarkBufferDirtyIoLocked'
+    'bufmgr.c:7520:ProcessPageRepair'
+    'bufmgr.c:7674:buffer_readv_complete_one'
+    'Failed'
+    'VALGRINDERROR'
+  );
+    
+  logs=(
+    'ci_base/postmaster.log'
+    'src/test/recovery/tmp_check/log/018_page_repair_failure_master.log'
+    'src/test/recovery/tmp_check/log/018_page_repair_failure_standby.log'
+  );
+    
+    
+  for log in "${logs[@]}"; do
+    echo "log : ${log}"
+    for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+  done
+)
+cd -
+```
+
+```text
+необходимо удалит даректорию /tmp/postgrespro-ci.lock в случае сообщения
+mkdir: cannot create directory ‘/tmp/postgrespro-ci.lock’: File exists
+```
 
 
 ```sql
