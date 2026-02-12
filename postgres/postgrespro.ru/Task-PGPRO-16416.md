@@ -310,7 +310,7 @@ cd -
 # Используем патч для логирования по тестированию и изменения тестов src/test/recovery PROVE_TESTS=t/018_page_*
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16416/
-export patch=./../patch/log-16416-t04.patch
+export patch=./../patch/log-16416-t8.patch
 
 export pgpro=valg-ent-18
 export upstream=origin/PGPRO-16416-ent-18
@@ -467,6 +467,83 @@ cd -
 ```
 
 
+```bash
+# Собираем БД для Конвертация восстановленной страницы.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16416/
+export patch=./../patch/log-16857-5.patch
+
+export pgpro=ent-master
+export upstream=origin/16857-ent-master
+
+mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+      
+  test -d ${pgpro} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pgpro}
+  
+  cd ${pgpro} && ( 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout ${upstream}
+    echo -e "\033[92mRepo : $(git remote -v) \033[0m"
+    echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    git apply --check ${patch} \
+        && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}") \
+        || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
+    
+      echo "configure ..." 
+      # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./configure \
+        --enable-debug --enable-tap-tests --enable-injection-points \
+        --quiet --prefix=$(pwd)/install
+      
+      echo "install-world-bin ..."
+      make -sj$(nproc) world-bin
+      make -s -C src/test/modules/injection_points install
+
+      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl
+      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl
+      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+
+      # echo "$(pwd)/ci_base/postmaster.log"
+      # grep VALGRINDERROR ci_base/postmaster.log    
+  )
+)
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+```bash
+# Собираем БД для Конвертация восстановленной страницы.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/16416/
+export patch=./../patch/log-16857-5.patch
+
+export pgpro=ent-master
+export upstream=origin/16857-ent-master
+
+mkdir -p ${task}
+cd ${task} && (
+
+  cd ${pgpro} && ( 
+
+      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl
+      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl
+      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+
+      # echo "$(pwd)/ci_base/postmaster.log"
+      # grep VALGRINDERROR ci_base/postmaster.log    
+  )
+)
+ss -xlp | grep .s.PGSQL.
+cd -
+```
+
 
 ```bash
 # Собираем БД для Конвертация восстановленной страницы.
@@ -532,19 +609,19 @@ cd -
 ```bash
 # pg_upgrade. 
 # ----------------------------------------------------------------------------------------------------------------------
-# ----------------------------------------------------------------------------------------------------------------------
-# ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16416/
 export old=valg-ent-18
 export new=ent-master
-
-cd ${task}/${new}/build/install/ && 
+#16416/ent-master/src/test/recovery/tmp_check/t_018_page_repair_master_data/pgdata/
+#16416/ent-master/ci_install/bin/
+cd ${task}/${new}/ci_install/ && 
 (
+  export new_data=src/test/recovery/tmp_check/t_018_page_repair_master_data/pgdata
   export old_data=src/test/recovery/tmp_check/t_018_page_repair_failure_master_data/pgdata
   export old_bin=ci_install/bin
   ./bin/pg_upgrade \
-     -D ./data -d ${task}/${old}/${old_data} \
-     -B ./bin  -b ${task}/${old}/${old_bin}; result=$?
+     -D ${task}/${new}/${new_data} -d ${task}/${old}/${old_data} \
+     -B ./bin                      -b ${task}/${old}/${old_bin}; result=$?
 
   test $result -eq 0 && 
   (
@@ -580,7 +657,7 @@ cd ${task}/${new}/build/install/ &&
     # ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/check.sql  
     # ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/query.sql  
     ./bin/psql --pset=pager=off -d 'postgres' \
-                                -c "select pg_backend_pid(), version(); select * from target_table where id < 20;"
+                                -c "select pg_backend_pid(), version(); select * from test where id < 2000;"
 
     grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
     grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
