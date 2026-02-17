@@ -73,9 +73,13 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-16416 - Переосмыслить архитектуру page_repair после добавления AIO
-[PGPRO-16416](https://jira.postgrespro.ru/browse/PGPRO-16416)
-> Highest,
+#### PGPRO-17133 -
+[PGPRO-17133](https://jira.postgrespro.ru/browse/PGPRO-17133)
+>
+
+#### PGPRO-8937 - Тест src/test/recovery/t/007_sync_rep.pl периодически падает
+[PGPRO-8937 ](https://jira.postgrespro.ru/browse/PGPRO-8937)
+> 
 
 <!-- =============================================================================================================== -->
 ## In waiting ...
@@ -90,6 +94,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-16416 - Переосмыслить архитектуру page_repair после добавления AIO
+[PGPRO-16416](https://jira.postgrespro.ru/browse/PGPRO-16416)
+> Highest, > Ok: 2026-02-13
 
 #### PGPRO-16857 - Сделать вызов HeapTupleGetUpdateXid возможным в критической секции
 [PGPRO-16857](https://jira.postgrespro.ru/browse/PGPRO-16857)
@@ -254,4 +262,13 @@ EOF
 
 
 ```
+
+[3]
+
+variable PG_TEST_NOCLEAN is set, the data directories will be retained
+regardless of test status.  This environment variable also prevents the
+test's temporary directories from being removed.
+
+[PG_TEST_NOCLEAN](https://git.postgresql.org/gitweb/?p=postgresql.git;a=commitdiff;h=4b15868b69)
+
 

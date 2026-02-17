@@ -310,10 +310,12 @@ cd -
 # Используем патч для логирования по тестированию и изменения тестов src/test/recovery PROVE_TESTS=t/018_page_*
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/16416/
-export patch=./../patch/log-16416-t8.patch
+export patch=./../patch/log-16416-v2-t2.patch
 
 export pgpro=valg-ent-18
+#export pgpro=valg-ent-master
 export upstream=origin/PGPRO-16416-ent-18
+#export upstream=origin/PGPRO-16416-ent-master
 #export upstream=c4925682b2d601bf41abb0c0f05d6421c980477b
 
 mkdir -p ${task}
@@ -333,9 +335,8 @@ cd ${task} && (
     echo -e "\033[92mRepo : $(git remote -v) \033[0m"
     echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-    git apply --check ${patch} \
-        && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}") \
-        || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
+    git apply --check ${patch} && (
+      git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}"
     
       echo "configure ..." 
       # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
@@ -352,7 +353,9 @@ cd ${task} && (
       # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
 
       # echo "$(pwd)/ci_base/postmaster.log"
-      # grep VALGRINDERROR ci_base/postmaster.log    
+      # grep VALGRINDERROR ci_base/postmaster.log
+      
+    ) || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
   )
 )
 ss -xlp | grep .s.PGSQL.
@@ -391,6 +394,7 @@ check_log(){
 
 export task=~/task/16416/
 export pgpro=valg-ent-18
+#export pgpro=valg-ent-master
 
 test -d '/tmp/postgrespro-ci.lock' && rm -rf '/tmp/postgrespro-ci.lock'
 
@@ -403,8 +407,10 @@ cd ${task}/${pgpro} && (
 #    test $result -eq 0 || break
 #    
 #    check_log 'ci_base/postmaster.log'
-    
-    PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl 2>&1 ; result=$?
+
+    # Запустить конкретный тест, надо указать: PROVE_TESTS=t/018_page_repair_failure.pl
+    # Отменить удаление кластера после успешного TAB теста : PG_TEST_NOCLEAN=1 (https://git.postgresql.org/gitweb/?p=postgresql.git;a=commitdiff;h=4b15868b69)
+    PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl PG_TEST_NOCLEAN=1 2>&1 ; result=$?
     test $result -eq 0 || break
     
     check_log 'ci_base/postmaster.log' \
@@ -417,11 +423,9 @@ cd ${task}/${pgpro} && (
   done
 )
 ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep 2026-02-12
+coredumpctl list | grep 2026-02-13
 cd -
 ```
-
-
 
 ```bash
 # Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
@@ -466,85 +470,6 @@ cd ${task}/${pgpro}/ &&
 cd -
 ```
 
-
-```bash
-# Собираем БД для Конвертация восстановленной страницы.
-# ----------------------------------------------------------------------------------------------------------------------
-export task=~/task/16416/
-export patch=./../patch/log-16857-5.patch
-
-export pgpro=ent-master
-export upstream=origin/16857-ent-master
-
-mkdir -p ${task}
-cd ${task} && (
-
-  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
-    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
-      
-  test -d ${pgpro} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pgpro}
-  
-  cd ${pgpro} && ( 
-    git fetch --all
-    git clean -dfxq
-    git reset --hard
-    git checkout ${upstream}
-    echo -e "\033[92mRepo : $(git remote -v) \033[0m"
-    echo -e "\033[92mCommit : $(git rev-parse HEAD) \033[0m"
-    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-    git apply --check ${patch} \
-        && (git apply ${patch} && echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}") \
-        || echo -e "\033[31m[No] git apply patch:\033[0m${patch}"
-    
-      echo "configure ..." 
-      # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./configure \
-        --enable-debug --enable-tap-tests --enable-injection-points \
-        --quiet --prefix=$(pwd)/install
-      
-      echo "install-world-bin ..."
-      make -sj$(nproc) world-bin
-      make -s -C src/test/modules/injection_points install
-
-      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl
-      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl
-      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
-
-      # echo "$(pwd)/ci_base/postmaster.log"
-      # grep VALGRINDERROR ci_base/postmaster.log    
-  )
-)
-ss -xlp | grep .s.PGSQL.
-cd -
-```
-```bash
-# Собираем БД для Конвертация восстановленной страницы.
-# ----------------------------------------------------------------------------------------------------------------------
-export task=~/task/16416/
-export patch=./../patch/log-16857-5.patch
-
-export pgpro=ent-master
-export upstream=origin/16857-ent-master
-
-mkdir -p ${task}
-cd ${task} && (
-
-  cd ${pgpro} && ( 
-
-      PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl
-      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl
-      # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
-
-      # echo "$(pwd)/ci_base/postmaster.log"
-      # grep VALGRINDERROR ci_base/postmaster.log    
-  )
-)
-ss -xlp | grep .s.PGSQL.
-cd -
-```
-
-
 ```bash
 # Собираем БД для Конвертация восстановленной страницы.
 # ----------------------------------------------------------------------------------------------------------------------
@@ -578,7 +503,7 @@ cd ${task} && (
       
       # # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
       CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
-        --enable-debug --enable-tap-tests \
+        --enable-debug --enable-tap-tests --enable-injection-points \
         --quiet --prefix=$(pwd)/install
       
       # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
@@ -590,6 +515,7 @@ cd ${task} && (
       echo "install-world-bin ..."
       make -sj$(nproc) install-world-bin
       make -s -C src/test/modules/injection_points install
+      
       cd install && (
         echo "pwd : $(pwd)"
         # ./bin/initdb -D ./data -k --no-locale
@@ -605,81 +531,80 @@ cd ${task} && (
 cd -
 ```
 
+```bash
+
+```
 
 ```bash
 # pg_upgrade. 
 # ----------------------------------------------------------------------------------------------------------------------
+check_log(){
+  tokens=(
+    'convert_heap'
+    'convert_page'
+    '387:compute_xid_min_max'
+    '392:compute_xid_min_max'
+    '397:compute_xid_min_max'
+    '404:compute_xid_min_max'
+    '408:compute_xid_min_max'
+    '412:compute_xid_min_max'
+    'HeapTupleSafeGetUpdateXid'
+    'repack_heap_tuples'
+    'buffer_readv_complete'
+    'buffer_readv_report' 
+    'shared_buffer_readv_complete_local'
+    'MultiXactIdSafeGetUpdateXid'
+    '1528:MultiXactIdSafeGetUpdateXid'
+    '1537:MultiXactIdSafeGetUpdateXid'
+    '1606:MultiXactIdSafeGetUpdateXid'
+    '1622:MultiXactIdSafeGetUpdateXid'
+    '1676:MultiXactIdSafeGetUpdateXid'
+    '1747:MultiXactIdSafeGetUpdateXid'
+    'Failed'
+    'VALGRINDERROR'
+  );
+      
+  for log in $@; do
+    echo "log : ${log}"
+    for token in "${tokens[@]}"; do echo "${token} = $(grep -c "${token}" "${log}")"; done   
+  done   
+}
+
+
 export task=~/task/16416/
 export old=valg-ent-18
 export new=ent-master
-#16416/ent-master/src/test/recovery/tmp_check/t_018_page_repair_master_data/pgdata/
-#16416/ent-master/ci_install/bin/
-cd ${task}/${new}/ci_install/ && 
+
+cd ${task}/${new}/build/install/  && 
 (
-  export new_data=src/test/recovery/tmp_check/t_018_page_repair_master_data/pgdata
   export old_data=src/test/recovery/tmp_check/t_018_page_repair_failure_master_data/pgdata
   export old_bin=ci_install/bin
-  ./bin/pg_upgrade \
-     -D ${task}/${new}/${new_data} -d ${task}/${old}/${old_data} \
-     -B ./bin                      -b ${task}/${old}/${old_bin}; result=$?
+  
+  ${task}/${old}/${old_bin}/pg_dump -p 13325 -d 'postgres' -f ${task}/task16416.dump ; result=$?
+  
+#  ./bin/pg_upgrade \
+#     -D ./data -d ${task}/${old}/${old_data} \
+#     -B ./bin  -b ${task}/${old}/${old_bin}; result=$?
 
   test $result -eq 0 && 
   (
     echo '[Ok] pg_upgrade'
+    
+    ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/task16416.dump
   
     export LOG=./data/postgresql.logfile
   
     ./bin/pg_ctl $(test -f ./data/postmaster.pid && echo 'restart' || echo 'start' ) -D ./data -l ${LOG}
     sleep 3
   
-    grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
-    grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
-    grep '387:compute_xid_min_max' ${LOG} | echo "387:compute_xid_min_max = $(wc -l)"
-    grep '392:compute_xid_min_max' ${LOG} | echo "392:compute_xid_min_max = $(wc -l)"
-    grep '397:compute_xid_min_max' ${LOG} | echo "397:compute_xid_min_max = $(wc -l)"
-    grep '404:compute_xid_min_max' ${LOG} | echo "404:compute_xid_min_max = $(wc -l)"
-    grep '408:compute_xid_min_max' ${LOG} | echo "408:compute_xid_min_max = $(wc -l)"
-    grep '412:compute_xid_min_max' ${LOG} | echo "412:compute_xid_min_max = $(wc -l)"
-    grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
-    grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
-    grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
-    grep 'buffer_readv_report' ${LOG} | echo "buffer_readv_report = $(wc -l)"
-    grep 'shared_buffer_readv_complete_local' ${LOG} | echo "shared_buffer_readv_complete_local = $(wc -l)"
-    grep 'MultiXactIdSafeGetUpdateXid' ${LOG} | echo "MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1528:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1528:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1537:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1537:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1606:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1606:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1622:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1622:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1676:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1676:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1747:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1747:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep ':MultiXactIdSafeGetUpdateXid' ${LOG}
+    check_log ${LOG}
     
     # ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/check.sql  
     # ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/query.sql  
     ./bin/psql --pset=pager=off -d 'postgres' \
                                 -c "select pg_backend_pid(), version(); select * from test where id < 2000;"
 
-    grep 'convert_heap' ${LOG} | echo "convert_heap = $(wc -l)"
-    grep 'convert_page' ${LOG} | echo "convert_page = $(wc -l)"
-    grep '387:compute_xid_min_max' ${LOG} | echo "387:compute_xid_min_max = $(wc -l)"
-    grep '392:compute_xid_min_max' ${LOG} | echo "392:compute_xid_min_max = $(wc -l)"
-    grep '397:compute_xid_min_max' ${LOG} | echo "397:compute_xid_min_max = $(wc -l)"
-    grep '404:compute_xid_min_max' ${LOG} | echo "404:compute_xid_min_max = $(wc -l)"
-    grep '408:compute_xid_min_max' ${LOG} | echo "408:compute_xid_min_max = $(wc -l)"
-    grep '412:compute_xid_min_max' ${LOG} | echo "412:compute_xid_min_max = $(wc -l)"
-    grep 'HeapTupleSafeGetUpdateXid' ${LOG} | echo "HeapTupleSafeGetUpdateXid = $(wc -l)"
-    grep 'repack_heap_tuples' ${LOG} | echo "repack_heap_tuples = $(wc -l)"
-    grep 'buffer_readv_complete' ${LOG} | echo "buffer_readv_complete = $(wc -l)"
-    grep 'buffer_readv_report' ${LOG} | echo "buffer_readv_report = $(wc -l)"
-    grep 'shared_buffer_readv_complete_local' ${LOG} | echo "shared_buffer_readv_complete_local = $(wc -l)"
-    grep 'MultiXactIdSafeGetUpdateXid' ${LOG} | echo "MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1528:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1528:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1537:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1537:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1606:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1606:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1622:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1622:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1676:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1676:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep '1747:MultiXactIdSafeGetUpdateXid' ${LOG} | echo "1747:MultiXactIdSafeGetUpdateXid = $(wc -l)"
-    grep ':MultiXactIdSafeGetUpdateXid' ${LOG}
+    check_log ${LOG}
     
     # ./bin/pg_ctl stop -D ./data    
   
@@ -688,10 +613,6 @@ cd ${task}/${new}/ci_install/ &&
 ss -xlp | grep .s.PGSQL.
 cd -
 ```
-
-
-
-
 
 
 
