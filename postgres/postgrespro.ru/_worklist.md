@@ -51,10 +51,14 @@ Git — система контроля версий кода - источник
 
 [Памятка для менеджеров разработки](https://confluence.postgrespro.ru/pages/diffpagesbyversion.action?pageId=101909955&selectedPageVersions=83&selectedPageVersions=82)
 
-
 ```bash
 ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
 ```
+
+## Postgresql.org / message-id
+
+[Add 64-bit XIDs into PostgreSQL 15](https://www.postgresql.org/message-id/CACG=ezZe1NQSCnfHOr78AtAZxJZeCvxrts0ygrxYwe=pyyjVWA@mail.gmail.com)
+
 
 <!-- =============================================================================================================== -->
 ## In planned ...
@@ -73,9 +77,13 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-17133 -
+#### PGPRO-17165 - [РАЙФФАЙЗЕНБАНК] Высокое потребление оперативной памяти при выполнении запроса из-за pgpro_stats.track = all
+[PGPRO-17165](https://jira.postgrespro.ru/browse/PGPRO-17165)
+> 
+
+#### PGPRO-17133 - [gbtree] Поправить работу команды ALTER COLUMN ... TYPE ... для столбца глобального индекса
 [PGPRO-17133](https://jira.postgrespro.ru/browse/PGPRO-17133)
->
+> 
 
 #### PGPRO-8937 - Тест src/test/recovery/t/007_sync_rep.pl периодически падает
 [PGPRO-8937 ](https://jira.postgrespro.ru/browse/PGPRO-8937)

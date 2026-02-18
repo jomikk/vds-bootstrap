@@ -72,8 +72,7 @@ export HUB=git.postgrespro.ru PROJECT=pgpro-dev/xid_tools
 ```
 
 ```bash
-export HUB=
-PROJECT=
+export HUB=git.postgrespro.ru PROJECT=pgpro-dev/pgpro_stats
 ```
 
 
