@@ -77,11 +77,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-
-#### PGPRO-17165 - [РАЙФФАЙЗЕНБАНК] Высокое потребление оперативной памяти при выполнении запроса из-за pgpro_stats.track = all
-[PGPRO-17165](https://jira.postgrespro.ru/browse/PGPRO-17165)
-> Ok, 2026-02-19 need add FixVersion
-
 #### PGPRO-17133 - [gbtree] Поправить работу команды ALTER COLUMN ... TYPE ... для столбца глобального индекса
 [PGPRO-17133](https://jira.postgrespro.ru/browse/PGPRO-17133)
 > 
@@ -107,6 +102,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-17165 - [РАЙФФАЙЗЕНБАНК] Высокое потребление оперативной памяти при выполнении запроса из-за pgpro_stats.track = all
+[PGPRO-17165](https://jira.postgrespro.ru/browse/PGPRO-17165)
+> Ok, 2026-02-19
 
 #### PGPRO-16416 - Переосмыслить архитектуру page_repair после добавления AIO
 [PGPRO-16416](https://jira.postgrespro.ru/browse/PGPRO-16416)

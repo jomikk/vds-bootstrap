@@ -19,7 +19,7 @@ ps aux | grep bin/[p]ostgres
 ```
 ```bash
 # Принудительное переключение (потеряет изменения!)
-git checkout -f origin/13553-std-16
+git checkout -f origin/17133-ent-master
 ```
 
 ```bash
@@ -41,16 +41,20 @@ git remote -v | sed 's/^/Output what was passed into the pipe: /'
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
 
-pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-[[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
-  && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
 
 export task=~/task/17133/ 
-export pgpro=std-master pgpro_upstream=origin/17133-ent-master
-#export contrib=pgpro_stats contrib_upstream=origin/PGPRO-17165
+export pgpro=std-master 
+export pgpro_upstream=origin/17133-ent-master
+# export pgpro_upstream=475cbde05c95f8929c1442fcd6b375aa27c2c56e
+# export contrib=pgpro_stats contrib_upstream=origin/PGPRO-17165
 
 mkdir -p ${task}
 cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+
   test -d ${pgpro} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pgpro}
   
   cd ${pgpro} && ( 
@@ -118,7 +122,7 @@ cd ${task} && (
         # ./bin/pg_ctl stop -D ./data
       )
       cd ..
-      make -s -C src/test installcheck || echo "-- [TEST ERR] --"
+      # make -s -C src/test installcheck || echo "-- [TEST ERR] --"
     ) 
   )
 )
