@@ -223,8 +223,8 @@ cd ${task} && (
    
         export LOG=./data/postgresql.logfile
         export CONF=./data/postgresql.conf
-        # sed -i "s/^#\?max_prepared_transactions = .*$/max_prepared_transactions = 5/" ${CONF} 
-        # sed -i "s/^#\?compute_query_id = .*$/compute_query_id = 'regress'/" ${CONF}               
+        sed -i "s/^#\?max_prepared_transactions = .*$/max_prepared_transactions = 5/" ${CONF} 
+        sed -i "s/^#\?compute_query_id = .*$/compute_query_id = 'regress'/" ${CONF}               
         sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pgpro_stats'/" ${CONF}
         { 
            echo "pgpro_stats.max = 10000"
@@ -239,18 +239,20 @@ cd ${task} && (
                   
         ./bin/pg_ctl start -D ./data -l ${LOG}
         ./bin/psql --pset=pager=off -d 'postgres' \
-                                    -c "select pg_backend_pid(), version();"
+                                    -c "select pg_backend_pid(), version(); 
+                                        create extension pgpro_stats;
+                                        select * from pg_extension where extname = 'pgpro_stats'; "
         # Не останавливаем для проведения installcheck
         # ./bin/pg_ctl stop -D ./data
       )
       cd ..
-      # make -s -C contrib/pgpro_stats installcheck PG_TEST_NOCLEAN=1 || echo "-- [TEST ERR] --"
+      make -s -C src/test installcheck || echo "-- [TEST ERR] --"
     ) 
   )
 )
 cd -
 ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep 2026-02-18
+coredumpctl list | grep 2026-02-19
 ```
 
 
