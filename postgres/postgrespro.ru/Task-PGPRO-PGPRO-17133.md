@@ -132,7 +132,63 @@ coredumpctl list | grep 2026-02-19
 ```
 
 
+```sql
+drop table if exists t;
 
+create table t (id int primary key, abc text, nnn numeric )  partition by range (id);
+
+-- создаю 1000 секций
+--select 'create table t_p' || x || ' partition of t for values from (' || (x-1)*1000 || ') to (' || x*1000 || '); ' from generate_series(1,100) as x \gexec  ;
+do $$
+declare
+  x int;
+begin
+  for x in 1..1000 loop
+    execute format('create table t_p%s partition of t for values from (%s) to (%s)', x, (x-1)*1000, x*1000);
+  end loop;
+end;
+$$;
+
+insert into t select x, random()::text, random()  from generate_series(1,99_999) x;
+
+create index idx_t_abc ON t using gbtree (abc,nnn) ;
+
+alter table t
+    alter column abc TYPE numeric USING abc::numeric,
+    alter column nnn TYPE text USING nnn::text;
+
+CREATE TABLESPACE fastspace LOCATION '/home/jomikk/task/17133/fastspace/';
+
+do $$
+    declare
+        x int;
+    begin
+        for x in 1..1000 loop
+                execute format('ALTER TABLE t_p%s SET TABLESPACE fastspace', x);
+            end loop;
+    end;
+$$;
+
+alter table t
+    alter column nnn TYPE numeric USING nnn::numeric,
+    alter column abc TYPE text USING abc::text;
+
+insert into t select x, random()::text, random()  from generate_series(99_999+1, 999999) x;
+
+alter table t
+    alter column abc TYPE numeric USING abc::numeric,
+    alter column nnn TYPE text USING nnn::text;
+
+explain analyze select * from t where id > 199999   and abc > 0.95  and nnn like '0.9%' ;
+
+
+explain analyze select * from t where id < 999   and abc > 0.95  and nnn like '0.9%' ;
+
+
+select schemaname, tablename, tablespace
+  from pg_catalog.pg_tables t
+ where tablename = 't_p1000';
+```
 
 
 

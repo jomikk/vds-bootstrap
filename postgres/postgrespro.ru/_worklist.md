@@ -77,6 +77,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+#### PGPRO-17234 - [Банк ДОМ.РФ] Рост утилизации памяти процессом background freezer при ошибках с сокетом
+[PGPRO-17234](https://jira.postgrespro.ru/browse/PGPRO-17234)
+> 
+
 #### PGPRO-17133 - [gbtree] Поправить работу команды ALTER COLUMN ... TYPE ... для столбца глобального индекса
 [PGPRO-17133](https://jira.postgrespro.ru/browse/PGPRO-17133)
 > 
