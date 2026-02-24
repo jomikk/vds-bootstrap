@@ -79,11 +79,7 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 #### PGPRO-17234 - [Банк ДОМ.РФ] Рост утилизации памяти процессом background freezer при ошибках с сокетом
 [PGPRO-17234](https://jira.postgrespro.ru/browse/PGPRO-17234)
-> 
-
-#### PGPRO-17133 - [gbtree] Поправить работу команды ALTER COLUMN ... TYPE ... для столбца глобального индекса
-[PGPRO-17133](https://jira.postgrespro.ru/browse/PGPRO-17133)
-> 
+> Highest,
 
 #### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
 [PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)
@@ -106,6 +102,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-17133 - [gbtree] Поправить работу команды ALTER COLUMN ... TYPE ... для столбца глобального индекса
+[PGPRO-17133](https://jira.postgrespro.ru/browse/PGPRO-17133)
+> Ok, 2026-02-24
 
 #### PGPRO-17165 - [РАЙФФАЙЗЕНБАНК] Высокое потребление оперативной памяти при выполнении запроса из-за pgpro_stats.track = all
 [PGPRO-17165](https://jira.postgrespro.ru/browse/PGPRO-17165)
