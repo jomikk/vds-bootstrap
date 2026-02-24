@@ -67,20 +67,20 @@ cd ${task} && (
   
   cd ${pgpro} && (
     # ! Need UDP for: git fetch 
-    git fetch --all
+    # git fetch --all
     git clean -dfxq
     git reset --hard
     git checkout -f ${pgpro_upstream}
     git remote -v | echo "repo : $(cat)"
     git rev-parse HEAD | echo "commit : $(cat)"
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-    cd contrib && (
-      rm -rf ${contrib}
-      git clone git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git ${contrib}
-      git -C ${contrib} checkout -f ${contrib_upstream}
-      git -C ${contrib} --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-    )
-    cd ..
+#    cd contrib && (
+#      rm -rf ${contrib}
+#      git clone git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git ${contrib}
+#      git -C ${contrib} checkout -f ${contrib_upstream}
+#      git -C ${contrib} --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+#    )
+#    cd ..
     
     git apply --check --allow-empty ${patch} && (
       git apply --allow-empty ${patch} 
@@ -149,7 +149,7 @@ coredumpctl list | grep 2026-02-19
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/17234/
-export pgpro=std-17
+export pgpro=ent-17
 
 mkdir -p ${task}
 cd ${task} && (
@@ -158,7 +158,7 @@ cd ${task} && (
       cd install && (
         export LOG=./data/postgresql.logfile
         ./bin/pg_ctl start -D ./data -l ${LOG}
-        #./bin/pg_ctl stop -D ./data
+        # ./bin/pg_ctl stop -D ./data
       )
     )
   )
