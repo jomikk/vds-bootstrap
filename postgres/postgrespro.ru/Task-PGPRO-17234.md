@@ -48,12 +48,12 @@ git remote -v | sed 's/^/Output what was passed into the pipe: /'
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/17234/ 
-# export patch=./../patch/empty.patch
-export patch=./../patch/test-v2.patch
+export patch=./../patch/empty.patch
+# export patch=./../patch/test-v2.patch
 
 export pgpro=ent-17
-export pgpro_upstream=origin/17234-ent-17
-# export pgpro_upstream=4aa924185aabae942982b603c2f009c9ed1bdc84
+# export pgpro_upstream=origin/17234-ent-17
+export pgpro_upstream=a52e79082107175b72deac3a6c714cb192b7d4de
 export contrib=pgpro_stats contrib_upstream=origin/master
 
 mkdir -p ${task}
