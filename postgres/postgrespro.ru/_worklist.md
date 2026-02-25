@@ -68,17 +68,17 @@ on 2026
 gen big data
 https://jira.postgrespro.ru/browse/IDEA-246
 
-максимально учесть нюансы обновления, проблемы как PGPRO-12968
+Максимально учесть нюансы обновления, проблемы как PGPRO-12968
 https://jira.postgrespro.ru/browse/IDEA-288
 
-добавил контекста в https://jira.postgrespro.ru/browse/PGPRO-16485
+Добавил контекста в https://jira.postgrespro.ru/browse/PGPRO-16485
 
 <!-- =============================================================================================================== -->
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-17234 - [Банк ДОМ.РФ] Рост утилизации памяти процессом background freezer при ошибках с сокетом
-[PGPRO-17234](https://jira.postgrespro.ru/browse/PGPRO-17234)
+#### PGPRO-17318 - [ЦБ, ЦФТ] autovacuum launcher process was terminated by signal 11: Segmentation fault
+[PGPRO-17318](https://jira.postgrespro.ru/browse/PGPRO-17318)
 > Highest,
 
 #### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
@@ -103,6 +103,11 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 [2026]
 
+#### PGPRO-17234 - [Банк ДОМ.РФ] Рост утилизации памяти процессом background freezer при ошибках с сокетом
+[PGPRO-17234](https://jira.postgrespro.ru/browse/PGPRO-17234)
+> Highest, 
+> Ok: 2026-02-25
+
 #### PGPRO-17133 - [gbtree] Поправить работу команды ALTER COLUMN ... TYPE ... для столбца глобального индекса
 [PGPRO-17133](https://jira.postgrespro.ru/browse/PGPRO-17133)
 > Ok, 2026-02-24
@@ -113,7 +118,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 #### PGPRO-16416 - Переосмыслить архитектуру page_repair после добавления AIO
 [PGPRO-16416](https://jira.postgrespro.ru/browse/PGPRO-16416)
-> Highest, > Ok: 2026-02-13
+> Highest, 
+> Ok: 2026-02-13
 
 #### PGPRO-16857 - Сделать вызов HeapTupleGetUpdateXid возможным в критической секции
 [PGPRO-16857](https://jira.postgrespro.ru/browse/PGPRO-16857)
