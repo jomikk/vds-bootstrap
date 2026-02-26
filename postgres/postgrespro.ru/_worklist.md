@@ -59,6 +59,16 @@ ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
 
 [Add 64-bit XIDs into PostgreSQL 15](https://www.postgresql.org/message-id/CACG=ezZe1NQSCnfHOr78AtAZxJZeCvxrts0ygrxYwe=pyyjVWA@mail.gmail.com)
 
+## Info
+
+Коллеги по ДРП!
+
+Как вы могли заметить, в Jira-проектах PGPRO, PBCKP, SHRDM,
+при переводе задачи из статуса NEED QA в IN QA стал автоматически появляться комментарий "Отчёт о проведённом тестировании".
+Описание здесь: https://confluence.postgrespro.ru/spaces/hardwaretest/pages/333219707
+
+Если у вас есть обратная связь по использованию этого шаблона - пожалуйста, напишите мне в личку.
+
 
 <!-- =============================================================================================================== -->
 ## In planned ...
@@ -293,4 +303,7 @@ test's temporary directories from being removed.
 
 [PG_TEST_NOCLEAN](https://git.postgresql.org/gitweb/?p=postgresql.git;a=commitdiff;h=4b15868b69)
 
+[4]
 
+не по задаче, может пригодится сообщение в консоль из таб теста выводится вот так ( принты идут в лог или требуют отдельной настройки )
+diag("Сообщение в консоль");

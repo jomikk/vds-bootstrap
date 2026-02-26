@@ -18,7 +18,7 @@ pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
 
 
 ```bash
-ps aux | grep bin/[p]ostgres
+ps aux | grep [p]ostgres
 ```
 ```bash
 # Принудительное переключение (потеряет изменения!)

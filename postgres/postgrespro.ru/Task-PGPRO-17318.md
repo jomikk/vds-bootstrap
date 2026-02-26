@@ -93,8 +93,9 @@ autovacuum_vacuum_cost_limit (integer) #
 
 
 ```bash
-ps aux | grep bin/[p]ostgres
+ps aux | grep [p]ostgres
 ```
+
 
 ```bash
 cd ~/pgpro/ && (
@@ -115,14 +116,17 @@ mkdir -p ${task} ${task}/patch/ ${task}/tmp/
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/17318/
 
-# git apply --check --verbose ~/task/17318/patch/0001-QA-branch.patch
-export patch=./../patch/0001-QA-branch.patch
-export patch2=./../patch/empty.patch
+# Основной форс патч с тестом.
+export patch1=${task}/patch/0001-QA-branch.patch
+
+# Патч пустышка заменяет патч воспроизведения.
+export patch2=${task}/patch/empty.patch
 # LOG: autovacuum launcher process (PID 103045) was terminated by signal 11: Segmentation fault
-# export patch2=./../patch/0001-QA-branch-sig11.patch
+# export patch2=${task}/patch/0001-QA-branch-sig11.patch
 
 export pg=ent-18
-export up=origin/17318-ent-18
+#export up=origin/17318-ent-18
+export up=origin/17318-ent-16
 
 mkdir -p ${task}
 cd ${task} && (
@@ -144,9 +148,9 @@ cd ${task} && (
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
     # git --no-pager tag | grep 'REL_18'
     
-    git apply --check --allow-empty ${patch} && (
-      git apply --allow-empty ${patch} 
-      echo -e "\033[32m[Ok] git apply patch:\033[0m${patch}" 
+    git apply --check --allow-empty ${patch1} && (
+      git apply --allow-empty ${patch1} 
+      echo -e "\033[32m[Ok] git apply patch1:\033[0m${patch1}" 
       
     git apply --check --allow-empty ${patch2} && (
       git apply --allow-empty ${patch2} 
@@ -187,17 +191,29 @@ cd ${task} && (
           # ./bin/pg_ctl stop -D ./data
         )
         cd ..
-        make -s -C src/test/modules/test_autovacuum installcheck PROVE_TESTS=t/001_basic.pl PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+        make -s -C src/test/modules/test_autovacuum installcheck PROVE_TESTS=t/001_basic.pl PG_TEST_NOCLEAN=1 TAB_COUNT=1500 TEST_LOOP=10 || echo "-- [TAP ERR] --"
       ) 
     ))
   )
 )
 cd -
 ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep 2026-02-19
+coredumpctl list | grep 2026-02-26
 ```
 
 
+```bash
+# По мере работы теста можно смотреть сколько воркеров создается.
+# Изменяя TAB_COUNT=1500 TEST_LOOP=10 варьируем воркеры и нагрузку на них 
+watch -n 1 'ps aux | grep "[a]utovacuum\s*[lw]"'
+```
+
+```text
+ent-17
+test_autovacuum/tmp_check/t_001_basic_node1_data/pgdata/postgresql.conf" line 971
+настройки autovacuum_worker_slots = 30 в 18+ 
+т.е. перл тест корректируется и настройка для соответствующих изданий не добавляется.
+```
 
 
 

@@ -20,8 +20,15 @@
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17234.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17234.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17318.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17318.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/tasks/pgpro-13400/pgpro-13400-ent-16.patch" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/task/pgpro-13400/pgpro-13400-ent-16.patch" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/tasks/pgpro-13400/set_max_wal_segments_prealloc_64.patch" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/task/pgpro-13400/set_max_wal_segments_prealloc_64.patch" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/tasks/pgpro-13400/t_002_pg_upgrade.patch" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/task/pgpro-13400/t_002_pg_upgrade.patch" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/tasks/pgpro-15402/reproduce.patch" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/task/pgpro-15402/reproduce.patch" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/tasks/pgpro-16208/pgpro-16208-ci.patch" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/task/pgpro-16208/pgpro-16208-ci.patch" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/tasks/pgpro-16208/pgpro-16208.patch" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/patches/task/pgpro-16208/pgpro-16208.patch" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -48,48 +55,48 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Makefile Target.checkout (1).executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.checkout.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.clone.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.config.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.git-pg-version.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.gitstatus.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.init.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.log.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.print-cc.executor&quot;: &quot;Run&quot;,
-    &quot;Makefile Target.print-cxx.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
-    &quot;SHELLCHECK.PATH&quot;: &quot;I do mind&quot;,
-    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
-    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/home/jomikk/pgpro/build&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;project.propVCSSupport.DirectoryMappings&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Makefile Target.checkout (1).executor": "Run",
+    "Makefile Target.checkout.executor": "Run",
+    "Makefile Target.clone.executor": "Run",
+    "Makefile Target.config.executor": "Run",
+    "Makefile Target.git-pg-version.executor": "Run",
+    "Makefile Target.gitstatus.executor": "Run",
+    "Makefile Target.init.executor": "Run",
+    "Makefile Target.log.executor": "Run",
+    "Makefile Target.print-cc.executor": "Run",
+    "Makefile Target.print-cxx.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.RadMigrateCodeStyle": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "SHELLCHECK.PATH": "I do mind",
+    "cf.first.check.clang-format": "false",
+    "cidr.known.project.marker": "true",
+    "git-widget-placeholder": "main",
+    "last_opened_file_path": "/home/jomikk/task",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "project.propVCSSupport.DirectoryMappings",
+    "vue.rearranger.settings.migration": "true"
   },
-  &quot;keyToStringList&quot;: {
-    &quot;DatabaseDriversLRU&quot;: [
-      &quot;postgresql&quot;,
-      &quot;oracle&quot;
+  "keyToStringList": {
+    "DatabaseDriversLRU": [
+      "postgresql",
+      "oracle"
     ],
-    &quot;com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File&quot;: [
-      &quot;Requirements&quot;
+    "com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File": [
+      "Requirements"
     ]
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action" />
@@ -337,6 +344,7 @@
       <workItem from="1771921612898" duration="13753000" />
       <workItem from="1771995716217" duration="5985000" />
       <workItem from="1772002679756" duration="11238000" />
+      <workItem from="1772082476716" duration="18981000" />
     </task>
     <servers />
   </component>
