@@ -155,6 +155,70 @@ A tablespace in PostgreSQL is a single directory that contains some data outside
 > [Docs, 66.1. Database File Layout](https://www.postgresql.org/docs/current/storage-file-layout.html)
 > [Docs, 66.1. Размещение файлов базы данных](https://postgrespro.ru/docs/postgresql/18/storage-file-layout)
 
+Subdirectory **global** containing cluster-wide tables, such as pg_database
+
+A file **postgresql.auto.conf** used for storing configuration parameters that are set by ALTER SYSTEM.
+
+A file **postmaster.opts** recording the command-line options the server was last started with.
+
+A lock file **postmaster.pid** recording the current postmaster process ID (PID), cluster data directory path, 
+postmaster start timestamp, port number, Unix-domain socket directory path (could be empty), 
+first valid listen_address (IP address or *, or empty if not listening on TCP), 
+and shared memory segment ID (this file is not present after server shutdown)
+
+A database is a subdirectory under the base subdirectory.
+
+The database directory names are identical to the respective OIDs.
+
+```bash
+# Посмотрим директории соответствующие бд из системного каталога - pg_database
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/0/ pg=vanilla
+
+cd ${task}/${pg}/build/install && (
+  echo "base directory:"
+    ls -ld ./data/base
+    ls -la ./data/base
+  echo "databases:"
+    ./bin/psql --pset=pager=off \
+                -h "${task}/tmp" \
+                -d 'postgres' \
+                -c "select oid, datname, datctype, datcollate from pg_database order by oid; "
+        
+)
+cd -
+```
+
+Each table or index whose size is less than 1GB is stored in a single file under the database directory to which it belongs. 
+Tables and indexes are internally managed by individual OIDs, while their data files are managed by the variable, relfilenode. 
+The relfilenode values of tables and indexes basically but not always match the respective OIDs
+
+```bash
+# Посмотрим директории соответствующие бд из системного каталога - pg_database
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/0/ pg=vanilla
+
+cd ${task}/${pg}/build/install && (
+  echo "databases:"
+    ./bin/psql --pset=pager=off \
+                -h "${task}/tmp" \
+                -d 'postgres' \
+                -c "drop table if exists some_table1;
+                    create table some_table1(id int);
+                    select relname, oid, relfilenode from pg_class where relname like 'some_table1';
+                    select pg_relation_filepath('some_table1');
+                    commit;
+                    truncate some_table1;
+                    select relname, oid, relfilenode from pg_class where relname like 'some_table1';
+                    select pg_relation_filepath('some_table1'); "
+)
+cd -
+```
+
+Мгновенное удаление всех данных: `TRUNCATE some_table1` удалит все строки, которые были в таблице some_table1. 
+Сама таблица, её структура (колонки, индексы, ограничения) и права доступа к ней полностью сохраняются,
+счётчик последовательности останется на текущем значении. При `TRUNCATE some_table1 RESTART IDENTITY;` данные удалятся, 
+и счётчик последовательности сбросится. Следующая вставка начнёт нумерацию заново.
 
 
 
