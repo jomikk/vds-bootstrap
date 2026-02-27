@@ -87,9 +87,9 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-17318 - [ЦБ, ЦФТ] autovacuum launcher process was terminated by signal 11: Segmentation fault
-[PGPRO-17318](https://jira.postgrespro.ru/browse/PGPRO-17318)
-> Highest,
+#### PGPRO-17144 - [Налог-Сервис ФНС России] Ошибки could not find block containing chunk при выполнении функции
+[PGPRO-17144](https://jira.postgrespro.ru/browse/PGPRO-17144)
+> 
 
 #### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
 [PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)
@@ -112,6 +112,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-17318 - [ЦБ, ЦФТ] autovacuum launcher process was terminated by signal 11: Segmentation fault
+[PGPRO-17318](https://jira.postgrespro.ru/browse/PGPRO-17318)
+> Highest, Ok: 2026-02-27
 
 #### PGPRO-17234 - [Банк ДОМ.РФ] Рост утилизации памяти процессом background freezer при ошибках с сокетом
 [PGPRO-17234](https://jira.postgrespro.ru/browse/PGPRO-17234)
