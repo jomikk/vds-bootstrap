@@ -279,27 +279,27 @@ create unique index ux_person_fl_id_history_line_person_base_data on person_base
 -- Statistics objects:
 --     "sds.person_base_data_history_line" (ndistinct, dependencies) ON person_fl_id, history_line FROM sds.person_base_data
 
-create table person_base_data_4  partition of person_base_data for values from ('150000000') to ('200000000');
-create table person_base_data_5  partition of person_base_data for values from ('200000000') to ('250000000');
-create table person_base_data_6  partition of person_base_data for values from ('250000000') to ('300000000');
-create table person_base_data_7  partition of person_base_data for values from ('300000000') to ('350000000');
-create table person_base_data_8  partition of person_base_data for values from ('350000000') to ('400000000');
-create table person_base_data_9  partition of person_base_data for values from ('400000000') to ('450000000');
-create table person_base_data_10 partition of person_base_data for values from ('450000000') to ('500000000');
-create table person_base_data_11 partition of person_base_data for values from ('500000000') to ('550000000');
-create table person_base_data_12 partition of person_base_data for values from ('550000000') to ('600000000');
-create table person_base_data_13 partition of person_base_data for values from ('600000000') to ('650000000');
-create table person_base_data_14 partition of person_base_data for values from ('650000000') to ('700000000');
-create table person_base_data_15 partition of person_base_data for values from ('700000000') to ('750000000');
-create table person_base_data_16 partition of person_base_data for values from ('750000000') to ('800000000');
-create table person_base_data_17 partition of person_base_data for values from ('800000000') to ('850000000');
-create table person_base_data_18 partition of person_base_data for values from ('850000000') to ('900000000');
-create table person_base_data_19 partition of person_base_data for values from ('900000000') to ('950000000');
-create table person_base_data_1a partition of person_base_data for values from ('0') to ('12500000');
-create table person_base_data_1b partition of person_base_data for values from ('12500000') to ('25000000');
-create table person_base_data_1c partition of person_base_data for values from ('25000000') to ('37500000');
-create table person_base_data_1d partition of person_base_data for values from ('37500000') to ('50000000');
-create table person_base_data_20 partition of person_base_data for values from ('950000000') to ('1000000000');
+create table person_base_data_4  partition of person_base_data for values from  ('150000000') to  ('200000000');
+create table person_base_data_5  partition of person_base_data for values from  ('200000000') to  ('250000000');
+create table person_base_data_6  partition of person_base_data for values from  ('250000000') to  ('300000000');
+create table person_base_data_7  partition of person_base_data for values from  ('300000000') to  ('350000000');
+create table person_base_data_8  partition of person_base_data for values from  ('350000000') to  ('400000000');
+create table person_base_data_9  partition of person_base_data for values from  ('400000000') to  ('450000000');
+create table person_base_data_10 partition of person_base_data for values from  ('450000000') to  ('500000000');
+create table person_base_data_11 partition of person_base_data for values from  ('500000000') to  ('550000000');
+create table person_base_data_12 partition of person_base_data for values from  ('550000000') to  ('600000000');
+create table person_base_data_13 partition of person_base_data for values from  ('600000000') to  ('650000000');
+create table person_base_data_14 partition of person_base_data for values from  ('650000000') to  ('700000000');
+create table person_base_data_15 partition of person_base_data for values from  ('700000000') to  ('750000000');
+create table person_base_data_16 partition of person_base_data for values from  ('750000000') to  ('800000000');
+create table person_base_data_17 partition of person_base_data for values from  ('800000000') to  ('850000000');
+create table person_base_data_18 partition of person_base_data for values from  ('850000000') to  ('900000000');
+create table person_base_data_19 partition of person_base_data for values from  ('900000000') to  ('950000000');
+create table person_base_data_1a partition of person_base_data for values from          ('0') to   ('12500000');
+create table person_base_data_1b partition of person_base_data for values from   ('12500000') to   ('25000000');
+create table person_base_data_1c partition of person_base_data for values from   ('25000000') to   ('37500000');
+create table person_base_data_1d partition of person_base_data for values from   ('37500000') to   ('50000000');
+create table person_base_data_20 partition of person_base_data for values from  ('950000000') to ('1000000000');
 create table person_base_data_21 partition of person_base_data for values from ('1000000000') to ('1050000000');
 create table person_base_data_22 partition of person_base_data for values from ('1050000000') to ('1100000000');
 create table person_base_data_23 partition of person_base_data for values from ('1100000000') to ('1150000000');
@@ -309,10 +309,10 @@ create table person_base_data_26 partition of person_base_data for values from (
 create table person_base_data_27 partition of person_base_data for values from ('1300000000') to ('1350000000');
 create table person_base_data_28 partition of person_base_data for values from ('1350000000') to ('1400000000');
 create table person_base_data_29 partition of person_base_data for values from ('1400000000') to ('1450000000');
-create table person_base_data_2a partition of person_base_data for values from ('50000000') to ('62500000');
-create table person_base_data_2b partition of person_base_data for values from ('62500000') to ('75000000');
-create table person_base_data_2c partition of person_base_data for values from ('75000000') to ('87500000');
-create table person_base_data_2d partition of person_base_data for values from ('87500000') to ('100000000');
+create table person_base_data_2a partition of person_base_data for values from   ('50000000') to   ('62500000');
+create table person_base_data_2b partition of person_base_data for values from   ('62500000') to   ('75000000');
+create table person_base_data_2c partition of person_base_data for values from   ('75000000') to   ('87500000');
+create table person_base_data_2d partition of person_base_data for values from   ('87500000') to  ('100000000');
 create table person_base_data_30 partition of person_base_data for values from ('1450000000') to ('1500000000');
 create table person_base_data_31 partition of person_base_data for values from ('1500000000') to ('1550000000');
 create table person_base_data_32 partition of person_base_data for values from ('1550000000') to ('1600000000');
@@ -323,10 +323,10 @@ create table person_base_data_36 partition of person_base_data for values from (
 create table person_base_data_37 partition of person_base_data for values from ('1800000000') to ('1850000000');
 create table person_base_data_38 partition of person_base_data for values from ('1850000000') to ('1900000000');
 create table person_base_data_39 partition of person_base_data for values from ('1900000000') to ('1950000000');
-create table person_base_data_3a partition of person_base_data for values from ('100000000') to ('112500000');
-create table person_base_data_3b partition of person_base_data for values from ('112500000') to ('125000000');
-create table person_base_data_3c partition of person_base_data for values from ('125000000') to ('137500000');
-create table person_base_data_3d partition of person_base_data for values from ('137500000') to ('150000000');
+create table person_base_data_3a partition of person_base_data for values from  ('100000000') to  ('112500000');
+create table person_base_data_3b partition of person_base_data for values from  ('112500000') to  ('125000000');
+create table person_base_data_3c partition of person_base_data for values from  ('125000000') to  ('137500000');
+create table person_base_data_3d partition of person_base_data for values from  ('137500000') to  ('150000000');
 create table person_base_data_40 partition of person_base_data for values from ('1950000000') to ('2000000000');
 create table person_base_data_41 partition of person_base_data for values from ('2000000000') to ('2050000000');
 create table person_base_data_42 partition of person_base_data for values from ('2050000000') to ('2100000000');
@@ -369,6 +369,7 @@ create table person_base_data_78 partition of person_base_data for values from (
 create table person_base_data_79 partition of person_base_data for values from ('3900000000') to ('3950000000');
 create table person_base_data_80 partition of person_base_data for values from ('3950000000') to ('4000000000');
 create table person_base_data_81 partition of person_base_data for values from ('4000000000') to ('4050000000');
+
 
 ```
 
