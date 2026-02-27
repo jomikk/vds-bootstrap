@@ -1,5 +1,10 @@
 
 
+```bash
+    git remote -v | echo "repo : $(cat)"
+    git rev-parse HEAD | echo "commit : $(cat)"
+```
+
 
 ```bash
 export HUB=git.postgrespro.ru PROJECT=pgpro-dev/postgrespro

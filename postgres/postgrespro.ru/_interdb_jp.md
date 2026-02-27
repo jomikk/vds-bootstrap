@@ -1,0 +1,167 @@
+
+## Vanilla
+
+
+```bash
+# Собираем БД 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/0/
+mkdir -p ${task} ${task}/tmp
+
+export pg=vanilla
+export up=origin/master
+
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+
+  test -d ${pg} || git clone git@github.com:postgres/postgres.git ${pg}
+  
+  cd ${pg} && (
+    # ! Need UDP for: git fetch 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f ${up}
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    git --no-pager tag | grep 'REL_18'
+    
+      mkdir -p build
+      cd build && (
+        echo "configure ..."
+        # ----------------------------------------------------------------------------------------------------------------
+        # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+        CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
+          --enable-debug --enable-tap-tests --enable-cassert \
+          --quiet --prefix=$(pwd)/install
+        # ----------------------------------------------------------------------------------------------------------------
+        # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+        # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+        #   --enable-debug --enable-tap-tests \
+        #   --without-readline --without-zlib --without-icu \
+        #   --quiet --prefix=$(pwd)/install
+        
+        echo "install ..."
+        make -sj$(nproc) install-world-bin
+        
+        cd install && (
+          file ./bin/initdb
+          
+          ./bin/initdb -D ./data -k
+          
+          echo "PGDATA : ${PGDATA}"
+     
+          export LOG=./data/postgresql.logfile
+          export CONF=./data/postgresql.conf
+          sed -i "s/^#\?unix_socket_directories = .*$/unix_socket_directories = '\/home\/jomikk\/task\/0\/tmp'/" ${CONF} 
+          sed -n '/^unix_socket_directories/{=;p}' ${CONF}
+                   
+          ./bin/pg_ctl start -D ./data -l ${LOG}
+          ./bin/psql --pset=pager=off \
+                      -h "${task}/tmp" \
+                      -d 'postgres' \
+                      -c "select pg_backend_pid(), version(); 
+                          select name, setting from pg_settings where name = 'unix_socket_directories'; "
+          # Не останавливаем для проведения installcheck
+          # ./bin/pg_ctl stop -D ./data
+        )
+        # cd ..
+        # make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 PGHOST='/home/jomikk/task/jmk-1/tmp' || echo "-- [TAP ERR] --"
+      ) 
+  )
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+
+## 1.1. Logical Structure of Database Cluster
+
+A database cluster is a collection of databases managed by a PostgreSQL server.
+
+A PostgreSQL server runs on a single host and manages a single database cluster.
+
+A database is a collection of database objects. In the relational database theory, 
+a database object is a data structure used to store or reference data.
+
+Databases themselves are also database objects and are logically separated from each other. 
+
+All the database objects in PostgreSQL are internally managed by respective object identifiers (OIDs), 
+which are unsigned 4-byte integers. 
+
+The relations between database objects and their respective OIDs are stored in appropriate system catalogs, 
+depending on the type of objects. 
+
+> [Docs, Chapter 52. System Catalogs](https://www.postgresql.org/docs/current/catalogs.html)
+> [Docs, Глава 52. Системные каталоги](https://postgrespro.ru/docs/postgresql/18/catalogs)
+
+```sql
+-- Список объектов системного каталога
+select
+    c.oid,
+    c.relname, -- Имя системного каталога
+    c.relkind,
+    pg_catalog.obj_description(c.oid) as description,
+    pg_catalog.pg_size_pretty(pg_catalog.pg_total_relation_size(c.oid)) as size
+from
+    pg_catalog.pg_class c
+where
+    c.relnamespace = 'pg_catalog'::regnamespace
+order by
+    c.oid;
+```
+
+Опрос системных каталогов дает представление об объектах в кластере баз данных, включая сами базы данных кластера.
+
+```sql
+-- базы данных в этом кластере
+select 
+    oid,    -- OID базы данных определяет директорию файлов объектов базы данных datname в директории base кластера. 
+    datname 
+from pg_database;
+
+-- 
+select * from pg_namespace;
+
+-- таблицы, индексы, последовательности, представления («отношения»)
+select relnamespace, relfilenode, oid, relname, * from pg_class;
+```
+
+
+Вопросы:
+> 1) По отношению к системному каталогу не говорят таблица системного каталога. Правильно ли понимать, что 
+> говоря - системный каталог и подразумевается таблица (куча) хранящая это каталог или это нечто другое?
+> 2) Иерархия системных каталогов (by docs - lists the system catalogs). 
+> Или как связаны системные каталоги между собой? Как обычные таблицы?
+> 3) Как связаны pg_database.oid и pg_class.oid? 
+> Уникальны в пределах всего кластера PostgreSQL и не имеют прямой ссылочной связи (нет внешнего ключа)
+
+
+Глоссарий:
+A database cluster - кластер баз данных
+A database objects - объекты баз данных
+
+
+## 1.2. Physical Structure of Database Cluster
+
+A database cluster is basically a single directory, referred to as base directory. 
+
+A tablespace in PostgreSQL is a single directory that contains some data outside the base directory.
+
+> [Docs, 66.1. Database File Layout](https://www.postgresql.org/docs/current/storage-file-layout.html)
+> [Docs, 66.1. Размещение файлов базы данных](https://postgrespro.ru/docs/postgresql/18/storage-file-layout)
+
+
+
+
+Глоссарий:
+the layout of a database cluster - структура кластера баз данных
+
+
+
+
+
