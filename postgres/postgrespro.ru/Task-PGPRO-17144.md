@@ -374,7 +374,41 @@ create table person_base_data_81 partition of person_base_data for values from (
 ```
 
 
+```sql
+-- Table #4 - d_person_data_type
+-- ---------------------------------------------------------------------------------------------------------------------
+create sequence d_person_data_type_id_seq
+    as int
+    start with 1
+    increment by 1
+    minvalue 1
+    maxvalue 2147483647  -- максимум для int (2^31 - 1)
+    cache 1
+    no cycle;
 
+drop table if exists d_person_data_type cascade;
+create table d_person_data_type
+(
+  id               integer                     not null default nextval('d_person_data_type_id_seq'::regclass),
+  code             character varying           not null,
+  name             character varying           not null,
+  tech_date_from   timestamp without time zone not null default '1900-01-01 00:00:00'::timestamp without time zone,
+  tech_date_to     timestamp without time zone not null default '2999-12-31 23:59:59'::timestamp without time zone,
+  tech_date_create timestamp without time zone not null default now(),
+  tech_date_update timestamp without time zone,
+  rank             numeric,
+  type_code        text                        not null,
+  short_name       text,
+  mnemonic         text,
+  provider_code    text,
+  direction        character varying not null,
+  kind             character varying not null,
+  state            character varying not null,
+  constraint pk_d_data_type primary key (id)
+);
+
+create index idx_d_person_data_type_type_code on d_person_data_type using btree (type_code);
+```
 
 
 
