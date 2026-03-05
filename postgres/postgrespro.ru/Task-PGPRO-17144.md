@@ -11,11 +11,16 @@ mkdir -p ${task} ${task}/patch/ ${task}/tmp/
 test -d ${task}/patch/ && (test -f ${task}/patch/empty.patch || touch ${task}/patch/empty.patch)
 
 export patch1=${task}/patch/empty.patch
+#export patch1=${task}patch/t-1.patch
 
-export pg=ent-master
+export pg=ent-14
+export up=origin/ent-14.19
+
+#export pg=ent-master
+#export up=origin/ent-master
+
 # Vanilla for Ent
 # export up=origin/master
-export up=origin/ent-18.3
 
 cd ${task} && (
 
@@ -41,10 +46,11 @@ cd ${task} && (
       mkdir -p build
       cd build && (
         echo "configure ..."
+        #           --enable-svt5 \
         # ----------------------------------------------------------------------------------------------------------------
         # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
         CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
-          --enable-debug --enable-tap-tests --enable-cassert \
+          --enable-debug --enable-tap-tests \
           --quiet --prefix=$(pwd)/install
         # ----------------------------------------------------------------------------------------------------------------
         # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
@@ -82,16 +88,97 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/17144/
+export pg=ent-master
+
+cd ${task}/${pg}/build/install && 
+(
+  export LOG=./data/postgresql.logfile
+  tokens=(
+    'aset.c:753:AllocSetAlloc'
+    'aset.c:827:AllocSetAlloc'
+  )
+  for token in "${tokens[@]}"; do grep ${token} ${LOG} | echo "${token} = $(wc -l)"; done    
+)
+cd -
+```
+
+```text
+# Минимальные настройки разделяемой памяти
+shared_buffers = 128kB          # Абсолютный минимум PostgreSQL
+huge_pages = off                # Отключаем huge pages
+
+# Минимальные настройки рабочей памяти
+work_mem = 1MB                  # Минимум для сортировок
+maintenance_work_mem = 16MB     # Минимум для VACUUM и индексов
+temp_buffers = 1MB              # Минимум для временных таблиц
+
+# Отключаем неиспользуемые функции для экономии ресурсов
+max_prepared_transactions = 0   # Отключаем prepared transactions [citation:1]
+```
+
+```bash
+export task=~/task/17144/
+export pg=ent-14
+
+cd ${task}${pg}/build/install && (
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+        
+        sed -i "s/^#\?shared_buffers = .*$/shared_buffers = 128kB/" ${CONF} 
+        sed -i "s/^#\?huge_pages = .*$/huge_pages = off/" ${CONF} 
+        sed -i "s/^#\?work_mem = .*$/work_mem = 1MB/" ${CONF} 
+        sed -i "s/^#\?maintenance_work_mem = .*$/maintenance_work_mem = 16MB/" ${CONF} 
+        sed -i "s/^#\?temp_buffers = .*$/temp_buffers = 1MB/" ${CONF} 
+        
+        sed -n '/^shared_buffers/{=;p}' ${CONF}
+        sed -n '/^huge_pages/{=;p}' ${CONF}
+        sed -n '/^work_mem/{=;p}' ${CONF}
+        sed -n '/^maintenance_work_mem/{=;p}' ${CONF}
+        sed -n '/^temp_buffers/{=;p}' ${CONF}
+        
+        ./bin/pg_ctl start -D ./data -l ${LOG}
+        # ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
+
+```bash
+export task=~/task/17144/
+export pg=ent-14
+
+cd ${task}${pg}/build/install && (
+   ./bin/pg_ctl stop -D ./data
+)
+cd -
+```
+
 
 ```bash
 export task=~/task/17144/
 export pg=ent-master
 
 cd ${task}/${pg} && (
-  git branch -r | grep '\/ent-18\.'
+  git branch -r | grep '\/ent-14\.'
+)
+cd -
+date -d @1722474516
+```
+
+```bash
+export task=~/task/17144/
+export pg=ent-master
+
+cd ${task}/${pg} && (
+  git --no-pager tag | grep 'ent-14.19'
 )
 cd -
 ```
+
+
 
 ```text
 Ошибка could not find block containing chunk в PostgreSQL напрямую указывает на проблему с управлением памятью или повреждением данных. 
@@ -101,314 +188,178 @@ cd -
 
 ```
 
-```sql
--- Table #1 - person_fl
--- ---------------------------------------------------------------------------------------------------------------------
-drop table if exists person_fl cascade ;
-create table person_fl(
-                          id                       bigint                      not null,
-                          id_ern                   character varying(100),
-                          tech_date_to             timestamp without time zone          default '2999-12-31 23:59:59'::timestamp without time zone,
-                          tech_date_from           timestamp without time zone          default now(),
-                          tech_date_create         timestamp without time zone          default now(),
-                          tech_date_update         timestamp without time zone,
-                          st_etalon                integer                     not null default 1,
-                          master_id                bigint,
-                          st_active                integer                     not null default 1,
-                          st_closed                integer                     not null default 1,
-                          id_ern_date              timestamp without time zone,
-                          history_line_etalon      bigint,
-                          history_line_cancel      bigint,
-                          gismu_person_id          character varying,
-                          pre_etalon_date          timestamp without time zone,
-                          history_line_pre_etalon  bigint,
-                          has_ident_doc_hist       boolean                              default false,
-                          constraint pk_person_fl primary key (id)
-);
-create index ix_person_fl_id_ern on person_fl using btree (id_ern);
-create index idx_person_fl_gismu_person_id on person_fl using btree(gismu_person_id);
-create index idx_person_fl_tech_date_update on person_fl using btree(tech_date_update);
-create index idx_person_fl_tech_date_update_etalon on person_fl using btree(tech_date_update) where st_etalon <> 3;
-
-create unique index ux_person_fl_id_ern on person_fl using btree (id_ern) where st_etalon = 2;
-```
-
-```sql
--- Table #2 - person_base_data_minor
--- ---------------------------------------------------------------------------------------------------------------------
-create sequence person_base_data_minor_id_seq
-    increment by 1
-        minvalue 1
-        maxvalue 9223372036854775807  -- максимум для bigint
-        start with 1
-        cache 1
-        no cycle;
-
-drop table if exists person_base_data_minor cascade ;
-create table person_base_data_minor(
-  id                        bigint                      not null default nextval('person_base_data_minor_id_seq'::regclass),
-  person_fl_id              bigint                      not null,
-  history_line              bigint                      not null,
-  history_line_minor        bigint                      not null,
-  type_code                 character varying           not null,
-  st_active                 integer                              default 1,
-  tech_date_create          timestamp without time zone          default now(),
-  ern_record_id             character varying,
-  doc_date                  date,
-  d_data_event_type_id      integer                              default 1,
-  d_tech_data_event_type_id integer,
-  fl_version_minor          integer,
-  st_actual                 integer                     not null default 1,
-  constraint person_base_data_minor_person_fl_fk foreign key (person_fl_id) references person_fl(id)
-) partition by range (person_fl_id);
-
-create index idx_person_base_data_minor_ern_record_id on person_base_data_minor using btree (ern_record_id);
-create index idx_person_base_data_minor_fl_id on person_base_data_minor using btree (person_fl_id);
-create index idx_person_base_data_minor_type_code on person_base_data_minor using btree (type_code);
-create unique index ux_person_fl_id_history_line_person_base_data_minor on person_base_data_minor using btree (person_fl_id, history_line_minor);
-
-create table person_base_data_minor_1  partition of person_base_data_minor for values from ('0') to ('12500000');
-create table person_base_data_minor_2  partition of person_base_data_minor for values from ('12500000') to ('25000000');
-create table person_base_data_minor_3  partition of person_base_data_minor for values from ('25000000') to ('37500000');
-create table person_base_data_minor_4  partition of person_base_data_minor for values from ('37500000') to ('50000000');
-create table person_base_data_minor_5  partition of person_base_data_minor for values from ('50000000') to ('62500000');
-create table person_base_data_minor_6  partition of person_base_data_minor for values from ('62500000') to ('75000000');
-create table person_base_data_minor_7  partition of person_base_data_minor for values from ('75000000') to ('87500000');
-create table person_base_data_minor_8  partition of person_base_data_minor for values from ('87500000') to ('100000000');
-create table person_base_data_minor_9  partition of person_base_data_minor for values from ('100000000') to ('112500000');
-create table person_base_data_minor_10 partition of person_base_data_minor for values from ('112500000') to ('125000000');
-create table person_base_data_minor_11 partition of person_base_data_minor for values from ('125000000') to ('137500000');
-create table person_base_data_minor_12 partition of person_base_data_minor for values from ('137500000') to ('150000000');
-create table person_base_data_minor_13 partition of person_base_data_minor for values from ('150000000') to ('200000000');
-create table person_base_data_minor_14 partition of person_base_data_minor for values from ('200000000') to ('250000000');
-create table person_base_data_minor_15 partition of person_base_data_minor for values from ('250000000') to ('300000000');
-create table person_base_data_minor_16 partition of person_base_data_minor for values from ('300000000') to ('350000000');
-create table person_base_data_minor_17 partition of person_base_data_minor for values from ('350000000') to ('400000000');
-create table person_base_data_minor_18 partition of person_base_data_minor for values from ('400000000') to ('450000000');
-create table person_base_data_minor_19 partition of person_base_data_minor for values from ('450000000') to ('500000000');
-create table person_base_data_minor_20 partition of person_base_data_minor for values from ('500000000') to ('550000000');
-create table person_base_data_minor_21 partition of person_base_data_minor for values from ('550000000') to ('600000000');
-create table person_base_data_minor_22 partition of person_base_data_minor for values from ('600000000') to ('650000000');
-create table person_base_data_minor_23 partition of person_base_data_minor for values from ('650000000') to ('700000000');
-create table person_base_data_minor_24 partition of person_base_data_minor for values from ('700000000') to ('750000000');
-create table person_base_data_minor_25 partition of person_base_data_minor for values from ('750000000') to ('800000000');
-create table person_base_data_minor_26 partition of person_base_data_minor for values from ('800000000') to ('850000000');
-create table person_base_data_minor_27 partition of person_base_data_minor for values from ('850000000') to ('900000000');
-create table person_base_data_minor_28 partition of person_base_data_minor for values from ('900000000') to ('950000000');
-create table person_base_data_minor_29 partition of person_base_data_minor for values from ('950000000') to ('1000000000');
-create table person_base_data_minor_30 partition of person_base_data_minor for values from ('1000000000') to ('1050000000');
-create table person_base_data_minor_31 partition of person_base_data_minor for values from ('1050000000') to ('1100000000');
-create table person_base_data_minor_32 partition of person_base_data_minor for values from ('1100000000') to ('1150000000');
-create table person_base_data_minor_33 partition of person_base_data_minor for values from ('1150000000') to ('1200000000');
-create table person_base_data_minor_34 partition of person_base_data_minor for values from ('1200000000') to ('1250000000');
-create table person_base_data_minor_35 partition of person_base_data_minor for values from ('1250000000') to ('1300000000');
-create table person_base_data_minor_36 partition of person_base_data_minor for values from ('1300000000') to ('1350000000');
-create table person_base_data_minor_37 partition of person_base_data_minor for values from ('1350000000') to ('1400000000');
-create table person_base_data_minor_38 partition of person_base_data_minor for values from ('1400000000') to ('1450000000');
-create table person_base_data_minor_39 partition of person_base_data_minor for values from ('1450000000') to ('1500000000');
-create table person_base_data_minor_40 partition of person_base_data_minor for values from ('1500000000') to ('1550000000');
-create table person_base_data_minor_41 partition of person_base_data_minor for values from ('1550000000') to ('1600000000');
-create table person_base_data_minor_42 partition of person_base_data_minor for values from ('1600000000') to ('1650000000');
-create table person_base_data_minor_43 partition of person_base_data_minor for values from ('1650000000') to ('1700000000');
-create table person_base_data_minor_44 partition of person_base_data_minor for values from ('1700000000') to ('1750000000');
-create table person_base_data_minor_45 partition of person_base_data_minor for values from ('1750000000') to ('1800000000');
-create table person_base_data_minor_46 partition of person_base_data_minor for values from ('1800000000') to ('1850000000');
-create table person_base_data_minor_47 partition of person_base_data_minor for values from ('1850000000') to ('1900000000');
-create table person_base_data_minor_48 partition of person_base_data_minor for values from ('1900000000') to ('1950000000');
-create table person_base_data_minor_49 partition of person_base_data_minor for values from ('1950000000') to ('2000000000');
-create table person_base_data_minor_50 partition of person_base_data_minor for values from ('2000000000') to ('2050000000');
-create table person_base_data_minor_51 partition of person_base_data_minor for values from ('2050000000') to ('2100000000');
-```
 
 
-```sql
--- Table #3 - person_base_data
--- ---------------------------------------------------------------------------------------------------------------------
-drop table if exists person_base_data cascade;
-create table person_base_data
-(
-    id                            bigint,
-    firstname                     character varying,
-    middlename                    character varying,
-    lastname                      character varying,
-    person_fl_id                  bigint                      not null,
-    d_sex_type_id                 integer,
-    birth_date                    date,
-    doc_type_code                 character varying,
-    type_code                     character varying           not null,
-    history_line                  bigint                      not null,
-    issue_date                    date,
-    st_active                     integer                              default 1,
-    tech_date_create              timestamp without time zone          default now(),
-    ern_record_id                 character varying,
-    hasno_firstname               boolean,
-    hasno_middlename              boolean,
-    hasno_lastname                boolean,
-    hasno_birthdate               boolean,
-    hasno_deathdate               boolean,
-    st_fullbirthdate              character varying,
-    st_fulldeathdate              character varying,
-    deathdate                     date,
-    doc_date                      date,
-    actual_basedata_docdate       date,
-    actual_basedata_ern_record_id character varying,
-    update_actual_basedata        timestamp without time zone,
-    actual_basedata_history_line  bigint,
-    d_person_type_id              integer,
-    actual_basedata_type_code     character varying,
-    cancel_date                   timestamp without time zone,
-    actual_d_person_type_id       integer,
-    history_line_cancel           bigint,
-    is_vip_show                   boolean                              default true,
-    d_data_event_type_id          integer                              default 1,
-    d_tech_data_event_type_id     integer,
-    fl_version                    integer,
-    fl_version_minor              integer,
-    st_closed_code                character varying                    default 1,
-    closed_reason_code            character varying,
-    st_confirm                    integer                     not null default 1,
-    st_actual                     integer                     not null default 1
-) partition by range (person_fl_id);
-
-create index idx_person_base_data_ern_record_id on person_base_data using btree (ern_record_id);
-create index idx_person_base_data_fl_id_create_date on person_base_data using btree (person_fl_id, tech_date_create);
-create index idx_person_base_data_type_code on person_base_data using btree (type_code);
-create unique index ux_person_fl_id_history_line_person_base_data on person_base_data using btree (person_fl_id, history_line);
+```text
+-- ========================================================
+e7701-db0501
 
 
--- Statistics objects:
---     "sds.person_base_data_history_line" (ndistinct, dependencies) ON person_fl_id, history_line FROM sds.person_base_data
+crash_1722474516_pid20282.log
+-- --------------------------------------------------------
+Program received signal: 6 (SIGABRT)
+Signal  unix time stamp: 1722474516 (UTC Thu Aug  1 04:08:36 AM MSK 2024)
+program_invocation_name: postgres: walwriter 
+# uname -a
+Linux e5201-db0501 5.10.198-std-def-alt0.c9f.2 #1 SMP Mon Oct 23 13:06:07 UTC 2023 x86_64 GNU/Linux
+Postgres Pro (enterprise certified) 14.11.2 on x86_64-alt-linux-gnu, compiled by x86_64-alt-linux-gcc (GCC) 8.4.1 20200305 (ALT p9 8.4.1-alt0.p9.1), 64-bit
+Err: # TopMemoryContext
+TopMemoryContext: 8192 total in 1 blocks; 2840 free (0 chunks); 5352 used
+  Wal Writer: 8192 total in 1 blocks; 7928 free (0 chunks); 264 used
+  WAL record construction: 49768 total in 2 blocks; 6360 free (0 chunks); 43408 used
+  PrivateRefCount: 8192 total in 1 blocks; 2616 free (0 chunks); 5576 used
+  MdSmgr: 8192 total in 1 blocks; 7928 free (0 chunks); 264 used
+  LOCALLOCK hash: 8192 total in 1 blocks; 552 free (0 chunks); 7640 used
+  Custom Scan Methods: 16384 total in 2 blocks; 6656 free (3 chunks); 9728 used
+  Timezones: 104120 total in 2 blocks; 2616 free (0 chunks); 101504 used
+  Dispatcher: 8192 total in 1 blocks; 7928 free (0 chunks); 264 used
+  ErrorContext: 8192 total in 1 blocks; 7928 free (5 chunks); 264 used
+Grand total: 227616 bytes in 13 blocks; 53352 free (8 chunks); 174264 used
+# Backtrace
+5   postgres + 0x5920d0              0x0000005923a3  0x00007ffebb74b170  issue_xlog_fsync + 0x563
+  XLogWrite  /usr/src/debug/postgrespro-enterprise-14.11.2/src/backend/access/transam/xlog.c:2751
+6   postgres + 0x597fc0              0x000000598144  0x00007ffebb74b260  XLogBackgroundFlush + 0x184
+  XLogBackgroundFlush  /usr/src/debug/postgrespro-enterprise-14.11.2/src/backend/access/transam/xlog.c:3335
 
-create table person_base_data_4  partition of person_base_data for values from  ('150000000') to  ('200000000');
-create table person_base_data_5  partition of person_base_data for values from  ('200000000') to  ('250000000');
-create table person_base_data_6  partition of person_base_data for values from  ('250000000') to  ('300000000');
-create table person_base_data_7  partition of person_base_data for values from  ('300000000') to  ('350000000');
-create table person_base_data_8  partition of person_base_data for values from  ('350000000') to  ('400000000');
-create table person_base_data_9  partition of person_base_data for values from  ('400000000') to  ('450000000');
-create table person_base_data_10 partition of person_base_data for values from  ('450000000') to  ('500000000');
-create table person_base_data_11 partition of person_base_data for values from  ('500000000') to  ('550000000');
-create table person_base_data_12 partition of person_base_data for values from  ('550000000') to  ('600000000');
-create table person_base_data_13 partition of person_base_data for values from  ('600000000') to  ('650000000');
-create table person_base_data_14 partition of person_base_data for values from  ('650000000') to  ('700000000');
-create table person_base_data_15 partition of person_base_data for values from  ('700000000') to  ('750000000');
-create table person_base_data_16 partition of person_base_data for values from  ('750000000') to  ('800000000');
-create table person_base_data_17 partition of person_base_data for values from  ('800000000') to  ('850000000');
-create table person_base_data_18 partition of person_base_data for values from  ('850000000') to  ('900000000');
-create table person_base_data_19 partition of person_base_data for values from  ('900000000') to  ('950000000');
-create table person_base_data_1a partition of person_base_data for values from          ('0') to   ('12500000');
-create table person_base_data_1b partition of person_base_data for values from   ('12500000') to   ('25000000');
-create table person_base_data_1c partition of person_base_data for values from   ('25000000') to   ('37500000');
-create table person_base_data_1d partition of person_base_data for values from   ('37500000') to   ('50000000');
-create table person_base_data_20 partition of person_base_data for values from  ('950000000') to ('1000000000');
-create table person_base_data_21 partition of person_base_data for values from ('1000000000') to ('1050000000');
-create table person_base_data_22 partition of person_base_data for values from ('1050000000') to ('1100000000');
-create table person_base_data_23 partition of person_base_data for values from ('1100000000') to ('1150000000');
-create table person_base_data_24 partition of person_base_data for values from ('1150000000') to ('1200000000');
-create table person_base_data_25 partition of person_base_data for values from ('1200000000') to ('1250000000');
-create table person_base_data_26 partition of person_base_data for values from ('1250000000') to ('1300000000');
-create table person_base_data_27 partition of person_base_data for values from ('1300000000') to ('1350000000');
-create table person_base_data_28 partition of person_base_data for values from ('1350000000') to ('1400000000');
-create table person_base_data_29 partition of person_base_data for values from ('1400000000') to ('1450000000');
-create table person_base_data_2a partition of person_base_data for values from   ('50000000') to   ('62500000');
-create table person_base_data_2b partition of person_base_data for values from   ('62500000') to   ('75000000');
-create table person_base_data_2c partition of person_base_data for values from   ('75000000') to   ('87500000');
-create table person_base_data_2d partition of person_base_data for values from   ('87500000') to  ('100000000');
-create table person_base_data_30 partition of person_base_data for values from ('1450000000') to ('1500000000');
-create table person_base_data_31 partition of person_base_data for values from ('1500000000') to ('1550000000');
-create table person_base_data_32 partition of person_base_data for values from ('1550000000') to ('1600000000');
-create table person_base_data_33 partition of person_base_data for values from ('1600000000') to ('1650000000');
-create table person_base_data_34 partition of person_base_data for values from ('1650000000') to ('1700000000');
-create table person_base_data_35 partition of person_base_data for values from ('1700000000') to ('1750000000');
-create table person_base_data_36 partition of person_base_data for values from ('1750000000') to ('1800000000');
-create table person_base_data_37 partition of person_base_data for values from ('1800000000') to ('1850000000');
-create table person_base_data_38 partition of person_base_data for values from ('1850000000') to ('1900000000');
-create table person_base_data_39 partition of person_base_data for values from ('1900000000') to ('1950000000');
-create table person_base_data_3a partition of person_base_data for values from  ('100000000') to  ('112500000');
-create table person_base_data_3b partition of person_base_data for values from  ('112500000') to  ('125000000');
-create table person_base_data_3c partition of person_base_data for values from  ('125000000') to  ('137500000');
-create table person_base_data_3d partition of person_base_data for values from  ('137500000') to  ('150000000');
-create table person_base_data_40 partition of person_base_data for values from ('1950000000') to ('2000000000');
-create table person_base_data_41 partition of person_base_data for values from ('2000000000') to ('2050000000');
-create table person_base_data_42 partition of person_base_data for values from ('2050000000') to ('2100000000');
-create table person_base_data_43 partition of person_base_data for values from ('2100000000') to ('2150000000');
-create table person_base_data_44 partition of person_base_data for values from ('2150000000') to ('2200000000');
-create table person_base_data_45 partition of person_base_data for values from ('2200000000') to ('2250000000');
-create table person_base_data_46 partition of person_base_data for values from ('2250000000') to ('2300000000');
-create table person_base_data_47 partition of person_base_data for values from ('2300000000') to ('2350000000');
-create table person_base_data_48 partition of person_base_data for values from ('2350000000') to ('2400000000');
-create table person_base_data_49 partition of person_base_data for values from ('2400000000') to ('2450000000');
-create table person_base_data_50 partition of person_base_data for values from ('2450000000') to ('2500000000');
-create table person_base_data_51 partition of person_base_data for values from ('2500000000') to ('2550000000');
-create table person_base_data_52 partition of person_base_data for values from ('2550000000') to ('2600000000');
-create table person_base_data_53 partition of person_base_data for values from ('2600000000') to ('2650000000');
-create table person_base_data_54 partition of person_base_data for values from ('2650000000') to ('2700000000');
-create table person_base_data_55 partition of person_base_data for values from ('2700000000') to ('2750000000');
-create table person_base_data_56 partition of person_base_data for values from ('2750000000') to ('2800000000');
-create table person_base_data_57 partition of person_base_data for values from ('2800000000') to ('2850000000');
-create table person_base_data_58 partition of person_base_data for values from ('2850000000') to ('2900000000');
-create table person_base_data_59 partition of person_base_data for values from ('2900000000') to ('2950000000');
-create table person_base_data_60 partition of person_base_data for values from ('2950000000') to ('3000000000');
-create table person_base_data_61 partition of person_base_data for values from ('3000000000') to ('3050000000');
-create table person_base_data_62 partition of person_base_data for values from ('3050000000') to ('3100000000');
-create table person_base_data_63 partition of person_base_data for values from ('3100000000') to ('3150000000');
-create table person_base_data_64 partition of person_base_data for values from ('3150000000') to ('3200000000');
-create table person_base_data_65 partition of person_base_data for values from ('3200000000') to ('3250000000');
-create table person_base_data_66 partition of person_base_data for values from ('3250000000') to ('3300000000');
-create table person_base_data_67 partition of person_base_data for values from ('3300000000') to ('3350000000');
-create table person_base_data_68 partition of person_base_data for values from ('3350000000') to ('3400000000');
-create table person_base_data_69 partition of person_base_data for values from ('3400000000') to ('3450000000');
-create table person_base_data_70 partition of person_base_data for values from ('3450000000') to ('3500000000');
-create table person_base_data_71 partition of person_base_data for values from ('3500000000') to ('3550000000');
-create table person_base_data_72 partition of person_base_data for values from ('3550000000') to ('3600000000');
-create table person_base_data_73 partition of person_base_data for values from ('3600000000') to ('3650000000');
-create table person_base_data_74 partition of person_base_data for values from ('3650000000') to ('3700000000');
-create table person_base_data_75 partition of person_base_data for values from ('3700000000') to ('3750000000');
-create table person_base_data_76 partition of person_base_data for values from ('3750000000') to ('3800000000');
-create table person_base_data_77 partition of person_base_data for values from ('3800000000') to ('3850000000');
-create table person_base_data_78 partition of person_base_data for values from ('3850000000') to ('3900000000');
-create table person_base_data_79 partition of person_base_data for values from ('3900000000') to ('3950000000');
-create table person_base_data_80 partition of person_base_data for values from ('3950000000') to ('4000000000');
-create table person_base_data_81 partition of person_base_data for values from ('4000000000') to ('4050000000');
+
+crash_1770630931255962_pid2936898.log
+-- --------------------------------------------------------
+Program received signal: 11 (SIGSEGV)
+Signal    UTC date time: 09.02.2026 09:55:31
+program_invocation_name: postgres: sdsplus sdsplus 172.24.8.25(37770) SELECT
+program_invocation_short_name: lus 172.24.8.25(37770) SELECT
+Process start time: Mon Feb  9 12:28:36 2026
+Linux e7701-db0501 5.10.83-std-def-alt0.c9f.2 #1 SMP Wed Dec 1 11:08:48 UTC 2021 x86_64 GNU/Linux
+Postgres Pro (enterprise certified) 14.19.1 on x86_64-alt-linux-gnu, compiled by x86_64-alt-linux-gcc (GCC) 8.4.1 20200305 (ALT p9 8.4.1-alt0.p9.1), 64-bit
+Err: SELECT * FROM sds.fnc_tech_person_service_attributes_index($1, $2, $3)
+# Backtrace
+3   postgres + 0x955ce0              0x000000955d27  0x00007ffd018544f0  load_tzoffsets + 0x5d7
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.19.1/src/backend/utils/mmgr/aset.c:827
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.19.1/src/backend/utils/mmgr/aset.c:744
+4   postgres + 0x95b6b0              0x00000095b6dd  0x00007ffd01854530  palloc + 0x2d
+  palloc  /usr/src/debug/postgrespro-enterprise-14.19.1/src/backend/utils/mmgr/mcxt.c:1084
+5   postgres + 0x508740              0x00000050874b  0x00007ffd01854550  heap_copy_minimal_tuple + 0xb
+  heap_copy_minimal_tuple  /usr/src/debug/postgrespro-enterprise-14.19.1/src/backend/access/common/heaptuple.c:1547
+
+-- ========================================================
+e5201-db0503
+
+
+crash_1722474516_pid20282.log
+-- --------------------------------------------------------
+Program received signal: 6 (SIGABRT)
+Signal  unix time stamp: 1722474516
+program_invocation_name: postgres: walwriter
+# uname -a
+Linux e5201-db0501 5.10.198-std-def-alt0.c9f.2 #1 SMP Mon Oct 23 13:06:07 UTC 2023 x86_64 GNU/Linux
+Postgres Pro (enterprise certified) 14.11.2 on x86_64-alt-linux-gnu, compiled by x86_64-alt-linux-gcc (GCC) 8.4.1 20200305 (ALT p9 8.4.1-alt0.p9.1), 64-bit
+# Backtrace
+5   postgres + 0x5920d0              0x0000005923a3  0x00007ffebb74b170  issue_xlog_fsync + 0x563
+  XLogWrite  /usr/src/debug/postgrespro-enterprise-14.11.2/src/backend/access/transam/xlog.c:2751
+6   postgres + 0x597fc0              0x000000598144  0x00007ffebb74b260  XLogBackgroundFlush + 0x184
+  XLogBackgroundFlush  /usr/src/debug/postgrespro-enterprise-14.11.2/src/backend/access/transam/xlog.c:3335
+
+
+crash_1767101347893968_pid234225.log
+-- --------------------------------------------------------
+Program received signal: 11 (SIGSEGV)
+Signal    UTC date time: 30.12.2025 13:29:07
+program_invocation_name: postgres: sdsplus sdsplus 172.18.8.48(59784) SELECT
+program_invocation_short_name: lus 172.18.8.48(59784) SELECT
+# uname -a
+Linux e5201-db0503 5.10.198-std-def-alt0.c9f.2 #1 SMP Mon Oct 23 13:06:07 UTC 2023 x86_64 GNU/Linux
+Postgres Pro (enterprise certified) 14.15.1 on x86_64-alt-linux-gnu, compiled by x86_64-alt-linux-gcc (GCC) 8.4.1 20200305 (ALT p9 8.4.1-alt0.p9.1), 64-bit
+Err: # TopMemoryContext
+TopMemoryContext: 1135960 total in 38 blocks; 310080 free (552 chunks); 825880 used
+  pgstat TabStatusArray lookup hash table: 65536 total in 4 blocks; 24400 free (11 chunks); 41136 used
+  TopTransactionContext: 8192 total in 1 blocks; 5624 free (3 chunks); 2568 used
+    ExecutorState: 32768 total in 3 blocks; 11344 free (5 chunks); 21424 used
+      ExprContext: 8192 total in 1 blocks; 7928 free (0 chunks); 264 used
+    SPI Exec: 16777216 total in 12 blocks; 6928488 free (4 chunks); 9848728 used
+# Backtrace    
+3   postgres + 0x951f30              0x000000951f77  0x00007ffde98969d0  load_tzoffsets + 0x5d7
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/aset.c:827
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/aset.c:744
+4   postgres + 0x957900              0x00000095792d  0x00007ffde9896a10  palloc + 0x2d
+  palloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/mcxt.c:1084
+5   postgres + 0x5070b0              0x0000005070bb  0x00007ffde9896a30  heap_copy_minimal_tuple + 0xb
+  heap_copy_minimal_tuple  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/access/common/heaptuple.c:1547
+
+
+crash_1768233338639049_pid2172592.log
+-- --------------------------------------------------------
+Program received signal: 11 (SIGSEGV)
+Signal    UTC date time: 12.01.2026 15:55:38
+program_invocation_name: postgres: sdsplus sdsplus 172.18.8.48(45342) SELECT
+program_invocation_short_name: lus 172.18.8.48(45342) SELECT
+# uname -a
+Linux e5201-db0503 5.10.198-std-def-alt0.c9f.2 #1 SMP Mon Oct 23 13:06:07 UTC 2023 x86_64 GNU/Linux
+Postgres Pro (enterprise certified) 14.15.1 on x86_64-alt-linux-gnu, compiled by x86_64-alt-linux-gcc (GCC) 8.4.1 20200305 (ALT p9 8.4.1-alt0.p9.1), 64-bit
+Err: # TopMemoryContext
+TopMemoryContext: 1108616 total in 36 blocks; 310080 free (552 chunks); 798536 used
+  TopTransactionContext: 8192 total in 1 blocks; 7160 free (3 chunks); 1032 used
+    ExecutorState: 32768 total in 3 blocks; 11344 free (5 chunks); 21424 used
+      ExprContext: 8192 total in 1 blocks; 7928 free (0 chunks); 264 used
+    SPI Exec: 16777216 total in 12 blocks; 6927496 free (4 chunks); 9849720 used
+# Backtrace 
+3   postgres + 0x951f30              0x000000951f77  0x00007fff97f4fb70  load_tzoffsets + 0x5d7
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/aset.c:827
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/aset.c:744
+4   postgres + 0x957900              0x00000095792d  0x00007fff97f4fbb0  palloc + 0x2d
+  palloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/mcxt.c:1084
+5   postgres + 0x5070b0              0x0000005070bb  0x00007fff97f4fbd0  heap_copy_minimal_tuple + 0xb
+  heap_copy_minimal_tuple  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/access/common/heaptuple.c:1547
+  
+
+crash_1770500262028945_pid18649.log
+-- --------------------------------------------------------
+Program received signal: 11 (SIGSEGV)
+Signal    UTC date time: 07.02.2026 21:37:42
+program_invocation_name: postgres: sdsplus sdsplus 172.18.8.48(34486) SELECT
+program_invocation_short_name: lus 172.18.8.48(34486) SELECT
+# uname -a
+Linux e5201-db0503 5.10.198-std-def-alt0.c9f.2 #1 SMP Mon Oct 23 13:06:07 UTC 2023 x86_64 GNU/Linux
+Postgres Pro (enterprise certified) 14.15.1 on x86_64-alt-linux-gnu, compiled by x86_64-alt-linux-gcc (GCC) 8.4.1 20200305 (ALT p9 8.4.1-alt0.p9.1), 64-bit
+Err: # TopMemoryContext
+TopMemoryContext: 1108616 total in 36 blocks; 399792 free (1148 chunks); 708824 used
+  pgstat TabStatusArray lookup hash table: 16384 total in 2 blocks; 2320 free (3 chunks); 14064 used
+  TopTransactionContext: 8192 total in 1 blocks; 5624 free (3 chunks); 2568 used
+    ExecutorState: 32768 total in 3 blocks; 11344 free (5 chunks); 21424 used
+      ExprContext: 8192 total in 1 blocks; 7928 free (0 chunks); 264 used
+    SPI Exec: 8192 total in 1 blocks; 7784 free (0 chunks); 408 used
+# Backtrace
+3   postgres + 0x951f30              0x000000951f77  0x00007ffc9cebf8b0  load_tzoffsets + 0x5d7
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/aset.c:827
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/aset.c:744
+4   postgres + 0x957900              0x00000095792d  0x00007ffc9cebf8f0  palloc + 0x2d
+  palloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/mcxt.c:1084
+5   postgres + 0x5070b0              0x0000005070bb  0x00007ffc9cebf910  heap_copy_minimal_tuple + 0xb
+  heap_copy_minimal_tuple  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/access/common/heaptuple.c:1547
 
 
 ```
 
 
-```sql
--- Table #4 - d_person_data_type
--- ---------------------------------------------------------------------------------------------------------------------
-create sequence d_person_data_type_id_seq
-    as int
-    start with 1
-    increment by 1
-    minvalue 1
-    maxvalue 2147483647  -- максимум для int (2^31 - 1)
-    cache 1
-    no cycle;
 
-drop table if exists d_person_data_type cascade;
-create table d_person_data_type
-(
-  id               integer                     not null default nextval('d_person_data_type_id_seq'::regclass),
-  code             character varying           not null,
-  name             character varying           not null,
-  tech_date_from   timestamp without time zone not null default '1900-01-01 00:00:00'::timestamp without time zone,
-  tech_date_to     timestamp without time zone not null default '2999-12-31 23:59:59'::timestamp without time zone,
-  tech_date_create timestamp without time zone not null default now(),
-  tech_date_update timestamp without time zone,
-  rank             numeric,
-  type_code        text                        not null,
-  short_name       text,
-  mnemonic         text,
-  provider_code    text,
-  direction        character varying not null,
-  kind             character varying not null,
-  state            character varying not null,
-  constraint pk_d_data_type primary key (id)
-);
 
-create index idx_d_person_data_type_type_code on d_person_data_type using btree (type_code);
-```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
