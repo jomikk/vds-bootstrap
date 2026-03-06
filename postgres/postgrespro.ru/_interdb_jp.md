@@ -148,7 +148,7 @@ A database objects - объекты баз данных
 
 ## 1.2. Physical Structure of Database Cluster
 
-A database cluster is basically a single directory, referred to as base directory. 
+A database cluster is basically a single directory, referred to as **base directory**. 
 
 A tablespace in PostgreSQL is a single directory that contains some data outside the base directory.
 
@@ -166,7 +166,7 @@ postmaster start timestamp, port number, Unix-domain socket directory path (coul
 first valid listen_address (IP address or *, or empty if not listening on TCP), 
 and shared memory segment ID (this file is not present after server shutdown)
 
-A database is a subdirectory under the base subdirectory.
+A database is a subdirectory under the **base subdirectory**.
 
 The database directory names are identical to the respective OIDs.
 
@@ -220,6 +220,10 @@ cd -
 счётчик последовательности останется на текущем значении. При `TRUNCATE some_table1 RESTART IDENTITY;` данные удалятся, 
 и счётчик последовательности сбросится. Следующая вставка начнёт нумерацию заново.
 
+The maximum file size of tables and indexes can be changed using the configuration, 
+option `–with-segsize` when building PostgreSQL.
+
+A tablespace in PostgreSQL is an additional data area outside the **base directory**.
 
 
 Глоссарий:
