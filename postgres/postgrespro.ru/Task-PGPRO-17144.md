@@ -50,7 +50,7 @@ cd ${task} && (
         # ----------------------------------------------------------------------------------------------------------------
         # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
         CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
-          --enable-debug --enable-tap-tests \
+          --enable-debug --enable-cassert --enable-svt5 \
           --quiet --prefix=$(pwd)/install
         # ----------------------------------------------------------------------------------------------------------------
         # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
@@ -91,7 +91,9 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```bash
 # Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
 # ----------------------------------------------------------------------------------------------------------------------
-export task=~/task/17144/
+# elog(LOG, "src/backend/utils/mmgr/aset.c:753:AllocSetAlloc: %d", 1);
+
+export task=~/task/17144
 export pg=ent-master
 
 cd ${task}/${pg}/build/install && 
@@ -159,7 +161,7 @@ cd -
 
 ```bash
 export task=~/task/17144/
-export pg=ent-master
+export pg=ent-14
 
 cd ${task}/${pg} && (
   git branch -r | grep '\/ent-14\.'
@@ -170,12 +172,120 @@ date -d @1722474516
 
 ```bash
 export task=~/task/17144/
-export pg=ent-master
+export pg=ent-14
 
 cd ${task}/${pg} && (
   git --no-pager tag | grep 'ent-14.19'
 )
 cd -
+```
+
+
+```sql
+-- to ~/task/17144/upload/test.sql 
+
+do
+$$
+declare
+  s int;
+  i int;
+begin
+  for i IN 1..5 loop
+    select fl_id into s 
+      from sds.fnc_tech_person_service_attributes_index( 
+               '[
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 8, "history_line": 8011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 12, "history_line": 12011},
+             {"person_fl_id": 33, "history_line": 13011}
+           ]' );
+
+    RAISE NOTICE 's = %s', s;
+    PERFORM pg_sleep(2);
+  end loop;
+end
+$$;
+
+```
+
+
+```bash
+export task=~/task/17144
+export pg=ent-14
+
+cd ${task}/${pg}/build/install && (
+while true; do
+   ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/upload/test.sql
+   echo "date : $(date)"
+  sleep 1
+done   
+)
+cd -
+```
+
+
+```bash
+export tz=~/task/17144/upload/tzleaktest.conf
+
+# Генерируем файл с 1000 переопределений
+> ${tz}
+for i in {1..1000}; do
+    echo "ZONE$i $((i * 3600))" >> ${tz}
+    echo "ZONE$i $((i * 3600 + 3600))" >> ${tz}
+done
 ```
 
 
