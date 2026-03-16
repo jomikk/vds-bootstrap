@@ -69,6 +69,27 @@ ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
 
 Если у вас есть обратная связь по использованию этого шаблона - пожалуйста, напишите мне в личку.
 
+## VM
+
+[devci01](https://devci01.l.postgrespro.ru/#v1:0:18:4:10::::9::)
+
+Можно делать из шаблонов путем копирования, Login/Pass (часто packer/packer) в примечании,
+
+Hardware -> Network Device -> unticket Firewall  
+
+[task](https://jira.postgrespro.ru/browse/SPPT-10268)
+
+user,pass:test,123456
+
+alt-sp-8.4-01-server-20211221-x86_64.iso
+
+
+()
+RTNETLINK answers: Cannot allocate memory
+can't create interface fwln701i0 - command '/sbin/ip link add name fwln701i0 mtu 1500 type veth peer name fwpr701p0 mtu 1500' failed: exit code 2
+
+kvm: -netdev type=tap,id=net0,ifname=tap701i0,script=/var/lib/qemu-server/pve-bridge,downscript=/var/lib/qemu-server/pve-bridgedown: network script /var/lib/qemu-server/pve-bridge failed with status 512
+TASK ERROR: start failed: QEMU exited with code 1
 
 <!-- =============================================================================================================== -->
 ## In planned ...

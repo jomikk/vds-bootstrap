@@ -80,7 +80,10 @@ export HUB=git.postgrespro.ru PROJECT=pgpro-dev/xid_tools
 export HUB=git.postgrespro.ru PROJECT=pgpro-dev/pgpro_stats
 ```
 
-
+```bash
+export HUB=git.postgrespro.ru PROJECT=pgpro-dev/ci/scripts/postgrespro
+# https://git.postgrespro.ru/v.wagner/ci-scripts
+```
 
 ```bash
 export SOURCE_CODE_TREE=~/repo/${HUB}/${PROJECT}

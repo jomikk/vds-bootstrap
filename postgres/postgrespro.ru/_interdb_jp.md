@@ -243,8 +243,8 @@ the layout of a database cluster - структура кластера баз д
 Если библиотека экспортирует функцию _PG_init(), происходит ее вызов. 
 Из этой функции расширение может зарегистрировать колбэки, запустить фоновый процесс (background worker), и так далее.
 
-Заметьте, что вызов _PG_init() происходит всегда при загрузке библиотеки. О
-пределить, была ли библиотека загружена при помощи shared_preload_libraries, 
+Заметьте, что вызов _PG_init() происходит всегда при загрузке библиотеки. 
+Определить, была ли библиотека загружена при помощи shared_preload_libraries, 
 можно по значению process_shared_preload_libraries_in_progress.
 
 Таким образом, типичный код _PG_init() будет выглядеть как-то так:
@@ -284,7 +284,22 @@ Fun fact! В самом PostgreSQL есть способ запускать SQL-
 
 
 
+```bash
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./configure \
+    --enable-debug --enable-tap-tests --enable-injection-points \
+    --quiet --prefix=$(pwd)/install
+      
+  echo "install-world-bin ..."
+  make -sj$(nproc) world-bin
+  make -s -C src/test/modules/injection_points install
 
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair.pl
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery PROVE_TESTS=t/018_page_repair_failure.pl
+  # PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+
+ echo "$(pwd)/ci_base/postmaster.log"
+ grep VALGRINDERROR ci_base/postmaster.log
+```
 
 
 

@@ -450,12 +450,31 @@ TopMemoryContext: 1108616 total in 36 blocks; 399792 free (1148 chunks); 708824 
 ```
 
 
+## VM
+
+[devci01](https://devci01.l.postgrespro.ru/#v1:0:18:4:10::::9::)
+
+Можно делать из шаблонов путем копирования, Login/Pass (часто packer/packer) в примечании,
+
+Hardware -> Network Device -> unticket Firewall
+
+[task](https://jira.postgrespro.ru/browse/SPPT-10268)
+
+user,pass:test,123456
+
+alt-sp-8.4-01-server-20211221-x86_64.iso
 
 
 
 
+apt-get update -y
 
+apt-get install -y git tmux
+apt-get install -y gcc-x86_64-linux-gnu 
 
+https://localrepo.l.postgrespro.ru/cert/iso/PostgresProEntCert-14.15.1.iso   
+
+sudo apt install x11-xserver-utils -y
 
 
 
