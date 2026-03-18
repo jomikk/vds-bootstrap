@@ -1,17 +1,19 @@
 
 
+https://localrepo.l.postgrespro.ru/cert/iso/
 
 
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
-export task=~/task/17144/
+export task=~/task/17144
 mkdir -p ${task} ${task}/patch/ ${task}/tmp/
 
 test -d ${task}/patch/ && (test -f ${task}/patch/empty.patch || touch ${task}/patch/empty.patch)
 
-export patch1=${task}/patch/empty.patch
-#export patch1=${task}patch/t-1.patch
+# export patch1=${task}/patch/empty.patch
+# git diff > ~/task/17144/patch/t-1.patch
+export patch1=${task}/patch/t-1.patch
 
 export pg=ent-14
 export up=origin/ent-14.19
@@ -41,7 +43,7 @@ cd ${task} && (
     
     git apply --check --allow-empty ${patch1} && (
       git apply --allow-empty ${patch1} 
-      echo -e "\033[32m[Ok] git apply patch1:\033[0m${patch1}" 
+      echo -e "\033[32m[Ok] git apply patch1 :\033[0m ${patch1}" 
        
       mkdir -p build
       cd build && (
@@ -67,9 +69,30 @@ cd ${task} && (
      
           export LOG=./data/postgresql.logfile
           export CONF=./data/postgresql.conf
+          
           # sed -i "s/^#\?unix_socket_directories = .*$/unix_socket_directories = '\/home\/jomikk\/task\/jmk-1\/tmp'/" ${CONF} 
+          sed -i "s/^#\?shared_buffers = .*$/shared_buffers = 128kB/" ${CONF} 
+          sed -i "s/^#\?huge_pages = .*$/huge_pages = off/" ${CONF} 
+          sed -i "s/^#\?work_mem = .*$/work_mem = 1MB/" ${CONF} 
+          sed -i "s/^#\?maintenance_work_mem = .*$/maintenance_work_mem = 16MB/" ${CONF} 
+          sed -i "s/^#\?temp_buffers = .*$/temp_buffers = 1MB/" ${CONF} 
+          sed -i "s/^#\?timezone_abbreviations = .*$/timezone_abbreviations = 'TestDefault'/" ${CONF} 
+          
           # sed -n '/^unix_socket_directories/{=;p}' ${CONF}
-                    
+          sed -n '/^shared_buffers/{=;p}' ${CONF}
+          sed -n '/^huge_pages/{=;p}' ${CONF}
+          sed -n '/^work_mem/{=;p}' ${CONF}
+          sed -n '/^maintenance_work_mem/{=;p}' ${CONF}
+          sed -n '/^temp_buffers/{=;p}' ${CONF}
+          
+          {
+            echo "@OVERRIDE"
+            echo "@INCLUDE Default"
+            echo "# Далее идут специфичные для Австралии определения"
+            echo "SAT     34200   # South Australian Standard Time"
+            echo "SAT     44200   # South Australian Standard Time"
+          } | tee ./share/postgresql/timezonesets/TestDefault
+               
           ./bin/pg_ctl start -D ./data -l ${LOG}
           ./bin/psql --pset=pager=off \
                       -d 'postgres' \
@@ -94,19 +117,39 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 # elog(LOG, "src/backend/utils/mmgr/aset.c:753:AllocSetAlloc: %d", 1);
 
 export task=~/task/17144
-export pg=ent-master
+export pg=ent-14
 
 cd ${task}/${pg}/build/install && 
 (
   export LOG=./data/postgresql.logfile
   tokens=(
-    'aset.c:753:AllocSetAlloc'
-    'aset.c:827:AllocSetAlloc'
+    'tzparser.c:454:load_tzoffsets'
+    'tzparser.c:482:load_tzoffsets'
+    'datetime.c:4536:ConvertTimeZoneAbbrevs'
+    'tzparser.c:287:ParseTzFile'
+    'tzparser.c:320:ParseTzFile'
+    'tzparser.c:428:ParseTzFile'
+    'tzparser.c:193:addToArray'
+    'tzparser.c:201:addToArray'
+    'tzparser.c:228:addToArray'
   )
   for token in "${tokens[@]}"; do grep ${token} ${LOG} | echo "${token} = $(wc -l)"; done    
 )
 cd -
+coredumpctl list | grep $(date +%Y-%m-%d)
 ```
+
+
+#### Memory
+
+```bash
+ps ax -o pid,cmd | grep  "[p]ostgres"
+```
+
+```bash
+ps ax -o pid,cmd | grep  "[p]ostgres: jomikk" | sed 's/^ *\([0-9]*\).*/\1/' | xargs -I {} sh -c 'echo "PID: {}"; cat /proc/{}/status | grep -E "VmRSS|VmSize|VmPeak"' | awk -v date=$(date +%s) '{print date","$1","$2","$3}' 
+```
+
 
 ```text
 # Минимальные настройки разделяемой памяти
@@ -267,11 +310,11 @@ export task=~/task/17144
 export pg=ent-14
 
 cd ${task}/${pg}/build/install && (
-while true; do
-   ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/upload/test.sql
-   echo "date : $(date)"
-  sleep 1
-done   
+  while true; do
+    ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/upload/test.sql
+    echo "date test: $(date)"
+    sleep 1
+  done   
 )
 cd -
 ```
@@ -484,11 +527,10 @@ sudo apt install x11-xserver-utils -y
 
 
 
-
-
-
-
-
-
+09.03.2026 06:35:58
+25.02.2026 19:38:27
+07.02.2026 21:37:42
+12.01.2026 15:55:38
+30.12.2025 13:29:07
 
 

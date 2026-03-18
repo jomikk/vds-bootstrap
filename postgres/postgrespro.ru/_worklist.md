@@ -69,6 +69,8 @@ ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
 
 Если у вас есть обратная связь по использованию этого шаблона - пожалуйста, напишите мне в личку.
 
+https://localrepo.l.postgrespro.ru/cert/iso/
+
 ## VM
 
 [devci01](https://devci01.l.postgrespro.ru/#v1:0:18:4:10::::9::)

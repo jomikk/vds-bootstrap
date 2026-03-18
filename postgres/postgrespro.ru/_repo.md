@@ -86,11 +86,15 @@ export HUB=git.postgrespro.ru PROJECT=pgpro-dev/ci/scripts/postgrespro
 ```
 
 ```bash
-export SOURCE_CODE_TREE=~/repo/${HUB}/${PROJECT}
+export REPO=~/repo HUB=git.postgrespro.ru PROJECT=pgpro-dev/pgpro_stats
 
-cd ${REPO} && test -d ${SOURCE_CODE_TREE} \
-	          && ( git -C ${SOURCE_CODE_TREE} remote -v | grep "git@${HUB}:${PROJECT}.git") \
-	          || ( git clone git@${HUB}:${PROJECT}.git ${SOURCE_CODE_TREE})
+export SOURCE_CODE_TREE=${REPO}/${HUB}/${PROJECT}
+
+
+cd ${REPO} && \
+  test -d ${SOURCE_CODE_TREE} \
+    && ( git -C ${SOURCE_CODE_TREE} remote -v | grep "git@${HUB}:${PROJECT}.git") \
+	|| ( git clone git@${HUB}:${PROJECT}.git ${SOURCE_CODE_TREE})
 ```
 
 ```bash

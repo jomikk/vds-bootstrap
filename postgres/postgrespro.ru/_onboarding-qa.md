@@ -507,10 +507,45 @@ tester@el1's password:
 
 #### Get pronode, proup.
 
-Настройка proup и pronodе для быстрой установки продуктов на виртуальных машинах
-https://confluence.postgrespro.ru/pages/viewpage.action?pageId=235537074
+Readme [pronode](https://git.postgrespro.ru/devops/public-tools/pronode/-/blob/main/README.md)
+Readme [proup](https://git.postgrespro.ru/devops/public-tools/proup/-/blob/main/README.md)
+
+[Настройка](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=235537074) proup и pronodе 
+для быстрой установки продуктов на виртуальных машинах.
+
 
 Склонировать по ssh репозитории (рекомендуется сразу клонировать по ssh, добавив ключ в гитлаб своего профиля):
+
+
+
+
+```bash
+# Собираем БД 
+# ----------------------------------------------------------------------------------------------------------------------
+export repo=~/repo
+export hub=git.postgrespro.ru 
+export project=devops/public-tools/pronode
+
+cd ${repo} && (
+
+  test -d ./${hub}/${project} || git clone git@${hub}:${project}.git ./${hub}/${project}
+  
+  cd ${hub}/${project} && (
+    # ! Need UDP for: git fetch 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f origin/main
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    echo "install ..."
+    make -sj$(nproc) all
+
+  )
+)
+# coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
 
 Pronode: https://git.postgrespro.ru/devops/pronode
 
@@ -641,7 +676,7 @@ No errors found in configuration
 $ ./pronode create jomikk_proxmox tplvm1=1
 failed to initialize Proxmox client: 401 authentication failure
 ```
-Need into congig> user: "i.mikhaylovskiy@FreeIPA", then:
+Need into config> user: "i.mikhaylovskiy@FreeIPA", then:
  ```
 $ ./pronode create jomikk_proxmox tplvm1=1
 New inventory: jomikk_proxmox-6tvqmhxzrfeugqeloeafhvdadgzamoen
