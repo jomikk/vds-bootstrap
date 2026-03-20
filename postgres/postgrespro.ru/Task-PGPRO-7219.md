@@ -11,23 +11,112 @@
 
 Снять ограничение 2^53 на максимальный размер 64-битного GUC:
 
-[Jira](https://jira.postgrespro.ru/browse/PGPRO-7219),
+[Jira](https://jira.postgrespro.ru/browse/PGPRO-7219)
 
-[Branch](),
-[Commit]()
-
-История:
-
-
-## Env
-
-### .bashrc
 
 ```bash
-cp -f ${PPG_NOTES}/bash/.bashrc_postgres ~/.bashrc_postgres 
-grep -qxF "source .bashrc_postgres" ~/.bashrc || echo "source .bashrc_postgres" >> ~/.bashrc
-source ~/.bashrc
+# Собираем БД 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/7219
+
+export pg=ent-16
+export up=origin/7219-REL_16-test
+
+mkdir -p ${task} ${task}/patch/ ${task}/tmp/
+test -d ${task}/patch/ && (test -f ${task}/patch/empty.patch || touch ${task}/patch/empty.patch)
+
+export patch=${task}/patch/empty.patch
+
+# git diff > ~/task/17144/patch/test.patch
+# export patch=${task}/patch/test.patch
+
+cd ${task} && (
+
+#  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+#    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+#    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+
+  test -d ${pg} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pg}
+  
+  cd ${pg} && (
+    # ! Need UDP for: git fetch 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    git apply --check --allow-empty ${patch} && (
+      git apply --allow-empty ${patch} 
+      echo -e "\033[32m[Ok] git apply patch :\033[0m ${patch}" 
+       
+      mkdir -p build
+      cd build && (
+        echo "configure ..."
+        #           --enable-svt5 \
+        # ----------------------------------------------------------------------------------------------------------------
+        # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+        CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
+          --enable-debug --enable-tap-tests --enable-cassert \
+          --quiet --prefix=$(pwd)/install
+        # ----------------------------------------------------------------------------------------------------------------
+        # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+        # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+        #   --enable-debug --enable-tap-tests --enable-cassert \
+        #   --without-readline --without-zlib --without-icu \
+        #   --quiet --prefix=$(pwd)/install
+        
+        echo "install ..."
+        make -sj$(nproc) install-world-bin
+        
+        cd install && (
+          ./bin/initdb -D ./data -k
+     
+          export LOG=./data/postgresql.logfile
+          export CONF=./data/postgresql.conf
+          
+          # sed -i "s/^#\?unix_socket_directories = .*$/unix_socket_directories = '\/home\/jomikk\/task\/jmk-1\/tmp'/" ${CONF} 
+          # sed -i "s/^#\?shared_buffers = .*$/shared_buffers = 128kB/" ${CONF} 
+          # sed -i "s/^#\?huge_pages = .*$/huge_pages = off/" ${CONF} 
+          # sed -i "s/^#\?work_mem = .*$/work_mem = 1MB/" ${CONF} 
+          # sed -i "s/^#\?maintenance_work_mem = .*$/maintenance_work_mem = 16MB/" ${CONF} 
+          # sed -i "s/^#\?temp_buffers = .*$/temp_buffers = 1MB/" ${CONF} 
+          # sed -i "s/^#\?timezone_abbreviations = .*$/timezone_abbreviations = 'TestDefault'/" ${CONF} 
+          # 
+          # # sed -n '/^unix_socket_directories/{=;p}' ${CONF}
+          # sed -n '/^shared_buffers/{=;p}' ${CONF}
+          # sed -n '/^huge_pages/{=;p}' ${CONF}
+          # sed -n '/^work_mem/{=;p}' ${CONF}
+          # sed -n '/^maintenance_work_mem/{=;p}' ${CONF}
+          # sed -n '/^temp_buffers/{=;p}' ${CONF}
+          # 
+          # {
+          #   echo "@OVERRIDE"
+          #   echo "@INCLUDE Default"
+          #   echo "# Далее идут специфичные для Австралии определения"
+          #   echo "SAT     34200   # South Australian Standard Time"
+          #   echo "SAT     44200   # South Australian Standard Time"
+          # } | tee ./share/postgresql/timezonesets/TestDefault
+               
+          # ./bin/pg_ctl start -D ./data -l ${LOG}
+          # ./bin/psql --pset=pager=off \
+          #             -d 'postgres' \
+          #             -c "select pg_backend_pid(), version(); "
+          # Не останавливаем для проведения installcheck
+          # ./bin/pg_ctl stop -D ./data
+        )
+        cd ..
+        # make -s -C src/test/modules/test_autovacuum installcheck PROVE_TESTS=t/001_basic.pl PG_TEST_NOCLEAN=1 TAB_COUNT=1500 TEST_LOOP=10 || echo "-- [TAP ERR] --"
+        make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      ) 
+    )
+  )
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
 ```
+
 
 ## Git
 
@@ -45,76 +134,7 @@ pgpro-git
 ```
 
 
-## Build
-
-```bash
-pgpro-git
-  go-git
-    cat > .commits << EOF
-* 7219-REL16-test
-
-1:https://git.postgrespro.ru/pgpro-dev/postgrespro/commit/71863c536cde5bfd9c3932e86ea9e4528e927d95
-
-* 7219-ent-16-squash
-
-2:https://git.postgrespro.ru/pgpro-dev/postgrespro/commit/36bd2ed9a8bc80d54e0f4abbdb0bd2f66f31bbad
-
-* 7219-ent-16
-
-- 2025-05-15 12:00:51 
-3:ttps://git.postgrespro.ru/pgpro-dev/postgrespro/commit/d92026c5867ba31b14f6c249ba3ef3decb7146bb
-
-- 2025-04-03 11:33:17
-4:https://git.postgrespro.ru/pgpro-dev/postgrespro/commit/8d9b503bc9e2f3e5d4526a0d37768557325dfdd4
-
-- 2025-03-31 14:50:55
-5:https://git.postgrespro.ru/pgpro-dev/postgrespro/commit/fde8dc41198bb8719b0efa1be1c4619d2490c96b
-
-EOF
-```
-
-```bash
-pgpro-git
-  go-git
-    cat > .patches << EOF
-/home/jomikk/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/patches/vanilla/0001-Improve-prep_buildtree.patch
-EOF
-```
-
-
 ## Tests
-
-
-```bash
-pgpro-git; go-git; copy-mk
-  
-up-node COMMIT=1 NODE=test-16 PORT=52001 PATCH=1
-up-node COMMIT=2 NODE=squash  PORT=52002 PATCH=1
-up-node COMMIT=3 NODE=ent-16  PORT=52003 PATCH=1
- 
-#  go-node если последнее действие было создание другой ноды и надо перейти 
-go-node COMMIT=1 NODE=test-16  && do-node prefix stop delete all check #contrib check-world
-go-node COMMIT=2 NODE=squash   && do-node prefix stop delete all check #contrib check-world
-go-node COMMIT=3 NODE=ent-16   && do-node prefix stop delete all check #contrib check-world
-
-echo '> jomik'
-```
-
-
-```bash
-pgpro-git; go-git; copy-mk
-  
-up-node COMMIT=1 NODE=test-16 PORT=52001 PATCH=1 
-do-node prefix stop delete all check install init start status
-
-up-node COMMIT=2 NODE=squash  PORT=52002 PATCH=1
-do-node prefix stop delete all check install init start status
-
-up-node COMMIT=3 NODE=ent-16  PORT=52003 PATCH=1
-do-node prefix stop delete all check install init start status
-
-echo '> jomik'
-```
 
 
 ```bash
@@ -166,21 +186,6 @@ do-make check PG_TEST_EXTRA=gucs -C src/test/gucs
   
 echo '> jomik'
 ```
-
-
-```bash
-pgpro-git && go-git && copy-mk && go-node commit COMMIT=1 NODE=test-162-not
-```
-
-
-
-```bash
-pgpro-git; go-git; copy-mk; do-git mkdir-node
-```
-
-
-
-
 
 
 This check:

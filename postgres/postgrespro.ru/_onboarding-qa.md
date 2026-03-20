@@ -513,15 +513,31 @@ Readme [proup](https://git.postgrespro.ru/devops/public-tools/proup/-/blob/main/
 [Настройка](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=235537074) proup и pronodе 
 для быстрой установки продуктов на виртуальных машинах.
 
-
-Склонировать по ssh репозитории (рекомендуется сразу клонировать по ssh, добавив ключ в гитлаб своего профиля):
-
-
-
+Для сборки утилит необходим Go.
 
 ```bash
-# Собираем БД 
-# ----------------------------------------------------------------------------------------------------------------------
+# Проблема с доступом к репозиторию пакетов из-за блокировок.
+# sudo dnf install go
+
+# Удалить,если установлен gcc-go (Fedora, RHTL, REDOS)
+# sudo dnf remove golang
+
+# Скачать и установить официальный Go как пакет.
+cd /tmp
+wget https://go.dev/dl/go1.24.1.linux-amd64.tar.gz
+sudo tar -C /usr/local -xzf go1.24.1.linux-amd64.tar.gz
+
+# Добавить в PATH (для текущей сессии) и для постоянного использования добавьте в ~/.bashrc
+export GOROOT=/usr/local/go >> ~/.bashrc
+export PATH=$PATH:$GOROOT/bin >> ~/.bashrc
+
+# Проверить версию
+go version
+```
+
+Клонирование и сборка утилит:
+
+```bash
 export repo=~/repo
 export hub=git.postgrespro.ru 
 export project=devops/public-tools/pronode
@@ -540,10 +556,37 @@ cd ${repo} && (
     
     echo "install ..."
     make -sj$(nproc) all
+    
+    sudo cp pronode /usr/local/bin/
 
   )
 )
-# coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+```bash
+export repo=~/repo
+export hub=git.postgrespro.ru 
+export project=devops/public-tools/proup
+
+cd ${repo} && (
+
+  test -d ./${hub}/${project} || git clone git@${hub}:${project}.git ./${hub}/${project}
+  
+  cd ${hub}/${project} && (
+    # ! Need UDP for: git fetch 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f origin/main
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    echo "install ..."
+    make -sj$(nproc) all
+    
+    sudo cp ./bin/proup /usr/local/bin/
+
+  )
+)
 ```
 
 

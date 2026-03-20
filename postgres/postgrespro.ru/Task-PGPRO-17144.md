@@ -166,18 +166,18 @@ max_prepared_transactions = 0   # Отключаем prepared transactions [cita
 ```
 
 ```bash
-export task=~/task/17144/
+export task=~/task/17144
 export pg=ent-14
 
-cd ${task}${pg}/build/install && (
+cd ${task}/${pg}/build/install && (
         export LOG=./data/postgresql.logfile
         export CONF=./data/postgresql.conf
         
         sed -i "s/^#\?shared_buffers = .*$/shared_buffers = 128kB/" ${CONF} 
         sed -i "s/^#\?huge_pages = .*$/huge_pages = off/" ${CONF} 
-        sed -i "s/^#\?work_mem = .*$/work_mem = 1MB/" ${CONF} 
+        sed -i "s/^#\?work_mem = .*$/work_mem = 64kB/" ${CONF} 
         sed -i "s/^#\?maintenance_work_mem = .*$/maintenance_work_mem = 16MB/" ${CONF} 
-        sed -i "s/^#\?temp_buffers = .*$/temp_buffers = 1MB/" ${CONF} 
+        sed -i "s/^#\?temp_buffers = .*$/temp_buffers = 800kB/" ${CONF} 
         
         sed -n '/^shared_buffers/{=;p}' ${CONF}
         sed -n '/^huge_pages/{=;p}' ${CONF}
@@ -224,84 +224,18 @@ cd -
 ```
 
 
-```sql
--- to ~/task/17144/upload/test.sql 
+```bash
+export task=~/task/17144
+export pg=ent-14
 
-do
-$$
-declare
-  s int;
-  i int;
-begin
-  for i IN 1..5 loop
-    select fl_id into s 
-      from sds.fnc_tech_person_service_attributes_index( 
-               '[
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 8, "history_line": 8011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 12, "history_line": 12011},
-             {"person_fl_id": 33, "history_line": 13011}
-           ]' );
-
-    RAISE NOTICE 's = %s', s;
-    PERFORM pg_sleep(2);
-  end loop;
-end
-$$;
-
+cd ${task}/${pg}/build/install && (
+  while true; do
+    ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/upload/test3.sql
+    echo "date test: $(date)"
+    sleep 1
+  done   
+)
+cd -
 ```
 
 
@@ -311,7 +245,7 @@ export pg=ent-14
 
 cd ${task}/${pg}/build/install && (
   while true; do
-    ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/upload/test.sql
+    ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/upload/test2.sql
     echo "date test: $(date)"
     sleep 1
   done   
