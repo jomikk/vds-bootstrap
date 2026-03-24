@@ -53,6 +53,13 @@ Git — система контроля версий кода - источник
 
 [Памятка для менеджеров разработки](https://confluence.postgrespro.ru/pages/diffpagesbyversion.action?pageId=101909955&selectedPageVersions=83&selectedPageVersions=82)
 
+Познакомься с содержимым репозиториев Gitlab:
+проекты devops направлений - https://git.postgrespro.ru/devops
+проекты автоматизации тестирования - https://git.postgrespro.ru/test-automation
+инструменты автоматизации - https://git.postgrespro.ru/automation
+инструменты для тестирования - https://git.postgrespro.ru/qa
+
+
 ```bash
 ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
 ```
@@ -112,9 +119,13 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+#### PGPRO-14980 - [part_by_ref] Секционирование по ссылке на глобальный уникальный индекс
+[PGPRO-14980](https://jira.postgrespro.ru/browse/PGPRO-14980)
+> 
+
 #### PGPRO-17144 - [Налог-Сервис ФНС России] Ошибки could not find block containing chunk при выполнении функции
 [PGPRO-17144](https://jira.postgrespro.ru/browse/PGPRO-17144)
-> 
+> Нет результата.
 
 #### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
 [PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)
@@ -347,3 +358,11 @@ diag("Сообщение в консоль");
 смог сдать?" "Математику, Петька. Они меня попросили разложить
 квадратный трехчлен. А я его не только разложить - я его представить
 себе не могу!"
+
+[5]
+
+```sql
+-- Можно проверить что что-то из conf не может быть применено
+select * from pg_file_settings where error is not null;
+```
+

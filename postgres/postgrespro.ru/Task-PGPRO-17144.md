@@ -230,8 +230,22 @@ export pg=ent-14
 
 cd ${task}/${pg}/build/install && (
   while true; do
+    echo "Test date : $(date)"
+    ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/upload/test4.sql
+    sleep 1
+  done   
+)
+cd -
+```
+
+```bash
+export task=~/task/17144
+export pg=ent-14
+
+cd ${task}/${pg}/build/install && (
+  while true; do
+    echo "Test date : $(date)"
     ./bin/psql --pset=pager=off -d 'postgres' -f ${task}/upload/test3.sql
-    echo "date test: $(date)"
     sleep 1
   done   
 )

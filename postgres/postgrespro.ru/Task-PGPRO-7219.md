@@ -14,6 +14,10 @@
 [Jira](https://jira.postgrespro.ru/browse/PGPRO-7219)
 
 
+
+
+
+
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -30,11 +34,13 @@ export patch=${task}/patch/empty.patch
 # git diff > ~/task/17144/patch/test.patch
 # export patch=${task}/patch/test.patch
 
+export port=5433
+
 cd ${task} && (
 
-#  pid=$(ss -xlp | grep .s.PGSQL.5432 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-#    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
-#    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.5432") || echo "[None] <pid> by socket .s.PGSQL.5432"
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}") || echo "[None] <pid> by socket .s.PGSQL.${port}"
 
   test -d ${pg} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pg}
   
@@ -58,7 +64,8 @@ cd ${task} && (
         # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
         CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
           --enable-debug --enable-tap-tests --enable-cassert \
-          --quiet --prefix=$(pwd)/install
+          --prefix=$(pwd)/install --with-pgport=${port} \
+          --quiet
         # ----------------------------------------------------------------------------------------------------------------
         # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
         # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
@@ -75,40 +82,18 @@ cd ${task} && (
           export LOG=./data/postgresql.logfile
           export CONF=./data/postgresql.conf
           
-          # sed -i "s/^#\?unix_socket_directories = .*$/unix_socket_directories = '\/home\/jomikk\/task\/jmk-1\/tmp'/" ${CONF} 
-          # sed -i "s/^#\?shared_buffers = .*$/shared_buffers = 128kB/" ${CONF} 
-          # sed -i "s/^#\?huge_pages = .*$/huge_pages = off/" ${CONF} 
-          # sed -i "s/^#\?work_mem = .*$/work_mem = 1MB/" ${CONF} 
-          # sed -i "s/^#\?maintenance_work_mem = .*$/maintenance_work_mem = 16MB/" ${CONF} 
-          # sed -i "s/^#\?temp_buffers = .*$/temp_buffers = 1MB/" ${CONF} 
-          # sed -i "s/^#\?timezone_abbreviations = .*$/timezone_abbreviations = 'TestDefault'/" ${CONF} 
-          # 
-          # # sed -n '/^unix_socket_directories/{=;p}' ${CONF}
-          # sed -n '/^shared_buffers/{=;p}' ${CONF}
-          # sed -n '/^huge_pages/{=;p}' ${CONF}
-          # sed -n '/^work_mem/{=;p}' ${CONF}
-          # sed -n '/^maintenance_work_mem/{=;p}' ${CONF}
-          # sed -n '/^temp_buffers/{=;p}' ${CONF}
-          # 
-          # {
-          #   echo "@OVERRIDE"
-          #   echo "@INCLUDE Default"
-          #   echo "# Далее идут специфичные для Австралии определения"
-          #   echo "SAT     34200   # South Australian Standard Time"
-          #   echo "SAT     44200   # South Australian Standard Time"
-          # } | tee ./share/postgresql/timezonesets/TestDefault
-               
-          # ./bin/pg_ctl start -D ./data -l ${LOG}
-          # ./bin/psql --pset=pager=off \
-          #             -d 'postgres' \
-          #             -c "select pg_backend_pid(), version(); "
+              
+          ./bin/pg_ctl start -D ./data -l ${LOG}
+          ./bin/psql --pset=pager=off \
+                      -d 'postgres' \
+                      -c "select pg_backend_pid(), version();"
           # Не останавливаем для проведения installcheck
           # ./bin/pg_ctl stop -D ./data
         )
         cd ..
         # make -s -C src/test/modules/test_autovacuum installcheck PROVE_TESTS=t/001_basic.pl PG_TEST_NOCLEAN=1 TAB_COUNT=1500 TEST_LOOP=10 || echo "-- [TAP ERR] --"
         make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-      ) 
+      )
     )
   )
 )
@@ -244,6 +229,261 @@ not ok 1     - summarization-and-inprogress-insertion       18 ms
 ```
 
 
+```bash
+export task=~/task/7219
+export pg=ent-16
+
+cd ${task}/${pg}/build/install && (
+  ./bin/psql --pset=pager=off \
+     -d 'postgres' \
+     -c "select pg_settings_get_flags('huge_page_size'), pg_settings_get_flags('autovacuum_vacuum_threshold');"
+)
+cd -
+```
 
 
+```sql
+select pg_settings_get_flags('huge_page_size'), pg_settings_get_flags('autovacuum_vacuum_threshold');
+```
+
+
+```sql
+-- Можно проверить что что-то из conf не может быть применено
+select * from pg_file_settings where error is not null;
+```
+
+
+
+```bash
+export task=~/task/7219
+export pg=ent-16
+
+cd ${task}/${pg}/build/install && (
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+        
+        sed -n '/^#\?huge_page_size/{=;p}' ${CONF}
+        
+        echo;
+        ./bin/psql --pset=pager=off \
+          -d 'postgres' \
+          -c "
+               select current_setting('huge_page_size');
+               select * from pg_file_settings where name = 'huge_page_size';
+             "            
+        
+        sed -i "s/^#\?huge_page_size = .*$/huge_page_size = 2MB/" ${CONF}
+                
+        sed -n '/^huge_page_size/{=;p}' ${CONF}
+        
+        echo;
+        ./bin/psql --pset=pager=off \
+          -d 'postgres' \
+          -c "
+               select current_setting('huge_page_size'); 
+               select * from pg_file_settings where name = 'huge_page_size';
+             "
+
+        sed -i "s/^#\?huge_page_size = .*$/huge_page_size = 2147483646/" ${CONF}
+                
+        sed -n '/^huge_page_size/{=;p}' ${CONF}
+        
+        echo;
+        ./bin/psql --pset=pager=off \
+          -d 'postgres' \
+          -c "
+               select current_setting('huge_page_size'); 
+               select * from pg_file_settings where name = 'huge_page_size';
+             " 
+             
+        echo "restart ... ";
+        ./bin/pg_ctl restart -D ./data -l ${LOG}
+        # ./bin/pg_ctl stop -D ./data
+        
+        echo;
+        ./bin/psql --pset=pager=off \
+          -d 'postgres' \
+          -c "
+               select current_setting('huge_page_size'); 
+               select * from pg_file_settings where name = 'huge_page_size';
+             "
+)
+cd -
+```
+
+
+```bash
+export task=~/task/7219
+export pg=ent-16
+
+cd ${task}/${pg}/build/install && (
+        export LOG=./data/postgresql.logfile
+        export CONF=./data/postgresql.conf
+        
+        sed -n '/^#\?work_mem/{=;p}' ${CONF}
+        
+        echo;
+        ./bin/psql --pset=pager=off \
+          -d 'postgres' \
+          -c "
+               select current_setting('work_mem');
+               select * from pg_file_settings where name = 'work_mem';
+             "            
+        
+        sed -i "s/^#\?work_mem = .*$/work_mem = 16MB/" ${CONF}
+                
+        sed -n '/^work_mem/{=;p}' ${CONF}
+        
+        echo;
+        ./bin/psql --pset=pager=off \
+          -d 'postgres' \
+          -c "
+               select current_setting('work_mem'); 
+               select * from pg_file_settings where name = 'work_mem';
+             "
+             
+        echo "restart ... ";
+        ./bin/pg_ctl restart -D ./data -l ${LOG}
+        # ./bin/pg_ctl stop -D ./data
+        
+        echo;
+        ./bin/psql --pset=pager=off \
+          -d 'postgres' \
+          -c "
+               select current_setting('work_mem'); 
+               select * from pg_file_settings where name = 'work_mem';
+             "
+)
+cd -
+```
+
+
+
+```bash
+# Собираем БД 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/7219
+
+export pg=ent-16
+export up=origin/7219-REL_16-test
+
+export port=5433
+
+mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}") || echo "[None] <pid> by socket .s.PGSQL.${port}"
+
+  test -d ${pg} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pg}
+  
+  cd ${pg} && (
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    mkdir -p build
+    cd build && (
+      echo "configure ... "
+      # ----------------------------------------------------------------------------------------------------------------
+      # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
+        --enable-debug --enable-tap-tests --enable-cassert \
+        --prefix=$(pwd)/install --with-pgport=${port} \
+        --quiet
+      # ----------------------------------------------------------------------------------------------------------------
+      # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+      # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+      #   --enable-debug --enable-tap-tests --enable-cassert \
+      #   --without-readline --without-zlib --without-icu \
+      #   --prefix=$(pwd)/install --with-pgport=${port} \
+      #   --quiet
+      
+      echo "install ... "
+      make -sj$(nproc) install-world-bin
+      
+      cd install && (
+        ./bin/initdb -D ./data -k
+   
+        export log=./data/postgresql.logfile
+        export conf=./data/postgresql.conf
+
+        ./bin/pg_ctl start -D ./data -l ${log}
+        ./bin/psql --pset=pager=off \
+                    -d "postgres" \
+                    -c "select pg_backend_pid(), version();"
+        # Не останавливаем для проведения installcheck
+        # ./bin/pg_ctl stop -D ./data
+      )
+      cd ..
+      make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    )
+  )
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+
+```bash
+#export guc=work_mem 
+#export value='16MB'
+
+export guc=huge_page_size
+export value=2MB
+
+export pi=~/task/7219/ent-16/build/install
+
+cd ${pi} && (
+  export log=./data/postgresql.logfile
+  export conf=./data/postgresql.conf
+
+  export stmt="
+               select 'current_setting' as method, '${guc}' as name, current_setting('${guc}') as value;
+               select 'pg_file_settings' as method, name, setting as value, applied, error  
+                 from pg_file_settings where name = '${guc}';
+             "
+             
+  get-guc() {
+    sed -n "/^#\?${guc}/{=;p}" ${conf}
+    echo
+    ./bin/psql --pset=pager=off -d "postgres" -c "${stmt}"
+  }
+       
+  echo "Get guc (by ${conf}):"
+  get-guc
+ 
+  echo "Try set guc :"
+  sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}        
+  get-guc          
+               
+  echo "Restart ... "
+  ./bin/pg_ctl restart -D ./data -l ${log}
+  
+  echo; echo "Check guc :"
+  get-guc
+)
+cd -
+```
+
+
+
+
+
+
+
+
+
+
+
+
+show work_mem;
+show temp_buffers;
+
+select current_setting('work_mem');
 
