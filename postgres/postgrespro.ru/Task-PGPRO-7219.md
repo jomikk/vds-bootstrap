@@ -255,111 +255,6 @@ select * from pg_file_settings where error is not null;
 
 
 ```bash
-export task=~/task/7219
-export pg=ent-16
-
-cd ${task}/${pg}/build/install && (
-        export LOG=./data/postgresql.logfile
-        export CONF=./data/postgresql.conf
-        
-        sed -n '/^#\?huge_page_size/{=;p}' ${CONF}
-        
-        echo;
-        ./bin/psql --pset=pager=off \
-          -d 'postgres' \
-          -c "
-               select current_setting('huge_page_size');
-               select * from pg_file_settings where name = 'huge_page_size';
-             "            
-        
-        sed -i "s/^#\?huge_page_size = .*$/huge_page_size = 2MB/" ${CONF}
-                
-        sed -n '/^huge_page_size/{=;p}' ${CONF}
-        
-        echo;
-        ./bin/psql --pset=pager=off \
-          -d 'postgres' \
-          -c "
-               select current_setting('huge_page_size'); 
-               select * from pg_file_settings where name = 'huge_page_size';
-             "
-
-        sed -i "s/^#\?huge_page_size = .*$/huge_page_size = 2147483646/" ${CONF}
-                
-        sed -n '/^huge_page_size/{=;p}' ${CONF}
-        
-        echo;
-        ./bin/psql --pset=pager=off \
-          -d 'postgres' \
-          -c "
-               select current_setting('huge_page_size'); 
-               select * from pg_file_settings where name = 'huge_page_size';
-             " 
-             
-        echo "restart ... ";
-        ./bin/pg_ctl restart -D ./data -l ${LOG}
-        # ./bin/pg_ctl stop -D ./data
-        
-        echo;
-        ./bin/psql --pset=pager=off \
-          -d 'postgres' \
-          -c "
-               select current_setting('huge_page_size'); 
-               select * from pg_file_settings where name = 'huge_page_size';
-             "
-)
-cd -
-```
-
-
-```bash
-export task=~/task/7219
-export pg=ent-16
-
-cd ${task}/${pg}/build/install && (
-        export LOG=./data/postgresql.logfile
-        export CONF=./data/postgresql.conf
-        
-        sed -n '/^#\?work_mem/{=;p}' ${CONF}
-        
-        echo;
-        ./bin/psql --pset=pager=off \
-          -d 'postgres' \
-          -c "
-               select current_setting('work_mem');
-               select * from pg_file_settings where name = 'work_mem';
-             "            
-        
-        sed -i "s/^#\?work_mem = .*$/work_mem = 16MB/" ${CONF}
-                
-        sed -n '/^work_mem/{=;p}' ${CONF}
-        
-        echo;
-        ./bin/psql --pset=pager=off \
-          -d 'postgres' \
-          -c "
-               select current_setting('work_mem'); 
-               select * from pg_file_settings where name = 'work_mem';
-             "
-             
-        echo "restart ... ";
-        ./bin/pg_ctl restart -D ./data -l ${LOG}
-        # ./bin/pg_ctl stop -D ./data
-        
-        echo;
-        ./bin/psql --pset=pager=off \
-          -d 'postgres' \
-          -c "
-               select current_setting('work_mem'); 
-               select * from pg_file_settings where name = 'work_mem';
-             "
-)
-cd -
-```
-
-
-
-```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/7219
@@ -429,13 +324,39 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
+```sql
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config?lang=en
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config?lang=ru
+select context, category, count(*),
+       (select string_agg(t.name,',')
+        from pg_settings t
+        where (t.context, t.category) = (tt.context, tt.category)
+          and t.name in ('huge_page_size', 'autovacuum_vacuum_threshold', 'work_mem'))
+from pg_settings tt
+group by context, category
+order by context, category;
+
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config-preset
+select * from pg_settings where context='internal';
+
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config-developer
+select * from pg_settings where context='backend';
+```
+
 
 ```bash
-#export guc=work_mem 
-#export value='16MB'
+export testcase=c1
 
-export guc=huge_page_size
-export value=2MB
+case ${testcase} in
+  # By - select * from pg_settings where context='user'  -> pg_file_settings - Ok
+  a1) export guc=work_mem value='16MB' ;;
+  a2) export guc=maintenance_work_mem value='8MB' ;;
+  # By - select * from pg_settings where context='postmaster' -> pg_file_settings - Err
+  b1) export guc=huge_page_size value='2MB' ;;
+  b2) export guc=min_dynamic_shared_memory value='16MB';;
+  # By - select * from pg_settings where context='sighup' -> pg_file_settings - Ok
+  c1) export guc=log_rotation_size value='160MB';;
+esac
 
 export pi=~/task/7219/ent-16/build/install
 
