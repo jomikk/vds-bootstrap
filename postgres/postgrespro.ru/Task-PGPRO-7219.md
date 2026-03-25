@@ -124,36 +124,6 @@ pgpro-git
 
 ```bash
 pgpro-git; go-git; copy-mk
-
-  go-node commit COMMIT=1 NODE=test-16
-# go-node commit COMMIT=5 NODE=ent-16-2025-04-03 
-
-do-node stop start psql-x COMMAND="select version(); \
-                                  show huge_page_size; \
-                                  select * from pg_settings where name = 'huge_page_size';" 
-
-tail ../Server/bin/postgres.log
-```
-
-```bash
-pgpro-git; go-git; copy-mk
-
-  go-node commit COMMIT=1 NODE=test-16
-# go-node commit COMMIT=5 NODE=ent-16-2025-04-03 
-
-do-node item-conf ITEM="huge_page_size = 2097151.998"
-# do-node item-conf ITEM='huge_page_size = 4095.7987'
-
-do-node stop start psql-x COMMAND="select version(); \
-                                  show huge_page_size; \
-                                  select * from pg_settings where name = 'huge_page_size';" 
-
-tail ../Server/bin/postgres.log
-```
-
-
-```bash
-pgpro-git; go-git; copy-mk
   
 up-node COMMIT=1 NODE=test-16-tap PORT=52005 PATCH=1 CONFIGURE_PARAMS='--enable-tap-tests'
 do-node prefix stop delete all check install init start status 
@@ -161,16 +131,6 @@ do-node prefix stop delete all check install init start status
 echo '> jomik'
 ```
 
-
-```bash
-pgpro-git; go-git; copy-mk
-  
-go-node commit COMMIT=1 NODE=test-16-tap
-
-do-make check PG_TEST_EXTRA=gucs -C src/test/gucs
-  
-echo '> jomik'
-```
 
 
 This check:
@@ -229,40 +189,98 @@ not ok 1     - summarization-and-inprogress-insertion       18 ms
 ```
 
 
-```bash
-export task=~/task/7219
-export pg=ent-16
-
-cd ${task}/${pg}/build/install && (
-  ./bin/psql --pset=pager=off \
-     -d 'postgres' \
-     -c "select pg_settings_get_flags('huge_page_size'), pg_settings_get_flags('autovacuum_vacuum_threshold');"
-)
-cd -
-```
-
-
-```sql
-select pg_settings_get_flags('huge_page_size'), pg_settings_get_flags('autovacuum_vacuum_threshold');
-```
-
 
 ```sql
 -- Можно проверить что что-то из conf не может быть применено
 select * from pg_file_settings where error is not null;
 ```
 
-
+## Vanilla
 
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/7219
 
-export pg=ent-16
-export up=origin/7219-REL_16-test
+export pg=vanilla
+export up=origin/master
+export port=5435
 
-export port=5433
+mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}") || echo "[None] <pid> by socket .s.PGSQL.${port}"
+
+  test -d ${pg} || git clone git@github.com:postgres/postgres.git ${pg}
+  
+  cd ${pg} && (
+    # ! Need UDP for: git fetch 
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f ${up}
+    git remote -v | echo "repo : $(cat)"
+    git rev-parse HEAD | echo "commit : $(cat)"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    git --no-pager tag | grep 'REL_18'
+    
+      mkdir -p build
+      cd build && (
+        echo "configure ..."
+        # ----------------------------------------------------------------------------------------------------------------
+        # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+        CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
+          --enable-debug --enable-tap-tests --enable-cassert \
+          --quiet --prefix=$(pwd)/install
+          --prefix=$(pwd)/install --with-pgport=${port} \
+          --quiet
+        # ----------------------------------------------------------------------------------------------------------------
+        # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+#         CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+#           --enable-debug --enable-tap-tests \
+#           --without-readline --without-zlib --without-icu \
+#           --quiet --prefix=$(pwd)/install
+        
+        echo "install ..."
+        make -sj$(nproc) install-world-bin
+        
+        cd install && (
+          ./bin/initdb -D ./data -k
+   
+          export log=./data/postgresql.logfile
+          export conf=./data/postgresql.conf
+
+          ./bin/pg_ctl start -D ./data -l ${log}
+          ./bin/psql --pset=pager=off \
+                     -d "postgres" \
+                     -c "select pg_backend_pid(), version();"
+        # Не останавливаем для проведения installcheck
+        # ./bin/pg_ctl stop -D ./data
+        )
+      ) 
+  )
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep 2026-02-19
+```
+
+## Ent
+
+```bash
+# Собираем БД 
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~/task/7219
+
+#export pg=ent-16
+#export up=origin/7219-REL_16-test
+#export port=5433
+
+export pg=ent-master
+export up=origin/ent-master
+export port=5434
 
 mkdir -p ${task}
 cd ${task} && (
@@ -345,7 +363,7 @@ select * from pg_settings where context='backend';
 
 
 ```bash
-export testcase=c1
+export testcase=b2
 
 case ${testcase} in
   # By - select * from pg_settings where context='user'  -> pg_file_settings - Ok
@@ -353,14 +371,16 @@ case ${testcase} in
   a2) export guc=maintenance_work_mem value='8MB' ;;
   # By - select * from pg_settings where context='postmaster' -> pg_file_settings - Err
   b1) export guc=huge_page_size value='2MB' ;;
-  b2) export guc=min_dynamic_shared_memory value='16MB';;
+  b2) export guc=min_dynamic_shared_memory value='160MB';;
   # By - select * from pg_settings where context='sighup' -> pg_file_settings - Ok
   c1) export guc=log_rotation_size value='160MB';;
+  c2) export guc=autovacuum_vacuum_threshold value='5';;
 esac
 
-export pi=~/task/7219/ent-16/build/install
+export pg=vanilla
 
-cd ${pi} && (
+cd ~/task/7219/${pg}/build/install/ && (
+  pwd
   export log=./data/postgresql.logfile
   export conf=./data/postgresql.conf
 
@@ -394,17 +414,36 @@ cd -
 
 
 
+```bash
+export pb=~/task/7219/ent-16/build/
+
+item=0
+cd ${pb} && (
+  while true; do
+    item=$((item + 1))
+    echo "date test: $(date +%Y-%m-%d), item : ${item}"
+    make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    sleep 1
+  done   
+)
+cd -
+```
+
+
+
+```sql
+/*
+pg_reload_conf () → boolean
+
+Даёт всем процессам сервера Postgres Pro команду перезагрузить файлы конфигурации. 
+(Для этого посылается сигнал SIGHUP главному процессу, который, в свой очередь, 
+посылает SIGHUP всем своим дочерним процессам.) Вы можете прочитать представления 
+pg_file_settings, pg_hba_file_rules и pg_ident_file_mappings, 
+чтобы проверить файлы конфигурации на предмет возможных ошибок перед перезагрузкой.
+*/
+```
 
 
 
 
-
-
-
-
-
-show work_mem;
-show temp_buffers;
-
-select current_setting('work_mem');
 
