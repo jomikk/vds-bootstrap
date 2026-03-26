@@ -129,7 +129,7 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 #### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
 [PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)
-> 
+> Ok: 2026-03-26
 
 #### PGPRO-8937 - Тест src/test/recovery/t/007_sync_rep.pl периодически падает
 [PGPRO-8937 ](https://jira.postgrespro.ru/browse/PGPRO-8937)

@@ -15,9 +15,6 @@
 
 
 
-
-
-
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -103,24 +100,7 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
-## Git
-
-```bash
-pgpro-git
-  go-git
-#    BRANCH='7219-REL16-test'
-#    git log origin/${BRANCH} -n 20 --pretty=format:"%H %ad %an: %s" --date=iso
-    count=15    
-    for branch in '7219-REL16-test' '7219-ent-16-squash' '7219-ent-16'; do
-      echo; echo "----- ${branch} --------------------------------------------------------------" 
-      echo '>'
-      git log origin/${branch} -n ${count} --pretty=format:"%H %ad %n   --> %an: %s%n" --date=iso      
-    done
-```
-
-
 ## Tests
-
 
 ```bash
 pgpro-git; go-git; copy-mk
@@ -130,8 +110,6 @@ do-node prefix stop delete all check install init start status
 
 echo '> jomik'
 ```
-
-
 
 This check:
 ```c++
@@ -238,10 +216,11 @@ cd ${task} && (
           --quiet
         # ----------------------------------------------------------------------------------------------------------------
         # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
-#         CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
-#           --enable-debug --enable-tap-tests \
-#           --without-readline --without-zlib --without-icu \
-#           --quiet --prefix=$(pwd)/install
+        # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+        #   --enable-debug --enable-tap-tests \
+        #   --without-readline --without-zlib --without-icu \
+        #   --prefix=$(pwd)/install --with-pgport=${port} \
+        #   --quiet
         
         echo "install ..."
         make -sj$(nproc) install-world-bin
@@ -274,13 +253,13 @@ coredumpctl list | grep 2026-02-19
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/7219
 
-#export pg=ent-16
-#export up=origin/7219-REL_16-test
-#export port=5433
+export pg=ent-16
+export up=origin/7219-REL_16-test
+export port=5433
 
-export pg=ent-master
-export up=origin/ent-master
-export port=5434
+#export pg=ent-master
+#export up=origin/ent-master
+#export port=5434
 
 mkdir -p ${task}
 cd ${task} && (
@@ -292,7 +271,7 @@ cd ${task} && (
   test -d ${pg} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pg}
   
   cd ${pg} && (
-    git fetch --all
+    # git fetch --all
     git clean -dfxq
     git reset --hard
     git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
@@ -332,6 +311,9 @@ cd ${task} && (
         # ./bin/pg_ctl stop -D ./data
       )
       cd ..
+      echo "check ... "
+      make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      echo "installcheck .. "
       make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
   )
@@ -343,6 +325,10 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 
 
 ```sql
+-- https://postgrespro.ru/docs/postgrespro/18/view-pg-file-settings
+     
+-- Посмотреть контекст и категорию gucs
+    
 -- https://postgrespro.ru/docs/enterprise/18/runtime-config?lang=en
 -- https://postgrespro.ru/docs/enterprise/18/runtime-config?lang=ru
 select context, category, count(*),
@@ -363,24 +349,28 @@ select * from pg_settings where context='backend';
 
 
 ```bash
-export testcase=b2
+export pg=ent-16 test=p1
 
-case ${testcase} in
-  # By - select * from pg_settings where context='user'  -> pg_file_settings - Ok
-  a1) export guc=work_mem value='16MB' ;;
-  a2) export guc=maintenance_work_mem value='8MB' ;;
-  # By - select * from pg_settings where context='postmaster' -> pg_file_settings - Err
-  b1) export guc=huge_page_size value='2MB' ;;
-  b2) export guc=min_dynamic_shared_memory value='160MB';;
-  # By - select * from pg_settings where context='sighup' -> pg_file_settings - Ok
-  c1) export guc=log_rotation_size value='160MB';;
-  c2) export guc=autovacuum_vacuum_threshold value='5';;
-esac
-
-export pg=vanilla
+declare -A gucs=(
+    [u1]="user:work_mem:16MB"
+    [u2]="user:maintenance_work_mem:8MB"
+    [p1]="postmaster:huge_page_size:4MB"
+    [p2]="postmaster:min_dynamic_shared_memory:160MB"
+    [s1]="sighup:log_rotation_size:160MB"
+    [s2]="sighup:autovacuum_vacuum_threshold:5"
+)
 
 cd ~/task/7219/${pg}/build/install/ && (
-  pwd
+  echo "pwd : $(pwd)"
+  
+  if [[ -n "${gucs[$test]}" ]]; then
+    IFS=':' read -r context guc value <<< "${gucs[$test]}"
+    export context guc value
+  else
+    echo "Unknown test : $test"
+    exit 1
+  fi
+  
   export log=./data/postgresql.logfile
   export conf=./data/postgresql.conf
 
@@ -400,9 +390,12 @@ cd ~/task/7219/${pg}/build/install/ && (
   get-guc
  
   echo "Try set guc :"
-  sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}        
-  get-guc          
-               
+  sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}  
+  # Для gucs из контекста (pg_file_settings.context) postmaster, 
+  # не проходит проверка применимости значения, совпадает с ванильным поведением,
+  # при установке того же значения проверка проходит успешно.
+  get-guc
+             
   echo "Restart ... "
   ./bin/pg_ctl restart -D ./data -l ${log}
   
@@ -413,7 +406,6 @@ cd -
 ```
 
 
-
 ```bash
 export pb=~/task/7219/ent-16/build/
 
@@ -422,7 +414,8 @@ cd ${pb} && (
   while true; do
     item=$((item + 1))
     echo "date test: $(date +%Y-%m-%d), item : ${item}"
-    make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    # make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    make -s -C src/test/gucs installcheck PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     sleep 1
   done   
 )
@@ -444,6 +437,87 @@ pg_file_settings, pg_hba_file_rules и pg_ident_file_mappings,
 ```
 
 
+src/backend/utils/misc/guc-file.l:467
+```c++
+		if (scres > 0)
+		{
+			/* variable was updated, so log the change if appropriate */
+			if (pre_value)
+			{
+				const char *post_value = GetConfigOption(item->name, true, false);
+
+				if (!post_value)
+					post_value = "";
+				if (strcmp(pre_value, post_value) != 0)
+					ereport(elevel,
+							(errmsg("parameter \"%s\" changed to \"%s\"",
+									item->name, item->value)));
+			}
+			item->applied = true;
+		}
+		else if (scres == 0)
+		{
+			error = true;
+			item->errmsg = pstrdup("setting could not be applied");
+			ConfFileWithError = item->filename;
+		}
+		else
+		{
+			/* no error, but variable's active value was not changed */
+			item->applied = true;
+		}
+```
+
+
+src/backend/utils/misc/guc.c:9035
+```c++
+/*
+ * Sets option `name' to given value.
+ *
+ * The value should be a string, which will be parsed and converted to
+ * the appropriate data type.  The context and source parameters indicate
+ * in which context this function is being called, so that it can apply the
+ * access restrictions properly.
+ *
+ * If value is NULL, set the option to its default value (normally the
+ * reset_val, but if source == PGC_S_DEFAULT we instead use the boot_val).
+ *
+ * action indicates whether to set the value globally in the session, locally
+ * to the current top transaction, or just for the duration of a function call.
+ *
+ * If changeVal is false then don't really set the option but do all
+ * the checks to see if it would work.
+ *
+ * elevel should normally be passed as zero, allowing this function to make
+ * its standard choice of ereport level.  However some callers need to be
+ * able to override that choice; they should pass the ereport level to use.
+ *
+ * is_reload should be true only when called from read_nondefault_variables()
+ * or RestoreGUCState(), where we are trying to load some other process's
+ * GUC settings into a new process.
+ *
+ * Return value:
+ *	+1: the value is valid and was successfully applied.
+ *	0:	the name or value is invalid, or it's invalid to try to set
+ *		this GUC now; but elevel was less than ERROR (see below).
+ *	-1: no error detected, but the value was not applied, either
+ *		because changeVal is false or there is some overriding setting.
+ *
+ * If there is an error (non-existing option, invalid value, etc) then an
+ * ereport(ERROR) is thrown *unless* this is called for a source for which
+ * we don't want an ERROR (currently, those are defaults, the config file,
+ * and per-database or per-user settings, as well as callers who specify
+ * a less-than-ERROR elevel).  In those cases we write a suitable error
+ * message via ereport() and return 0.
+ *
+ * See also SetConfigOption for an external interface.
+ */
+int
+set_config_option(const char *name, const char *value,
+				  GucContext context, GucSource source,
+				  GucAction action, bool changeVal, int elevel,
+				  bool is_reload)
+```
 
 
 
