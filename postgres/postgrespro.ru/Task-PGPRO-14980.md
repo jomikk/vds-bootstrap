@@ -124,6 +124,27 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 
 
 
+```sql
+
+
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

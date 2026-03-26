@@ -405,6 +405,37 @@ cd ~/task/7219/${pg}/build/install/ && (
 cd -
 ```
 
+```text
+Антон Мельников (26.03.2026 13:22):
+Нормальное поведение. 
+Вот это:
+postgres=# select 'pg_file_settings' as method, name, setting as value, applied, error from pg_file_settings where name = 'huge_page_size';
+method            | name           | value | applied |error
+------------------+----------------+-------+---------+------------------------------
+ pg_file_settings | huge_page_size | 4MB   | f       | setting could not be applied
+(1 row)
+после того, как новое значение huge_page_size записано в postgresql.conf означает, 
+что новое значение не может быть применено без перезагрузки сервера.
+Можно убедиться, что применение нового значения запланировано и ожидается:
+postgres=# SELECT name, setting, pending_restart FROM pg_settings WHERE name = 'huge_page_size';
+name            | setting | pending_restart 
+----------------+---------+-----------------
+ huge_page_size | 0       | t
+(1 row)
+
+Антон Мельников (26.03.2026 13:28):
+На первый взгляд есть некая логическая кривость в описании столбца applied
+
+applied bool
+True if the value can be applied successfully
+
+Тут по смыслу получается, это относится только к применению без перезагрузки сервера.
+Но упоминание об этом есть дальше по тексту:
+If an individual setting cannot be applied (e.g., invalid value, or the setting cannot be changed after server start)
+
+Если бы это была наша документация, то я бы предложил сделать более четкие и однозначные формулировки. А для ванилы не знаю, стоит ли этим заморачиваться
+```
+
 
 ```bash
 export pb=~/task/7219/ent-16/build/
