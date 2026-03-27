@@ -185,10 +185,34 @@ item=0
 cd ~/task/14980/${pg}/ && (
   while true; do
     item=$((item + 1))
-    echo "date test: $(date +%Y-%m-%d), item : ${item}"
+    echo "date test: $(date +%F%t%T.%N), item : ${item}"
     PYTHONMALLOC=malloc .ci/run_install_check --valgrind  contrib/pgpro_gbtree
-    echo "ci_base/postmaster.log: $(date)"
-    grep VALGRINDERROR ci_base/postmaster.logecho "sleep 10s ... "
+    ls -la ./ci_base/postmaster.log
+    echo "grep VALGRINDERROR ci_base/postmaster.log : $(date)"
+    grep VALGRINDERROR ci_base/postmaster.log
+    echo "sleep 10s ... "
+    echo
+    sleep 10
+  done   
+)
+cd -
+```
+
+
+```bash
+export pg=ent-master
+
+item=0
+cd ~/task/14980/${pg}/ && (
+  while true; do
+    item=$((item + 1))
+    echo "date test: $(date +%F%t%T.%N), item : ${item}"
+    PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+    ls -la ./ci_base/postmaster.log
+    echo "grep VALGRINDERROR ci_base/postmaster.log : $(date)"
+    grep VALGRINDERROR ci_base/postmaster.log
+    echo "sleep 10s ... "
+    echo
     sleep 10
   done   
 )
@@ -197,10 +221,15 @@ cd -
 
 
 
-
 ```bash
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+```bash
+$(date +%F%t%Y-%m-%d%t%T)
+$(date +%F%t%T.%N)
 ```
 
 
