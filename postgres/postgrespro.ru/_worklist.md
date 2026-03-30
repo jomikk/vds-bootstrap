@@ -127,10 +127,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 [PGPRO-17144](https://jira.postgrespro.ru/browse/PGPRO-17144)
 > Нет результата.
 
-#### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
-[PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)
-> Ok: 2026-03-26
-
 #### PGPRO-8937 - Тест src/test/recovery/t/007_sync_rep.pl периодически падает
 [PGPRO-8937 ](https://jira.postgrespro.ru/browse/PGPRO-8937)
 > 
@@ -152,6 +148,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
+[PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)
+> Ok: 2026-03-26
 
 #### PGPRO-17318 - [ЦБ, ЦФТ] autovacuum launcher process was terminated by signal 11: Segmentation fault
 [PGPRO-17318](https://jira.postgrespro.ru/browse/PGPRO-17318)

@@ -29,7 +29,7 @@ cd ${task} && (
   test -d ${pg} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${pg}
   
   cd ${pg} && (
-    # git fetch --all
+    git fetch --all
     git clean -dfxq
     git reset --hard
     git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
@@ -91,9 +91,13 @@ cd ~/task/14980/${pg}/build/ && (
     make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1
     echo "sleep 10s ... "
     sleep 10
+    test -f ~/stop && exit 0;
   done   
 )
-cd -
+cd -  
+rm ~/stop
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
@@ -111,10 +115,13 @@ cd ~/task/14980/${pg}/build/ && (
     coredumpctl list | grep $(date +%Y-%m-%d)
     echo "sleep 10s ... "
     sleep 10
+    test -f ~/stop && exit 0;    
   done
 )
 cd -
+rm ~/stop
 ```
+
 
 
 ## Valgrind

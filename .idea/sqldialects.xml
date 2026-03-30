@@ -3,6 +3,7 @@
   <component name="SqlDialectMappings">
     <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.sql" dialect="PostgreSQL" />
     <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-16263/std-data.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-test.sql" dialect="PostgreSQL" />
     <file url="file://$USER_HOME$/task/17144/upload/deepseek_dll.sql" dialect="PostgreSQL" />
   </component>
 </project>
