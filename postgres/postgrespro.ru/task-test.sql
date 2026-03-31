@@ -196,7 +196,7 @@ drop table if exists orders cascade;
 create table orders
 (
     order_id     bigint,
-    order_gid     bigint,
+    order_gid    bigint generated always as (order_id) stored,
     order_date   date,
     order_status int,
     order_total  numeric,
@@ -204,12 +204,12 @@ create table orders
     customer_id  int,
 
 -- [c.1]
---  constraint orders_pk primary key (order_date)
+-- constraint orders_pk primary key (order_date)
 -- [c.2]
-    constraint orders_pk primary key (order_id, order_date)
+   constraint orders_pk primary key (order_id, order_date)
 )
 -- [p.1]
-    partition by range (order_date);
+   partition by range (order_date);
 -- [p.2]
 -- partition by range (order_id, order_date);
 
@@ -217,6 +217,318 @@ create table orders
 -- create unique index orders_gidx on orders using gbtree (order_id);
 -- [i.2]
 create unique index orders_gidx on orders using gbtree (order_gid);
+
+-- ---------------------------------------------------------------------------------------------------------------------
+drop table if exists grid cascade;
+
+create table grid(x bigint, y bigint)
+       partition by range (x,y);
+
+create table rectangle1 partition of grid (check (x between 1 and 4 and y between 1 and 7)) for values from (1, 5) to (1, 8);
+         --for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
+create table rectangle2 partition of grid (check (x between 5 and 10 and y between 1 and 7)) for values from (5, 11) to (8, 9);
+    --for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
+create table rectangle3 partition of grid (check (x between 1 and 4 and y between 8 and 10))
+    for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
+create table rectangle4 partition of grid (check (x between 5 and 10 and y between 8 and 10))
+    for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
+
+create table rectangle2 partition of grid (check (x between 5 and 14 and y between 10 and 14)) for values from (5, 10) to (15, 15);
+create table rectangle1 partition of grid (check (x between 1 and 4 and y between 1 and 9)) for values from (1, 1) to (5, 10);
+create table rectangle2 partition of grid (check (x between 5 and 14 and y between 10 and 14)) for values from (5, 10) to (15, 15);
+
+create table rectangle1 partition of grid (check (x between 1 and 4 and y between 1 and 9)) for values from (1, 1) to (5, 10);
+create table rectangle2 partition of grid (check (x between 5 and 14 and y between 10 and 14)) for values from (5, 10) to (15, 15);
+
+
+/*
+где в коде смотреть
+Нельзя изменить логику сравнения для партиционирования — PostgreSQL всегда использует встроенное лексикографическое сравнение записей.
+Вы правы, я хочу уточнить: в коде PostgreSQL эта логика находится в файлах src/backend/partitioning/partbounds.c и src/backend/utils/adt/rowtypes.c.
+
+Где искать в исходном коде PostgreSQL:
+
+*/
+
+SET search_path = public;
+
+drop function grid_lt cascade;
+create or replace
+    function grid_lt(g1 grid, g2 grid)
+    returns boolean
+    language plpgsql
+    immutable
+as $$
+begin
+    return g1.x < g2.x and g1.y < g2.y;
+end;
+$$;
+
+create operator public.< (
+    leftarg = grid,
+    rightarg = grid,
+    procedure = grid_lt
+    );
+
+select row(20, 3)::grid < row(4, 5)::grid;  -- true
+
+
+
+insert into grid(x, y)
+select x, y from generate_series(1,10) as x, generate_series(1,10) as y;
+
+select x, y, tableoid::regclass as partition from grid order by x, y;
+
+
+select (select count(*) from rectangle1) as r1,
+       (select count(*) from rectangle2) as r2;
+
+select * from rectangle2 where x = 10 and y < 10;
+
+
+create or replace
+         function row_lt(r1 anyelement, r2 anyelement)
+          returns boolean
+as $$
+declare
+--     r1 record;
+--     r2 record;
+    comp boolean;
+    result boolean;
+    attname text;
+begin
+  raise info 'Into function row_lt ... ';
+
+--   -- Get the first row's fields
+--   r1 := $1;
+--   -- Get the second row's fields
+--   r2 := $2;
+
+  -- Check if the rows have the same type
+  if pg_typeof(r1) != pg_typeof(r2) then
+    raise exception 'Cannot compare rows of different types';
+  end if;
+
+  -- Compare field by field
+  result := true;
+  for attname in select a.attname
+                      from pg_catalog.pg_attribute a
+                     where a.attrelid = pg_typeof(r1)::text::regclass
+                       and a.attnum > 0
+                       and not a.attisdropped
+                     order by a.attnum
+  loop
+    raise notice 'Compare %', attname;
+
+    execute format('select ($1).%I < ($2).%I', attname, attname)
+       into comp
+      using r1, r2;
+
+    raise notice 'Result compare %', comp;
+
+    result := (result and comp);
+
+--  execute format('select ($1).%i::text, ($2).%i::text', field_name, field_name)
+--     into f1, f2
+--    using r1, r2;
+  end loop;
+
+  return result;
+end;
+$$ language plpgsql; -- IMMUTABLE;
+
+
+select row_lt(row(2, 3)::grid, row(4, 5)::grid);
+
+drop operator <(anyelement, anyelement);
+
+
+create operator public.<
+(
+  leftarg = anyelement,
+  rightarg = anyelement,
+  procedure = row_lt
+--   commutator = <
+);
+
+
+
+select row(2, 3)::grid operator(public.<) row(4, 5)::grid;
+
+select row(2, 3)::grid < row(4, 5)::grid;
+
+-- Тестирование
+create type grid as (x int, y int);
+
+
+create or replace
+    function grid_lt(g1 grid, g2 grid)
+    returns boolean
+    language plpgsql
+    immutable
+as $$
+begin
+    return g1.x < g2.x and g1.y < g2.y;
+end;
+$$;
+
+create operator public.< (
+    leftarg = grid,
+    rightarg = grid,
+    procedure = grid_lt
+    );
+
+-- Тест
+select row(20, 3)::grid < row(4, 5)::grid;  -- true
+
+
+select row(2, 3)::grid < row(4, 5)::grid;
+-- [42725] ERROR: operator is not unique: grid < grid
+--   Hint: Could not choose a best candidate operator. You might need to add explicit type casts.
+--   Position: 24
+
+
+drop table if exists orders2;
+
+create table orders2_row_pk
+(
+    extra        int,
+    order_date   date
+);
+
+-- Different order of columns in table/partition key for orders table and orders_3 partition.
+CREATE TABLE orders2 (
+                         extra        int,
+                         customer_id  bigint,
+                         order_date   date,
+                         CONSTRAINT orders2_pk PRIMARY KEY(order_date, extra)
+) PARTITION BY RANGE(order_date, extra);
+--> completed in 6 ms
+
+CREATE TABLE part_11_orders2 PARTITION OF orders2 FOR VALUES FROM ('2026-01-01', 1) TO ('2026-04-01', 100);
+--> completed in 15 ms
+
+--CREATE TABLE part_12_orders2 PARTITION OF orders2 FOR VALUES FROM ('2026-01-01', 100) TO ('2026-04-01', 200);
+--> ERROR: partition "part_12_orders2" would overlap partition "part_11_orders2"
+
+--CREATE TABLE part_21_orders2 PARTITION OF orders2 FOR VALUES FROM ('2026-04-01', 1) TO ('2026-08-01', 100);
+-->  ERROR: partition "part_21_orders2" would overlap partition "part_11_orders2"
+
+CREATE TABLE part_22_orders2 PARTITION OF orders2 FOR VALUES FROM ('2026-04-01', 100) TO ('2026-08-01', 200);
+--> completed in 14 ms
+
+--CREATE TABLE part_33_orders2 PARTITION OF orders2 FOR VALUES FROM ('2026-03-01', 100) TO ('2026-04-01', 200);
+
+insert into orders2 values (150,11,'2026-01-25');
+-- > 1 row affected in 14 ms
+
+insert into orders2 values (25,11,'2026-04-25');
+--> 1 row affected in 13 ms
+
+select * from part_11_orders2;
+--> INSERT INTO public.part_11_orders2 (extra, customer_id, order_date) VALUES (150, 11, '2026-01-25');
+
+select * from part_22_orders2;
+--> INSERT INTO public.part_22_orders2 (extra, customer_id, order_date) VALUES (25, 11, '2026-04-25');
+
+-- it is problem? Как-будто смотрит только на первое значение ключа.
+-- https://postgrespro.ru/docs/postgrespro/current/functions-comparisons#ROW-WISE-COMPARISON
+
+select row('2026-01-01'::date, 1) < row( '2026-01-25'::date, 150),  row( '2026-01-25'::date, 150) < ('2026-04-01'::date, 100);
+
+create or replace function row_lt(anyelement, anyelement)
+    returns boolean AS $$
+declare
+    r1 record;
+    r2 record;
+    f1 text;
+    f2 text;
+    field_name text;
+begin
+
+    raise info 'into function row_lt ... ';
+    -- Get the first row's fields
+    r1 := $1;
+    -- Get the second row's fields
+    r2 := $2;
+
+    -- Check if the rows have the same type
+    IF pg_typeof($1) != pg_typeof($2) THEN
+        raise exception 'Cannot compare rows of different types';
+    END IF;
+
+    -- Compare field by field
+    FOR field_name IN
+        SELECT attname
+        FROM pg_attribute
+        WHERE attrelid = pg_typeof($1)::text::regclass
+          AND attnum > 0
+          AND NOT attisdropped
+        ORDER BY attnum
+        LOOP
+            raise notice 'comparation %field_name',field_name;
+
+            EXECUTE format('SELECT ($1).%I::text, ($2).%I::text', field_name, field_name)
+                INTO f1, f2
+                USING r1, r2;
+
+            -- If fields are different, return comparison
+--             IF f1 IS DISTINCT FROM f2 THEN
+--                 RETURN (f1 < f2) OR (f1 IS NULL AND f2 IS NOT NULL);
+--             END IF;
+        END LOOP;
+
+    -- All fields equal
+    RETURN false;
+END;
+$$ LANGUAGE plpgsql; -- IMMUTABLE;
+
+drop operator <(anyelement, anyelement);
+
+
+CREATE OPERATOR <@ (
+    LEFTARG = anyelement,
+    RIGHTARG = anyelement,
+    PROCEDURE = row_lt,
+    COMMUTATOR = <@
+    );
+
+CREATE TABLE myrow (
+                       d date,
+                       i integer
+);
+
+select row('2026-01-01'::date, 1::int) < row( '2026-01-25'::date, 150::int),  ( '2026-01-25'::date, 150::int) OPERATOR(public.<) ('2026-04-01'::date, 100::int) ;
+
+CREATE TABLE people (
+                        id integer,
+                        name text,
+                        age integer
+);
+SET search_path = public;
+
+-- Compare rows
+SELECT ((10, 'Alice', 30)::people <@ (2, 'Bob', 125)::people);
+
+SELECT ((10, 'Alice', 30)::people < (2, 'Bob', 125)::people);
+
+SELECT (10, 'Alice', 30)::people OPERATOR(public.<) (2, 'Bob', 125)::people;
+
+SELECT row_lt((10, 'Alice', 30)::people, (2, 'Bob', 125)::people);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
