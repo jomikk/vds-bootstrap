@@ -366,3 +366,18 @@ diag("Сообщение в консоль");
 select * from pg_file_settings where error is not null;
 ```
 
+[6]
+
+Основные навигационные действия
+1. Навигация назад/вперёд
+   Windows/Linux: Ctrl + Alt + ← (назад) / Ctrl + Alt + → (вперёд)
+
+2. Последние просмотренные файлы
+   Windows/Linux: Ctrl + E
+
+3. Последние изменения в коде
+   Windows/Linux: Ctrl + Shift + Backspace
+
+4. Навигация по истории курсора
+   Windows/Linux: Ctrl + Shift + E
+

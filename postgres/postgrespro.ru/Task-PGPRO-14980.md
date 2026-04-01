@@ -3,6 +3,103 @@
 git checkout -f origin/14980-ent-master
 ```
 
+## Debug build
+
+```bash
+export task=~/pgpro  repo=.  up=origin/14980-ent-master  port=54321
+
+# mkdir -p ${task}
+cd ${task} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
+    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}") || echo "[None] <pid> by socket .s.PGSQL.${port}"
+
+  test -d ${repo} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${repo}
+  
+  cd ${repo} && (
+    echo "pwd : $(pwd)"
+    git fetch --all
+    # git clean -dfxq
+    # git reset --hard
+    # git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
+    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+    # mkdir -p build
+    cd build && (
+      echo "configure ... "
+      # ----------------------------------------------------------------------------------------------------------------
+      # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+        --enable-debug --enable-tap-tests --enable-cassert \
+        --prefix=$(pwd)/install --with-pgport=${port} \
+        --quiet
+      # ----------------------------------------------------------------------------------------------------------------
+      # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+      # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+      #   --enable-debug --enable-tap-tests --enable-cassert \
+      #   --without-readline --without-zlib --without-icu \
+      #   --prefix=$(pwd)/install --with-pgport=${port} \
+      #   --quiet
+      
+      echo "install ... "
+      make -sj$(nproc) install-world-bin
+      
+      cd install && (
+        ./bin/initdb -D ./data -k
+   
+        export log=./data/postgresql.logfile
+        export conf=./data/postgresql.conf
+
+        ./bin/pg_ctl start -D ./data -l ${log}
+        ./bin/psql --pset=pager=off \
+                    -d "postgres" \
+                    -c "select pg_backend_pid(), version();"
+        # Не останавливаем для проведения installcheck
+        # ./bin/pg_ctl stop -D ./data
+      )
+      cd ..
+      echo "installcheck .. "
+      make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    )
+  )
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+CLion -> Run -> Attach to Process...
+Test console do `select pg_backend_pid();` and choose process with pid by pg_backend_pid to attach.
+
+```sql
+drop table if exists grid cascade;
+
+create table grid(x bigint, y bigint) partition by range (x,y);
+
+create table rectangle1 partition of grid (check (x between 1 and 5 and y between 1 and 5)) for values from (1, 1) to (6, 2);
+create table rectangle2 partition of grid (check (x between 1 and 5 and y between 6 and 10)) for values from (1, 6) to (6, 11);
+-- [42P17] ERROR: partition "rectangle3" would overlap partition "rectangle1"
+--   Position: 111
+```
+
+Основное место — src/backend/partitioning/partbounds.c
+
+Макрос для сравнения двух диапазонов значений.
+```c
+#define compare_range_bounds(partnatts, partsupfunc, partcollations, \
+							 bound1, bound2) \
+	(partition_rbound_cmp(partnatts, partsupfunc, partcollations, \
+						  (bound1)->datums, (bound1)->kind, (bound1)->lower, \
+						  bound2))
+```
+
+Функция partition_rbound_cmp() — ключевая для сравнения значений границ (build/pgpro/src/backend/partitioning/partbounds.c:3548)
+
+Где - partsupfunc — это функции сравнения типов данных (например, btint4cmp для int4), а не пользовательские операторы.
+
+
 
 ## Ent
 
@@ -249,8 +346,56 @@ $(date +%F%t%T.%N)
 ```
 
 
+## Add elog(LOG
 
 
+Базовые спецификаторы:
+Спец-р	Тип	                            Пример вывода
+%s	    Строка (char*)	                "Hello" → Hello
+%c  	Один символ (char)	            'A' → A
+%d / %i	Целое число (int)	            42 → 42
+%u	    Беззнаковое целое	            42 → 42
+%f	    Вещественное (float/double)	    3.14159 → 3.141590
+%e / %E	Вещественное в эксп. форме	    1000.0 → 1.000000e+03
+%g / %G	Кратчайшее представление	    3.14 → 3.14, 0.0001 → 1e-04
+%x / %X	Шестнадцатеричное (нижн/верхн)	255 → ff / FF
+%o	    Восьмеричное	                64 → 100
+%p	    Указатель (адрес)	            &var → 0x7ffd...
+%%	    Символ процента	                %% → %
+
+
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# elog(LOG, "[<Ctrl+Alt_Shift+C>:InitWalSender]: %d", 0);
+# elog(LOG, "[src//backend//replication//walsender.c:356:InitWalSender]: %d", 0);
+# ----------------------------------------------------------------------------------------------------------------------
+export task= ~/task/14980
+export pgpro=ent-18
+
+cd ${task}/${pgpro}/build/ && 
+(
+  
+  tokens=(
+    'partprune.c:3557:get_matching_reference_bounds'
+    'lsyscache.c:4042:get_index_attrs_info'
+    
+    'VALGRINDERROR'
+  );
+    
+  logs=(
+    'install/data/postgresql.logfile'
+    'src/test/recovery/tmp_check/log/018_page_repair_failure_master.log'
+    'src/test/recovery/tmp_check/log/018_page_repair_failure_standby.log'
+  );
+    
+    
+  for log in "${logs[@]}"; do
+    echo "log : ${log}"
+    for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+  done
+)
+cd -
+```
 
 
 

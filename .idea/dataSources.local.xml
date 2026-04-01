@@ -73,8 +73,8 @@
       <user-name>jomikk</user-name>
       <schema-mapping />
     </data-source>
-    <data-source name="guc" uuid="bbf682f6-b916-43a2-add8-8f3c069783f3">
-      <database-info product="PostgreSQL" version="16.9" jdbc-version="4.2" driver-name="PostgreSQL JDBC Driver" driver-version="42.7.3" dbms="POSTGRES" exact-version="16.9" exact-driver-version="42.7">
+    <data-source name="gbtree" uuid="bbf682f6-b916-43a2-add8-8f3c069783f3">
+      <database-info product="PostgreSQL" version="19devel" jdbc-version="4.2" driver-name="PostgreSQL JDBC Driver" driver-version="42.7.3" dbms="POSTGRES" exact-version="19 devel" exact-driver-version="42.7">
         <identifier-quote-string>&quot;</identifier-quote-string>
       </database-info>
       <case-sensitivity plain-identifiers="lower" quoted-identifiers="exact" />

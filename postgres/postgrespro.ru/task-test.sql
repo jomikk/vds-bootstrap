@@ -224,35 +224,114 @@ drop table if exists grid cascade;
 create table grid(x bigint, y bigint)
        partition by range (x,y);
 
-create table rectangle1 partition of grid (check (x between 1 and 4 and y between 1 and 7)) for values from (1, 5) to (1, 8);
-         --for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
-create table rectangle2 partition of grid (check (x between 5 and 10 and y between 1 and 7)) for values from (5, 11) to (8, 9);
+create table rectangle1 partition of grid (check (x between 1 and 5 and y between 1 and 5)) for values from (1, 1) to (6, 2);
+
+insert into rectangle1(x, y) select 5,5;
+-- ok
+insert into rectangle1(x, y) select 5,6;
+-- [23514] ERROR: new row for relation "rectangle1" violates check constraint "rectangle1_check"
+--   Detail: Failing row contains (5, 6).
+
+create table rectangle3 partition of grid (check (x between 1 and 5 and y between 6 and 10)) for values from (1, 6) to (6, 11);
+-- [42P17] ERROR: partition "rectangle3" would overlap partition "rectangle1"
+
+
+create table rectangle2 partition of grid (check (x between 5 and 10 and y between 1 and 5)) for values from (5, 8) to (11, 8);
     --for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
-create table rectangle3 partition of grid (check (x between 1 and 4 and y between 8 and 10))
-    for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
-create table rectangle4 partition of grid (check (x between 5 and 10 and y between 8 and 10))
-    for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
+create table rectangle3 partition of grid (check (x between 1 and 4 and y between 8 and 10)) for values from (11, 8) to (12, 11);
+    -- for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
+create table rectangle4 partition of grid (check (x between 5 and 10 and y between 8 and 10)) for values from (13, 8) to (14, 11);
+    -- for values from (MINVALUE, MINVALUE ) to (MAXVALUE, MAXVALUE);
 
-create table rectangle2 partition of grid (check (x between 5 and 14 and y between 10 and 14)) for values from (5, 10) to (15, 15);
-create table rectangle1 partition of grid (check (x between 1 and 4 and y between 1 and 9)) for values from (1, 1) to (5, 10);
-create table rectangle2 partition of grid (check (x between 5 and 14 and y between 10 and 14)) for values from (5, 10) to (15, 15);
 
-create table rectangle1 partition of grid (check (x between 1 and 4 and y between 1 and 9)) for values from (1, 1) to (5, 10);
-create table rectangle2 partition of grid (check (x between 5 and 14 and y between 10 and 14)) for values from (5, 10) to (15, 15);
+insert into rectangle1(x, y) select 1,5;
+
+insert into grid(x, y)
+select x, y from generate_series(1,10) as x, generate_series(1,10) as y;
+
+insert into rectangle3(x, y) select 11,8;
+
+select x, y, tableoid::regclass as partition from grid order by x, y;
+
+
+select (select count(*) from rectangle1) as r1,
+       (select count(*) from rectangle2) as r2;
+
+select * from rectangle2 where x = 10 and y < 10;
 
 
 /*
-где в коде смотреть
-Нельзя изменить логику сравнения для партиционирования — PostgreSQL всегда использует встроенное лексикографическое сравнение записей.
-Вы правы, я хочу уточнить: в коде PostgreSQL эта логика находится в файлах src/backend/partitioning/partbounds.c и src/backend/utils/adt/rowtypes.c.
+Где в коде смотреть, что нельзя изменить логику сравнения для партиционирования — PostgreSQL
+и всегда использует встроенное лексикографическое сравнение записей.
 
-Где искать в исходном коде PostgreSQL:
+Основное место — src/backend/partitioning/partbounds.c
+
+Макрос для сравнения двух диапазонов значений.
+```c
+#define compare_range_bounds(partnatts, partsupfunc, partcollations, \
+							 bound1, bound2) \
+	(partition_rbound_cmp(partnatts, partsupfunc, partcollations, \
+						  (bound1)->datums, (bound1)->kind, (bound1)->lower, \
+						  bound2))
+```
+
+Функция partition_rbound_cmp() — ключевая для сравнения значений границ (build/pgpro/src/backend/partitioning/partbounds.c:3548)
+
+Где - partsupfunc — это функции сравнения типов данных (например, btint4cmp для int4), а не пользовательские операторы.
+
+~/Documents/PostgreSQL partition comparison logic is fixed - DeepSeek.pdf
+
+-- Посмотреть, какие функции используются для типа int4
+SELECT amproc.amprocfamily, amproc.amproc, amproc.amproclefttype, amproc.amprocrighttype,
+       proc.proname, typ.typname
+FROM pg_amproc amproc
+         JOIN pg_proc proc ON proc.oid = amproc.amproc
+         JOIN pg_type typ ON typ.oid = amproc.amproclefttype
+WHERE amproc.amprocfamily IN (
+    SELECT opc.opcfamily
+    FROM pg_opclass opc
+             JOIN pg_opfamily oprf ON opc.opcfamily = oprf.oid
+    WHERE opc.opcintype = 'int4'::regtype AND opc.opcmethod = (SELECT oid FROM pg_am WHERE amname = 'btree'));
+);
+
+
+Файл: src/backend/parser/gram.y
+
+Добавляем в определение PartitionBoundSpec:
+yacc
+PartitionBoundSpec:
+            /* existing syntax */
+        |   /* ADD: custom operator syntax */
+            FOR VALUES FROM '(' expr_list ')' TO '(' expr_list ')'
+            OPERATOR '(' qual_Op ')'  /* <- new */
+            {
+                /* ... parse and store operator ... */
+            }
 
 */
 
-SET search_path = public;
 
-drop function grid_lt cascade;
+-- ---------------------------------------------------------------------------------------------------------------------
+set search_path = public;
+
+drop type if exists grid cascade ;
+
+create type grid as (x int, y int);
+
+create table grid_template of grid;
+
+insert into grid_template select 1,1;
+
+select * from grid_template;
+
+create table grid_inherits () inherits (grid_template);
+
+insert into grid_inherits select 2,1;
+
+select * from grid_inherits;
+
+drop function if exists grid_lt cascade;
+
 create or replace
     function grid_lt(g1 grid, g2 grid)
     returns boolean
@@ -272,7 +351,63 @@ create operator public.< (
 
 select row(20, 3)::grid < row(4, 5)::grid;  -- true
 
+-- ---------------------------------------------------------------------------------------------------------------------
 
+
+
+
+
+
+-- ---------------------------------------------------------------------------------------------------------------------
+create extension pgpro_gbtree;
+
+drop table orders cascade;
+
+-- родительская секционированная таблица
+create table orders (
+                        order_id bigint,
+                        order_date date,
+                        customer_id int,
+                        order_status int,
+                        order_total numeric,
+                        constraint orders_pk primary key (order_date)
+) partition by range (order_date);
+
+create table q1_2026 partition of orders for values from ('2026-01-01') to ('2026-04-01');
+create table q2_2026 partition of orders for values from ('2026-04-01') to ('2026-07-01');
+create table q3_2026 (
+                         customer_id int,
+                         order_id bigint,
+                         order_status int,
+                         order_total numeric,
+                         order_date date not null
+) partition by range(order_date);
+
+create table q3_2026_1 partition of q3_2026 for values from ('2026-07-01') to ('2026-08-01');
+create table q3_2026_2 partition of q3_2026 for values from ('2026-08-01') to ('2026-09-01');
+create table q3_2026_3 partition of q3_2026 for values from ('2026-09-01') to ('2026-10-01');
+
+alter table orders attach partition q3_2026 for values from ('2026-07-01') to ('2026-10-01');
+
+create table q4_2026 partition of orders for values from ('2026-10-01') to ('2027-01-01');
+
+-- глобальный уникальный индекс
+create unique index orders_gidx on orders using gbtree (order_id);
+
+-- "дочерняя" таблица, секционированная по ссылке на глобальный уникальный
+-- индекс "родительской" таблицы
+create table order_items (
+                             order_id bigint,
+                             product_id int,
+                             unit_price numeric,
+                             quantity int,
+                             constraint order_items_fk foreign key (order_id) references orders(order_id)
+) partition by reference (order_items_fk);
+
+
+
+
+-- ---------------------------------------------------------------------------------------------------------------------
 
 insert into grid(x, y)
 select x, y from generate_series(1,10) as x, generate_series(1,10) as y;
