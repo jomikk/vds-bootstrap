@@ -352,11 +352,62 @@ create operator public.< (
 select row(20, 3)::grid < row(4, 5)::grid;  -- true
 
 -- ---------------------------------------------------------------------------------------------------------------------
+create or replace
+    function row_lt(r1 anyelement, r2 anyelement)
+    returns boolean
+as $$
+declare
+    comp boolean;
+    result boolean;
+    attname text;
+begin
+    raise info 'Into function row_lt ... ';
 
+    -- Check if the rows have the same type
+    if pg_typeof(r1) != pg_typeof(r2) then
+        raise exception 'Cannot compare rows of different types';
+    end if;
 
+    -- Compare field by field
+    result := true;
+    for attname in select a.attname
+                   from pg_catalog.pg_attribute a
+                   where a.attrelid = pg_typeof(r1)::text::regclass
+                     and a.attnum > 0
+                     and not a.attisdropped
+                   order by a.attnum
+        loop
+            raise notice 'Compare %', attname;
 
+            execute format('select ($1).%I < ($2).%I', attname, attname)
+                into comp
+                using r1, r2;
 
+            raise notice 'Result compare %', comp;
 
+            result := (result and comp);
+
+        end loop;
+
+    return result;
+end;
+$$ language plpgsql; -- IMMUTABLE;
+
+drop operator <(anyelement, anyelement);
+
+create operator public.<
+(
+  leftarg = anyelement,
+  rightarg = anyelement,
+  procedure = row_lt
+  -- commutator = <
+);
+
+select row_lt(row(2, 3)::grid, row(4, 5)::grid);
+
+select row(2, 3)::grid operator(public.<) row(4, 5)::grid;
+
+-- ? select row(2, 3)::grid < row(4, 5)::grid;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 create extension pgpro_gbtree;
@@ -421,76 +472,6 @@ select (select count(*) from rectangle1) as r1,
 select * from rectangle2 where x = 10 and y < 10;
 
 
-create or replace
-         function row_lt(r1 anyelement, r2 anyelement)
-          returns boolean
-as $$
-declare
---     r1 record;
---     r2 record;
-    comp boolean;
-    result boolean;
-    attname text;
-begin
-  raise info 'Into function row_lt ... ';
-
---   -- Get the first row's fields
---   r1 := $1;
---   -- Get the second row's fields
---   r2 := $2;
-
-  -- Check if the rows have the same type
-  if pg_typeof(r1) != pg_typeof(r2) then
-    raise exception 'Cannot compare rows of different types';
-  end if;
-
-  -- Compare field by field
-  result := true;
-  for attname in select a.attname
-                      from pg_catalog.pg_attribute a
-                     where a.attrelid = pg_typeof(r1)::text::regclass
-                       and a.attnum > 0
-                       and not a.attisdropped
-                     order by a.attnum
-  loop
-    raise notice 'Compare %', attname;
-
-    execute format('select ($1).%I < ($2).%I', attname, attname)
-       into comp
-      using r1, r2;
-
-    raise notice 'Result compare %', comp;
-
-    result := (result and comp);
-
---  execute format('select ($1).%i::text, ($2).%i::text', field_name, field_name)
---     into f1, f2
---    using r1, r2;
-  end loop;
-
-  return result;
-end;
-$$ language plpgsql; -- IMMUTABLE;
-
-
-select row_lt(row(2, 3)::grid, row(4, 5)::grid);
-
-drop operator <(anyelement, anyelement);
-
-
-create operator public.<
-(
-  leftarg = anyelement,
-  rightarg = anyelement,
-  procedure = row_lt
---   commutator = <
-);
-
-
-
-select row(2, 3)::grid operator(public.<) row(4, 5)::grid;
-
-select row(2, 3)::grid < row(4, 5)::grid;
 
 -- Тестирование
 create type grid as (x int, y int);
@@ -853,4 +834,14 @@ DROP TABLE orders;
 
 
 
+CREATE TABLE p (a int, b int) PARTITION BY RANGE (a);
+CREATE TEMP TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);
 
+
+
+then without closing that one, in another session repeat the second
+command:
+
+
+
+alvherre=# CREATE TEMP TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);

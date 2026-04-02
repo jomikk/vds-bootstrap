@@ -78,10 +78,21 @@ drop table if exists grid cascade;
 
 create table grid(x bigint, y bigint) partition by range (x,y);
 
-create table rectangle1 partition of grid (check (x between 1 and 5 and y between 1 and 5)) for values from (1, 1) to (6, 2);
-create table rectangle2 partition of grid (check (x between 1 and 5 and y between 6 and 10)) for values from (1, 6) to (6, 11);
--- [42P17] ERROR: partition "rectangle3" would overlap partition "rectangle1"
+-- check 46442 oid for rectangle1
+create table rectangle1 partition of grid (check (x between 1 and 5 and y between 3 and 11)) for values from (1, 3) to (5, 11);
+
+-- 1) Посмотреть когда успешно создается вторая партиция.  [1,5]x[3,11] vs [6,8]x[4,10]
+-- Проверяет 6 < 8 -> 1 < 6 -> 5 < 6 и создает партицию ... что-то неправильное.
+create table rectangle2 partition of grid (check (x between 6 and 8 and y between 4 and 10)) for values from (6, 4) to (8, 10);
+
+-- 2) Когда ошибка в создании второй партиции из-за диапазона.
+create table rectangle2 partition of grid (check (x between 6 and 8 and y between 4 and 10)) for values from (2, 6) to (4, 10);
+-- [42P17] ERROR: partition "rectangle2" would overlap partition "rectangle1"
 --   Position: 111
+
+-- 2) Когда ошибка в создании второй партиции из-за диапазона. 
+create table rectangle2 partition of grid (check (x between 6 and 8 and y between 4 and 10)) for values from (2, 6) to (4, 10);
+
 ```
 
 Основное место — src/backend/partitioning/partbounds.c
@@ -99,6 +110,35 @@ create table rectangle2 partition of grid (check (x between 1 and 5 and y betwee
 
 Где - partsupfunc — это функции сравнения типов данных (например, btint4cmp для int4), а не пользовательские операторы.
 
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# elog(LOG, "[<Ctrl+Alt_Shift+C>:InitWalSender]: %d", 0);
+# elog(LOG, "[src//backend//replication//walsender.c:356:InitWalSender]: %d", 0);
+# ----------------------------------------------------------------------------------------------------------------------
+task=~/pgpro  repo=.
+
+cd ${task}/${repo}/build/ && 
+(
+  tokens=(
+    'partprune.c:3557:get_matching_reference_bounds'
+    'lsyscache.c:4042:get_index_attrs_info'
+    
+    'VALGRINDERROR'
+  );
+    
+  logs=(
+    'install/data/postgresql.logfile'
+    'src/test/recovery/tmp_check/log/018_page_repair_failure_master.log'
+    'src/test/recovery/tmp_check/log/018_page_repair_failure_standby.log'
+  );
+    
+  for log in "${logs[@]}"; do
+    echo "log : ${log}"
+    for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+  done
+)
+cd -
+```
 
 
 ## Ent
