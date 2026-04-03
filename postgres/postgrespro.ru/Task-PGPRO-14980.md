@@ -8,7 +8,7 @@ git checkout -f origin/14980-ent-master
 ```bash
 export task=~/pgpro  repo=.  up=origin/14980-ent-master  port=54321
 
-# mkdir -p ${task}
+mkdir -p ${task}
 cd ${task} && (
 
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
@@ -18,15 +18,16 @@ cd ${task} && (
   test -d ${repo} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${repo}
   
   cd ${repo} && (
-    echo "pwd : $(pwd)"
+    echo "repo pwd : $(pwd)"
     git fetch --all
     # git clean -dfxq
     # git reset --hard
     # git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
     
-    # mkdir -p build
+    mkdir -p build
     cd build && (
+      echo "build pwd : $(pwd)"
       echo "configure ... "
       # ----------------------------------------------------------------------------------------------------------------
       # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
@@ -42,10 +43,15 @@ cd ${task} && (
       #   --prefix=$(pwd)/install --with-pgport=${port} \
       #   --quiet
       
+      test -d ./build && (echo "rm -rf ./build" && rm -rf ./build)
+            
       echo "install ... "
       make -sj$(nproc) install-world-bin
       
       cd install && (
+        echo "install pwd : $(pwd)"
+        # test -d ./data && (echo "rm -rf ./data" && rm -rf ./data)
+        
         ./bin/initdb -D ./data -k
    
         export log=./data/postgresql.logfile
@@ -66,7 +72,7 @@ cd ${task} && (
 )
 cd -
 ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
+# coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
@@ -74,24 +80,75 @@ CLion -> Run -> Attach to Process...
 Test console do `select pg_backend_pid();` and choose process with pid by pg_backend_pid to attach.
 
 ```sql
-drop table if exists grid cascade;
+select pg_backend_pid() as pid, version() as ver;
 
-create table grid(x bigint, y bigint) partition by range (x,y);
+
+drop table if exists grid1 cascade;
+drop table if exists grid2 cascade;
+drop table if exists grid3 cascade;
+
+create table grid1(x bigint, y bigint) partition by range (x);
+create table grid2(x bigint, y bigint) partition by range (x,y);
+create table grid3(x bigint, y bigint, z bigint) partition by range (x,y,z);
+
+create table g1_part1 partition of grid1 for values from (1) to (5);
+create table g1_part2 partition of grid1 for values from (5) to (7);
+
+create table g2_part1 partition of grid2 for values from (1,3) to (5,11);
+create table g2_part2 partition of grid2 for values from (2, 6) to (4, 10);
+
+create table g3_part1 partition of grid3 for values from (1,3,5) to (7,11,13);
+
+/*
+{PARTITIONBOUNDSPEC :strategy r :is_default false :modulus 0 :remainder 0 :listdatums <> :lowerdatums
+(
+  {PARTITIONRANGEDATUM :kind 0 :value
+    {CONST :consttype 20 :consttypmod -1 :constcollid 0 :constlen 8 :constbyval true :constisnull false :location -1 :constvalue 8 [ 1 0 0 0 0 0 0 0 ]}
+  :location -1}
+  {PARTITIONRANGEDATUM :kind 0 :value
+    {CONST :consttype 20 :consttypmod -1 :constcollid 0 :constlen 8 :constbyval true :constisnull false :location -1 :constvalue 8 [ 3 0 0 0 0 0 0 0 ]}
+  :location -1}
+) :upperdatums
+(
+  {PARTITIONRANGEDATUM :kind 0 :value
+    {CONST :consttype 20 :consttypmod -1 :constcollid 0 :constlen 8 :constbyval true :constisnull false :location -1 :constvalue 8 [ 5 0 0 0 0 0 0 0 ]}
+  :location -1}
+  {PARTITIONRANGEDATUM :kind 0 :value
+    {CONST :consttype 20 :consttypmod -1 :constcollid 0 :constlen 8 :constbyval true :constisnull false :location -1 :constvalue 8 [ 11 0 0 0 0 0 0 0 ]}
+  :location -1}
+) :location -1}
+*/
+
+select pt.oid , -- oid секционированной таблицы
+       pt.relname,  -- имя секционированной таблицы
+       p.partnatts, -- количество полей в ключе секционирования.
+       pb.oid,      -- oid секции секционированной таблицы
+       pb.relname,  -- имя секции
+       pg_get_expr(pb.relpartbound, pb.oid) as partition_bound,
+       pb.relpartbound,
+       pg_get_partkeydef(pb.oid) as partition_key
+from pg_partitioned_table p
+         join pg_inherits i on i.inhparent = p.partrelid
+         join pg_class pt on pt.oid = i.inhparent
+         join pg_class pb on pb.oid = i.inhrelid
+where pt.relname in ('grid1', 'grid2', 'grid3')
+order by pt.oid;
+
 
 -- check 46442 oid for rectangle1
-create table rectangle1 partition of grid (check (x between 1 and 5 and y between 3 and 11)) for values from (1, 3) to (5, 11);
+create table rectangle1 partition of grid2 (check (x between 1 and 5 and y between 3 and 11)) for values from (1, 3) to (5, 11);
 
 -- 1) Посмотреть когда успешно создается вторая партиция.  [1,5]x[3,11] vs [6,8]x[4,10]
 -- Проверяет 6 < 8 -> 1 < 6 -> 5 < 6 и создает партицию ... что-то неправильное.
-create table rectangle2 partition of grid (check (x between 6 and 8 and y between 4 and 10)) for values from (6, 4) to (8, 10);
+create table rectangle2 partition of grid2 (check (x between 6 and 8 and y between 4 and 10)) for values from (6, 4) to (8, 10);
 
 -- 2) Когда ошибка в создании второй партиции из-за диапазона.
-create table rectangle2 partition of grid (check (x between 6 and 8 and y between 4 and 10)) for values from (2, 6) to (4, 10);
+create table rectangle3 partition of grid2 (check (x between 6 and 8 and y between 4 and 10)) for values from (2, 6) to (4, 10);
 -- [42P17] ERROR: partition "rectangle2" would overlap partition "rectangle1"
 --   Position: 111
 
 -- 2) Когда ошибка в создании второй партиции из-за диапазона. 
-create table rectangle2 partition of grid (check (x between 6 and 8 and y between 4 and 10)) for values from (2, 6) to (4, 10);
+create table rectangle4 partition of grid2 (check (x between 6 and 8 and y between 4 and 10)) for values from (2, 6) to (4, 10);
 
 ```
 
@@ -109,6 +166,57 @@ create table rectangle2 partition of grid (check (x between 6 and 8 and y betwee
 Функция partition_rbound_cmp() — ключевая для сравнения значений границ (build/pgpro/src/backend/partitioning/partbounds.c:3548)
 
 Где - partsupfunc — это функции сравнения типов данных (например, btint4cmp для int4), а не пользовательские операторы.
+
+
+в функции make_one_partition_rbound получает значение границ в виде массива 
+
+*bound->datums @ 2 = {Datum [2]}
+[0] = {Datum} 2
+[1] = {Datum} 6
+из
+bound = {PartitionRangeBound *} 0x11892c98
+index = {int} -1
+datums = {Datum *} 0x11733ed0
+*datums = {Datum} 2
+
+
+    /*
+       partition_rbound_cmp
+
+	   (gdb) p *datums1@2
+       $22 = {2, 6}
+
+	   (gdb) p *b2->datums@2
+       $12 = {4, 10}
+     */
+
+
+```c++
+static int
+partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
+						Oid *partcollation,
+						PartitionBoundInfo boundinfo,
+						PartitionRangeBound *probe, int32 *cmpval)
+{
+	int			lo,
+				hi,
+				mid;
+
+	int n = boundinfo->ndatums;
+
+	int i = 0;
+	while (i<n) {
+	   int cur_partnatts = 0;
+	   while (cur_partnatts < partnatts) {
+	   	printf("%d, ",boundinfo->datums[i][cur_partnatts]);
+   		cur_partnatts++;
+	   }
+		printf("\n");
+		i++;
+	}
+
+
+```
 
 ```bash
 # Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
