@@ -1,5 +1,8 @@
 
+-- =====================================================================================================================
 -- 14980
+-- =====================================================================================================================
+
 
 /*
 ## Секционирование по ссылке на глобальный уникальный индекс
@@ -670,6 +673,237 @@ create unique index orders_gidx on orders using gbtree (customer_id);
 ------------------------------------------------------
 -- Test for partitioning by reference to global index.
 --
+
+
+
+-- Action 1
+select version();
+
+-- https://postgrespro.ru/docs/enterprise/18/pgpro-gbtree
+-- контриб ентерпрайза
+create extension pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+    order_id bigint,
+    order_range int,
+    customer_id int,
+    order_status int,
+    order_total numeric,
+    constraint order_range_pk primary key(order_range)
+)partition by range(order_range);
+
+create table p1 partition of orders for values from (1) to (1000000);
+create table p2 partition of orders for values from (1000000) to (10000000);
+create table p3 partition of orders for values from (10000000) to (100000000);
+create table p4 partition of orders for values from (100000000) to (1000000000);
+create table p5 partition of orders for values from (1000000000) to (2000000000);
+
+-- Action 2
+select category, setting
+  from pg_settings
+ where name = 'data_directory';
+
+select 'orders' as object, pg_relation_filepath('orders') as path
+union select 'p1' as object, pg_relation_filepath('p1') as path
+union select 'p2' as object, pg_relation_filepath('p2') as path
+union select 'p3' as object, pg_relation_filepath('p3') as path
+union select 'p4' as object, pg_relation_filepath('p4') as path
+union select 'p5' as object, pg_relation_filepath('p5') as path;
+
+
+-- Action 3
+insert into orders(order_id, order_range)
+select g.item * 2, g.item
+  from  generate_series(1, 1000000000)  g(item);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+
+-- Action 4
+select pg_relation_filepath('orders_gidx');
+
+
+-- check 1 (Action 1+3)
+drop table if exists orders cascade;
+
+select 'orders' as object, pg_relation_filepath('orders') as path
+union select 'p1' as object, pg_relation_filepath('p1') as path
+union select 'p2' as object, pg_relation_filepath('p2') as path
+union select 'p3' as object, pg_relation_filepath('p3') as path
+union select 'p4' as object, pg_relation_filepath('p4') as path
+union select 'p5' as object, pg_relation_filepath('p5') as path
+union select 'orders_gidx' as object, pg_relation_filepath('orders_gidx');
+
+
+-- find . -iname "31827"
+vacuum;
+-- find . -iname "31827"
+
+
+-- check 2 (init db, Action 1+3)
+create table order_items (
+    items_id bigint,
+    order_id bigint,
+    product_id int,
+    price numeric,
+    quantity int,
+    constraint order_items_fk foreign key(order_id) references orders(order_id)
+) partition by reference(order_items_fk);
+
+
+insert into order_items(items_id, order_id)
+select g.item * 3, g.item * 2
+from  generate_series(1, 1000000000)  g(item);
+/*
+2026-04-07 14:55:30.550 MSK [113608] LOG:  checkpoint starting: wal
+2026-04-07 14:55:34.344 MSK [122327] LOG:  automatic vacuum of table "postgres.public.p4": index scans: 0
+	pages: 0 removed, 4864865 remain, 3581832 scanned (73.63% of total), 0 eagerly scanned
+	tuples: 0 removed, 899999991 remain, 0 are dead but not yet removable, oldest xmin: 1340
+	removable cutoff: 1340, which was 0 XIDs old when operation ended
+	new relfrozenxid: 1334, which is 3 XIDs ahead of previous value
+	frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+	visibility map: 3581832 pages set all-visible, 0 pages set all-frozen (0 were all-visible)
+	index scan not needed: 0 pages from table (0.00% of total) had 0 dead item identifiers removed
+	avg read rate: 27.154 MB/s, avg write rate: 27.257 MB/s
+	buffer usage: 3596698 hits, 3568500 reads, 3581946 dirtied
+	WAL usage: 3581836 records, 3582000 full page images, 29572979626 bytes, 9673 buffers full
+	system usage: CPU: user: 82.07 s, system: 35.42 s, elapsed: 1026.68 s
+2026-04-07 14:55:47.559 MSK [113608] LOG:  checkpoint complete: wrote 3 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 33 recycled; write=16.930 s, sync=0.028 s, total=17.009 s; sync files=3, longest=0.024 s, average=0.010 s; distance=540699 kB, estimate=541320 kB; lsn=69/815C65A0, redo lsn=69/7A05E0E8
+2026-04-07 15:05:30.759 MSK [113608] LOG:  checkpoint starting: time
+2026-04-07 15:09:08.889 MSK [113608] LOG:  checkpoint complete: wrote 2558 buffers (15.6%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 7 recycled; write=218.102 s, sync=0.009 s, total=218.131 s; sync files=63, longest=0.006 s, average=0.001 s; distance=120547 kB, estimate=499243 kB; lsn=69/9F1C9B50, redo lsn=69/81616DF8
+2026-04-07 15:09:17.226 MSK [113608] LOG:  checkpoint starting: wal
+2026-04-07 15:11:55.822 MSK [113607] LOG:  client backend (PID 113985) was terminated by signal 9: Killed
+2026-04-07 15:11:55.822 MSK [113607] DETAIL:  Failed process was running: insert into order_items(items_id, order_id)
+	select g.item * 3, g.item * 2
+	from  generate_series(1, 1000000000)  g(item)
+2026-04-07 15:11:55.823 MSK [113607] LOG:  terminating any other active server processes
+2026-04-07 15:11:55.830 MSK [113607] LOG:  all server processes terminated; reinitializing
+2026-04-07 15:11:56.865 MSK [113607] LOG:  Start CFS version 0.55 supported compression algorithms pglz,zlib GC enabled
+2026-04-07 15:11:56.868 MSK [124525] LOG:  database system was interrupted; last known up at 2026-04-07 15:09:08 MSK
+2026-04-07 15:11:56.889 MSK [124525] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-04-07 15:11:56.892 MSK [124525] LOG:  redo starts at 69/81616DF8
+2026-04-07 15:12:01.748 MSK [124525] LOG:  unexpected pageaddr 69/7CE14000 in WAL segment 0000000100000069000000BC, LSN 69/BCE14000, offset 14761984
+2026-04-07 15:12:01.748 MSK [124525] LOG:  redo done at 69/BCE13F90 system usage: CPU: user: 3.96 s, system: 0.75 s, elapsed: 4.85 s
+2026-04-07 15:12:01.755 MSK [124529] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-04-07 15:12:02.331 MSK [124529] LOG:  checkpoint complete: wrote 16278 buffers (99.4%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 59 recycled; write=0.392 s, sync=0.055 s, total=0.578 s; sync files=14, longest=0.017 s, average=0.004 s; distance=974836 kB, estimate=974836 kB; lsn=69/BCE14048, redo lsn=69/BCE14048
+2026-04-07 15:12:02.337 MSK [113607] LOG:  database system is ready to accept connections
+2026-04-07 15:12:02.338 MSK [124539] LOG:  starting background freezer (disabled)
+
+$ sudo dmesg
+[23806.207648] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,
+   task_memcg=/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.kde.konsole-3633.scope/tab(3658).scope,
+   task=postgres,pid=113985,uid=1000
+[23806.207668] Out of memory: Killed process 113985 (postgres) total-vm:24382324kB,
+   anon-rss:20615220kB, file-rss:232kB, shmem-rss:124860kB, UID:1000 pgtables:47252kB oom_score_adj:200
+
+*/
+
+
+/*
+
+create extension pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+    order_id bigint,
+    order_range int,
+    customer_id int,
+    order_status int,
+    order_total numeric,
+    constraint order_range_pk primary key(order_range)
+)partition by range(order_range);
+
+create table p1 partition of orders for values from (1) to (1000000);
+create table p2 partition of orders for values from (1000000) to (10000000);
+create table p3 partition of orders for values from (10000000) to (100000000);
+create table p4 partition of orders for values from (100000000) to (1000000000);
+create table p5 partition of orders for values from (1000000000) to (2000000000);
+
+insert into orders(order_id, order_range)
+select g.item * 2, g.item
+  from  generate_series(1, 1000000000)  g(item);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+
+create table order_items (
+    items_id bigint,
+    order_id bigint,
+    product_id int,
+    price numeric,
+    quantity int,
+    constraint order_items_fk foreign key(order_id) references orders(order_id)
+) partition by reference(order_items_fk);
+
+
+insert into order_items(items_id, order_id)
+select g.item * 3, g.item * 2
+from  generate_series(1, 1000000000)  g(item);
+
+
+2026-04-07 14:55:30.550 MSK [113608] LOG:  checkpoint starting: wal
+2026-04-07 14:55:34.344 MSK [122327] LOG:  automatic vacuum of table "postgres.public.p4": index scans: 0
+	pages: 0 removed, 4864865 remain, 3581832 scanned (73.63% of total), 0 eagerly scanned
+	tuples: 0 removed, 899999991 remain, 0 are dead but not yet removable, oldest xmin: 1340
+	removable cutoff: 1340, which was 0 XIDs old when operation ended
+	new relfrozenxid: 1334, which is 3 XIDs ahead of previous value
+	frozen: 0 pages from table (0.00% of total) had 0 tuples frozen
+	visibility map: 3581832 pages set all-visible, 0 pages set all-frozen (0 were all-visible)
+	index scan not needed: 0 pages from table (0.00% of total) had 0 dead item identifiers removed
+	avg read rate: 27.154 MB/s, avg write rate: 27.257 MB/s
+	buffer usage: 3596698 hits, 3568500 reads, 3581946 dirtied
+	WAL usage: 3581836 records, 3582000 full page images, 29572979626 bytes, 9673 buffers full
+	system usage: CPU: user: 82.07 s, system: 35.42 s, elapsed: 1026.68 s
+2026-04-07 14:55:47.559 MSK [113608] LOG:  checkpoint complete: wrote 3 buffers (0.0%), wrote 0 SLRU buffers; 0 WAL file(s) added, 0 removed, 33 recycled; write=16.930 s, sync=0.028 s, total=17.009 s; sync files=3, longest=0.024 s, average=0.010 s; distance=540699 kB, estimate=541320 kB; lsn=69/815C65A0, redo lsn=69/7A05E0E8
+2026-04-07 15:05:30.759 MSK [113608] LOG:  checkpoint starting: time
+2026-04-07 15:09:08.889 MSK [113608] LOG:  checkpoint complete: wrote 2558 buffers (15.6%), wrote 1 SLRU buffers; 0 WAL file(s) added, 0 removed, 7 recycled; write=218.102 s, sync=0.009 s, total=218.131 s; sync files=63, longest=0.006 s, average=0.001 s; distance=120547 kB, estimate=499243 kB; lsn=69/9F1C9B50, redo lsn=69/81616DF8
+2026-04-07 15:09:17.226 MSK [113608] LOG:  checkpoint starting: wal
+2026-04-07 15:11:55.822 MSK [113607] LOG:  client backend (PID 113985) was terminated by signal 9: Killed
+2026-04-07 15:11:55.822 MSK [113607] DETAIL:  Failed process was running: insert into order_items(items_id, order_id)
+	select g.item * 3, g.item * 2
+	from  generate_series(1, 1000000000)  g(item)
+2026-04-07 15:11:55.823 MSK [113607] LOG:  terminating any other active server processes
+2026-04-07 15:11:55.830 MSK [113607] LOG:  all server processes terminated; reinitializing
+2026-04-07 15:11:56.865 MSK [113607] LOG:  Start CFS version 0.55 supported compression algorithms pglz,zlib GC enabled
+2026-04-07 15:11:56.868 MSK [124525] LOG:  database system was interrupted; last known up at 2026-04-07 15:09:08 MSK
+2026-04-07 15:11:56.889 MSK [124525] LOG:  database system was not properly shut down; automatic recovery in progress
+2026-04-07 15:11:56.892 MSK [124525] LOG:  redo starts at 69/81616DF8
+2026-04-07 15:12:01.748 MSK [124525] LOG:  unexpected pageaddr 69/7CE14000 in WAL segment 0000000100000069000000BC, LSN 69/BCE14000, offset 14761984
+2026-04-07 15:12:01.748 MSK [124525] LOG:  redo done at 69/BCE13F90 system usage: CPU: user: 3.96 s, system: 0.75 s, elapsed: 4.85 s
+2026-04-07 15:12:01.755 MSK [124529] LOG:  checkpoint starting: end-of-recovery immediate wait
+2026-04-07 15:12:02.331 MSK [124529] LOG:  checkpoint complete: wrote 16278 buffers (99.4%), wrote 3 SLRU buffers; 0 WAL file(s) added, 0 removed, 59 recycled; write=0.392 s, sync=0.055 s, total=0.578 s; sync files=14, longest=0.017 s, average=0.004 s; distance=974836 kB, estimate=974836 kB; lsn=69/BCE14048, redo lsn=69/BCE14048
+2026-04-07 15:12:02.337 MSK [113607] LOG:  database system is ready to accept connections
+2026-04-07 15:12:02.338 MSK [124539] LOG:  starting background freezer (disabled)
+
+$ sudo dmesg
+[23806.207648] oom-kill:constraint=CONSTRAINT_NONE,nodemask=(null),cpuset=/,mems_allowed=0,global_oom,
+   task_memcg=/user.slice/user-1000.slice/user@1000.service/app.slice/app-org.kde.konsole-3633.scope/tab(3658).scope,
+   task=postgres,pid=113985,uid=1000
+[23806.207668] Out of memory: Killed process 113985 (postgres) total-vm:24382324kB,
+   anon-rss:20615220kB, file-rss:232kB, shmem-rss:124860kB, UID:1000 pgtables:47252kB oom_score_adj:200
+
+*/
+
+
+
+
+
+
+
+
+CREATE TABLE q2_2026 PARTITION OF orders FOR VALUES FROM ('2026-04-01') TO ('2026-07-01');
+CREATE TABLE q3_2026 (
+                         customer_id int,
+                         order_id bigint,
+                         order_status int,
+                         order_total numeric,
+                         order_date date NOT NULL
+) PARTITION BY RANGE(order_date);
+CREATE TABLE q3_2026_1 PARTITION OF q3_2026 FOR VALUES FROM ('2026-07-01') TO ('2026-08-01');
+CREATE TABLE q3_2026_2 PARTITION OF q3_2026 FOR VALUES FROM ('2026-08-01') TO ('2026-09-01');
+CREATE TABLE q3_2026_3 PARTITION OF q3_2026 FOR VALUES FROM ('2026-09-01') TO ('2026-10-01');
+ALTER TABLE orders ATTACH PARTITION q3_2026 FOR VALUES FROM ('2026-07-01') TO ('2026-10-01');
+CREATE TABLE q4_2026 PARTITION OF orders FOR VALUES FROM ('2026-10-01') TO ('2027-01-01');
+
 -- Create parent partitioned table.
 CREATE TABLE orders (
                         order_id bigint,

@@ -29,6 +29,8 @@ https://confluence.postgrespro.ru/x/ZInuEg
 
 [[2026Q2] График выпуска минорных релизов](https://confluence.postgrespro.ru/spaces/DEV/pages/336625939/2026Q2)
 
+[Планы развития продуктов — 2026](https://confluence.postgrespro.ru/spaces/DEV/pages/298783719)
+
 ## Инструменты QA, по иерархии:
 
 JIRA — система управления задачами и отслеживания прогресса
@@ -77,6 +79,8 @@ ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
 Описание здесь: https://confluence.postgrespro.ru/spaces/hardwaretest/pages/333219707
 
 Если у вас есть обратная связь по использованию этого шаблона - пожалуйста, напишите мне в личку.
+
+## ISO
 
 https://localrepo.l.postgrespro.ru/cert/iso/
 

@@ -19,7 +19,7 @@ cd ${task} && (
   
   cd ${repo} && (
     echo "repo pwd : $(pwd)"
-    git fetch --all
+    # git fetch --all
     # git clean -dfxq
     # git reset --hard
     # git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
@@ -247,6 +247,184 @@ cd ${task}/${repo}/build/ &&
 )
 cd -
 ```
+
+#### C
+
+
+```c++
+/* /src/backend/partitioning/partbounds.c:3714 */
+static int
+partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
+						Oid *partcollation,
+						PartitionBoundInfo boundinfo,
+						PartitionRangeBound *probe, PartitionRangeBound *upper,
+						int32 *cmpval)
+{
+	int			lo,
+				hi,
+				mid;
+
+	int d, partattr;
+	int32 cmpval1, cmpval2;
+
+	elog(LOG,"Enter : partition_range_bsearch, %d ",0);
+
+	fprintf(stdout,"\nboundinfo->ndatums = %d, partnatts = %d\n", boundinfo->ndatums, partnatts);
+	fflush(stdout);
+
+	d = 0;
+	while ( d < (boundinfo->ndatums - 1) ) {
+		Datum *lower_datums, *upper_datums;
+
+		if (boundinfo->indexes[d] == -1) {
+			lower_datums = boundinfo->datums[d];
+			upper_datums = boundinfo->datums[d+1];
+		}
+		else {
+			lower_datums = upper_datums;
+			upper_datums = boundinfo->datums[d+1];
+		}
+
+		partattr = 0;
+	    while (partattr < partnatts) {
+	   		fprintf(stdout, "datums[%d][%d], indexes = %d", d, partattr, (int)boundinfo->indexes[d]);
+	   		fflush(stdout);
+
+	    	/* if upper_datums[partattr] < probe->datums[partattr] then -1 else if upper_datums[partattr] == probe->datums[partattr] then 0 else 1 */
+	    	cmpval1 = DatumGetInt32(FunctionCall2Coll(&partsupfunc[partattr], partcollation[partattr],
+													 upper_datums[partattr], probe->datums[partattr]));
+
+	    	cmpval2 = DatumGetInt32(FunctionCall2Coll(&partsupfunc[partattr], partcollation[partattr],
+													 upper->datums[partattr], lower_datums[partattr]));
+
+	    	/* Пока неправда ищем наше условие непересечения параллелограммов ключа секцианирования */
+	    	/* datums_lower[partattr], datums_upper[partattr] ;   probe->datums[partattr], upper->datums[partattr]; a,a'; b,b' -> a_k' < b_k \quad \text{или} \quad b_k' < a_k */
+	    	fprintf(stdout, " : A(%lu, %lu), B(%lu, %lu)",  lower_datums[partattr], upper_datums[partattr], probe->datums[partattr], upper->datums[partattr]);
+	    	fprintf(stdout, " : %lu < %lu : %d or %lu < %lu : %d, %d",
+	    		upper_datums[partattr], probe->datums[partattr], cmpval1,
+	    		upper->datums[partattr], lower_datums[partattr], cmpval2,
+	    		partattr);
+	    	fflush(stdout);
+
+	    	if ( ( cmpval1 < 1 ) || ( cmpval2 < 1 ) ) {
+	    		/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
+				 * далее выход из цикла со значением partnatts++ */
+	    		/*partattr = partnatts;*/
+	    		fprintf(stdout, " : [CHECK OK].");
+	    		fflush(stdout);
+	    	}
+
+	    	if ( (upper_datums[partattr] <= probe->datums[partattr])||(upper->datums[partattr] <= lower_datums[partattr]) ) {
+	    		/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
+	    		 * далее выход из цикла со значением partnatts++ */
+	    		partattr = partnatts;
+	    		fprintf(stdout, " : [check ok].");
+	    		fflush(stdout);
+	    	}
+
+	    	partattr++;
+	    	fprintf(stdout,"\n");
+	    	fflush(stdout);
+		}
+		fprintf(stdout,"\n");
+		fflush(stdout);
+
+		if (partattr == partnatts) {
+			/* Выполнение этого условия означает что в цикле while по partattr на всех проекциях значений есть пересечение диапазонов.
+			 * Поэтому можно дальше не проверять диапазоны партиций
+			 */
+			fprintf(stdout,"Err, new ragen !!! indexes = %d \n", (int)boundinfo->indexes[d]);
+			fflush(stdout);
+			d = boundinfo->ndatums; /*нашли с кем пересекаемся далее искать не надо диапазон уже не годится */
+		}
+		d++;
+	}
+
+	if ( d > boundinfo->ndatums ) {
+		fprintf(stdout,"ERROR : new ragen.\n");
+		fflush(stdout);
+	}
+	else {
+		fprintf(stdout,"OK : new ragen.\n");
+		fflush(stdout);
+	}
+
+```
+
+Test
+
+```sql
+drop table if exists grid2 cascade;
+
+create table grid2(x bigint, y bigint) partition by range (x,y);
+
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
+
+-- two dim range, err
+create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- но диапазон подходящий
+create table g2_part5 partition of grid2 for values from (6,10) to (13,17); -- ошибка должна быть на g2_part1
+create table g2_part5 partition of grid2 for values from (8,12) to (13,17); -- ошибка должна быть на g2_part2
+
+```
+
+
+
+
+```sql
+select pg_backend_pid() as pid, version() as ver;
+
+
+drop table if exists grid1 cascade;
+drop table if exists grid2 cascade;
+drop table if exists grid3 cascade;
+
+create table grid1(x bigint, y bigint) partition by range (x);
+create table grid2(x bigint, y bigint) partition by range (x,y);
+create table grid3(x bigint, y bigint, z bigint) partition by range (x,y,z);
+
+-- one dim range, ok
+create table g1_part1 partition of grid1 for values from (1) to (7);
+create table g1_part2 partition of grid1 for values from (7) to (11);
+-- one dim range, err
+create table g1_part2 partition of grid1 for values from (2) to (4);
+create table g1_part2 partition of grid1 for values from (4) to (8);
+create table g1_part2 partition of grid1 for values from (4) to (12);
+create table g1_part2 partition of grid1 for values from (8) to (10);
+create table g1_part2 partition of grid1 for values from (8) to (12);
+
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (9,13) to (15,17);
+create table g2_part3 partition of grid2 for values from (15,17) to (19,21);
+create table g2_part4 partition of grid2 for values from (23,21) to (29,27);
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (9,13) to (15,17);
+create table g2_part3 partition of grid2 for values from (17,19) to (21,23);
+create table g2_part4 partition of grid2 for values from (23,25) to (29,27);
+
+-- BASE TEST
+-- two dim range, err
+create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- на нашем теперь тру
+create table g2_part5 partition of grid2 for values from (5,10) to (13,17); -- на нашем теперь сбой на 1 и это верно
+create table g2_part5 partition of grid2 for values from (5,12) to (13,17); -- на нашем теперь сбой на 2 и это верно
+```
+
+
+```phthon
+
+```
+
+
 
 
 ## Ent
