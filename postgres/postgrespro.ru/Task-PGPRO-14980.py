@@ -1,77 +1,80 @@
+
+# python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py
+
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 
+def rect(ax, lower, upper, label='', edgecolor='red', facecolor='blue', alpha=0.5):
+    """
+    Рисует прямоугольник по главной диагонали
+
+    Параметры:
+    ax - оси matplotlib
+    a - кортеж (x1, y1) - первая точка главной диагонали
+    b - кортеж (x2, y2) - вторая точка главной диагонали
+    label - текст надписи
+    edgecolor - цвет границы
+    facecolor - цвет заливки
+    alpha - прозрачность (0-1)
+    """
+    x1, y1 = lower
+    x2, y2 = upper
+
+    # Вычисляем левый нижний угол (min по x и min по y)
+    x_min = min(x1, x2)
+    y_min = min(y1, y2)
+
+    # Вычисляем ширину и высоту
+    width = abs(x2 - x1)
+    height = abs(y2 - y1)
+
+    # Создаем прямоугольник
+    rect = patches.Rectangle(
+        (x_min, y_min),  # левый нижний угол
+        width,
+        height,
+        edgecolor=edgecolor,
+        facecolor=facecolor,
+        alpha=alpha
+    )
+
+    # Добавляем на оси
+    ax.add_patch(rect)
+
+    # Добавляем текст (по центру или в указанной позиции)
+    if label:
+        # Позиция для текста - центр прямоугольника
+        text_x = x_min
+        text_y = y_min
+
+        # Автоматически выбираем цвет текста для контраста
+        # (можно оставить фиксированный или вычислять)
+        ax.text(text_x, text_y, label,
+                fontsize=8,
+                color='white',
+                ha='left',
+                va='bottom'
+                )
+
+    return rect
+
+# Создаем фигуру и оси
 fig, ax = plt.subplots()
 
-g2_part1 = patches.Rectangle(
-    (1, 3),   # координаты левого нижнего угла (x, y)
-    6,           # ширина
-    8,           # высота
-    edgecolor='red',
-    facecolor='blue',
-    alpha=0.5
-)
-ax.text(1, 3.5, 'g2_part1', fontsize=10, color='white')
+# Рисуем прямоугольники по главной диагонали
+rect(ax, (1, 3), (7, 11), 'p-1', edgecolor='red', facecolor='blue')
+rect(ax, (7, 11), (13, 15), 'p-2', edgecolor='red', facecolor='blue')
+rect(ax, (13, 15), (15, 17), 'p-3', edgecolor='red', facecolor='blue')
+rect(ax, (15, 17), (17, 21), 'p-4', edgecolor='red', facecolor='blue')
 
-g2_part2 = patches.Rectangle(
-    (7,11),   # координаты левого нижнего угла (x, y)
-    6,           # ширина
-    4,           # высота
-    edgecolor='red',
-    facecolor='blue',
-    alpha=0.5
-)
-g2_part3 = patches.Rectangle(
-    (13,15),   # координаты левого нижнего угла (x, y)
-    2,           # ширина
-    2,           # высота
-    edgecolor='red',
-    facecolor='blue',
-    alpha=0.5
-)
-g2_part4 = patches.Rectangle(
-    (15,17),   # координаты левого нижнего угла (x, y)
-    2,           # ширина
-    4,           # высота
-    edgecolor='red',
-    facecolor='blue',
-    alpha=0.5
-)
+# Прямоугольники с другими цветами
+rect(ax, (5, 15), (13, 17), 'p-5', edgecolor='yellow', facecolor='black')
+rect(ax, (6, 10), (13, 17), 'p-6', edgecolor='yellow', facecolor='grey')
+rect(ax, (8, 12), (13, 19), 'p-7', edgecolor='yellow', facecolor='grey')
 
-g2_part5_1 = patches.Rectangle(
-    (5,15),   # координаты левого нижнего угла (x, y)
-    8,           # ширина
-    2,           # высота
-    edgecolor='yellow',
-    facecolor='black',
-    alpha=0.5
-)
-g2_part5_2 = patches.Rectangle(
-    (6,10),   # координаты левого нижнего угла (x, y)
-    7,           # ширина
-    7,           # высота
-    edgecolor='yellow',
-    facecolor='grey',
-    alpha=0.5
-)
-g2_part5_3 = patches.Rectangle(
-    (8,12),   # координаты левого нижнего угла (x, y)
-    5,           # ширина
-    7,           # высота
-    edgecolor='yellow',
-    facecolor='grey',
-    alpha=0.5
-)
-
-ax.add_patch(g2_part1)
-ax.add_patch(g2_part2)
-ax.add_patch(g2_part3)
-ax.add_patch(g2_part4)
-ax.add_patch(g2_part5_1)
-ax.add_patch(g2_part5_2)
-ax.add_patch(g2_part5_3)
-
+# Настройка отображения
 plt.xlim(0, 25)
 plt.ylim(0, 25)
 plt.gca().set_aspect('equal')
+plt.grid(True, alpha=0.3)  # Добавил сетку для наглядности
 plt.show()
