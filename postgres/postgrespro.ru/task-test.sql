@@ -677,11 +677,11 @@ create unique index orders_gidx on orders using gbtree (customer_id);
 
 
 -- Action 1
-select version();
+select pg_backend_pid(), version();
 
 -- https://postgrespro.ru/docs/enterprise/18/pgpro-gbtree
 -- контриб ентерпрайза
-create extension pgpro_gbtree;
+create extension if not exists pgpro_gbtree;
 
 drop table if exists orders cascade;
 create table orders (
@@ -697,6 +697,7 @@ create table p1 partition of orders for values from (1) to (1000000);
 create table p2 partition of orders for values from (1000000) to (10000000);
 create table p3 partition of orders for values from (10000000) to (100000000);
 create table p4 partition of orders for values from (100000000) to (1000000000);
+
 create table p5 partition of orders for values from (1000000000) to (2000000000);
 
 -- Action 2
@@ -715,11 +716,18 @@ union select 'p5' as object, pg_relation_filepath('p5') as path;
 -- Action 3
 insert into orders(order_id, order_range)
 select g.item * 2, g.item
-  from  generate_series(1, 1000000000)  g(item);
+   from  generate_series(1, 10_000_000)  g(item);
+--    from  generate_series(1, 100000000)  g(item);
+-- from  generate_series(1, 1000000000)  g(item);
 
-create unique index orders_gidx on orders using gbtree (order_id);
 
 -- Action 4
+create unique index orders_gidx on orders using gbtree (order_id);
+
+-- Action 5
+-- alter table orders add constraint orders_id_pk primary key (order_id,order_range);
+
+-- Action 5
 select pg_relation_filepath('orders_gidx');
 
 
@@ -741,6 +749,7 @@ vacuum;
 
 
 -- check 2 (init db, Action 1+3)
+drop table if exists order_items;
 create table order_items (
     items_id bigint,
     order_id bigint,
@@ -753,7 +762,9 @@ create table order_items (
 
 insert into order_items(items_id, order_id)
 select g.item * 3, g.item * 2
-from  generate_series(1, 1000000000)  g(item);
+from  generate_series(1, 10_000_000)  g(item);
+-- from  generate_series(1, 100000000)  g(item);
+-- from  generate_series(1, 1000000000)  g(item);
 /*
 2026-04-07 14:55:30.550 MSK [113608] LOG:  checkpoint starting: wal
 2026-04-07 14:55:34.344 MSK [122327] LOG:  automatic vacuum of table "postgres.public.p4": index scans: 0
@@ -800,6 +811,8 @@ $ sudo dmesg
 
 
 /*
+Дима, привет. У меня оом киллер приходит на простом (по сути из тестов), но объемном примере.
+
 
 create extension pgpro_gbtree;
 

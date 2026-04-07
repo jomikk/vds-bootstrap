@@ -264,26 +264,73 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
 				hi,
 				mid;
 
+    int offset = 0;
 	int d, partattr;
-	int32 cmpval1, cmpval2;
+	int32 cmpval1,
+	      cmpval2;
+	Datum *lower_datums,
+	      *upper_datums;
 
 	elog(LOG,"Enter : partition_range_bsearch, %d ",0);
 
-	fprintf(stdout,"\nboundinfo->ndatums = %d, partnatts = %d\n", boundinfo->ndatums, partnatts);
+	fprintf(stdout,"\nboundinfo->ndatums = %d need > 1, partnatts = %d\n", boundinfo->ndatums, partnatts);
+	fflush(stdout);
+
+	fprintf(stdout,"\nPartition by range : \n", boundinfo->ndatums, partnatts);
+	fflush(stdout);
+	partattr = 0;
+	fprintf(stdout,"New, for values from (");
+	while (partattr < partnatts) {
+		fprintf(stdout, " %lu, ", probe->datums[partattr]);
+		partattr++;
+
+	}
+	fprintf(stdout,")");
+
+	partattr = 0;
+	fprintf(stdout," to (");
+	while (partattr < partnatts) {
+		fprintf(stdout, " %lu, ", upper->datums[partattr]);
+		partattr++;
+
+	}
+	fprintf(stdout,");\n");
 	fflush(stdout);
 
 	d = 0;
 	while ( d < (boundinfo->ndatums - 1) ) {
-		Datum *lower_datums, *upper_datums;
 
-		if (boundinfo->indexes[d] == -1) {
-			lower_datums = boundinfo->datums[d];
-			upper_datums = boundinfo->datums[d+1];
+        /* NOTE: if d == 0 then boundinfo->indexes[d] == -1 else if is error */
+		lower_datums = boundinfo->indexes[d] == -1 ? boundinfo->datums[d] : upper_datums;
+        upper_datums = boundinfo->datums[d+1];
+
+		partattr = 0;
+		fprintf(stdout,"Exists, for values from (");
+		while (partattr < partnatts) {
+			fprintf(stdout, " %lu, ", lower_datums[partattr]);
+			partattr++;
+
 		}
-		else {
-			lower_datums = upper_datums;
-			upper_datums = boundinfo->datums[d+1];
+		fprintf(stdout,")");
+
+		partattr = 0;
+		fprintf(stdout," to (");
+		while (partattr < partnatts) {
+			fprintf(stdout, " %lu, ", upper_datums[partattr]);
+			partattr++;
+
 		}
+		fprintf(stdout,");\n");
+		fflush(stdout);
+
+		d++;
+	}
+
+	d = 0;
+	while ( d < (boundinfo->ndatums - 1) ) {
+
+		lower_datums = boundinfo->indexes[d] == -1 ? boundinfo->datums[d] : upper_datums;
+		upper_datums = boundinfo->datums[d+1];
 
 		partattr = 0;
 	    while (partattr < partnatts) {
@@ -309,7 +356,7 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
 	    	if ( ( cmpval1 < 1 ) || ( cmpval2 < 1 ) ) {
 	    		/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
 				 * далее выход из цикла со значением partnatts++ */
-	    		/*partattr = partnatts;*/
+	    		partattr = partnatts;
 	    		fprintf(stdout, " : [CHECK OK].");
 	    		fflush(stdout);
 	    	}
@@ -317,7 +364,7 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
 	    	if ( (upper_datums[partattr] <= probe->datums[partattr])||(upper->datums[partattr] <= lower_datums[partattr]) ) {
 	    		/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
 	    		 * далее выход из цикла со значением partnatts++ */
-	    		partattr = partnatts;
+	    		/*partattr = partnatts;*/
 	    		fprintf(stdout, " : [check ok].");
 	    		fflush(stdout);
 	    	}
@@ -335,6 +382,7 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
 			 */
 			fprintf(stdout,"Err, new ragen !!! indexes = %d \n", (int)boundinfo->indexes[d]);
 			fflush(stdout);
+			offset = d;
 			d = boundinfo->ndatums; /*нашли с кем пересекаемся далее искать не надо диапазон уже не годится */
 		}
 		d++;
@@ -345,9 +393,13 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
 		fflush(stdout);
 	}
 	else {
+		offset = d;
 		fprintf(stdout,"OK : new ragen.\n");
 		fflush(stdout);
 	}
+
+    /* If you comment this out, the old algorithm will work. */
+    return offset;
 
 ```
 
