@@ -809,7 +809,9 @@ $ sudo dmesg
 */
 
 
+-- =====================================================================================================================
 -- Playback 1
+-- =====================================================================================================================
 select pg_backend_pid() as pid, version();
 
 -- посмотрим потребление памяти по значениям:
@@ -825,7 +827,7 @@ create table orders (
                         order_id int,
                         order_range int,
                         constraint order_range_pk primary key(order_range)
-)partition by range(order_range);
+) partition by range(order_range);
 
 create table p1 partition of orders for values from (1) to (1_000_000);
 create table p2 partition of orders for values from (1_000_000) to (10_000_000);
@@ -912,56 +914,54 @@ $ sudo dmesg
 */
 
 
-select pg_backend_pid() as pid;
+-- =====================================================================================================================
+-- Playback 2
+-- =====================================================================================================================
+select pg_backend_pid() as pid, version();
 
-set test.rows = 5_500_000;
+-- Так утечки нет и на ent-master
+
+-- 500_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000, 3_500_000,
+-- 4_000_000, 4_500_000, 5_000_000, 5_500_000, 6_000_000, 6_500_000,
+
+set test.rows = 7_000_000;
 
 create extension if not exists pgpro_gbtree;
 
 drop table if exists orders cascade;
 create table orders (
-                        order_id bigint,
+                        order_id int,
                         order_range int,
-                        customer_id int,
-                        order_status int,
-                        order_total numeric,
                         constraint order_range_pk primary key(order_range)
 )partition by range(order_range);
 
-create table p1 partition of orders for values from (1) to (1000000);
-create table p2 partition of orders for values from (1000000) to (10000000);
-create table p3 partition of orders for values from (10000000) to (100000000);
-create table p4 partition of orders for values from (100000000) to (1000000000);
-create table p5 partition of orders for values from (1000000000) to (2000000000);
+create table p1 partition of orders for values from (1) to (1_000_000);
+create table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
 
 insert into orders(order_id, order_range)
-select g.item * 2, g.item
-from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+select g.item, g.item
+    from generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 create unique index orders_gidx on orders using gbtree (order_id);
 
 create table order_items (
-    items_id bigint,
-    order_id bigint,
-    product_id int,
-    price numeric,
-    quantity int,
-    constraint order_items_fk foreign key(order_id) references orders(order_id)
+                             items_id int,
+                             order_id int,
+                             constraint order_items_fk foreign key(order_id) references orders(order_range)
 ) partition by reference(order_items_fk);
 
-
 insert into order_items(items_id, order_id)
-select g.item * 3, g.item * 2
-from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+select g.item, g.item
+    from generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 
-
--- Playback 2
+-- =====================================================================================================================
+-- Playback 3
+-- =====================================================================================================================
 select pg_backend_pid() as pid, version();
 
--- посмотрим потребление памяти по значениям:
--- 500_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000, 3_500_000,
--- 4_000_000, 4_500_000, 5_000_000, 5_500_000, 6_000_000, 6_500_000,
 
 set test.rows = 6_000_000;
 
@@ -1003,115 +1003,7 @@ from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 
 
-SELECT
-    count(*)
-FROM generate_series(DATE '2026-01-01', DATE '2026-04-08', INTERVAL '1 day');
 
-
-
-CREATE TABLE q2_2026 PARTITION OF orders FOR VALUES FROM ('2026-04-01') TO ('2026-07-01');
-CREATE TABLE q3_2026 (
-                         customer_id int,
-                         order_id bigint,
-                         order_status int,
-                         order_total numeric,
-                         order_date date NOT NULL
-) PARTITION BY RANGE(order_date);
-CREATE TABLE q3_2026_1 PARTITION OF q3_2026 FOR VALUES FROM ('2026-07-01') TO ('2026-08-01');
-CREATE TABLE q3_2026_2 PARTITION OF q3_2026 FOR VALUES FROM ('2026-08-01') TO ('2026-09-01');
-CREATE TABLE q3_2026_3 PARTITION OF q3_2026 FOR VALUES FROM ('2026-09-01') TO ('2026-10-01');
-ALTER TABLE orders ATTACH PARTITION q3_2026 FOR VALUES FROM ('2026-07-01') TO ('2026-10-01');
-CREATE TABLE q4_2026 PARTITION OF orders FOR VALUES FROM ('2026-10-01') TO ('2027-01-01');
-
--- Create parent partitioned table.
-CREATE TABLE orders (
-                        order_id bigint,
-                        order_date date,
-                        customer_id int,
-                        order_status int,
-                        order_total numeric,
-                        CONSTRAINT orders_pk PRIMARY KEY(order_date)
-) PARTITION BY RANGE(order_date);
-
-CREATE TABLE q1_2026 PARTITION OF orders FOR VALUES FROM ('2026-01-01') TO ('2026-04-01');
-CREATE TABLE q2_2026 PARTITION OF orders FOR VALUES FROM ('2026-04-01') TO ('2026-07-01');
-CREATE TABLE q3_2026 (
-                         customer_id int,
-                         order_id bigint,
-                         order_status int,
-                         order_total numeric,
-                         order_date date NOT NULL
-) PARTITION BY RANGE(order_date);
-CREATE TABLE q3_2026_1 PARTITION OF q3_2026 FOR VALUES FROM ('2026-07-01') TO ('2026-08-01');
-CREATE TABLE q3_2026_2 PARTITION OF q3_2026 FOR VALUES FROM ('2026-08-01') TO ('2026-09-01');
-CREATE TABLE q3_2026_3 PARTITION OF q3_2026 FOR VALUES FROM ('2026-09-01') TO ('2026-10-01');
-ALTER TABLE orders ATTACH PARTITION q3_2026 FOR VALUES FROM ('2026-07-01') TO ('2026-10-01');
-CREATE TABLE q4_2026 PARTITION OF orders FOR VALUES FROM ('2026-10-01') TO ('2027-01-01');
-
--- Create global unique index.
-CREATE UNIQUE INDEX orders_gidx ON orders USING gbtree (order_id);
-
--- Create a child table partitioned by a reference to the global unique index
--- of the parent table
-CREATE TABLE order_items (
-                             order_id bigint,
-                             product_id int,
-                             unit_price numeric,
-                             quantity int,
-                             CONSTRAINT order_items_fk FOREIGN KEY(order_id) REFERENCES orders(order_id)
-) PARTITION BY REFERENCE(order_items_fk);
-
-INSERT INTO orders (order_id, customer_id, order_date, order_status, order_total) VALUES
-                                                                                      (101, 501, '2026-01-01', 3, 110),
-                                                                                      (102, 502, '2026-02-01', 1, 75),
-                                                                                      (103, 501, '2026-04-15', 2, 45),
-                                                                                      (104, 503, '2026-08-08', 1, 70),
-                                                                                      (105, 502, '2026-12-01', 1, 20);
-
-INSERT INTO order_items (order_id, product_id, unit_price, quantity) VALUES
-                                                                         (101, 10001, 100, 10),
-                                                                         (103, 10001, 110, 3),
-                                                                         (102, 10005, 90, 20),
-                                                                         (104, 10002, 140, 5),
-                                                                         (103, 10002, 1000, 1);
-
-\d+ order_items
-
--- Suffixes of partition names of table order_items should be the same as
--- partition names of table orders for each order_id.
-SELECT tableoid::regclass, * FROM orders ORDER BY order_id;
-SELECT tableoid::regclass, * FROM order_items ORDER BY order_id;
-
--- ERROR: cannot route tuple because exists partition reference to global index
--- from table "order_items"
-UPDATE orders SET order_date = '2026-07-15' WHERE order_date = '2026-04-15';
--- No error
-UPDATE orders SET order_date = '2026-04-16' WHERE order_date = '2026-04-15';
---
--- Pruning partitions in SELECT-queries.
---
--- Should be no partitions
-EXPLAIN (COSTS OFF) SELECT * FROM order_items WHERE order_id = 100 ORDER BY order_id, product_id;
--- Should be no rows
-SELECT * FROM order_items WHERE order_id = 100 ORDER BY order_id, product_id;
-
--- Should be 1 partition "order_items_q2_2026"
-EXPLAIN (COSTS OFF) SELECT * FROM order_items WHERE order_id = 103 ORDER BY order_id, product_id;
--- Should be 2 rows
-SELECT * FROM order_items WHERE order_id = 103 ORDER BY order_id, product_id;
-
--- Should be 1 partition "order_items_q3_2026_2"
-EXPLAIN (COSTS OFF) SELECT * FROM order_items WHERE order_id = 104 ORDER BY order_id, product_id;
--- Should be 1 row
-SELECT * FROM order_items WHERE order_id = 104 ORDER BY order_id, product_id;
-
--- Should be 2 partitions: "order_items_q1_2026" and "order_items_q3_2026_2"
-EXPLAIN (COSTS OFF) SELECT * FROM order_items WHERE order_id = 102 OR order_id = 104 ORDER BY order_id, product_id;
--- Should be 2 rows
-SELECT * FROM order_items WHERE order_id = 102 OR order_id = 104 ORDER BY order_id, product_id;
-
-DROP TABLE order_items;
-DROP TABLE orders;
 
 -------------------------------------------------
 -- Test for composite global index and cascade operations.
