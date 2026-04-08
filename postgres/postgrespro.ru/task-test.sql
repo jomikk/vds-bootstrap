@@ -933,7 +933,7 @@ create table orders (
                         order_id int,
                         order_range int,
                         constraint order_range_pk primary key(order_range)
-)partition by range(order_range);
+) partition by range(order_range);
 
 create table p1 partition of orders for values from (1) to (1_000_000);
 create table p2 partition of orders for values from (1_000_000) to (10_000_000);
@@ -992,6 +992,16 @@ create temp table order_items (
   order_id int,
   constraint order_items_fk foreign key(order_id) references orders(order_id)
 ) partition by reference(order_items_fk);
+-- [0A000] ERROR: cannot specify default tablespace for partitioned relations
+
+create UNLOGGED table order_items (
+                                  items_id int,
+                                  order_id int,
+                                  constraint order_items_fk foreign key(order_id) references orders(order_id)
+) partition by reference(order_items_fk);
+-- [0A000] ERROR: cannot specify default tablespace for partitioned relations
+
+
 
 insert into order_items(items_id, order_id)
 select g.item, g.item

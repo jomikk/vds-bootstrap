@@ -4,6 +4,11 @@
 import matplotlib.pyplot as plt
 import matplotlib.patches as patches
 
+def dot(ax, point, radius=1, color='red'):
+    x, y = point
+    ax.scatter(x, y, color=color, s=radius)
+    return dot
+
 def rect(ax, lower, upper, label='', edgecolor='red', facecolor='blue', alpha=0.5):
     """
     Рисует прямоугольник по главной диагонали
@@ -71,6 +76,8 @@ rect(ax, (15, 17), (17, 21), 'p-4', edgecolor='red', facecolor='blue')
 rect(ax, (5, 15), (13, 17), 'p-5', edgecolor='yellow', facecolor='black')
 rect(ax, (6, 10), (13, 17), 'p-6', edgecolor='yellow', facecolor='grey')
 rect(ax, (8, 12), (13, 19), 'p-7', edgecolor='yellow', facecolor='grey')
+
+dot(ax, (3,6),2)
 
 # Настройка отображения
 plt.xlim(0, 25)
