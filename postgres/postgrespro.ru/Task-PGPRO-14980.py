@@ -74,6 +74,8 @@ rect(ax, (15, 17), (17, 21), 'p-4', edgecolor='red', facecolor='blue')
 
 # Прямоугольники с другими цветами
 rect(ax, (5, 15), (13, 17), 'p-5', edgecolor='yellow', facecolor='black')
+rect(ax, (9, 2), (19, 7), 'p-8', edgecolor='yellow', facecolor='black')
+rect(ax, (8, 7), (12, 10), 'p-9', edgecolor='yellow', facecolor='black')
 rect(ax, (6, 10), (13, 17), 'p-6', edgecolor='yellow', facecolor='grey')
 rect(ax, (8, 12), (13, 19), 'p-7', edgecolor='yellow', facecolor='grey')
 

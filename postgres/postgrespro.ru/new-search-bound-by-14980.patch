@@ -1,5 +1,5 @@
 diff --git a/src/backend/partitioning/partbounds.c b/src/backend/partitioning/partbounds.c
-index ef64553ee30..5b9c63fda95 100644
+index ef64553ee30..afc2fd4bf74 100644
 --- a/src/backend/partitioning/partbounds.c
 +++ b/src/backend/partitioning/partbounds.c
 @@ -224,7 +224,7 @@ static int32 partition_rbound_cmp(int partnatts, FmgrInfo *partsupfunc,
@@ -19,7 +19,7 @@ index ef64553ee30..5b9c63fda95 100644
  					int			offset;
  
  					Assert(boundinfo &&
-@@ -3213,11 +3214,34 @@ check_new_partition_bound(char *relname, Relation parent,
+@@ -3213,17 +3214,36 @@ check_new_partition_bound(char *relname, Relation parent,
  					offset = partition_range_bsearch(key->partnatts,
  													 key->partsupfunc,
  													 key->partcollation,
@@ -27,35 +27,39 @@ index ef64553ee30..5b9c63fda95 100644
 +													 boundinfo, lower, upper,
  													 &cmpval);
  
-+					/*if (offset > 0) {
-+
-+						PartitionRangeDatum *datum = linitial(spec->lowerdatums);
-+
+-					if (boundinfo->indexes[offset + 1] < 0)
++					if (offset > -1) {
 +						overlap = true;
-+						overlap_location = datum->location;
-+						with = boundinfo->indexes[offset + 1];
-+					}*/
++						/*overlap_location = 0;*/
++						with = boundinfo->indexes[offset] == -1 ? boundinfo->indexes[offset + 1] : boundinfo->indexes[offset];
++					}
 +
-+
- 					if (boundinfo->indexes[offset + 1] < 0)
++					/*if (boundinfo->indexes[offset + 1] < 0)
  					{
 +						/*
 +						 * Если здесь, это значит что:
 +						 * следующий интервал после найденного представляет значение from из
 +						 * partition of ... for values
 +						 * и если этот интервал не последний,
-+						 * это проверяет условие далее (иная ситуация и не ожидается)
-+						 * выясняют не лежит ли значение to нового ключа секционирования
++						 * это проверяет условие далее if (offset + 1 < boundinfo->ndatums) (иная ситуация не ожидается)
++						 * выясняют лежит ли значение to нового ключа секционирования
 +						 * левее значения интервала boundinfo->datums[offset + 1] и
 +						 * если действительно лежит то формировать ошибку.
 +						 *
 +						 * Ошибка в том, что для многомериии используется понятие одномерии и
 +						 * понятие лежать левее.
-+						 */
++						 #1#
  						/*
  						 * Check that the new partition will fit in the gap.
  						 * For it to fit, the new upper bound must be less
-@@ -3239,6 +3263,7 @@ check_new_partition_bound(char *relname, Relation parent,
+ 						 * than or equal to the lower bound of the next
+ 						 * partition, if there is one.
+-						 */
++						 #1#
+ 						if (offset + 1 < boundinfo->ndatums)
+ 						{
+ 							Datum	   *datums;
+@@ -3239,12 +3259,13 @@ check_new_partition_bound(char *relname, Relation parent,
  														  key->partcollation,
  														  datums, kind,
  														  is_lower, upper);
@@ -63,7 +67,47 @@ index ef64553ee30..5b9c63fda95 100644
  							if (cmpval < 0)
  							{
  								/*
-@@ -3713,12 +3738,150 @@ static int
+ 								 * Point to problematic key in the upper
+ 								 * datums list.
+-								 */
++								 #1#
+ 								PartitionRangeDatum *datum =
+ 									list_nth(spec->upperdatums, abs(cmpval) - 1);
+ 
+@@ -3252,7 +3273,7 @@ check_new_partition_bound(char *relname, Relation parent,
+ 								 * The new partition overlaps with the
+ 								 * existing partition between offset + 1 and
+ 								 * offset + 2.
+-								 */
++								 #1#
+ 								overlap = true;
+ 								overlap_location = datum->location;
+ 								with = boundinfo->indexes[offset + 2];
+@@ -3264,20 +3285,20 @@ check_new_partition_bound(char *relname, Relation parent,
+ 						/*
+ 						 * The new partition overlaps with the existing
+ 						 * partition between offset and offset + 1.
+-						 */
++						 #1#
+ 						PartitionRangeDatum *datum;
+ 
+ 						/*
+ 						 * Point to problematic key in the list of lower
+ 						 * datums; if we have equality, point to the first
+ 						 * one.
+-						 */
++						 #1#
+ 						datum = cmpval == 0 ? linitial(spec->lowerdatums) :
+ 							list_nth(spec->lowerdatums, abs(cmpval) - 1);
+ 						overlap = true;
+ 						overlap_location = datum->location;
+ 						with = boundinfo->indexes[offset + 1];
+-					}
++					}*/
+ 				}
+ 
+ 				break;
+@@ -3713,12 +3734,150 @@ static int
  partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
  						Oid *partcollation,
  						PartitionBoundInfo boundinfo,
@@ -75,7 +119,7 @@ index ef64553ee30..5b9c63fda95 100644
  				hi,
  				mid;
  
-+    int offset = 0;
++    int offset = -1;
 +	int d, partattr;
 +	int32 cmpval1,
 +	      cmpval2;
@@ -204,18 +248,18 @@ index ef64553ee30..5b9c63fda95 100644
 +		fflush(stdout);
 +	}
 +	else {
-+		offset = d;
++		/*offset = d;*/
 +		fprintf(stdout,"OK : new ragen.\n");
 +		fflush(stdout);
 +	}
 +
-+	/* If you comment this out, the old algorithm will work.
-+    return offset;*/
++	/* If you comment this out, the old algorithm will work.*/
++    return offset;
 +
  	lo = -1;
  	hi = boundinfo->ndatums - 1;
  	while (lo < hi)
-@@ -3740,6 +3903,8 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
+@@ -3740,6 +3899,8 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
  			hi = mid - 1;
  	}
  
