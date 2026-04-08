@@ -1,0 +1,226 @@
+diff --git a/src/backend/partitioning/partbounds.c b/src/backend/partitioning/partbounds.c
+index ef64553ee30..5b9c63fda95 100644
+--- a/src/backend/partitioning/partbounds.c
++++ b/src/backend/partitioning/partbounds.c
+@@ -224,7 +224,7 @@ static int32 partition_rbound_cmp(int partnatts, FmgrInfo *partsupfunc,
+ static int	partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
+ 									Oid *partcollation,
+ 									PartitionBoundInfo boundinfo,
+-									PartitionRangeBound *probe, int32 *cmpval);
++									PartitionRangeBound *probe /*rename on lower*/, PartitionRangeBound *upper, int32 *cmpval);
+ static Expr *make_partition_op_expr(PartitionKey key, int keynum,
+ 									uint16 strategy, Expr *arg1, Expr *arg2);
+ static Oid	get_partition_operator(PartitionKey key, int col,
+@@ -3188,6 +3188,7 @@ check_new_partition_bound(char *relname, Relation parent,
+ 
+ 				if (partdesc->nparts > 0)
+ 				{
++					/* if key->partnatts == 1 or ? boundinfo->ndatums */
+ 					int			offset;
+ 
+ 					Assert(boundinfo &&
+@@ -3213,11 +3214,34 @@ check_new_partition_bound(char *relname, Relation parent,
+ 					offset = partition_range_bsearch(key->partnatts,
+ 													 key->partsupfunc,
+ 													 key->partcollation,
+-													 boundinfo, lower,
++													 boundinfo, lower, upper,
+ 													 &cmpval);
+ 
++					/*if (offset > 0) {
++
++						PartitionRangeDatum *datum = linitial(spec->lowerdatums);
++
++						overlap = true;
++						overlap_location = datum->location;
++						with = boundinfo->indexes[offset + 1];
++					}*/
++
++
+ 					if (boundinfo->indexes[offset + 1] < 0)
+ 					{
++						/*
++						 * Если здесь, это значит что:
++						 * следующий интервал после найденного представляет значение from из
++						 * partition of ... for values
++						 * и если этот интервал не последний,
++						 * это проверяет условие далее (иная ситуация и не ожидается)
++						 * выясняют не лежит ли значение to нового ключа секционирования
++						 * левее значения интервала boundinfo->datums[offset + 1] и
++						 * если действительно лежит то формировать ошибку.
++						 *
++						 * Ошибка в том, что для многомериии используется понятие одномерии и
++						 * понятие лежать левее.
++						 */
+ 						/*
+ 						 * Check that the new partition will fit in the gap.
+ 						 * For it to fit, the new upper bound must be less
+@@ -3239,6 +3263,7 @@ check_new_partition_bound(char *relname, Relation parent,
+ 														  key->partcollation,
+ 														  datums, kind,
+ 														  is_lower, upper);
++							cmpval = -1;
+ 							if (cmpval < 0)
+ 							{
+ 								/*
+@@ -3713,12 +3738,150 @@ static int
+ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
+ 						Oid *partcollation,
+ 						PartitionBoundInfo boundinfo,
+-						PartitionRangeBound *probe, int32 *cmpval)
++						PartitionRangeBound *probe, PartitionRangeBound *upper,
++						int32 *cmpval)
+ {
+ 	int			lo,
+ 				hi,
+ 				mid;
+ 
++    int offset = 0;
++	int d, partattr;
++	int32 cmpval1,
++	      cmpval2;
++	Datum *lower_datums,
++	      *upper_datums;
++
++	elog(LOG,"Enter : partition_range_bsearch, %d ",0);
++
++	fprintf(stdout,"\nboundinfo->ndatums = %d need > 1, partnatts = %d\n", boundinfo->ndatums, partnatts);
++	fflush(stdout);
++
++	fprintf(stdout,"\nPartition by range : \n");
++
++	partattr = 0;
++	fprintf(stdout,"New, for values from (");
++	while (partattr < partnatts) {
++		fprintf(stdout, " %lu, ", probe->datums[partattr]);
++		partattr++;
++
++	}
++	fprintf(stdout,")");
++
++	partattr = 0;
++	fprintf(stdout," to (");
++	while (partattr < partnatts) {
++		fprintf(stdout, " %lu, ", upper->datums[partattr]);
++		partattr++;
++
++	}
++	fprintf(stdout,");\n");
++	fflush(stdout);
++
++	d = 0;
++	while ( d < (boundinfo->ndatums - 1) ) {
++
++        /* NOTE: if d == 0 then boundinfo->indexes[d] == -1 else if is error */
++		lower_datums = boundinfo->indexes[d] == -1 ? boundinfo->datums[d] : upper_datums;
++        upper_datums = boundinfo->datums[d+1];
++
++		partattr = 0;
++		fprintf(stdout,"Exists, for values from (");
++		while (partattr < partnatts) {
++			fprintf(stdout, " %lu, ", lower_datums[partattr]);
++			partattr++;
++
++		}
++		fprintf(stdout,")");
++
++		partattr = 0;
++		fprintf(stdout," to (");
++		while (partattr < partnatts) {
++			fprintf(stdout, " %lu, ", upper_datums[partattr]);
++			partattr++;
++
++		}
++		fprintf(stdout,");\n");
++		fflush(stdout);
++
++		d++;
++	}
++
++	d = 0;
++	while ( d < (boundinfo->ndatums - 1) ) {
++
++		lower_datums = boundinfo->indexes[d] == -1 ? boundinfo->datums[d] : upper_datums;
++		upper_datums = boundinfo->datums[d+1];
++
++		partattr = 0;
++	    while (partattr < partnatts) {
++	   		fprintf(stdout, "datums[%d][%d], indexes = %d", d, partattr, (int)boundinfo->indexes[d]);
++	   		fflush(stdout);
++
++	    	/* if upper_datums[partattr] < probe->datums[partattr] then -1 else if upper_datums[partattr] == probe->datums[partattr] then 0 else 1 */
++	    	cmpval1 = DatumGetInt32(FunctionCall2Coll(&partsupfunc[partattr], partcollation[partattr],
++													 upper_datums[partattr], probe->datums[partattr]));
++
++	    	cmpval2 = DatumGetInt32(FunctionCall2Coll(&partsupfunc[partattr], partcollation[partattr],
++													 upper->datums[partattr], lower_datums[partattr]));
++
++	    	/* Пока неправда ищем наше условие непересечения параллелограммов ключа секцианирования */
++	    	/* datums_lower[partattr], datums_upper[partattr] ;   probe->datums[partattr], upper->datums[partattr]; a,a'; b,b' -> a_k' < b_k \quad \text{или} \quad b_k' < a_k */
++	    	fprintf(stdout, " : A(%lu, %lu), B(%lu, %lu)",  lower_datums[partattr], upper_datums[partattr], probe->datums[partattr], upper->datums[partattr]);
++	    	fprintf(stdout, " : %lu < %lu : %d or %lu < %lu : %d, %d",
++	    		upper_datums[partattr], probe->datums[partattr], cmpval1,
++	    		upper->datums[partattr], lower_datums[partattr], cmpval2,
++	    		partattr);
++	    	fflush(stdout);
++
++	    	if ( ( cmpval1 < 1 ) || ( cmpval2 < 1 ) ) {
++	    		/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
++				 * далее выход из цикла со значением partnatts++ */
++	    		partattr = partnatts;
++	    		fprintf(stdout, " : [CHECK OK].");
++	    		fflush(stdout);
++	    	}
++
++	    	if ( (upper_datums[partattr] <= probe->datums[partattr])||(upper->datums[partattr] <= lower_datums[partattr]) ) {
++	    		/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
++	    		 * далее выход из цикла со значением partnatts++ */
++	    		/*partattr = partnatts;*/
++	    		fprintf(stdout, " : [check ok].");
++	    		fflush(stdout);
++	    	}
++
++	    	partattr++;
++	    	fprintf(stdout,"\n");
++	    	fflush(stdout);
++		}
++		fprintf(stdout,"\n");
++		fflush(stdout);
++
++		if (partattr == partnatts) {
++			/* Выполнение этого условия означает что в цикле while по partattr на всех проекциях значений есть пересечение диапазонов.
++			 * Поэтому можно дальше не проверять диапазоны партиций
++			 */
++			fprintf(stdout,"Err, new ragen !!! indexes = %d \n", (int)boundinfo->indexes[d]);
++			fflush(stdout);
++			offset = d;
++			d = boundinfo->ndatums; /*нашли с кем пересекаемся далее искать не надо диапазон уже не годится */
++		}
++		d++;
++	}
++
++	if ( d > boundinfo->ndatums ) {
++		fprintf(stdout,"ERROR : new ragen.\n");
++		fflush(stdout);
++	}
++	else {
++		offset = d;
++		fprintf(stdout,"OK : new ragen.\n");
++		fflush(stdout);
++	}
++
++	/* If you comment this out, the old algorithm will work.
++    return offset;*/
++
+ 	lo = -1;
+ 	hi = boundinfo->ndatums - 1;
+ 	while (lo < hi)
+@@ -3740,6 +3903,8 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
+ 			hi = mid - 1;
+ 	}
+ 
++	fprintf(stdout,"Enter : partition_range_bsearch : offset = %d; lo = %d;\n", offset, lo);
++	fflush(stdout);
+ 	return lo;
+ }
+ 

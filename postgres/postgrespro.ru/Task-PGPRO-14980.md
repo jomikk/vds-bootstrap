@@ -421,9 +421,25 @@ create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- �
 create table g2_part5 partition of grid2 for values from (6,10) to (13,17); -- ошибка должна быть на g2_part1
 create table g2_part5 partition of grid2 for values from (8,12) to (13,17); -- ошибка должна быть на g2_part2
 
+
+-- build/pgpro/src/backend/executor/execPartition.c:374
+-- Основной поиск подходящей партиции в ExecFindPartitionExtended(...) 
+--   If this partitioned table has no partitions or no partition for these values, error out.
+--   get_partition_for_tuple(dispatch, values, isnull
+-- где:    
+--   Datum		values[PARTITION_MAX_KEYS]; -- текущее значение полей ключа секционирования, по которым ищем подходящую секцию.
+--   во всех элементах с индексом > количество аттрибутов ключа, лежит мусор.     
+--   /*
+--    * Maximum number of columns in a partition key
+--    */
+--   #define PARTITION_MAX_KEYS	32
+                                                                            
+insert into grid2(x, y) select 3,6;  
 ```
 
-
+```bash
+git diff > /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/new-search-bound-by-14980.patch
+```
 
 
 ```sql
