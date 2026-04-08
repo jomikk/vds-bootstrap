@@ -697,7 +697,6 @@ create table p1 partition of orders for values from (1) to (1000000);
 create table p2 partition of orders for values from (1000000) to (10000000);
 create table p3 partition of orders for values from (10000000) to (100000000);
 create table p4 partition of orders for values from (100000000) to (1000000000);
-
 create table p5 partition of orders for values from (1000000000) to (2000000000);
 
 -- Action 2
@@ -810,49 +809,65 @@ $ sudo dmesg
 */
 
 
-/*
-Дима, привет. У меня оом киллер приходит на простом (по сути из тестов), но объемном примере.
+-- Playback 1
+select pg_backend_pid() as pid, version();
 
+-- посмотрим потребление памяти по значениям:
+-- 500_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000, 3_500_000,
+-- 4_000_000, 4_500_000, 5_000_000, 5_500_000, 6_000_000, 6_500_000,
 
-create extension pgpro_gbtree;
+set test.rows = 7_000_000;
+
+create extension if not exists pgpro_gbtree;
 
 drop table if exists orders cascade;
 create table orders (
-    order_id bigint,
-    order_range int,
-    customer_id int,
-    order_status int,
-    order_total numeric,
-    constraint order_range_pk primary key(order_range)
+                        order_id int,
+                        order_range int,
+                        constraint order_range_pk primary key(order_range)
 )partition by range(order_range);
 
-create table p1 partition of orders for values from (1) to (1000000);
-create table p2 partition of orders for values from (1000000) to (10000000);
-create table p3 partition of orders for values from (10000000) to (100000000);
-create table p4 partition of orders for values from (100000000) to (1000000000);
-create table p5 partition of orders for values from (1000000000) to (2000000000);
+create table p1 partition of orders for values from (1) to (1_000_000);
+create table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
 
 insert into orders(order_id, order_range)
-select g.item * 2, g.item
-  from  generate_series(1, 1000000000)  g(item);
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 create unique index orders_gidx on orders using gbtree (order_id);
 
 create table order_items (
-    items_id bigint,
-    order_id bigint,
-    product_id int,
-    price numeric,
-    quantity int,
-    constraint order_items_fk foreign key(order_id) references orders(order_id)
+                             items_id int,
+                             order_id int,
+                             constraint order_items_fk foreign key(order_id) references orders(order_id)
 ) partition by reference(order_items_fk);
 
-
 insert into order_items(items_id, order_id)
-select g.item * 3, g.item * 2
-from  generate_series(1, 1000000000)  g(item);
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 
+-- Для просмотра контекста потребления памяти используем в другой сессии с указанием pid скрипт
+create or replace function check_memory_growth(pid int)
+    returns void
+as $$
+declare
+    r record;
+begin
+    while true
+        loop
+            raise notice 'pg_log_backend_memory_contexts : ';
+            perform pg_log_backend_memory_contexts(pid);
+            perform pg_sleep(10);
+        end loop;
+end;
+$$ language plpgsql;
+
+select check_memory_growth(113985);
+
+/*
 2026-04-07 14:55:30.550 MSK [113608] LOG:  checkpoint starting: wal
 2026-04-07 14:55:34.344 MSK [122327] LOG:  automatic vacuum of table "postgres.public.p4": index scans: 0
 	pages: 0 removed, 4864865 remain, 3581832 scanned (73.63% of total), 0 eagerly scanned
@@ -897,9 +912,100 @@ $ sudo dmesg
 */
 
 
+select pg_backend_pid() as pid;
+
+set test.rows = 5_500_000;
+
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+                        order_id bigint,
+                        order_range int,
+                        customer_id int,
+                        order_status int,
+                        order_total numeric,
+                        constraint order_range_pk primary key(order_range)
+)partition by range(order_range);
+
+create table p1 partition of orders for values from (1) to (1000000);
+create table p2 partition of orders for values from (1000000) to (10000000);
+create table p3 partition of orders for values from (10000000) to (100000000);
+create table p4 partition of orders for values from (100000000) to (1000000000);
+create table p5 partition of orders for values from (1000000000) to (2000000000);
+
+insert into orders(order_id, order_range)
+select g.item * 2, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+
+create table order_items (
+    items_id bigint,
+    order_id bigint,
+    product_id int,
+    price numeric,
+    quantity int,
+    constraint order_items_fk foreign key(order_id) references orders(order_id)
+) partition by reference(order_items_fk);
+
+
+insert into order_items(items_id, order_id)
+select g.item * 3, g.item * 2
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 
 
+-- Playback 2
+select pg_backend_pid() as pid, version();
+
+-- посмотрим потребление памяти по значениям:
+-- 500_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000, 3_500_000,
+-- 4_000_000, 4_500_000, 5_000_000, 5_500_000, 6_000_000, 6_500_000,
+
+set test.rows = 6_000_000;
+
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create temp table orders (
+  order_id int,
+  order_range int,
+  constraint order_range_pk primary key(order_range)
+)partition by range(order_range);
+
+create temp table p1 partition of orders for values from (1) to (1_000_000);
+create temp table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create temp table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create temp table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
+
+insert into orders(order_id, order_range)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+
+select schemaname, tablename, tableowner, tablespace from pg_tables where tablename like 'order%';
+
+create temp table order_items (
+  items_id int,
+  order_id int,
+  constraint order_items_fk foreign key(order_id) references orders(order_id)
+) partition by reference(order_items_fk);
+
+insert into order_items(items_id, order_id)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+
+
+
+
+
+
+SELECT
+    count(*)
+FROM generate_series(DATE '2026-01-01', DATE '2026-04-08', INTERVAL '1 day');
 
 
 

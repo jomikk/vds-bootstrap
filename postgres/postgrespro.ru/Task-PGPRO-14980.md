@@ -488,11 +488,12 @@ export task=~/task/14980
 
 export pg=ent-master
 export up=origin/14980-ent-master
+# export up=origin/ent-master
 export port=5432
 
-#export pg=ent-master
-#export up=origin/ent-master
-#export port=5434
+#export pg=ent-18
+#export up=origin/14980-ent-18
+#export port=5432
 
 mkdir -p ${task}
 cd ${task} && (
@@ -552,6 +553,21 @@ cd ${task} && (
 cd -
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+```bash
+export pg=ent-master
+
+cd ~/task/14980/${pg}/build/install/ && (
+
+  export log=./data/postgresql.logfile
+  sed -nE '/LOG:  level: 6; ExprContext:/ {
+           /ExprContext: 8192 total/d
+           s/.*(202[0-9]-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3}).*ExprContext: ([0-9]+) total.*/\1,\2/p
+          }' ${log} > ./data/graph-mem.txt
+)
+cd -
+
 ```
 
 
