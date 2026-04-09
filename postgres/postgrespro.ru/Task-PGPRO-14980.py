@@ -9,7 +9,7 @@ def dot(ax, point, radius=1, color='red'):
     ax.scatter(x, y, color=color, s=radius)
     return dot
 
-def rect(ax, lower, upper, label='', edgecolor='red', facecolor='blue', alpha=0.5):
+def range(ax, lower, upper, label='', facecolor='blue', edgecolor='red', alpha=0.5):
     """
     Рисует прямоугольник по главной диагонали
 
@@ -34,7 +34,7 @@ def rect(ax, lower, upper, label='', edgecolor='red', facecolor='blue', alpha=0.
     height = abs(y2 - y1)
 
     # Создаем прямоугольник
-    rect = patches.Rectangle(
+    range = patches.Rectangle(
         (x_min, y_min),  # левый нижний угол
         width,
         height,
@@ -44,7 +44,7 @@ def rect(ax, lower, upper, label='', edgecolor='red', facecolor='blue', alpha=0.
     )
 
     # Добавляем на оси
-    ax.add_patch(rect)
+    ax.add_patch(range)
 
     # Добавляем текст (по центру или в указанной позиции)
     if label:
@@ -61,26 +61,35 @@ def rect(ax, lower, upper, label='', edgecolor='red', facecolor='blue', alpha=0.
                 va='bottom'
                 )
 
-    return rect
+    return range
 
 # Создаем фигуру и оси
 fig, ax = plt.subplots()
 
-# Рисуем прямоугольники по главной диагонали
-rect(ax, (1, 3), (7, 11), 'p-1', edgecolor='red', facecolor='blue')
-rect(ax, (7, 11), (13, 15), 'p-2', edgecolor='red', facecolor='blue')
-rect(ax, (13, 15), (15, 17), 'p-3', edgecolor='red', facecolor='blue')
-rect(ax, (15, 17), (17, 21), 'p-4', edgecolor='red', facecolor='blue')
+dot(ax, (3, 6, ), 3)
+range(ax, (1, 3, ), (7, 11, ),'p-0')
+range(ax, (7, 11, ), (13, 15, ),'p-1')
+range(ax, (13, 15, ), (15, 17, ),'p-2')
+range(ax, (15, 17, ), (19, 21, ),'p-3')
+range(ax, (5, 15, ), (13, 17, ),'p-4')
+range(ax, (9, 2, ), (19, 7, ),'p-5')
+range(ax, (8, 7, ), (12, 10, ),'p-6')
 
-# Прямоугольники с другими цветами
-rect(ax, (5, 15), (13, 17), 'p-5', edgecolor='yellow', facecolor='black')
-rect(ax, (9, 2), (19, 7), 'p-8', edgecolor='yellow', facecolor='black')
-rect(ax, (8, 7), (12, 10), 'p-9', edgecolor='yellow', facecolor='black')
-rect(ax, (6, 10), (13, 17), 'p-6', edgecolor='yellow', facecolor='grey')
-rect(ax, (8, 12), (13, 19), 'p-7', edgecolor='yellow', facecolor='grey')
+# # Рисуем прямоугольники по главной диагонали
+# range(ax, (1, 3,), (7, 11), 'p-1')
+# range(ax, (7, 11), (13, 15), 'p-2')
+# range(ax, (13, 15), (15, 17), 'p-3')
+# range(ax, (15, 17), (17, 21), 'p-4')
+#
+# # Прямоугольники с другими цветами
+# range(ax, (5, 15), (13, 17), 'p-5', facecolor='black')
+# range(ax, (9, 2), (19, 7), 'p-8', edgecolor='yellow', facecolor='black')
+# range(ax, (8, 7), (12, 10), 'p-9', edgecolor='yellow', facecolor='black')
+# range(ax, (6, 10), (13, 17), 'p-6', edgecolor='yellow', facecolor='grey')
+# range(ax, (8, 12), (13, 19), 'p-7', edgecolor='yellow', facecolor='grey')
 
-dot(ax, (3,6),3)
-dot(ax, (15,5),3)
+# dot(ax, (3,6),3)
+# dot(ax, (15,5),3)
 
 # Настройка отображения
 plt.xlim(0, 25)

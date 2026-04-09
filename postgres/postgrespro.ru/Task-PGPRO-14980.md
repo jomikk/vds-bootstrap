@@ -246,13 +246,15 @@ insert into grid2(x, y) select 3,6;
 -- Основной поиск подходящей партиции в ExecFindPartitionExtended(...)
 --   If this partitioned table has no partitions or no partition for these values, error out.
 --   get_partition_for_tuple(dispatch, values, isnull
--- где:    
---   Datum		values[PARTITION_MAX_KEYS]; -- текущее значение полей ключа секционирования, по которым ищем подходящую секцию.
---   Во всех элементах с индексом большим чем количество аттрибутов ключа, лежит мусор.     
---   /*
---    * Maximum number of columns in a partition key
---    */
---   #define PARTITION_MAX_KEYS	32
+--     где:    
+--       Datum		values[PARTITION_MAX_KEYS]; -- текущее значение полей ключа секционирования, по которым ищем подходящую секцию.
+--       Во всех элементах с индексом большим чем количество аттрибутов ключа, лежит мусор.     
+--       /*
+--        * Maximum number of columns in a partition key
+--        */
+--       #define PARTITION_MAX_KEYS	32
+--   build/pgpro/src/backend/executor/execPartition.c:2692
+--   partition_range_datum_bsearch - править поиск, для тестирования отключить кеш - PARTITION_CACHED_FIND_THRESHOLD
 ```
 
 
@@ -616,53 +618,12 @@ git diff > /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/
 ```
 
 
-```sql
-select pg_backend_pid() as pid, version() as ver;
 
+```c++
 
-drop table if exists grid1 cascade;
-drop table if exists grid2 cascade;
-drop table if exists grid3 cascade;
-
-create table grid1(x bigint, y bigint) partition by range (x);
-create table grid2(x bigint, y bigint) partition by range (x,y);
-create table grid3(x bigint, y bigint, z bigint) partition by range (x,y,z);
-
--- one dim range, ok
-create table g1_part1 partition of grid1 for values from (1) to (7);
-create table g1_part2 partition of grid1 for values from (7) to (11);
--- one dim range, err
-create table g1_part2 partition of grid1 for values from (2) to (4);
-create table g1_part2 partition of grid1 for values from (4) to (8);
-create table g1_part2 partition of grid1 for values from (4) to (12);
-create table g1_part2 partition of grid1 for values from (8) to (10);
-create table g1_part2 partition of grid1 for values from (8) to (12);
-
--- two dim range, ok
-create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
-create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
-create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
-create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
--- two dim range, ok
-create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
-create table g2_part2 partition of grid2 for values from (9,13) to (15,17);
-create table g2_part3 partition of grid2 for values from (15,17) to (19,21);
-create table g2_part4 partition of grid2 for values from (23,21) to (29,27);
--- two dim range, ok
-create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
-create table g2_part2 partition of grid2 for values from (9,13) to (15,17);
-create table g2_part3 partition of grid2 for values from (17,19) to (21,23);
-create table g2_part4 partition of grid2 for values from (23,25) to (29,27);
-
--- BASE TEST
--- two dim range, err
-create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- на нашем теперь тру
-create table g2_part5 partition of grid2 for values from (5,10) to (13,17); -- на нашем теперь сбой на 1 и это верно
-create table g2_part5 partition of grid2 for values from (5,12) to (13,17); -- на нашем теперь сбой на 2 и это верно
 ```
 
-
-```phthon
+```c++
 
 ```
 
