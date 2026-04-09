@@ -619,13 +619,38 @@ git diff > /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/
 
 
 
-```c++
+## Pgsql Hackers
 
-```
+Как создать тред обсуждений в postgresql.org/message-id/flat/ ?
 
-```c++
+Через веб-интерфейс (простой способ)
+Перейдите на страницу списка рассылки, например:
 
-```
+pgsql-hackers (разработка): https://www.postgresql.org/list/pgsql-hackers/
+
+pgsql-general (общие вопросы): https://www.postgresql.org/list/pgsql-general/
+
+Нажмите "New Message" или используйте специальную форму:
+
+https://www.postgresql.org/account/submit-form/
+
+2. Через email (основной способ)
+   Все обсуждения в PostgreSQL идут через email-рассылки. Чтобы создать тред:
+
+Отправьте письмо на адрес рассылки:
+bash
+# Для pgsql-hackers (разработка)
+pgsql-hackers@postgresql.org
+
+# Для pgsql-general (общие вопросы)
+pgsql-general@postgresql.org
+
+# Для pgsql-bugs (ошибки)
+pgsql-bugs@postgresql.org
+Правила формирования thread:
+Новый тред = новое письмо с уникальным Message-ID
+
+Ответ в тред = In-Reply-To: и References: указывают на Message-ID родительского письма
 
 
 
