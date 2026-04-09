@@ -79,7 +79,8 @@ rect(ax, (8, 7), (12, 10), 'p-9', edgecolor='yellow', facecolor='black')
 rect(ax, (6, 10), (13, 17), 'p-6', edgecolor='yellow', facecolor='grey')
 rect(ax, (8, 12), (13, 19), 'p-7', edgecolor='yellow', facecolor='grey')
 
-dot(ax, (3,6),2)
+dot(ax, (3,6),3)
+dot(ax, (15,5),3)
 
 # Настройка отображения
 plt.xlim(0, 25)

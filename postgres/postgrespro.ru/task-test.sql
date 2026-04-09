@@ -1010,9 +1010,35 @@ from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 
 
+drop table if exists grid2 cascade;
+
+create table grid2(x bigint, y bigint) partition by range (x,y);
+
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
 
 
+insert into grid2(x, y) select 15,5;
 
+select * from g2_part3;
+
+drop table if exists grid2 cascade;
+
+create table grid2(x bigint, y bigint) partition by range (x,y);
+
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+
+
+insert into grid2(x, y) select 15,5;
+
+select * from g2_part3;
 
 
 -------------------------------------------------
