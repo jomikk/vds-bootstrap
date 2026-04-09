@@ -116,12 +116,74 @@ create table g2_part5 partition of grid2 for values from (5,15) to (13,17);
 python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py
 ```
 
+Анализ показал что проблема состоит в том, что для выбора применяется подход которое значение левее или правее,
+но этот подход работает только в случае k = 1 и не работает уже при k = 2 так как появляются понятия выше и ниже,
+иначе количество степеней свободы увеличивается.
+
+Основная правка в
+```c++
+/* /src/backend/partitioning/partbounds.c:3714 */
+static int
+partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
+						Oid *partcollation,
+						PartitionBoundInfo boundinfo,
+						PartitionRangeBound *probe, PartitionRangeBound *upper,
+						int32 *cmpval)
+
+```
+
+Основной алгоритм:
+Для того чтобы два n-мерных параллелепипеда (в условии — куба, то есть все стороны равны, 
+но в общем случае — параллелепипеды, заданные диагональю) не пересекались, нужно проверить условие разделения по одной из координатных осей.
+
+Пусть первый параллелепипед задан точками A = (a_1, a_2, ..., a_n) и A' = (a_1', a_2', ..., a_n') , где a_i < a_i' для всех i .
+Второй параллелепипед задан точками B = (b_1, b_2, ..., b_n) и B' = (b_1', b_2', ..., b_n') , где b_i < b_i' для всех i .
+
+Критерий непересечения
+
+Два параллелепипеда не пересекаются тогда и только тогда, когда существует хотя бы одна координата k (от 1 до n ), 
+для которой интервалы проекций на эту ось не пересекаются, то есть:
+
+[a_k, a_k'] \cap [b_k, b_k'] = \varnothing
+
+Это равносильно:
+
+a_k' < b_k \quad \text{или} \quad b_k' < a_k
+
+Пояснение
+
+· Если для какой-то координатной оси проекции двух фигур не пересекаются, 
+то сами фигуры не могут пересекаться — они разделены гиперплоскостью x_k = \text{const} .
+· В n -мерном пространстве пересечение всех проекций — необходимое и достаточное условие пересечения 
+для осно-ориентированных параллелепипедов (выпуклых, с гранями, параллельными координатным гиперплоскостям).
+
+После правки диапазон создает, но неверная организация массива значений областей ключа
+порождает новые ошибки.
+
+Надо исправлять способ организации значений в partdesc->boundinfo, место:
+
+```c++
+static PartitionDesc
+RelationBuildPartitionDesc(Relation rel, bool omit_detached)
+{
+...
+	/*
+	 * Create PartitionBoundInfo and mapping, working in the caller's context.
+	 * This could fail, but we haven't done any damage if so.
+	 */
+	if (nparts > 0)
+//build/pgpro/src/backend/partitioning/partdesc.c:316
+		boundinfo = partition_bounds_create(boundspecs, nparts, key, &mapping);
+...
+//build/pgpro/src/backend/partitioning/partdesc.c:346
+		partdesc->boundinfo = partition_bounds_copy(boundinfo, key);
 
 
 
+```
 
-
-
+Самый простой вариант - задать каждый диапазон отдельно такой что boundinfo->indexes[d] == -1 для значения из `from`
+и номер секции в indexes[d+1] из `to` предложения `for values` из `create table <**table_name**> partition of <**parent_table**>`
 
 
 
