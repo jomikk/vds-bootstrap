@@ -157,6 +157,11 @@ a_k' < b_k \quad \text{или} \quad b_k' < a_k
 · В n -мерном пространстве пересечение всех проекций — необходимое и достаточное условие пересечения 
 для осно-ориентированных параллелепипедов (выпуклых, с гранями, параллельными координатным гиперплоскостям).
 
+
+Проблема существующего алгоритма смешение реализации алгоритма и оптимизации,
+надо сначала реализовать алгоритм с заведомым оверхедом, 
+а потом сделать оптимизацию используя первый как тест результата второго.
+
 После правки диапазон создает, но неверная организация массива значений областей ключа
 порождает новые ошибки.
 
@@ -185,33 +190,75 @@ RelationBuildPartitionDesc(Relation rel, bool omit_detached)
 Самый простой вариант - задать каждый диапазон отдельно такой что boundinfo->indexes[d] == -1 для значения из `from`
 и номер секции в indexes[d+1] из `to` предложения `for values` из `create table <**table_name**> partition of <**parent_table**>`
 
+Проделав эту работу и зафиксировав в патче:
 
+```bash
+git diff > /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/new-search-bound-by-14980.patch
+```
 
-
-
-CLion -> Run -> Attach to Process...
-Test console do `select pg_backend_pid();` and choose process with pid by pg_backend_pid to attach.
+Теперь выполнение кода дает:
 
 ```sql
 select pg_backend_pid() as pid, version() as ver;
 
-
-drop table if exists grid1 cascade;
 drop table if exists grid2 cascade;
-drop table if exists grid3 cascade;
 
-create table grid1(x bigint, y bigint) partition by range (x);
 create table grid2(x bigint, y bigint) partition by range (x,y);
-create table grid3(x bigint, y bigint, z bigint) partition by range (x,y,z);
 
-create table g1_part1 partition of grid1 for values from (1) to (5);
-create table g1_part2 partition of grid1 for values from (5) to (7);
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
 
-create table g2_part1 partition of grid2 for values from (1,3) to (5,11);
-create table g2_part2 partition of grid2 for values from (2, 6) to (4, 10);
 
-create table g3_part1 partition of grid3 for values from (1,3,5) to (7,11,13);
+-- two dim range, err
+create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- ошибка на старом алгоритме, но диапазон подходящий
+create table g2_part8 partition of grid2 for values from (9, 2) to (19, 7); -- ошибка на старом алгоритме, но диапазон подходящий
+create table g2_part9 partition of grid2 for values from (8, 7) to (12, 10); -- ошибка на старом алгоритме, но диапазон подходящий
 
+create table g2_part6 partition of grid2 for values from (6,10) to (13,17); -- ошибка на g2_part1
+create table g2_part7 partition of grid2 for values from (8,12) to (13,17); -- ошибка на g2_part2
+
+
+```
+
+То иллюстрация с помощью python скрипта, иллюстрирует отсутствие каких либо пересечений указанных
+областей значений атрибутов ключа.
+
+```bash
+python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py
+```
+
+Теперь DML: Insert/Update/Delete
+
+Например:
+```sql
+insert into grid2(x, y) select 3,6;
+
+-- build/pgpro/src/backend/executor/execPartition.c:374
+-- Основной поиск подходящей партиции в ExecFindPartitionExtended(...)
+--   If this partitioned table has no partitions or no partition for these values, error out.
+--   get_partition_for_tuple(dispatch, values, isnull
+-- где:    
+--   Datum		values[PARTITION_MAX_KEYS]; -- текущее значение полей ключа секционирования, по которым ищем подходящую секцию.
+--   Во всех элементах с индексом большим чем количество аттрибутов ключа, лежит мусор.     
+--   /*
+--    * Maximum number of columns in a partition key
+--    */
+--   #define PARTITION_MAX_KEYS	32
+```
+
+
+
+
+Подход на CLione
+
+CLion -> Run -> Attach to Process...
+Test console do `select pg_backend_pid();` and choose process with pid by pg_backend_pid to attach.
+
+
+```sql
 /*
 {PARTITIONBOUNDSPEC :strategy r :is_default false :modulus 0 :remainder 0 :listdatums <> :lowerdatums
 (
@@ -232,7 +279,7 @@ create table g3_part1 partition of grid3 for values from (1,3,5) to (7,11,13);
 ) :location -1}
 */
 
-select pt.oid , -- oid секционированной таблицы
+select pt.oid ,     -- oid секционированной таблицы
        pt.relname,  -- имя секционированной таблицы
        p.partnatts, -- количество полей в ключе секционирования.
        pb.oid,      -- oid секции секционированной таблицы
@@ -361,8 +408,6 @@ cd ${task}/${repo}/build/ &&
 cd -
 ```
 
-#### C
-
 
 ```c++
 /* /src/backend/partitioning/partbounds.c:3714 */
@@ -377,7 +422,7 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
 				hi,
 				mid;
 
-    int offset = 0;
+    int offset = -1;
 	int d, partattr;
 	int32 cmpval1,
 	      cmpval2;
@@ -389,8 +434,8 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
 	fprintf(stdout,"\nboundinfo->ndatums = %d need > 1, partnatts = %d\n", boundinfo->ndatums, partnatts);
 	fflush(stdout);
 
-	fprintf(stdout,"\nPartition by range : \n", boundinfo->ndatums, partnatts);
-	fflush(stdout);
+	fprintf(stdout,"\nPartition by range : \n");
+
 	partattr = 0;
 	fprintf(stdout,"New, for values from (");
 	while (partattr < partnatts) {
@@ -440,79 +485,89 @@ partition_range_bsearch(int partnatts, FmgrInfo *partsupfunc,
 	}
 
 	d = 0;
-	while ( d < (boundinfo->ndatums - 1) ) {
+	while ( d < boundinfo->ndatums ) {
+		if ( (boundinfo->indexes[d] == -1) && (boundinfo->indexes[d+1] > -1) ) {
 
-		lower_datums = boundinfo->indexes[d] == -1 ? boundinfo->datums[d] : upper_datums;
-		upper_datums = boundinfo->datums[d+1];
+			/* NOTE: if d == 0 then boundinfo->indexes[d] == -1 else if is error */
+			lower_datums = boundinfo->datums[d];
+			upper_datums = boundinfo->datums[d+1];
 
-		partattr = 0;
-	    while (partattr < partnatts) {
-	   		fprintf(stdout, "datums[%d][%d], indexes = %d", d, partattr, (int)boundinfo->indexes[d]);
-	   		fflush(stdout);
+			/*lower_datums = boundinfo->indexes[d] == -1 ? boundinfo->datums[d] : upper_datums;
+			upper_datums = boundinfo->datums[d+1];*/
 
-	    	/* if upper_datums[partattr] < probe->datums[partattr] then -1 else if upper_datums[partattr] == probe->datums[partattr] then 0 else 1 */
-	    	cmpval1 = DatumGetInt32(FunctionCall2Coll(&partsupfunc[partattr], partcollation[partattr],
-													 upper_datums[partattr], probe->datums[partattr]));
+			partattr = 0;
+			while (partattr < partnatts) {
+				fprintf(stdout, "datums[%d][%d], indexes = %d", d, partattr, (int)boundinfo->indexes[d]);
+				fflush(stdout);
 
-	    	cmpval2 = DatumGetInt32(FunctionCall2Coll(&partsupfunc[partattr], partcollation[partattr],
-													 upper->datums[partattr], lower_datums[partattr]));
+				/* if upper_datums[partattr] < probe->datums[partattr] then -1 else if upper_datums[partattr] == probe->datums[partattr] then 0 else 1 */
+				cmpval1 = DatumGetInt32(FunctionCall2Coll(&partsupfunc[partattr], partcollation[partattr],
+														 upper_datums[partattr], probe->datums[partattr]));
 
-	    	/* Пока неправда ищем наше условие непересечения параллелограммов ключа секцианирования */
-	    	/* datums_lower[partattr], datums_upper[partattr] ;   probe->datums[partattr], upper->datums[partattr]; a,a'; b,b' -> a_k' < b_k \quad \text{или} \quad b_k' < a_k */
-	    	fprintf(stdout, " : A(%lu, %lu), B(%lu, %lu)",  lower_datums[partattr], upper_datums[partattr], probe->datums[partattr], upper->datums[partattr]);
-	    	fprintf(stdout, " : %lu < %lu : %d or %lu < %lu : %d, %d",
-	    		upper_datums[partattr], probe->datums[partattr], cmpval1,
-	    		upper->datums[partattr], lower_datums[partattr], cmpval2,
-	    		partattr);
-	    	fflush(stdout);
+				cmpval2 = DatumGetInt32(FunctionCall2Coll(&partsupfunc[partattr], partcollation[partattr],
+														 upper->datums[partattr], lower_datums[partattr]));
 
-	    	if ( ( cmpval1 < 1 ) || ( cmpval2 < 1 ) ) {
-	    		/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
-				 * далее выход из цикла со значением partnatts++ */
-	    		partattr = partnatts;
-	    		fprintf(stdout, " : [CHECK OK].");
-	    		fflush(stdout);
-	    	}
+				/* Пока неправда ищем наше условие непересечения параллелограммов ключа секцианирования */
+				/* datums_lower[partattr], datums_upper[partattr] ;   probe->datums[partattr], upper->datums[partattr]; a,a'; b,b' -> a_k' < b_k \quad \text{или} \quad b_k' < a_k */
+				fprintf(stdout, " : A(%lu, %lu), B(%lu, %lu)",  lower_datums[partattr], upper_datums[partattr], probe->datums[partattr], upper->datums[partattr]);
+				fprintf(stdout, " : %lu < %lu : %d or %lu < %lu : %d, %d",
+					upper_datums[partattr], probe->datums[partattr], cmpval1,
+					upper->datums[partattr], lower_datums[partattr], cmpval2,
+					partattr);
+				fflush(stdout);
 
-	    	if ( (upper_datums[partattr] <= probe->datums[partattr])||(upper->datums[partattr] <= lower_datums[partattr]) ) {
-	    		/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
-	    		 * далее выход из цикла со значением partnatts++ */
-	    		/*partattr = partnatts;*/
-	    		fprintf(stdout, " : [check ok].");
-	    		fflush(stdout);
-	    	}
+				if ( ( cmpval1 < 1 ) || ( cmpval2 < 1 ) ) {
+					/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
+					 * далее выход из цикла со значением partnatts++ */
+					partattr = partnatts;
+					fprintf(stdout, " : [CHECK OK].");
+					fflush(stdout);
+				}
 
-	    	partattr++;
-	    	fprintf(stdout,"\n");
-	    	fflush(stdout);
-		}
-		fprintf(stdout,"\n");
-		fflush(stdout);
+				if ( (upper_datums[partattr] <= probe->datums[partattr])||(upper->datums[partattr] <= lower_datums[partattr]) ) {
+					/* Диапазон (Range) партиции (с порядковым номером - d) проверку прошел - пересечений с диапазоном новой партиции нет,
+					 * далее выход из цикла со значением partnatts++ */
+					/*partattr = partnatts;*/
+					fprintf(stdout, " : [check ok].");
+					fflush(stdout);
+				}
 
-		if (partattr == partnatts) {
-			/* Выполнение этого условия означает что в цикле while по partattr на всех проекциях значений есть пересечение диапазонов.
-			 * Поэтому можно дальше не проверять диапазоны партиций
-			 */
-			fprintf(stdout,"Err, new ragen !!! indexes = %d \n", (int)boundinfo->indexes[d]);
+				partattr++;
+				fprintf(stdout,"\n");
+				fflush(stdout);
+			}
+			fprintf(stdout,"\n");
 			fflush(stdout);
-			offset = d;
-			d = boundinfo->ndatums; /*нашли с кем пересекаемся далее искать не надо диапазон уже не годится */
+
+			if (partattr == partnatts) {
+				/* Выполнение этого условия означает что в цикле while по partattr на всех проекциях значений есть пересечение диапазонов.
+				 * Поэтому можно дальше не проверять диапазоны партиций
+				 */
+				fprintf(stdout,"Err, new ragen !!! indexes = %d \n", (int)boundinfo->indexes[d]);
+				fflush(stdout);
+				offset = d;
+				d = boundinfo->ndatums + 3; /*нашли с кем пересекаемся далее искать не надо диапазон уже не годится */
+			}
+			d+=2;
 		}
-		d++;
+		else {
+			d++;
+		}
 	}
 
-	if ( d > boundinfo->ndatums ) {
+	if ( d > (boundinfo->ndatums + 3) ) {
 		fprintf(stdout,"ERROR : new ragen.\n");
 		fflush(stdout);
 	}
 	else {
-		offset = d;
+		/*offset = d;*/
 		fprintf(stdout,"OK : new ragen.\n");
 		fflush(stdout);
 	}
 
-    /* If you comment this out, the old algorithm will work. */
+	/* If you comment this out, the old algorithm will work.*/
     return offset;
+
 
 ```
 
