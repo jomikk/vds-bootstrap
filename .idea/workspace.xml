@@ -19,9 +19,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/bbf682f6-b916-43a2-add8-8f3c069783f3.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/bbf682f6-b916-43a2-add8-8f3c069783f3.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -69,6 +68,7 @@
     "Makefile Target.print-cxx.executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "Python.Task-PGPRO-14980.executor": "Run",
+    "Python.python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py.executor": "Run",
     "RunOnceActivity.RadMigrateCodeStyle": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
@@ -117,7 +117,7 @@
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/.jomikk/tasks/pgpro-13400" />
     </key>
   </component>
-  <component name="RunManager" selected="Python.Task-PGPRO-14980">
+  <component name="RunManager" selected="Python.python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py">
     <configuration name="checkout" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
       <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/Makefile" target="checkout" workingDirectory="" arguments="">
         <envs />
@@ -132,12 +132,6 @@
     </configuration>
     <configuration name="config" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
       <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/Makefile" target="config" workingDirectory="" arguments="">
-        <envs />
-      </makefile>
-      <method v="2" />
-    </configuration>
-    <configuration name="init" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
-      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action/mpg.mk" target="init" workingDirectory="" arguments="">
         <envs />
       </makefile>
       <method v="2" />
@@ -164,13 +158,35 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
+    <configuration name="python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py" type="PythonConfigurationType" factoryName="Python" temporary="true">
+      <module name="notes-by" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/postgres/postgrespro.ru" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="Python.python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py" />
         <item itemvalue="Python.Task-PGPRO-14980" />
         <item itemvalue="Makefile Target.clone" />
         <item itemvalue="Makefile Target.config" />
         <item itemvalue="Makefile Target.checkout" />
-        <item itemvalue="Makefile Target.init" />
       </list>
     </recent_temporary>
   </component>
@@ -400,6 +416,7 @@
       <workItem from="1775452603879" duration="7703000" />
       <workItem from="1775540184566" duration="34097000" />
       <workItem from="1775622984268" duration="35239000" />
+      <workItem from="1775711543345" duration="7267000" />
     </task>
     <servers />
   </component>

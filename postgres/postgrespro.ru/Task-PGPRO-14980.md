@@ -75,6 +75,57 @@ ss -xlp | grep .s.PGSQL.
 # coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
+## Description of the issue.
+
+При создании секций (create table <**table_name**> partition of <**parent_table**>) секционированной таблиц
+со стратегией секционирования по диапазонам, ключ секционирования может включать несколько столбцов (атрибутов) 
+или выражений (до 32, этот предел можно изменить при сборке Postgres Pro, константа PARTITION_MAX_KEYS).
+
+Множество значений атрибутов ключа секционирования одной секции, будем называть областью значений ключа (секции),
+которая (область) в k-мерном пространстве (всех возможных) значений k-атрибутов представляет собой k-мерный параллелепипед.
+
+Ожидаемым условием создания секции является отсутствие пересечений областей значений ключа всех секций 
+в секционируемой таблице.
+
+Рассмотрим пример секционированной таблиц и ключом секционирования из двух атрибутов:
+
+```sql
+drop table if exists grid2 cascade;
+
+create table grid2(x bigint, y bigint) partition by range (x,y);
+
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
+```
+
+Создание секции с диапазоном ключа секционирования для секции от (5,15) до (13,17), обнаруживает ошибку.
+
+```sql
+create table g2_part5 partition of grid2 for values from (5,15) to (13,17);
+-- [42P17] ERROR: partition "g2_part5" would overlap partition "g2_part1"
+```
+
+Если, считать, что границы диапазона значений ключа секционирования это 
+точки главной диагонали соответствующего многомерного параллелепипеда пространства значений атрибутов.
+То иллюстрация с помощью python скрипта, иллюстрирует отсутствие каких либо пересечений указанных
+областей значений атрибутов ключа.
+
+```bash
+python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py
+```
+
+
+
+
+
+
+
+
+
+
+
 
 CLion -> Run -> Attach to Process...
 Test console do `select pg_backend_pid();` and choose process with pid by pg_backend_pid to attach.
