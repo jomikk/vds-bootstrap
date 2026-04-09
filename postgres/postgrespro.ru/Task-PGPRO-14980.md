@@ -77,6 +77,12 @@ ss -xlp | grep .s.PGSQL.
 
 ## Description of the issue.
 
+Предыстория
+
+> Implement table partitioning.
+> [2016-12-07 18:20:01] Re: [COMMITTERS] pgsql: Implement table partitioning.
+> Thread: https://www.postgresql.org/message-id/flat/20161208191122.GF23417%40tamriel.snowman.net#f889fd1f615ca1d6079a4356b6247d3c
+
 При создании секций (create table <**table_name**> partition of <**parent_table**>) секционированной таблиц
 со стратегией секционирования по диапазонам, ключ секционирования может включать несколько столбцов (атрибутов) 
 или выражений (до 32, этот предел можно изменить при сборке Postgres Pro, константа PARTITION_MAX_KEYS).
@@ -671,8 +677,13 @@ create table g2_part5 partition of grid2 for values from (5,12) to (13,17); -- �
 export task=~/task/14980
 
 export pg=ent-master
-export up=origin/14980-ent-master
-# export up=origin/ent-master
+
+# export up=origin/14980-ent-master
+
+# Fix for memory leakage (ExprContext)
+export up='b29a79fa5560d09ca6ffae181ed88f1dcb36a7ee'
+
+
 export port=5432
 
 #export pg=ent-18

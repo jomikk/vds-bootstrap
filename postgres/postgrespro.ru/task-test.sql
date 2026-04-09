@@ -818,7 +818,7 @@ select pg_backend_pid() as pid, version();
 -- 500_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000, 3_500_000,
 -- 4_000_000, 4_500_000, 5_000_000, 5_500_000, 6_000_000, 6_500_000,
 
-set test.rows = 7_000_000;
+set test.rows = 3_000_000;
 
 create extension if not exists pgpro_gbtree;
 
