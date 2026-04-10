@@ -10,63 +10,29 @@ def dot(ax, point, radius=1, color='red'):
     return dot
 
 def range(ax, lower, upper, label='', facecolor='blue', edgecolor='red', alpha=0.5):
-    """
-    Рисует прямоугольник по главной диагонали
-
-    Параметры:
-    ax - оси matplotlib
-    a - кортеж (x1, y1) - первая точка главной диагонали
-    b - кортеж (x2, y2) - вторая точка главной диагонали
-    label - текст надписи
-    edgecolor - цвет границы
-    facecolor - цвет заливки
-    alpha - прозрачность (0-1)
-    """
     x1, y1 = lower
     x2, y2 = upper
 
-    # Вычисляем левый нижний угол (min по x и min по y)
-    x_min = min(x1, x2)
-    y_min = min(y1, y2)
+    x_min, y_min = (min(x1, x2), min(y1, y2))
+    width, height  = (abs(x2 - x1), abs(y2 - y1))
 
-    # Вычисляем ширину и высоту
-    width = abs(x2 - x1)
-    height = abs(y2 - y1)
+    range = patches.Rectangle((x_min, y_min), width, height, facecolor=facecolor, edgecolor=edgecolor, alpha=alpha)
 
-    # Создаем прямоугольник
-    range = patches.Rectangle(
-        (x_min, y_min),  # левый нижний угол
-        width,
-        height,
-        edgecolor=edgecolor,
-        facecolor=facecolor,
-        alpha=alpha
-    )
-
-    # Добавляем на оси
     ax.add_patch(range)
 
-    # Добавляем текст (по центру или в указанной позиции)
     if label:
-        # Позиция для текста - центр прямоугольника
-        text_x = x_min
-        text_y = y_min
-
-        # Автоматически выбираем цвет текста для контраста
-        # (можно оставить фиксированный или вычислять)
-        ax.text(text_x, text_y, label,
-                fontsize=8,
-                color='white',
-                ha='left',
-                va='bottom'
-                )
+        text_x, text_y = (x_min, y_min)
+        ax.text(text_x, text_y, label, fontsize=8, color='white', ha='left', va='bottom')
 
     return range
 
-# Создаем фигуру и оси
 fig, ax = plt.subplots()
 
-dot(ax, (3, 6, ), 3)
+
+# Add your ranges and dots. -----------
+
+dot(ax, (10, 16, ), 15)
+dot(ax, (15,5, ), 15)
 range(ax, (1, 3, ), (7, 11, ),'p-0')
 range(ax, (7, 11, ), (13, 15, ),'p-1')
 range(ax, (13, 15, ), (15, 17, ),'p-2')
@@ -91,9 +57,9 @@ range(ax, (8, 7, ), (12, 10, ),'p-6')
 # dot(ax, (3,6),3)
 # dot(ax, (15,5),3)
 
-# Настройка отображения
+# Show. -------------------------------
 plt.xlim(0, 25)
 plt.ylim(0, 25)
 plt.gca().set_aspect('equal')
-plt.grid(True, alpha=0.3)  # Добавил сетку для наглядности
+plt.grid(True, alpha=0.3)
 plt.show()

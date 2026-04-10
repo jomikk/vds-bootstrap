@@ -129,7 +129,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 #### PGPRO-17144 - [Налог-Сервис ФНС России] Ошибки could not find block containing chunk при выполнении функции
 [PGPRO-17144](https://jira.postgrespro.ru/browse/PGPRO-17144)
-> Нет результата.
+> Нет результата. Воспроизведение получить не удалось.
+> None: 2026-04-10
 
 #### PGPRO-8937 - Тест src/test/recovery/t/007_sync_rep.pl периодически падает
 [PGPRO-8937 ](https://jira.postgrespro.ru/browse/PGPRO-8937)
@@ -384,4 +385,27 @@ select * from pg_file_settings where error is not null;
 
 4. Навигация по истории курсора
    Windows/Linux: Ctrl + Shift + E
+
+[7]
+
+В IT (и особенно в разработке ПО, GUI, графике) правильный термин зависит от контекста:
+
+Opacity — самый точный и технический термин. Означает степень непрозрачности.
+
+Пример: setOpacity(0.5f);
+
+Transparency — свойство прозрачности (антоним Opacity).
+
+Пример: Enable transparency.
+
+Alpha (канал) — используется для описания прозрачности в цветовых моделях (RGBA).
+
+Пример: Alpha blending, Alpha channel.
+
+Какой термин выбрать?
+Форма / Окно (Window/Form): Чаще используют Opacity (например, Window Opacity).
+
+Изображение (Image/Texture): Используют Alpha или Transparency.
+
+Web (CSS): Используют opacity (свойство) или transparent (значение).
 
