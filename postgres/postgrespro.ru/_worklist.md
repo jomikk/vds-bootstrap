@@ -123,6 +123,14 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+#### PGPRO-17912 - [gbtree] Возможность создания глобального индекса по столбцу, входящему в PK
+[PGPRO-17912](https://jira.postgrespro.ru/browse/PGPRO-17912)
+> Highest
+
+#### PGPRO-16206 - [gbtree] Поддержка ON CONFLICT action
+[PGPRO-16206](https://jira.postgrespro.ru/browse/PGPRO-16206)
+> 
+
 #### PGPRO-14980 - [part_by_ref] Секционирование по ссылке на глобальный уникальный индекс
 [PGPRO-14980](https://jira.postgrespro.ru/browse/PGPRO-14980)
 > 
@@ -409,3 +417,17 @@ Alpha (канал) — используется для описания проз
 
 Web (CSS): Используют opacity (свойство) или transparent (значение).
 
+[8]
+
+Быстрое решение (для текущего проекта)
+File → Settings (Windows/Linux) или CLion → Preferences (macOS)
+
+Build, Execution, Deployment → Python Interpreter
+
+В выпадающем списке выберите System Interpreter:
+
+Нажмите на шестерёнку ⚙ → Add
+
+Выберите System Interpreter
+
+Укажите путь /usr/bin/python или выберите из списка

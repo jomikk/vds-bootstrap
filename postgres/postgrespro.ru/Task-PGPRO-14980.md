@@ -77,6 +77,8 @@ ss -xlp | grep .s.PGSQL.
 
 ## Description of the issue.
 
+Название для треда: Partition by range with partition key of k columns
+
 Предыстория
 
 > Implement table partitioning.
