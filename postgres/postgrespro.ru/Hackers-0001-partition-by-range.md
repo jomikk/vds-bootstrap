@@ -189,16 +189,28 @@ cd -
 Содержимое файла:
 ```bash
 git diff --patch --no-prefix master > my_feature.patch
+
+git diff --patch --no-prefix > ${notes}/.patch
+
+git diff --patch --no-prefix > ${notes}/poc-partition-by-range-v1.patch
+
+git diff --patch --no-prefix > ${notes}/Hackers-0001-partition-by-range-scratch.patch
 ```
 
 
 ## Letter PoC
 
-#### Subject: 
+PoC - Proof of concept
+
+#### Subject by RU 
+
+[PATCH v1] PoC 
+
+#### Subject by EN
 
 [PATCH v1] Partition by range with partition key of k columns
 
-#### Body:
+#### Body by RU:
 
 Hackers, Hi!
 
