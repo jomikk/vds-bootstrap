@@ -165,18 +165,40 @@ cd ${task}/${repo} && (
 cd -
 ```
 
+## Правила оформления.
 
-## Description of the issue.
+#### Тема письма (Subject)
 
-Инфо:
+Тема должна четко идентифицировать этап работы и тип контента.
 
-> Implement table partitioning.
-> [2016-12-07 18:20:01] Re: [COMMITTERS] pgsql: Implement table partitioning.
-> Thread: https://www.postgresql.org/message-id/flat/20161208191122.GF23417%40tamriel.snowman.net#f889fd1f615ca1d6079a4356b6247d3c
+Обсуждение без патча: Просто заголовок идеи.
+> Пример: "Potential memory leak in logical decoding of subtransactions"
+
+Предложение патча (RFC): Префикс [PATCH]. Если версий несколько — vN.
+> Пример: [PATCH v1] Add pg_stat_statements info for utility commands
+
+Готовый патч с коммит-фестом: Обязателен префикс [PATCH] и ссылка на запись в CommitFest.
+> Примар: [PATCH] CF 2024-07: Implement waiting for parallel apply workers
+
+#### Формат вложения патча (.patch)
+
+Патч прикрепляется к письму как вложение, а не вставляется в тело письма (исключение: маленький однострочный патч).
+
+Имя файла: Строчные буквы, дефис вместо подчеркивания (пример: v2-0001-Add-wait-events-for-slru.patch).
+
+Содержимое файла:
+```bash
+git diff --patch --no-prefix master > my_feature.patch
+```
 
 
-Название для треда: 
-> Partition by range with partition key of k columns
+## Letter PoC
+
+#### Subject: 
+
+[PATCH v1] Partition by range with partition key of k columns
+
+#### Body:
 
 Hackers, Hi!
 
@@ -298,6 +320,13 @@ B = (b_1, b_2, ..., b_n) и B' = (b_1', b_2', ..., b_n'), где b_i < b_i' дл
 
 
 
+## Description of the issue.
+
+Инфо:
+
+> Implement table partitioning.
+> [2016-12-07 18:20:01] Re: [COMMITTERS] pgsql: Implement table partitioning.
+> Thread: https://www.postgresql.org/message-id/flat/20161208191122.GF23417%40tamriel.snowman.net#f889fd1f615ca1d6079a4356b6247d3c
 
 
 
