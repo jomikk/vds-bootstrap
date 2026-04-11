@@ -19,6 +19,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/bbf682f6-b916-43a2-add8-8f3c069783f3.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/bbf682f6-b916-43a2-add8-8f3c069783f3.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Hackers-0001-partition-by-range.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Hackers-0001-partition-by-range.md" afterDir="false" />
     </list>
@@ -422,6 +423,8 @@
       <workItem from="1775805240442" duration="15184000" />
       <workItem from="1775851041033" duration="4190000" />
       <workItem from="1775896760540" duration="8155000" />
+      <workItem from="1775922619660" duration="4703000" />
+      <workItem from="1775936415610" duration="8633000" />
     </task>
     <servers />
   </component>
