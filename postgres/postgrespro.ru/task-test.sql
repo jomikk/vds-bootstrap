@@ -1002,11 +1002,213 @@ create UNLOGGED table order_items (
 -- [0A000] ERROR: cannot specify default tablespace for partitioned relations
 
 
+insert into order_items(items_id, order_id)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+-- ----------------------------------------------------------------------------
+
+select * from pg_config where name in ('PGPRO_EDITION', 'PGPRO_VERSION');
+
+
+select pg_backend_pid() as pid, version();
+
+-- посмотрим потребление памяти по значениям:
+-- 500_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000, 3_500_000,
+-- 4_000_000, 4_500_000, 5_000_000, 5_500_000, 6_000_000, 6_500_000, 7_000_000
+
+set test.rows = 7_000_000;
+
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+                        order_id int,
+                        order_range int,
+                        constraint order_range_pk primary key(order_range)
+) partition by range(order_range);
+
+create table p1 partition of orders for values from (1) to (1_000_000);
+create table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
+
+insert into orders(order_id, order_range)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+
+create table order_items (
+                             items_id int,
+                             order_id int,
+                             constraint order_items_fk foreign key(order_id) references orders(order_id)
+) partition by reference(order_items_fk);
 
 insert into order_items(items_id, order_id)
 select g.item, g.item
 from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 
+select * from order_items;
+
+select 'orders' as object, pg_relation_filepath('orders') as path
+union select 'p1' as object, pg_relation_filepath('p1') as path
+union select 'p2' as object, pg_relation_filepath('p2') as path
+union select 'p3' as object, pg_relation_filepath('p3') as path
+union select 'p4' as object, pg_relation_filepath('p4') as path
+-- union select 'p5' as object, pg_relation_filepath('p5') as path
+union select 'orders_gidx' as object, pg_relation_filepath('orders_gidx');
+
+
+
+set test.rows = 7_000_000;
+
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders ( order_id int, order_range int primary key) partition by range(order_range);
+
+
+create table p1 partition of orders for values from (1) to (1_000_000);
+create table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
+
+insert into orders(order_id, order_range)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+
+create unique index orders_gidx on p1 using gbtree (order_range);
+create unique index orders_gidx on p1 using gbtree (order_id);
+
+create unique index orders_gidx on orders using gbtree (order_id,order_id);
+--  column "order_id" of global index cannot be duplicated
+
+create unique index orders_gidx1 on orders using gbtree (order_id);
+
+-- Проверили, что нет утечки памяти от того что в случае когда поле индекса не найдено нет pfree(attname),
+-- которое есть только когда нашли
+do $$
+declare
+    item int = 0;
+begin
+    while true
+        loop
+            raise notice 'item : %', item;
+            item := item + 1;
+            begin
+               create unique index orders_gidx on orders using gbtree (order_id);
+            exception
+               when others then
+                  raise notice 'exception by create unique index orders_gidx';
+            end;
+            perform pg_sleep(1);
+        end loop;
+end;
+$$;
+
+
+-- =====================================================================================================================
+-- Playback 4
+-- =====================================================================================================================
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders ( order_id int, order_range int primary key) partition by range(order_range);
+
+create table p1 partition of orders for values from (minvalue ) to (0);
+
+create table ext_p2 (order_id int, order_range int primary key) partition by range(order_range);
+alter table orders attach partition ext_p2 for values from (0) to (maxvalue);
+
+drop table if exists t1;
+create table t1 (order_range int primary key);
+
+-- Executable action 1 or 2
+
+
+-- Action 1, build on the task branch (17912-ent-master)
+create unique index p1_gidx on p1 using gbtree (order_range);
+-- [42809] ERROR: cannot create a global index on non-partitioned table "p1"
+create unique index t1_gidx on t1 using gbtree (order_range);
+-- [42809] ERROR: cannot create a global index on non-partitioned table "t1"
+create unique index ext_p2_gidx on ext_p2 using gbtree (order_range);
+-- [42809] ERROR: cannot create a global index on partition
+
+
+-- Action 2, apply the patch and build on the task branch (17912-ent-master)
+/*
+diff --git a/src/backend/commands/indexcmds.c b/src/backend/commands/indexcmds.c
+index 21733d4a58d..48fb059b33c 100644
+--- a/src/backend/commands/indexcmds.c
++++ b/src/backend/commands/indexcmds.c
+@@ -615,11 +615,11 @@ DefineIndex(Oid tableId,
+ 	{
+ 		global_index = true;
+
+-		if (get_rel_relkind(tableId) != RELKIND_PARTITIONED_TABLE)
++		/*if (get_rel_relkind(tableId) != RELKIND_PARTITIONED_TABLE)
+ 			ereport(ERROR,
+ 					(errcode(ERRCODE_WRONG_OBJECT_TYPE),
+ 					 errmsg("cannot create a global index on non-partitioned table \"%s\"",
+-							get_rel_name(tableId))));
++							get_rel_name(tableId))));*/
+
+ 		if (stmt->indexIncludingParams)
+ 		{
+*/
+create unique index p1_gidx on p1 using gbtree (order_range);
+-- [42809] ERROR: cannot create a global index on partition
+
+
+-- Note: Compare the error message of actions 1 and 2
+
+-- =====================================================================================================================
+-- =====================================================================================================================
+
+
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders ( order_id int, order_range int primary key) partition by range(order_range);
+
+create table p1 partition of orders for values from (minvalue ) to (0);
+
+drop table if exists ext_p2;
+create table ext_p2 (order_id int, order_range int primary key) partition by range(order_range);
+
+-- Action 1
+create unique index ext_p2_gidx on ext_p2 using gbtree (order_range);
+
+-- Action 2
+create unique index ext_p2_gidx on ext_p2 using gbtree (order_id);
+
+-- One resault
+alter table orders attach partition ext_p2 for values from (0) to (maxvalue);
+-- [42809] ERROR: cannot attach table "ext_p2" because it contains global index
+--   Detail: Table "ext_p2" contains global index "ext_p2_gidx".
+
+
+drop table if exists t1;
+create table t1 (order_range int primary key);
+
+-- Executable action 1 or 2
+
+
+-- Action 1, build on the task branch (17912-ent-master)
+create unique index p1_gidx on p1 using gbtree (order_range);
+-- [42809] ERROR: cannot create a global index on non-partitioned table "p1"
+create unique index t1_gidx on t1 using gbtree (order_range);
+-- [42809] ERROR: cannot create a global index on non-partitioned table "t1"
+
+
+
+
+
+
+
+
 
 
 
@@ -1041,88 +1243,20 @@ insert into grid2(x, y) select 15,5;
 select * from g2_part3;
 
 
--------------------------------------------------
--- Test for composite global index and cascade operations.
---
-CREATE TABLE orders (
-                        order_id bigint,
-                        order_date date,
-                        customer_id int,
-                        order_status int,
-                        order_total numeric,
-                        order_ident numeric,
-                        CONSTRAINT orders_pk PRIMARY KEY(order_date)
-) PARTITION BY RANGE(order_date);
+drop table test_part cascade ;
+CREATE TABLE test_part (
+                           id INT,
+                           created_at DATE,
+                           data TEXT
+) PARTITION BY RANGE (created_at);
 
-CREATE TABLE q1_2026 PARTITION OF orders FOR VALUES FROM ('2026-01-01') TO ('2026-04-01');
-CREATE TABLE q2_2026 PARTITION OF orders FOR VALUES FROM ('2026-04-01') TO ('2026-07-01');
-CREATE TABLE q3_2026 (
-                         customer_id int,
-                         order_id bigint,
-                         order_status int,
-                         order_ident numeric,
-                         order_total numeric,
-                         order_date date NOT NULL
-) PARTITION BY RANGE(order_date);
-CREATE TABLE q3_2026_1 PARTITION OF q3_2026 FOR VALUES FROM ('2026-07-01') TO ('2026-08-01');
-CREATE TABLE q3_2026_2 PARTITION OF q3_2026 FOR VALUES FROM ('2026-08-01') TO ('2026-09-01');
-CREATE TABLE q3_2026_3 PARTITION OF q3_2026 FOR VALUES FROM ('2026-09-01') TO ('2026-10-01');
-ALTER TABLE orders ATTACH PARTITION q3_2026 FOR VALUES FROM ('2026-07-01') TO ('2026-10-01');
+-- Создаем секцию
+CREATE TABLE test_part_2024 PARTITION OF test_part
+    FOR VALUES FROM ('2024-01-01') TO ('2025-01-01');
 
-CREATE UNIQUE INDEX orders_gidx ON orders USING gbtree (order_id, order_ident);
-
-CREATE TABLE order_items (
-                             order_id bigint,
-                             product_id int,
-                             unit_price numeric,
-                             quantity int,
-                             order_ident numeric,
-                             CONSTRAINT order_items_fk FOREIGN KEY(order_ident, order_id) REFERENCES orders(order_ident, order_id)
-                                 ON UPDATE CASCADE ON DELETE CASCADE
-) PARTITION BY REFERENCE(order_items_fk);
-
-\d+ order_items
-
-INSERT INTO orders (order_id, customer_id, order_date, order_status, order_total, order_ident) VALUES
-                                                                                                   (102, 502, '2026-02-01', 1, 75, 102.102),
-                                                                                                   (104, 503, '2026-08-08', 1, 70, 104.104);
-
-INSERT INTO order_items (order_id, product_id, unit_price, quantity, order_ident) VALUES
-                                                                                      (102, 10005, 90, 20, 102.102),
-                                                                                      (104, 10002, 140, 5, 104.104);
-
-SELECT tableoid::regclass, * FROM orders ORDER BY order_date;
-SELECT tableoid::regclass, * FROM order_items ORDER BY order_id, order_ident, product_id;
-
--- Delete cascade
-DELETE FROM orders WHERE order_date = '2026-02-01';
-
--- Should be 1 tuple
-SELECT tableoid::regclass, * FROM orders ORDER BY order_date;
--- Should be 1 tuple
-SELECT tableoid::regclass, * FROM order_items ORDER BY order_id, order_ident, product_id;
-
--- Update cascade
-UPDATE orders SET order_ident = order_ident * 10 WHERE order_id = 104 AND order_ident = 104.104;
-
--- Should be order_ident = 1041.04
-SELECT tableoid::regclass, * FROM orders ORDER BY order_date;
--- Should be order_ident = 1041.04
-SELECT tableoid::regclass, * FROM order_items ORDER BY order_id, order_ident, product_id;
-
-DROP TABLE order_items;
-DROP TABLE orders;
+-- Пытаемся создать индекс напрямую на секции с указанием GLOBAL
+-- Это вызовет ошибку в некоторых СУБД (Oracle) или при эмуляции
+CREATE INDEX idx_global ON test_part_2024 using gbtree(id);
 
 
 
-CREATE TABLE p (a int, b int) PARTITION BY RANGE (a);
-CREATE TEMP TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);
-
-
-
-then without closing that one, in another session repeat the second
-command:
-
-
-
-alvherre=# CREATE TEMP TABLE p1 PARTITION OF p FOR VALUES FROM (0) TO (10);

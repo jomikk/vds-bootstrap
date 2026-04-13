@@ -1,0 +1,18 @@
+diff --git a/src/backend/commands/indexcmds.c b/src/backend/commands/indexcmds.c
+index 21733d4a58d..48fb059b33c 100644
+--- a/src/backend/commands/indexcmds.c
++++ b/src/backend/commands/indexcmds.c
+@@ -615,11 +615,11 @@ DefineIndex(Oid tableId,
+ 	{
+ 		global_index = true;
+ 
+-		if (get_rel_relkind(tableId) != RELKIND_PARTITIONED_TABLE)
++		/*if (get_rel_relkind(tableId) != RELKIND_PARTITIONED_TABLE)
+ 			ereport(ERROR,
+ 					(errcode(ERRCODE_WRONG_OBJECT_TYPE),
+ 					 errmsg("cannot create a global index on non-partitioned table \"%s\"",
+-							get_rel_name(tableId))));
++							get_rel_name(tableId))));*/
+ 
+ 		if (stmt->indexIncludingParams)
+ 		{
