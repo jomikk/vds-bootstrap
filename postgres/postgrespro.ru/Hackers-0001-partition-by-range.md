@@ -228,7 +228,6 @@ PoC - Proof of concept
 
 [PATCH PoC] SQL Partitioning Range Comparison Discussion
 
-
 #### Body by RU:
 
 Hackers, Hi!
@@ -312,11 +311,14 @@ plt.grid(True, alpha=0.3)
 plt.show()
 ```
 
+
+[Исключено из сообщения]
 Кажется, текущее затруднение с созданием секции, вызвано обобщением реализованного в коде алгоритма логарифмического поиска 
 для случая ключа секционирования с одним атрибутом на случай n - атрибутного ключа с n > 1. Проблема состоит в том, 
 что для выбора применяется подход - значение левее или правее, но этот подход работает только в случае n = 1 
 и не работает при n = 2 так как появляются понятия выше и ниже, в случае n = 3 добавляются ближе и дальше 
 и так далее т.е. количество степеней свободы увеличивается с ростом n.
+
 
 Приведем обобщенное рассуждение:
 
@@ -343,6 +345,42 @@ B = (b_1, b_2, ..., b_n) и B' = (b_1', b_2', ..., b_n'), где b_i < b_i' дл
 
 Предлагаемый мной экспериментальный патч (partition-by-range-v1.patch), вносит в исходный код правки с
 описным подходом, чтобы секция из примера могла быть создана. 
+
+
+[Исключено из сообщения]
+Теперь выполнение кода дает:
+
+```sql
+select pg_backend_pid() as pid, version() as ver;
+
+drop table if exists grid2 cascade;
+
+create table grid2(x bigint, y bigint) partition by range (x,y);
+
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
+
+-- two dim range, err
+create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- ошибка на старом алгоритме, но диапазон подходящий
+create table g2_part8 partition of grid2 for values from (9, 2) to (19, 7); -- ошибка на старом алгоритме, но диапазон подходящий
+create table g2_part9 partition of grid2 for values from (8, 7) to (12, 10); -- ошибка на старом алгоритме, но диапазон подходящий
+
+create table g2_part6 partition of grid2 for values from (6,10) to (13,17); -- ошибка должна быть на g2_part1
+create table g2_part7 partition of grid2 for values from (8,12) to (13,17); -- ошибка должна быть на g2_part2
+
+
+
+
+```
+То иллюстрация с помощью python скрипта, иллюстрирует отсутствие каких либо пересечений указанных
+областей значений атрибутов ключа.
+```bash
+python ${notes}/Task-PGPRO-14980.py
+```
+
 
 Кроме того алгоритм определения секции нового ключа при операции `insert` в текущей реализации еще более загадочен,
 в моем патче это исправляется.
@@ -465,8 +503,6 @@ Or would adding an override for the range comparison operator be a more flexible
 I would like to hear your opinion, dear hackers!
 
 
-
-
 ## Description of the issue.
 
 Инфо:
@@ -474,9 +510,6 @@ I would like to hear your opinion, dear hackers!
 > Implement table partitioning.
 > [2016-12-07 18:20:01] Re: [COMMITTERS] pgsql: Implement table partitioning.
 > Thread: https://www.postgresql.org/message-id/flat/20161208191122.GF23417%40tamriel.snowman.net#f889fd1f615ca1d6079a4356b6247d3c
-
-
-
 
 При создании секций (create table <**table_name**> partition of <**parent_table**>) секционированной таблиц
 со стратегией секционирования по диапазонам, ключ секционирования может включать несколько столбцов (атрибутов)
@@ -488,40 +521,7 @@ I would like to hear your opinion, dear hackers!
 Ожидаемым условием создания секции является отсутствие пересечений областей значений ключа всех секций
 в секционируемой таблице.
 
-Рассмотрим пример секционированной таблиц и ключом секционирования с двумя атрибутами:
-
-```sql
-drop table if exists grid2 cascade;
-
-create table grid2(x bigint, y bigint) partition by range (x,y);
-
-create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
-create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
-create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
-create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
-```
-
-Создание секции с диапазоном ключа секционирования для секции от (5,15) до (13,17), обнаруживает ошибку.
-
-```sql
-create table g2_part5 partition of grid2 for values from (5,15) to (13,17);
--- [42P17] ERROR: partition "g2_part5" would overlap partition "g2_part1"
-```
-
-Если, считать, что границы диапазона значений ключа секционирования это
-точки главной диагонали соответствующего многомерного параллелепипеда пространства значений атрибутов.
-То иллюстрация с помощью python скрипта, иллюстрирует отсутствие каких либо пересечений указанных
-областей значений атрибутов ключа.
-
-```bash
-python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py
-```
-
-Анализ показал что проблема состоит в том, что для выбора применяется подход - значение которое левее или правее,
-но этот подход работает только в случае k = 1 и не работает уже при k = 2 так как появляются понятия выше и ниже,
-и далее, количество степеней свободы увеличивается с ростом k.
-
-Основная правка в
+Первая правка в
 ```c++
 /* /src/backend/partitioning/partbounds.c:3714 */
 static int
@@ -594,40 +594,115 @@ RelationBuildPartitionDesc(Relation rel, bool omit_detached)
 Проделав эту работу и зафиксировав в патче:
 
 ```bash
-git diff > /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/new-search-bound-by-14980.patch
+git diff > ${notes}/new-search-bound-by-14980.patch
 ```
 
-Теперь выполнение кода дает:
+#### Заметка про переопределение оператора
 
 ```sql
-select pg_backend_pid() as pid, version() as ver;
+-- ---------------------------------------------------------------------------------------------------------------------
+set search_path = public;
 
-drop table if exists grid2 cascade;
+drop type if exists grid cascade ;
 
-create table grid2(x bigint, y bigint) partition by range (x,y);
+create type grid as (x int, y int);
 
--- two dim range, ok
-create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
-create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
-create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
-create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
+create table grid_template of grid;
 
+insert into grid_template select 1,1;
 
--- two dim range, err
-create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- ошибка на старом алгоритме, но диапазон подходящий
-create table g2_part8 partition of grid2 for values from (9, 2) to (19, 7); -- ошибка на старом алгоритме, но диапазон подходящий
-create table g2_part9 partition of grid2 for values from (8, 7) to (12, 10); -- ошибка на старом алгоритме, но диапазон подходящий
+select * from grid_template;
 
-create table g2_part6 partition of grid2 for values from (6,10) to (13,17); -- ошибка на g2_part1
-create table g2_part7 partition of grid2 for values from (8,12) to (13,17); -- ошибка на g2_part2
+create table grid_inherits () inherits (grid_template);
 
+insert into grid_inherits select 2,1;
 
+select * from grid_inherits;
+
+drop function if exists grid_lt cascade;
+
+create or replace
+    function grid_lt(g1 grid, g2 grid)
+    returns boolean
+    language plpgsql
+    immutable
+as $$
+begin
+    return g1.x < g2.x and g1.y < g2.y;
+end;
+$$;
+
+create operator public.< (
+    leftarg = grid,
+    rightarg = grid,
+    procedure = grid_lt
+    );
+
+select row(20, 3)::grid < row(4, 5)::grid;  -- true
+
+-- ---------------------------------------------------------------------------------------------------------------------
+create or replace
+    function row_lt(r1 anyelement, r2 anyelement)
+    returns boolean
+as $$
+declare
+    comp boolean;
+    result boolean;
+    attname text;
+begin
+    raise info 'Into function row_lt ... ';
+
+    -- Check if the rows have the same type
+    if pg_typeof(r1) != pg_typeof(r2) then
+        raise exception 'Cannot compare rows of different types';
+    end if;
+
+    -- Compare field by field
+    result := true;
+    for attname in select a.attname
+                   from pg_catalog.pg_attribute a
+                   where a.attrelid = pg_typeof(r1)::text::regclass
+                     and a.attnum > 0
+                     and not a.attisdropped
+                   order by a.attnum
+        loop
+            raise notice 'Compare %', attname;
+
+            execute format('select ($1).%I < ($2).%I', attname, attname)
+                into comp
+                using r1, r2;
+
+            raise notice 'Result compare %', comp;
+
+            result := (result and comp);
+
+        end loop;
+
+    return result;
+end;
+$$ language plpgsql; -- IMMUTABLE;
+
+drop operator <(anyelement, anyelement);
+
+create operator public.<
+(
+  leftarg = anyelement,
+  rightarg = anyelement,
+  procedure = row_lt
+  -- commutator = <
+);
+
+select row_lt(row(2, 3)::grid, row(4, 5)::grid);
+
+select row(2, 3)::grid operator(public.<) row(4, 5)::grid;
+
+-- ? select row(2, 3)::grid < row(4, 5)::grid;
+
+-- ---------------------------------------------------------------------------------------------------------------------
 ```
 
-То иллюстрация с помощью python скрипта, иллюстрирует отсутствие каких либо пересечений указанных
-областей значений атрибутов ключа.
 
-```bash
-python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py
-```
+
+
+
 
