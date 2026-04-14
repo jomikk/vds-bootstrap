@@ -120,6 +120,7 @@ cd ${task} && (
         
         echo "install ..."
         make -sj$(nproc) install-world-bin
+        make -sj$(nproc) -C contrib/partition_custom_compare
         
         cd install && (
           test -d ./data || ./bin/initdb -D ./data -k
@@ -922,6 +923,71 @@ select row(2, 3)::grid operator(public.<) row(4, 5)::grid;
 
 -- ---------------------------------------------------------------------------------------------------------------------
 ```
+
+
+## Extension
+
+
+
+```bash
+export task=~  repo=vanilla  patch=${notes}/v1-0001-poc-partition-by-range.patch
+
+cd ${task}/${repo}/contrib && (
+  echo "PWD : $(pwd)"
+  mkdir -p partition_custom_compare
+  ls
+  cd partition_custom_compare && ( 
+    touch makefile
+    touch partition_custom_compare.control
+    touch partition_custom_compare--1.0.sql
+    touch partition_custom_compare.c
+    mkdir -p sql
+    touch sql/test.sql
+  )  
+  
+)
+cd -
+```
+
+makefile
+```text
+# contrib/partition_custom_compare/Makefile
+
+MODULE_big = partition_custom_compare
+OBJS = partition_custom_compare.o
+
+EXTENSION = partition_custom_compare
+DATA = partition_custom_compare--1.0.sql
+
+PGFILEDESC = "partition_custom_compare - custom row comparison for range partitioning"
+
+# Стандартный путь для contrib в исходниках PostgreSQL
+PG_CONFIG = pg_config
+PGXS := $(shell $(PG_CONFIG) --pgxs)
+include $(PGXS)
+
+# Если нужно переопределить пути (для отладки вне дерева исходников)
+top_builddir = ../..
+include $(top_builddir)/src/Makefile.global
+include $(top_srcdir)/contrib/contrib-global.mk
+```
+
+partition_custom_compare.control
+```text
+# partition_custom_compare extension
+comment = 'Custom B-tree support function for inverted second-column comparison in range partitions'
+default_version = '1.0'
+module_pathname = '$libdir/partition_custom_compare'
+relocatable = true
+schema = public
+```
+
+partition_custom_compare--1.0.sql
+```text
+
+```
+
+
 
 
 

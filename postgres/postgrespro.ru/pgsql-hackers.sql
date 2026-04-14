@@ -144,6 +144,38 @@ create table g2D_part4 partition of g2D for values from ((15,17)::partkey) to ((
 create table g2D_part5 partition of grid2 for values from ((5,15)::partkey) to ((13,17)::partkey);
 -- [42P16] ERROR: FROM must specify exactly one value per partitioning column
 
+-- ---------------------------------------------------------------------------------------------------------------------
+
+
+
+
+-- partsupfunc — это функции сравнения типов данных (например, btint4cmp для int4), а не пользовательские операторы.
+-- ~/Documents/PostgreSQL partition comparison logic is fixed - DeepSeek.pdf
+
+-- Посмотреть, какие функции используются для типа int4
+SELECT amproc.amprocfamily, amproc.amproc, amproc.amproclefttype, amproc.amprocrighttype,
+       proc.proname, typ.typname
+FROM pg_amproc amproc
+         JOIN pg_proc proc ON proc.oid = amproc.amproc
+         JOIN pg_type typ ON typ.oid = amproc.amproclefttype
+WHERE amproc.amprocfamily IN (
+    SELECT opc.opcfamily
+    FROM pg_opclass opc
+             JOIN pg_opfamily oprf ON opc.opcfamily = oprf.oid
+    WHERE opc.opcintype = 'int4'::regtype AND opc.opcmethod = (SELECT oid FROM pg_am WHERE amname = 'btree'));
+);
+
+
+
+
+select * from pg_amproc;
+
+
+
+
+
+
+
 create table g2_part8 partition of grid2 for values from (9, 2) to (19, 7); -- ошибка на старом алгоритме, но диапазон подходящий
 create table g2_part9 partition of grid2 for values from (8, 7) to (12, 10); -- ошибка на старом алгоритме, но диапазон подходящий
 
