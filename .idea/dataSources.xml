@@ -24,18 +24,11 @@
       <jdbc-url>jdbc:oracle:thin:@localhost:1521:FREE</jdbc-url>
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
-    <data-source source="LOCAL" name="red-os" uuid="b28fd646-c1b1-4276-821d-003d30faacfb">
+    <data-source source="LOCAL" name="vanilla" uuid="b28fd646-c1b1-4276-821d-003d30faacfb">
       <driver-ref>postgresql</driver-ref>
       <synchronize>true</synchronize>
       <jdbc-driver>org.postgresql.Driver</jdbc-driver>
-      <jdbc-url>jdbc:postgresql://localhost:54320/postgres</jdbc-url>
-      <working-dir>$ProjectFileDir$</working-dir>
-    </data-source>
-    <data-source source="LOCAL" name="postgres@localhost" uuid="a6511c02-354b-4772-ad1c-d3f42575fbb9">
-      <driver-ref>postgresql</driver-ref>
-      <synchronize>true</synchronize>
-      <jdbc-driver>org.postgresql.Driver</jdbc-driver>
-      <jdbc-url>jdbc:postgresql://localhost:5432/postgres</jdbc-url>
+      <jdbc-url>jdbc:postgresql://localhost:54321/postgres</jdbc-url>
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
     <data-source source="LOCAL" name="gbtree" uuid="bbf682f6-b916-43a2-add8-8f3c069783f3">

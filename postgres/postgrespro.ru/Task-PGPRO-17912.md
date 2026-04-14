@@ -84,10 +84,10 @@ export task=~/task/17912
 
 export pg=ent-master
 
-export up=origin/17912-ent-master
-
-# Fix for memory leakage (ExprContext)
-#export up='b29a79fa5560d09ca6ffae181ed88f1dcb36a7ee'
+# export up=origin/17912-ent-master
+# export up='7006ad32639ef1b4fcd3b51d2deb8be01cc6f472'
+# export up=origin/ent-master
+up=origin/14980-ent-master
 
 export port=5432
 export patch=${notes}/17912-t1.patch

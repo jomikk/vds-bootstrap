@@ -1131,6 +1131,7 @@ create table t1 (order_range int primary key);
 -- Action 1, build on the task branch (17912-ent-master)
 create unique index p1_gidx on p1 using gbtree (order_range);
 -- [42809] ERROR: cannot create a global index on non-partitioned table "p1"
+-- But, this is 'partition of'
 create unique index t1_gidx on t1 using gbtree (order_range);
 -- [42809] ERROR: cannot create a global index on non-partitioned table "t1"
 create unique index ext_p2_gidx on ext_p2 using gbtree (order_range);
@@ -1166,6 +1167,227 @@ create unique index p1_gidx on p1 using gbtree (order_range);
 
 -- =====================================================================================================================
 -- =====================================================================================================================
+
+-- Action 1
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders ( order_id int, order_range int primary key);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+-- build/pgpro/src/backend/commands/indexcmds.c:618
+-- [42809] ERROR: cannot create a global index on non-partitioned table "orders"
+
+
+-- Action 2
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders ( order_id int, order_range int primary key) partition by range(order_range);
+
+create unique index orders_gidx on orders using gbtree (order_id) INCLUDE (order_id);
+-- build/pgpro/src/backend/commands/indexcmds.c:629
+-- (into logfile) WARNING:  included columns are not supported for a global index
+
+
+-- Action 3
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders ( order_id int, order_range int primary key) partition by range(order_range);
+
+create unique index CONCURRENTLY orders_gidx on orders using gbtree (order_id);
+-- build/pgpro/src/backend/commands/indexcmds.c:636
+-- [0A000] ERROR: cannot create a global index on partitioned table "orders" concurrently
+
+-- =====================================================================================================================
+-- Playback 5
+-- =====================================================================================================================
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+    order_id int,
+    order_range int,
+    order_text text,
+    constraint orders_pk primary key(order_range)
+) partition by range(order_range);
+
+-- Action 1, build on the task branch (17912-ent-master) by commit '7006ad32639ef1b4fcd3b51d2deb8be01cc6f472'
+create unique index orders_gidx on orders using gbtree (order_id);
+-- Ok
+
+-- Action 2, build on the task branch (17912-ent-master)
+create unique index orders_gidx on orders using gbtree (order_id);
+-- Ok
+
+-- =====================================================================================================================
+-- Playback 6
+-- =====================================================================================================================
+-- В текущей реализации расширения `pgpro_gbtree` нельзя создать глобальный индекс по колонке входящей в состав первичного ключа таблицы:
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+    order_id int,
+    order_range int,
+    order_text text,
+    constraint orders_pk primary key(order_id, order_range)
+) partition by range(order_range);
+
+
+-- Action 1, build on the task branch (17912-ent-master) by commit '7006ad32639ef1b4fcd3b51d2deb8be01cc6f472'
+create unique index orders_gidx on orders using gbtree (order_id);
+--[0A000] ERROR: primary key column "order_id" cannot be part of global index
+
+
+-- Action 2, build on the task branch (17912-ent-master)
+create unique index orders_gidx on orders using gbtree (order_id);
+-- Ok
+
+-- =====================================================================================================================
+-- Playback 7
+-- =====================================================================================================================
+select * from pg_config where name in ('PGPRO_EDITION', 'PGPRO_VERSION','CONFIGURE');
+
+SELECT pg_rotate_logfile();
+
+select pg_backend_pid() as pid, version();
+
+
+-- set test.rows = 7_000_000;
+set test.rows = 14_000_000;
+
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+    order_id int,
+    order_range int,
+    constraint orders_pk primary key(order_range)
+) partition by range(order_range);
+
+create table p1 partition of orders for values from (1) to (1_000_000);
+create table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
+
+insert into orders(order_id, order_range)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+
+update orders
+set order_id = order_range
+where order_id > 10000;
+
+
+-- Action 1, build on the task branch (ent-master) by current commit '5612d3cbef597f1f56a28b92daf418f0b42875cc'
+-- and on the task branch - 17912-ent-master
+create unique index orders_gidx on orders using gbtree (order_id);
+
+--Out of memory: Killed process
+-- =====================================================================================================================
+-- =====================================================================================================================
+
+
+-- Action 2, build on the task branch (17912-ent-master)
+create unique index orders_idx1 on p1 using btree (order_id);
+create unique index orders_idx2 on p2 using btree (order_id);
+
+
+
+
+
+
+
+-- Action 2, build on the task branch (17912-ent-master)
+create unique index orders_idx1 on p1 using btree (order_id);
+create unique index orders_idx2 on p2 using btree (order_id);
+
+-- Action 3, build on the task branch (17912-ent-master) and by commit '7006ad32639ef1b4fcd3b51d2deb8be01cc6f472'
+create unique index orders_gidx on orders using gbtree (order_range);
+
+
+
+
+
+-- триггера
+
+create or replace function trg_orders_update_prefix()
+    returns trigger as $$
+begin
+    new.order_text := 'TRG-' || new.order_text;
+    return new;
+end;
+$$ language plpgsql;
+
+create trigger orders_update_prefix
+    before update of order_text on orders
+    for each row
+execute function trg_orders_update_prefix();
+
+-- =====================================================================================================================
+-- =====================================================================================================================
+
+create materialized view mate_orders
+as
+select
+    order_id,
+    order_range,
+    order_text
+from orders;
+
+select sum(order_id) as sum, 'by orders' as info from orders
+union all
+select sum(order_id) as sum, 'by mate_orders' as info from mate_orders;
+
+-- GROUP BY 1, 2
+-- WITH NO DATA;   -- <-- только структура, данные пустые
+
+create unique index on mate_orders (order_id);
+
+
+
+
+
+
+
+
+
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+    order_id int,
+    order_range int,
+    order_text text,
+    constraint orders_pk primary key(order_id, order_range)
+) partition by range(order_range);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+--[0A000] ERROR: primary key column "order_id" cannot be part of global index
+
+
+
+
+
+create extension if not exists pgpro_gbtree;
+
+drop type if exists grid cascade ;
+create type grid as (x int, y int);
+
+-- create table grid_template of grid;
+
+drop table if exists orders cascade;
+create table orders ( order_id int, order_type grid , order_range int , constraint orders_pk primary key(order_range, order_type))
+    partition by range(order_range, order_type);
+
+create unique index orders_gidx on orders using gbtree (order_range);
+create unique index orders_gidx2 on orders using gbtree (order_id);
+create unique index orders_gidx3 on orders using gbtree (order_type);
+
 
 
 create extension if not exists pgpro_gbtree;

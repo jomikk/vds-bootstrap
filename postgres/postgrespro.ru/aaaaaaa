@@ -1,4 +1,0 @@
-@INCLUDE Default
-@OVERRIDE
-# Далее идут специфичные для Австралии определения
-SAT     34200   # South Australian Standard Time
