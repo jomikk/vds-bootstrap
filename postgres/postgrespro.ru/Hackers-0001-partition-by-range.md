@@ -935,6 +935,7 @@ export task=~  repo=vanilla  patch=${notes}/v1-0001-poc-partition-by-range.patch
 cd ${task}/${repo}/contrib && (
   echo "PWD : $(pwd)"
   mkdir -p partition_custom_compare
+  mkdir -p multidimensional_partition_key
   ls
   cd partition_custom_compare && ( 
     touch Makefile

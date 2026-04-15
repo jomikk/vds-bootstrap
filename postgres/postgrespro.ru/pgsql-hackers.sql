@@ -147,14 +147,20 @@ create table g2D_part5 partition of grid2 for values from ((5,15)::partkey) to (
 -- ---------------------------------------------------------------------------------------------------------------------
 -- ---------------------------------------------------------------------------------------------------------------------
 
-drop extension if exists partition_custom_compare cascade ;
-
--- Проверяем установку расширения
-create extension if not exists partition_custom_compare;
+drop
+    extension if exists partition_custom_compare cascade ;
+create
+    extension if not exists partition_custom_compare;
 
 -- проверяем работу функции сравнения напрямую
 
-select (1,3,4,6)::mdpkey;
+select (1,3,4,6)::mdpkey <= (1,3,4,6)::mdpkey;
+
+
+select 'sdf' where (1,3,4,6)::mdpkey <= (1,3,4,6)::mdpkey;
+
+
+select mdpkey_eq((1,3,4,6)::mdpkey,(1,3,4,6)::mdpkey);
 
 -- Ожидается < 0 (1 < 3 и 4 < 6)
 select part_key_2_cmp(row(1, 4)::part_key_2, row(3, 6)::part_key_2) as cmp_1;
@@ -174,10 +180,13 @@ create table test_part (
                            id serial,
                            key mdpkey,
                            data text
-) partition by range (key);
+) partition by range (key mdpkey_ops);
 
 -- Создаем несколько секций
-create table test_part_p1 partition of test_part for values from ((1,3,7,11)::mdpkey) to ((2,3,7,11)::mdpkey);
+create table test_part_p1 partition of test_part for values from ((10,3,7,11)::mdpkey) to ((1,3,7,11)::mdpkey);
+
+
+create table test_part_p1 partition of test_part for values from ((1,3,7,11)::mdpkey) to ((1,3,7,11)::mdpkey);
 create table test_part_p2 partition of test_part for values from ((7,11,13,15)::mdpkey) to (row(8,11,13,15)::mdpkey);
 create table test_part_p3 partition of test_part for values from ((13,15,15,17)::mdpkey) to ((14,15,15,17)::mdpkey);
 create table test_part_p4 partition of test_part for values from ((15,17,19,21)::mdpkey) to ((16,17,19,21)::mdpkey);
@@ -207,7 +216,7 @@ drop extension partition_custom_compare;
 select row(1,4)::part_key_2;
 select (1,4)::part_key_2;
 
-
+select * from pg_proc where pg_proc.proname = 'mdpkey_eq';
 -- ---------------------------------------------------------------------------------------------------------------------
 -- ---------------------------------------------------------------------------------------------------------------------
 

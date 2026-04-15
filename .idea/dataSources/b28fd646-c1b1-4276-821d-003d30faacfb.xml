@@ -12,7 +12,7 @@
 4||10|C|G
 4||10|T|G</Grants>
       <ServerVersion>19 devel</ServerVersion>
-      <StartupTime>1776257497</StartupTime>
+      <StartupTime>1776260099</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -809,7 +809,7 @@ false Zulu
 14354||10|C|G
 14354||-9223372036854775808|U|G
 14354||10|U|G</Grants>
-      <IntrospectionStateNumber>862</IntrospectionStateNumber>
+      <IntrospectionStateNumber>958</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>jomikk</OwnerName>
     </database>
@@ -4502,28 +4502,28 @@ false Zulu
     </extension>
     <extension id="279" parent="2" name="partition_custom_compare">
       <Comment>Custom B-tree support function for inverted second-column comparison in range partitions</Comment>
-      <ObjectId>49230</ObjectId>
-      <StateNumber>861</StateNumber>
+      <ObjectId>57761</ObjectId>
+      <StateNumber>957</StateNumber>
       <Version>1.0</Version>
       <ExtSchemaId>2200</ExtSchemaId>
       <ExtSchemaName>public</ExtSchemaName>
-      <MemberIds>49232
-49233
-49234
-49235
-49236
-49237
-49238
-49239
-49240
-49241
-49242
-49243
-49244
-49245
-49246
-49247
-49248</MemberIds>
+      <MemberIds>57763
+57764
+57765
+57766
+57767
+57768
+57769
+57770
+57771
+57772
+57773
+57774
+57775
+57776
+57777
+57778
+57779</MemberIds>
     </extension>
     <extension id="280" parent="2" name="plpgsql">
       <Comment>PL/pgSQL procedural language</Comment>
@@ -4781,18 +4781,18 @@ false Zulu
     </table>
     <table id="308" parent="287" name="test_part">
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>49256</ObjectId>
-      <PartitionKey>RANGE (key)</PartitionKey>
-      <StateNumber>864</StateNumber>
-      <SuccessorIds>49265,49272,49279,49286,49293,49300</SuccessorIds>
+      <ObjectId>57749</ObjectId>
+      <PartitionKey>RANGE (key mdpkey_ops)</PartitionKey>
+      <StateNumber>952</StateNumber>
+      <SuccessorIds>57754</SuccessorIds>
       <OwnerName>jomikk</OwnerName>
     </table>
     <table id="309" parent="287" name="test_part_p1">
-      <AncestorIds>49256</AncestorIds>
+      <AncestorIds>57749</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>49265</ObjectId>
-      <PartitionExpression>FOR VALUES FROM (&apos;(1,3,7,11)&apos;) TO (&apos;(2,3,7,11)&apos;)</PartitionExpression>
-      <StateNumber>868</StateNumber>
+      <ObjectId>57754</ObjectId>
+      <PartitionExpression>FOR VALUES FROM (&apos;(10,3,7,11)&apos;) TO (&apos;(1,3,7,11)&apos;)</PartitionExpression>
+      <StateNumber>954</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
@@ -5049,19 +5049,19 @@ false Zulu
       <DefaultExpression>nextval(&apos;test_part_id_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
-      <StateNumber>864</StateNumber>
+      <StateNumber>952</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
     <column id="352" parent="308" name="key">
       <Position>2</Position>
-      <StateNumber>864</StateNumber>
+      <StateNumber>952</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
-      <TypeId>49233</TypeId>
+      <TypeId>57726</TypeId>
     </column>
     <column id="353" parent="308" name="data">
       <Position>3</Position>
-      <StateNumber>864</StateNumber>
+      <StateNumber>952</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
@@ -5070,21 +5070,21 @@ false Zulu
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
       <Position>1</Position>
-      <StateNumber>868</StateNumber>
+      <StateNumber>954</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
     <column id="355" parent="309" name="key">
       <Inherited>1</Inherited>
       <Position>2</Position>
-      <StateNumber>868</StateNumber>
+      <StateNumber>954</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
-      <TypeId>49233</TypeId>
+      <TypeId>57726</TypeId>
     </column>
     <column id="356" parent="309" name="data">
       <Inherited>1</Inherited>
       <Position>3</Position>
-      <StateNumber>868</StateNumber>
+      <StateNumber>954</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
