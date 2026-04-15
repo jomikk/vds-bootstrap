@@ -666,10 +666,10 @@ export task=~/task/14980
 
 export pg=ent-master
 
-# export up=origin/14980-ent-master
+export up=origin/14980-ent-master
 
 # Fix for memory leakage (ExprContext)
-export up='b29a79fa5560d09ca6ffae181ed88f1dcb36a7ee'
+# export up='b29a79fa5560d09ca6ffae181ed88f1dcb36a7ee'
 
 
 export port=5432

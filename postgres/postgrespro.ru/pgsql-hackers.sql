@@ -145,6 +145,71 @@ create table g2D_part5 partition of grid2 for values from ((5,15)::partkey) to (
 -- [42P16] ERROR: FROM must specify exactly one value per partitioning column
 
 -- ---------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
+
+drop extension if exists partition_custom_compare cascade ;
+
+-- Проверяем установку расширения
+create extension if not exists partition_custom_compare;
+
+-- проверяем работу функции сравнения напрямую
+
+select (1,3,4,6)::mdpkey;
+
+-- Ожидается < 0 (1 < 3 и 4 < 6)
+select part_key_2_cmp(row(1, 4)::part_key_2, row(3, 6)::part_key_2) as cmp_1;
+-- Ожидается = 0
+select part_key_2_cmp(row(1, 3)::part_key_2, row(1, 3)::part_key_2) as cmp_2;
+-- Ожидается > 0
+select part_key_2_cmp(row(13, 6)::part_key_2, row(1, 10)::part_key_2) as cmp_3;
+
+-- Проверяем операторы
+select row(1, 4)::part_key_2 < row(3, 6)::part_key_2 as lt;
+select row(13, 6)::part_key_2 > row(1, 10)::part_key_2 as gt;
+
+drop table if exists test_part cascade;
+
+-- Пробуем создать секционированную таблицу
+create table test_part (
+                           id serial,
+                           key mdpkey,
+                           data text
+) partition by range (key);
+
+-- Создаем несколько секций
+create table test_part_p1 partition of test_part for values from ((1,3,7,11)::mdpkey) to ((2,3,7,11)::mdpkey);
+create table test_part_p2 partition of test_part for values from ((7,11,13,15)::mdpkey) to (row(8,11,13,15)::mdpkey);
+create table test_part_p3 partition of test_part for values from ((13,15,15,17)::mdpkey) to ((14,15,15,17)::mdpkey);
+create table test_part_p4 partition of test_part for values from ((15,17,19,21)::mdpkey) to ((16,17,19,21)::mdpkey);
+
+create table test_part_p5 partition of test_part for values from ((5,15,13,17)::mdpkey) to ((6,15,13,17)::mdpkey); -- ошибка на старом алгоритме, но диапазон подходящий
+create table test_part_p8 partition of test_part for values from ((9,2,19,7)::mdpkey) to ((10,2,19,7)::mdpkey); -- ошибка на старом алгоритме, но диапазон подходящий
+create table test_part_p9 partition of test_part for values from (row(8, 7)::mdpkey) to (row(12, 10)::mdpkey); -- ошибка на старом алгоритме, но диапазон подходящий
+
+create table test_part_p6 partition of test_part for values from ((6,10,13,17)::mdpkey) to ((7,10,13,17)::mdpkey); -- ошибка должна быть на g2_part1
+create table test_part_p7 partition of test_part for values from (row(8,12)::mdpkey) to (row(13,17)::mdpkey); -- ошибка должна быть на g2_part2
+
+
+insert into test_part(key, data) values (row(3, 6)::part_key_2, 'middle');
+select * from test_part_p1;
+
+insert into test_part(key, data) values (row(15, 5)::part_key_2, 'boundary');
+select * from test_part_p8;
+select * from test_part_p4;
+
+
+select * from test_part order by key;
+
+-- Очистка
+drop table test_part cascade;
+drop extension partition_custom_compare;
+
+select row(1,4)::part_key_2;
+select (1,4)::part_key_2;
+
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
 
 
 

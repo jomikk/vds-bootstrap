@@ -19,9 +19,14 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16206.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/b28fd646-c1b1-4276-821d-003d30faacfb.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/b28fd646-c1b1-4276-821d-003d30faacfb.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Hackers-0001-partition-by-range.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Hackers-0001-partition-by-range.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/pgsql-hackers.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/pgsql-hackers.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -445,6 +450,7 @@
       <workItem from="1776057007448" duration="19358000" />
       <workItem from="1776142707144" duration="26479000" />
       <workItem from="1776198677979" duration="3612000" />
+      <workItem from="1776229696702" duration="13001000" />
     </task>
     <servers />
   </component>

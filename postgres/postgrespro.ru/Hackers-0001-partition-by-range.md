@@ -120,7 +120,7 @@ cd ${task} && (
         
         echo "install ..."
         make -sj$(nproc) install-world-bin
-        make -sj$(nproc) -C contrib/partition_custom_compare
+        # make -sj$(nproc) -C contrib/partition_custom_compare install
         
         cd install && (
           test -d ./data || ./bin/initdb -D ./data -k
@@ -937,19 +937,17 @@ cd ${task}/${repo}/contrib && (
   mkdir -p partition_custom_compare
   ls
   cd partition_custom_compare && ( 
-    touch makefile
+    touch Makefile
     touch partition_custom_compare.control
+    touch partition_custom_compare.c    
     touch partition_custom_compare--1.0.sql
-    touch partition_custom_compare.c
     mkdir -p sql
     touch sql/test.sql
-  )  
-  
+  )
 )
 cd -
 ```
 
-makefile
 ```text
 # contrib/partition_custom_compare/Makefile
 
@@ -961,26 +959,37 @@ DATA = partition_custom_compare--1.0.sql
 
 PGFILEDESC = "partition_custom_compare - custom row comparison for range partitioning"
 
-# Стандартный путь для contrib в исходниках PostgreSQL
+ifdef USE_PGXS
 PG_CONFIG = pg_config
 PGXS := $(shell $(PG_CONFIG) --pgxs)
 include $(PGXS)
-
-# Если нужно переопределить пути (для отладки вне дерева исходников)
+else
+subdir = contrib/partition_custom_compare
 top_builddir = ../..
 include $(top_builddir)/src/Makefile.global
 include $(top_srcdir)/contrib/contrib-global.mk
+endif
 ```
 
-partition_custom_compare.control
+
 ```text
+# contrib/partition_custom_compare/partition_custom_compare.control
+
 # partition_custom_compare extension
 comment = 'Custom B-tree support function for inverted second-column comparison in range partitions'
 default_version = '1.0'
 module_pathname = '$libdir/partition_custom_compare'
-relocatable = true
+relocatable = false
 schema = public
 ```
+
+```c++
+/* contrib/partition_custom_compare/partition_custom_compare.c */
+
+
+
+```
+
 
 partition_custom_compare--1.0.sql
 ```text
@@ -989,7 +998,118 @@ partition_custom_compare--1.0.sql
 
 
 
+```c++
+/* example key (int,text) */
+/* contrib/partition_custom_compare/partition_custom_compare.c */
 
+#include "postgres.h"
+
+#include "fmgr.h"
+#include "funcapi.h"
+#include "lib/stringinfo.h"
+#include "utils/builtins.h"
+#include "utils/lsyscache.h"
+#include "access/htup_details.h"
+#include "catalog/pg_type.h"
+#include "catalog/pg_collation_d.h"
+
+PG_MODULE_MAGIC;
+
+/* -------------------------------------------------------------------------
+ * Структура для хранения распакованного составного типа part_key_2
+ * ------------------------------------------------------------------------- */
+typedef struct PartKey2
+{
+	int32   col1;
+	text   *col2;
+} PartKey2;
+
+/* -------------------------------------------------------------------------
+ * Вспомогательная функция: извлечение значений из HeapTupleHeader
+ * ------------------------------------------------------------------------- */
+static void
+part_key_2_from_tuple(HeapTupleHeader tup, PartKey2 *result)
+{
+	bool        isnull;
+	Datum       datum;
+	Oid         tupType;
+	int32       tupTypmod;
+	TupleDesc   tupDesc;
+	HeapTupleData tmptup;
+
+	/* Получаем дескриптор кортежа */
+	tupType = HeapTupleHeaderGetTypeId(tup);
+	tupTypmod = HeapTupleHeaderGetTypMod(tup);
+	tupDesc = lookup_rowtype_tupdesc(tupType, tupTypmod);
+
+	/* Ожидаем ровно 2 атрибута: col1 (int4), col2 (text) */
+	if (tupDesc->natts != 2)
+		elog(ERROR, "part_key_2 must have exactly 2 attributes");
+
+	/* Инициализируем HeapTupleData для доступа к атрибутам */
+	tmptup.t_len = HeapTupleHeaderGetDatumLength(tup);
+	tmptup.t_data = tup;
+	ItemPointerSetInvalid(&(tmptup.t_self));
+	tmptup.t_tableOid = InvalidOid;
+
+	/* Извлекаем col1 (int4) */
+	datum = heap_getattr(&tmptup, 1, tupDesc, &isnull);
+	if (isnull)
+		elog(ERROR, "col1 cannot be NULL in part_key_2 comparison");
+	result->col1 = DatumGetInt32(datum);
+
+	/* Извлекаем col2 (text) */
+	datum = heap_getattr(&tmptup, 2, tupDesc, &isnull);
+	if (isnull)
+		elog(ERROR, "col2 cannot be NULL in part_key_2 comparison");
+	result->col2 = DatumGetTextPP(datum);
+
+	ReleaseTupleDesc(tupDesc);
+}
+
+/* -------------------------------------------------------------------------
+ * Основная функция сравнения (support function 1 для B-tree)
+ *
+ * Возвращает:
+ *   < 0  если a < b
+ *   = 0  если a = b
+ *   > 0  если a > b
+ *
+ * Логика: col1 сравнивается стандартно (ASC), col2 инвертированно (DESC)
+ * ------------------------------------------------------------------------- */
+PG_FUNCTION_INFO_V1(part_key_2_cmp);
+
+Datum
+part_key_2_cmp(PG_FUNCTION_ARGS)
+{
+	HeapTupleHeader rec1 = PG_GETARG_HEAPTUPLEHEADER(0);
+	HeapTupleHeader rec2 = PG_GETARG_HEAPTUPLEHEADER(1);
+	PartKey2        k1, k2;
+	int32           cmp;
+
+	/* Распаковываем первый ключ */
+	part_key_2_from_tuple(rec1, &k1);
+
+	/* Распаковываем второй ключ */
+	part_key_2_from_tuple(rec2, &k2);
+
+	/* Сравнение col1 (стандартное, ASC) */
+	if (k1.col1 < k2.col1)
+		PG_RETURN_INT32(-1);
+	if (k1.col1 > k2.col1)
+		PG_RETURN_INT32(1);
+
+	/* col1 равны — сравниваем col2 с ИНВЕРСИЕЙ (DESC) */
+	cmp = DatumGetInt32(DirectFunctionCall2Coll(bttextcmp,
+												DEFAULT_COLLATION_OID,
+											 PointerGetDatum(k1.col2),
+												PointerGetDatum(k2.col2)));
+
+	/* Инвертируем результат для DESC-поведения */
+	PG_RETURN_INT32(-cmp);
+}
+
+```
 
 
 

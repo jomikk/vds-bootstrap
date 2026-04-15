@@ -1297,11 +1297,6 @@ create unique index orders_idx1 on p1 using btree (order_id);
 create unique index orders_idx2 on p2 using btree (order_id);
 
 
-
-
-
-
-
 -- Action 2, build on the task branch (17912-ent-master)
 create unique index orders_idx1 on p1 using btree (order_id);
 create unique index orders_idx2 on p2 using btree (order_id);
@@ -1368,6 +1363,39 @@ create table orders (
 
 create unique index orders_gidx on orders using gbtree (order_id);
 --[0A000] ERROR: primary key column "order_id" cannot be part of global index
+
+-- =====================================================================================================================
+-- =====================================================================================================================
+
+create extension if not exists pgpro_gbtree;
+
+drop
+    type if exists partkey cascade;
+create
+    type partkey as (x bigint, y bigint);
+
+
+drop table if exists orders cascade;
+create table orders (
+                        order_id partkey,
+                        order_range int,
+                        order_text text,
+                        constraint orders_pk primary key(order_range)
+) partition by range(order_range);
+
+
+-- Action 1, build on the task branch (17912-ent-master) by commit '7006ad32639ef1b4fcd3b51d2deb8be01cc6f472'
+create unique index orders_gidx on orders using gbtree (order_id);
+--[0A000] ERROR: primary key column "order_id" cannot be part of global index
+
+
+-- Action 2, build on the task branch (17912-ent-master)
+create unique index orders_gidx on orders using gbtree (order_id);
+-- Ok
+
+-- =====================================================================================================================
+-- =====================================================================================================================
+
 
 
 
