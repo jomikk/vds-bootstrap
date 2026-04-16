@@ -746,7 +746,7 @@ insert into axis(key,label) select (1,3)::fraction, '1/3';
 -- insert to segment_3
 ```
 
-Но 
+Но  (см. Рогов, ПГ17 изнутри, стр 540)
 
 Нужен GiST
 
