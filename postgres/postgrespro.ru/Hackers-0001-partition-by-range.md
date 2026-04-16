@@ -706,21 +706,21 @@ Postgres проверяет не проекции, а выполняет пос�
 с его аргументом про одномерную сортировку, либо предложить **новый метод секционирования** (например, `PARTITION BY BOX`), 
 не ломающий старый `RANGE`.
 
-## Концепция.
+## Концепция (ответ Дэвиду после переосмысления).
 
 #### RU
 
 Дорогой Девид, спасибо за развернутый ответ.
 
-Мне понятны ваши опасения, поэтому немного переосмыслил свой подход и хотел бы обсудить, в общих чертах, концепцию, 
-которую попробовал бы реализовать.
+Мне понятны ваши опасения, поэтому немного переосмыслил свой подход и хотел бы обсудить, 
+в общих чертах, концепцию, которую попробовал бы реализовать.
 
 Возможность определить a btree operator class (opclass) в предложении:
 PARTITION BY RANGE ( { column_name | ( expression ) } [ opclass ] [, ...] ),
-позволяет деласть секционирования по довольно широкому классу множеств
-с заданным отношением порядка на нем. Например, красивый пример в
-расширение для обыкновенных дробей представляемых как row(p,q) эквивалентное p/q
-с естественным классом операторов B-дерева, позволяет получить красивый приме, что то вроде:
+позволяет делать секционирование по довольно широкому классу множеств
+с заданным отношением порядка на нем. Например, получить, красивый пример с 
+расширением для обыкновенных дробей (p/q) представленных как row(p,q)
+с естественным классом операторов B-дерева отношения порядка для обыкновенных дробей:
 
 ```sql
 drop
@@ -746,10 +746,18 @@ insert into axis(key,label) select (1,3)::fraction, '1/3';
 -- insert to segment_3
 ```
 
-Но  (см. Рогов, ПГ17 изнутри, стр 540)
+Но на многомерных структурах данных, по которым хочется иметь многомерный ключ секционирования 
+с помощью B-tree - нужный порядок создать нельзя. Несложно доказать, 
+что при попытке ввести понятие быть левее (меньше)/правее (больше)
+для прямоугольников на плоскости, нарушается транзитивность такого отношения.
 
-Нужен GiST
+Для осуществления задуманного, наверное, необходимо воспользоваться методом доступа GiST.
+По документации при определении класса операторов ключа секционирования по диапазонам
+применим только B-tree.
 
+Proposal : Сделать доступным GiST для секционирования в opclass предложения PARTITION BY RANGE.
+
+John.
 
 
 #### EN
@@ -759,6 +767,49 @@ Dear David, thank you for the detailed response.
 I understand your concerns, so I have rethought my approach a bit and would like to discuss, 
 in general terms, the concept that I would try to implement.
 
+The ability to define a B-tree operator class (opclass) in the clause:
+`PARTITION BY RANGE ( { column_name | ( expression ) } [ opclass ] [, ...] )`
+allows partitioning over a fairly broad class of sets with a defined order relation. 
+For example, one can obtain an elegant example using an extension 
+for ordinary fractions (p/q) represented as `row(p,q)` with a natural 
+B-tree operator class for the order relation of ordinary fractions:
+
+```sql
+drop table if exists axis cascade;
+
+create table axis (
+    id serial,
+    key fraction,
+    label text
+) partition by range (key fraction_ops);
+
+create table segment_1 partition of axis for values from ((0,1)::fraction) to ((1,3)::fraction);
+create table segment_2 partition of axis for values from ((2,5)::fraction) to ((4,5)::fraction);
+create table segment_3 partition of axis for values from ((15,45)::fraction) to ((2,5)::fraction);
+-- segment_1,2,3 : [0, 1/3], [2/5, 4/5], [1/3, 2/5], where 15/45 == 1/3  
+
+insert into axis(key,label) select (1,5)::fraction, '1/5';
+-- insert to segment_1
+insert into axis(key,label) select (1,2)::fraction, '1/2';
+-- insert to segment_2
+insert into axis(key,label) select (1,3)::fraction, '1/3';
+-- insert to segment_3
+```
+
+However, for multidimensional data structures where one desires 
+a multidimensional partitioning key using a B-tree, the necessary ordering cannot be established. 
+It is easy to prove that when attempting to introduce 
+the concept of "to the left" (less than) / "to the right" (greater than) for rectangles on a plane, 
+the transitivity of such a relation is violated.
+
+To achieve the intended goal, 
+it would likely be necessary to use the GiST access method. 
+According to the documentation, however, 
+only B-tree is applicable when defining an operator class for a range partitioning key.
+
+**Proposal:** Make GiST available for partitioning in the `opclass` clause of `PARTITION BY RANGE`.
+
+John.
 
 
 
