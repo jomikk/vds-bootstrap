@@ -12,7 +12,7 @@
 4||10|C|G
 4||10|T|G</Grants>
       <ServerVersion>19 devel</ServerVersion>
-      <StartupTime>1776260099</StartupTime>
+      <StartupTime>1776339771</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -809,7 +809,7 @@ false Zulu
 14354||10|C|G
 14354||-9223372036854775808|U|G
 14354||10|U|G</Grants>
-      <IntrospectionStateNumber>958</IntrospectionStateNumber>
+      <IntrospectionStateNumber>1022</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>jomikk</OwnerName>
     </database>
@@ -4500,30 +4500,30 @@ false Zulu
 41081
 41082</MemberIds>
     </extension>
-    <extension id="279" parent="2" name="partition_custom_compare">
-      <Comment>Custom B-tree support function for inverted second-column comparison in range partitions</Comment>
-      <ObjectId>57761</ObjectId>
-      <StateNumber>957</StateNumber>
+    <extension id="279" parent="2" name="partition_key_as_fraction">
+      <Comment>Custom B-tree support function for rows as fraction comparison in range partitions</Comment>
+      <ObjectId>66004</ObjectId>
+      <StateNumber>1001</StateNumber>
       <Version>1.0</Version>
       <ExtSchemaId>2200</ExtSchemaId>
       <ExtSchemaName>public</ExtSchemaName>
-      <MemberIds>57763
-57764
-57765
-57766
-57767
-57768
-57769
-57770
-57771
-57772
-57773
-57774
-57775
-57776
-57777
-57778
-57779</MemberIds>
+      <MemberIds>66006
+66007
+66008
+66009
+66010
+66011
+66012
+66013
+66014
+66015
+66016
+66017
+66018
+66019
+66020
+66021
+66022</MemberIds>
     </extension>
     <extension id="280" parent="2" name="plpgsql">
       <Comment>PL/pgSQL procedural language</Comment>
@@ -4664,7 +4664,15 @@ false Zulu
       <LanguageName>plpgsql</LanguageName>
       <OwnerName>jomikk</OwnerName>
     </routine>
-    <table id="295" parent="287" name="g2_part1">
+    <table id="295" parent="287" name="axis">
+      <DetailsLevel>2</DetailsLevel>
+      <ObjectId>66062</ObjectId>
+      <PartitionKey>RANGE (key fraction_ops)</PartitionKey>
+      <StateNumber>1025</StateNumber>
+      <SuccessorIds>66067,66074,66081</SuccessorIds>
+      <OwnerName>jomikk</OwnerName>
+    </table>
+    <table id="296" parent="287" name="g2_part1">
       <AncestorIds>40960</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>40963</ObjectId>
@@ -4673,7 +4681,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="296" parent="287" name="g2_part2">
+    <table id="297" parent="287" name="g2_part2">
       <AncestorIds>40960</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>40966</ObjectId>
@@ -4682,7 +4690,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="297" parent="287" name="g2_part3">
+    <table id="298" parent="287" name="g2_part3">
       <AncestorIds>40960</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>40969</ObjectId>
@@ -4691,7 +4699,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="298" parent="287" name="g2_part4">
+    <table id="299" parent="287" name="g2_part4">
       <AncestorIds>40960</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>40972</ObjectId>
@@ -4700,7 +4708,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="299" parent="287" name="g2_part5">
+    <table id="300" parent="287" name="g2_part5">
       <AncestorIds>40960</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>40975</ObjectId>
@@ -4709,7 +4717,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="300" parent="287" name="g2_part8">
+    <table id="301" parent="287" name="g2_part8">
       <AncestorIds>40960</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>40978</ObjectId>
@@ -4718,7 +4726,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="301" parent="287" name="g2_part9">
+    <table id="302" parent="287" name="g2_part9">
       <AncestorIds>40960</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>40981</ObjectId>
@@ -4727,7 +4735,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="302" parent="287" name="g2d">
+    <table id="303" parent="287" name="g2d">
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>41004</ObjectId>
       <PartitionKey>RANGE (a)</PartitionKey>
@@ -4735,7 +4743,7 @@ false Zulu
       <SuccessorIds>41012,41017,41022,41027</SuccessorIds>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="303" parent="287" name="g2d_part1">
+    <table id="304" parent="287" name="g2d_part1">
       <AncestorIds>41004</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>41012</ObjectId>
@@ -4744,7 +4752,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="304" parent="287" name="g2d_part2">
+    <table id="305" parent="287" name="g2d_part2">
       <AncestorIds>41004</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>41017</ObjectId>
@@ -4753,7 +4761,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="305" parent="287" name="g2d_part3">
+    <table id="306" parent="287" name="g2d_part3">
       <AncestorIds>41004</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>41022</ObjectId>
@@ -4762,7 +4770,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="306" parent="287" name="g2d_part4">
+    <table id="307" parent="287" name="g2d_part4">
       <AncestorIds>41004</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>41027</ObjectId>
@@ -4771,7 +4779,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="307" parent="287" name="grid2">
+    <table id="308" parent="287" name="grid2">
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>40960</ObjectId>
       <PartitionKey>RANGE (x, y)</PartitionKey>
@@ -4779,7 +4787,34 @@ false Zulu
       <SuccessorIds>40963,40966,40969,40972,40975,40978,40981</SuccessorIds>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="308" parent="287" name="test_part">
+    <table id="309" parent="287" name="segment_1">
+      <AncestorIds>66062</AncestorIds>
+      <DetailsLevel>2</DetailsLevel>
+      <ObjectId>66067</ObjectId>
+      <PartitionExpression>FOR VALUES FROM (&apos;(0,1)&apos;) TO (&apos;(1,3)&apos;)</PartitionExpression>
+      <StateNumber>1027</StateNumber>
+      <AccessMethodId>2</AccessMethodId>
+      <OwnerName>jomikk</OwnerName>
+    </table>
+    <table id="310" parent="287" name="segment_2">
+      <AncestorIds>66062</AncestorIds>
+      <DetailsLevel>2</DetailsLevel>
+      <ObjectId>66074</ObjectId>
+      <PartitionExpression>FOR VALUES FROM (&apos;(2,5)&apos;) TO (&apos;(4,5)&apos;)</PartitionExpression>
+      <StateNumber>1029</StateNumber>
+      <AccessMethodId>2</AccessMethodId>
+      <OwnerName>jomikk</OwnerName>
+    </table>
+    <table id="311" parent="287" name="segment_3">
+      <AncestorIds>66062</AncestorIds>
+      <DetailsLevel>2</DetailsLevel>
+      <ObjectId>66081</ObjectId>
+      <PartitionExpression>FOR VALUES FROM (&apos;(15,45)&apos;) TO (&apos;(2,5)&apos;)</PartitionExpression>
+      <StateNumber>1031</StateNumber>
+      <AccessMethodId>2</AccessMethodId>
+      <OwnerName>jomikk</OwnerName>
+    </table>
+    <table id="312" parent="287" name="test_part">
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>57749</ObjectId>
       <PartitionKey>RANGE (key mdpkey_ops)</PartitionKey>
@@ -4787,7 +4822,7 @@ false Zulu
       <SuccessorIds>57754</SuccessorIds>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="309" parent="287" name="test_part_p1">
+    <table id="313" parent="287" name="test_part_p1">
       <AncestorIds>57749</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>57754</ObjectId>
@@ -4796,7 +4831,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="310" parent="287" name="test_part_p2">
+    <table id="314" parent="287" name="test_part_p2">
       <AncestorIds>49256</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>49272</ObjectId>
@@ -4805,7 +4840,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="311" parent="287" name="test_part_p3">
+    <table id="315" parent="287" name="test_part_p3">
       <AncestorIds>49256</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>49279</ObjectId>
@@ -4814,7 +4849,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="312" parent="287" name="test_part_p4">
+    <table id="316" parent="287" name="test_part_p4">
       <AncestorIds>49256</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>49286</ObjectId>
@@ -4823,7 +4858,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="313" parent="287" name="test_part_p5">
+    <table id="317" parent="287" name="test_part_p5">
       <AncestorIds>49256</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>49293</ObjectId>
@@ -4832,7 +4867,7 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <table id="314" parent="287" name="test_part_p8">
+    <table id="318" parent="287" name="test_part_p8">
       <AncestorIds>49256</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
       <ObjectId>49300</ObjectId>
@@ -4841,211 +4876,300 @@ false Zulu
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
-    <object-attribute id="315" parent="288" name="x">
+    <object-attribute id="319" parent="288" name="x">
       <Position>1</Position>
       <StoredType>integer|0s</StoredType>
     </object-attribute>
-    <object-attribute id="316" parent="288" name="y">
+    <object-attribute id="320" parent="288" name="y">
       <Position>2</Position>
       <StoredType>integer|0s</StoredType>
     </object-attribute>
-    <object-attribute id="317" parent="289" name="x">
+    <object-attribute id="321" parent="289" name="x">
       <Position>1</Position>
       <StoredType>integer|0s</StoredType>
     </object-attribute>
-    <object-attribute id="318" parent="289" name="y">
+    <object-attribute id="322" parent="289" name="y">
       <Position>2</Position>
       <StoredType>integer|0s</StoredType>
     </object-attribute>
-    <object-attribute id="319" parent="290" name="x">
+    <object-attribute id="323" parent="290" name="x">
       <Position>1</Position>
       <StoredType>bigint|0s</StoredType>
     </object-attribute>
-    <object-attribute id="320" parent="290" name="y">
+    <object-attribute id="324" parent="290" name="y">
       <Position>2</Position>
       <StoredType>bigint|0s</StoredType>
     </object-attribute>
-    <argument id="321" parent="292">
+    <argument id="325" parent="292">
       <ArgumentDirection>R</ArgumentDirection>
       <StoredType>boolean|0s</StoredType>
     </argument>
-    <argument id="322" parent="292" name="g1">
+    <argument id="326" parent="292" name="g1">
       <Position>1</Position>
       <StoredType>grid|0s</StoredType>
     </argument>
-    <argument id="323" parent="292" name="g2">
+    <argument id="327" parent="292" name="g2">
       <Position>2</Position>
       <StoredType>grid|0s</StoredType>
     </argument>
-    <argument id="324" parent="293">
+    <argument id="328" parent="293">
       <ArgumentDirection>R</ArgumentDirection>
       <StoredType>boolean|0s</StoredType>
     </argument>
-    <argument id="325" parent="293" name="g1">
+    <argument id="329" parent="293" name="g1">
       <Position>1</Position>
       <StoredType>grid|0s</StoredType>
     </argument>
-    <argument id="326" parent="293" name="g2">
+    <argument id="330" parent="293" name="g2">
       <Position>2</Position>
       <StoredType>grid|0s</StoredType>
     </argument>
-    <argument id="327" parent="294">
+    <argument id="331" parent="294">
       <ArgumentDirection>R</ArgumentDirection>
       <StoredType>boolean|0s</StoredType>
     </argument>
-    <argument id="328" parent="294" name="r1">
+    <argument id="332" parent="294" name="r1">
       <Position>1</Position>
       <StoredType>anyelement|0s</StoredType>
     </argument>
-    <argument id="329" parent="294" name="r2">
+    <argument id="333" parent="294" name="r2">
       <Position>2</Position>
       <StoredType>anyelement|0s</StoredType>
     </argument>
-    <column id="330" parent="295" name="x">
+    <column id="334" parent="295" name="id">
+      <DefaultExpression>nextval(&apos;axis_id_seq&apos;::regclass)</DefaultExpression>
+      <NotNull>1</NotNull>
+      <Position>1</Position>
+      <StateNumber>1025</StateNumber>
+      <StoredType>integer|0s</StoredType>
+      <TypeId>23</TypeId>
+    </column>
+    <column id="335" parent="295" name="key">
+      <Position>2</Position>
+      <StateNumber>1025</StateNumber>
+      <StoredType>fraction|0s</StoredType>
+      <TypeId>66007</TypeId>
+    </column>
+    <column id="336" parent="295" name="label">
+      <Position>3</Position>
+      <StateNumber>1025</StateNumber>
+      <StoredType>text|0s</StoredType>
+      <TypeId>25</TypeId>
+    </column>
+    <column id="337" parent="296" name="x">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>746</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="331" parent="295" name="y">
+    <column id="338" parent="296" name="y">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>746</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="332" parent="296" name="x">
+    <column id="339" parent="297" name="x">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>747</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="333" parent="296" name="y">
+    <column id="340" parent="297" name="y">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>747</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="334" parent="297" name="x">
+    <column id="341" parent="298" name="x">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>748</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="335" parent="297" name="y">
+    <column id="342" parent="298" name="y">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>748</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="336" parent="298" name="x">
+    <column id="343" parent="299" name="x">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>749</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="337" parent="298" name="y">
+    <column id="344" parent="299" name="y">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>749</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="338" parent="299" name="x">
+    <column id="345" parent="300" name="x">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>750</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="339" parent="299" name="y">
+    <column id="346" parent="300" name="y">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>750</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="340" parent="300" name="x">
+    <column id="347" parent="301" name="x">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>751</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="341" parent="300" name="y">
+    <column id="348" parent="301" name="y">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>751</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="342" parent="301" name="x">
+    <column id="349" parent="302" name="x">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>752</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="343" parent="301" name="y">
+    <column id="350" parent="302" name="y">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>752</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="344" parent="302" name="a">
+    <column id="351" parent="303" name="a">
       <Position>1</Position>
       <StateNumber>785</StateNumber>
       <StoredType>partkey|0s</StoredType>
       <TypeId>41000</TypeId>
     </column>
-    <column id="345" parent="303" name="a">
+    <column id="352" parent="304" name="a">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>795</StateNumber>
       <StoredType>partkey|0s</StoredType>
       <TypeId>41000</TypeId>
     </column>
-    <column id="346" parent="304" name="a">
+    <column id="353" parent="305" name="a">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>797</StateNumber>
       <StoredType>partkey|0s</StoredType>
       <TypeId>41000</TypeId>
     </column>
-    <column id="347" parent="305" name="a">
+    <column id="354" parent="306" name="a">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>799</StateNumber>
       <StoredType>partkey|0s</StoredType>
       <TypeId>41000</TypeId>
     </column>
-    <column id="348" parent="306" name="a">
+    <column id="355" parent="307" name="a">
       <Inherited>1</Inherited>
       <Position>1</Position>
       <StateNumber>801</StateNumber>
       <StoredType>partkey|0s</StoredType>
       <TypeId>41000</TypeId>
     </column>
-    <column id="349" parent="307" name="x">
+    <column id="356" parent="308" name="x">
       <Position>1</Position>
       <StateNumber>745</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="350" parent="307" name="y">
+    <column id="357" parent="308" name="y">
       <Position>2</Position>
       <StateNumber>745</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="351" parent="308" name="id">
+    <column id="358" parent="309" name="id">
+      <DefaultExpression>nextval(&apos;axis_id_seq&apos;::regclass)</DefaultExpression>
+      <Inherited>1</Inherited>
+      <NotNull>1</NotNull>
+      <Position>1</Position>
+      <StateNumber>1027</StateNumber>
+      <StoredType>integer|0s</StoredType>
+      <TypeId>23</TypeId>
+    </column>
+    <column id="359" parent="309" name="key">
+      <Inherited>1</Inherited>
+      <Position>2</Position>
+      <StateNumber>1027</StateNumber>
+      <StoredType>fraction|0s</StoredType>
+      <TypeId>66007</TypeId>
+    </column>
+    <column id="360" parent="309" name="label">
+      <Inherited>1</Inherited>
+      <Position>3</Position>
+      <StateNumber>1027</StateNumber>
+      <StoredType>text|0s</StoredType>
+      <TypeId>25</TypeId>
+    </column>
+    <column id="361" parent="310" name="id">
+      <DefaultExpression>nextval(&apos;axis_id_seq&apos;::regclass)</DefaultExpression>
+      <Inherited>1</Inherited>
+      <NotNull>1</NotNull>
+      <Position>1</Position>
+      <StateNumber>1029</StateNumber>
+      <StoredType>integer|0s</StoredType>
+      <TypeId>23</TypeId>
+    </column>
+    <column id="362" parent="310" name="key">
+      <Inherited>1</Inherited>
+      <Position>2</Position>
+      <StateNumber>1029</StateNumber>
+      <StoredType>fraction|0s</StoredType>
+      <TypeId>66007</TypeId>
+    </column>
+    <column id="363" parent="310" name="label">
+      <Inherited>1</Inherited>
+      <Position>3</Position>
+      <StateNumber>1029</StateNumber>
+      <StoredType>text|0s</StoredType>
+      <TypeId>25</TypeId>
+    </column>
+    <column id="364" parent="311" name="id">
+      <DefaultExpression>nextval(&apos;axis_id_seq&apos;::regclass)</DefaultExpression>
+      <Inherited>1</Inherited>
+      <NotNull>1</NotNull>
+      <Position>1</Position>
+      <StateNumber>1031</StateNumber>
+      <StoredType>integer|0s</StoredType>
+      <TypeId>23</TypeId>
+    </column>
+    <column id="365" parent="311" name="key">
+      <Inherited>1</Inherited>
+      <Position>2</Position>
+      <StateNumber>1031</StateNumber>
+      <StoredType>fraction|0s</StoredType>
+      <TypeId>66007</TypeId>
+    </column>
+    <column id="366" parent="311" name="label">
+      <Inherited>1</Inherited>
+      <Position>3</Position>
+      <StateNumber>1031</StateNumber>
+      <StoredType>text|0s</StoredType>
+      <TypeId>25</TypeId>
+    </column>
+    <column id="367" parent="312" name="id">
       <DefaultExpression>nextval(&apos;test_part_id_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -5053,19 +5177,19 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="352" parent="308" name="key">
+    <column id="368" parent="312" name="key">
       <Position>2</Position>
       <StateNumber>952</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
       <TypeId>57726</TypeId>
     </column>
-    <column id="353" parent="308" name="data">
+    <column id="369" parent="312" name="data">
       <Position>3</Position>
       <StateNumber>952</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="354" parent="309" name="id">
+    <column id="370" parent="313" name="id">
       <DefaultExpression>nextval(&apos;test_part_id_seq&apos;::regclass)</DefaultExpression>
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
@@ -5074,21 +5198,21 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="355" parent="309" name="key">
+    <column id="371" parent="313" name="key">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>954</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
       <TypeId>57726</TypeId>
     </column>
-    <column id="356" parent="309" name="data">
+    <column id="372" parent="313" name="data">
       <Inherited>1</Inherited>
       <Position>3</Position>
       <StateNumber>954</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="357" parent="310" name="id">
+    <column id="373" parent="314" name="id">
       <DefaultExpression>nextval(&apos;test_part_id_seq&apos;::regclass)</DefaultExpression>
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
@@ -5097,21 +5221,21 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="358" parent="310" name="key">
+    <column id="374" parent="314" name="key">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>870</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
       <TypeId>49233</TypeId>
     </column>
-    <column id="359" parent="310" name="data">
+    <column id="375" parent="314" name="data">
       <Inherited>1</Inherited>
       <Position>3</Position>
       <StateNumber>870</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="360" parent="311" name="id">
+    <column id="376" parent="315" name="id">
       <DefaultExpression>nextval(&apos;test_part_id_seq&apos;::regclass)</DefaultExpression>
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
@@ -5120,21 +5244,21 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="361" parent="311" name="key">
+    <column id="377" parent="315" name="key">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>872</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
       <TypeId>49233</TypeId>
     </column>
-    <column id="362" parent="311" name="data">
+    <column id="378" parent="315" name="data">
       <Inherited>1</Inherited>
       <Position>3</Position>
       <StateNumber>872</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="363" parent="312" name="id">
+    <column id="379" parent="316" name="id">
       <DefaultExpression>nextval(&apos;test_part_id_seq&apos;::regclass)</DefaultExpression>
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
@@ -5143,21 +5267,21 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="364" parent="312" name="key">
+    <column id="380" parent="316" name="key">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>874</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
       <TypeId>49233</TypeId>
     </column>
-    <column id="365" parent="312" name="data">
+    <column id="381" parent="316" name="data">
       <Inherited>1</Inherited>
       <Position>3</Position>
       <StateNumber>874</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="366" parent="313" name="id">
+    <column id="382" parent="317" name="id">
       <DefaultExpression>nextval(&apos;test_part_id_seq&apos;::regclass)</DefaultExpression>
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
@@ -5166,21 +5290,21 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="367" parent="313" name="key">
+    <column id="383" parent="317" name="key">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>876</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
       <TypeId>49233</TypeId>
     </column>
-    <column id="368" parent="313" name="data">
+    <column id="384" parent="317" name="data">
       <Inherited>1</Inherited>
       <Position>3</Position>
       <StateNumber>876</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="369" parent="314" name="id">
+    <column id="385" parent="318" name="id">
       <DefaultExpression>nextval(&apos;test_part_id_seq&apos;::regclass)</DefaultExpression>
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
@@ -5189,14 +5313,14 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="370" parent="314" name="key">
+    <column id="386" parent="318" name="key">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>879</StateNumber>
       <StoredType>mdpkey|0s</StoredType>
       <TypeId>49233</TypeId>
     </column>
-    <column id="371" parent="314" name="data">
+    <column id="387" parent="318" name="data">
       <Inherited>1</Inherited>
       <Position>3</Position>
       <StateNumber>879</StateNumber>

@@ -12,7 +12,7 @@
 4||10|C|G
 4||10|T|G</Grants>
       <ServerVersion>19 devel</ServerVersion>
-      <StartupTime>1776252339</StartupTime>
+      <StartupTime>1776321078</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -808,7 +808,7 @@ false Zulu
 14342||10|C|G
 14342||-9223372036854775808|U|G
 14342||10|U|G</Grants>
-      <IntrospectionStateNumber>1245</IntrospectionStateNumber>
+      <IntrospectionStateNumber>1251</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>jomikk</OwnerName>
     </database>
@@ -921,10 +921,10 @@ false Zulu
     </access-method>
     <access-method id="29" parent="2" name="gbtree">
       <Comment>global btree index access method handler</Comment>
-      <ObjectId>31494</ObjectId>
-      <StateNumber>1244</StateNumber>
+      <ObjectId>28407</ObjectId>
+      <StateNumber>1176</StateNumber>
       <Type>index</Type>
-      <HandlerId>31493</HandlerId>
+      <HandlerId>28406</HandlerId>
       <HandlerName>gbthandler</HandlerName>
       <HandlerParentName>public</HandlerParentName>
     </access-method>
@@ -4401,51 +4401,51 @@ false Zulu
     </cast>
     <extension id="278" parent="2" name="pgpro_gbtree">
       <Comment>global B-tree index for partitioned tables</Comment>
-      <ObjectId>31492</ObjectId>
-      <StateNumber>1244</StateNumber>
+      <ObjectId>28405</ObjectId>
+      <StateNumber>1176</StateNumber>
       <Version>1.0</Version>
       <ExtSchemaId>2200</ExtSchemaId>
       <ExtSchemaName>public</ExtSchemaName>
-      <MemberIds>31493
-31494
-31495
-31496
-31503
-31510
-31566
-31567
-31574
-31597
-31598
-31606
-31607
-31616
-31617
-31626
-31627
-31635
-31636
-31645
-31654
-31702
-31703
-31712
-31713
-31722
-31723
-31733
-31734
-31743
-31744
-31753
-31774
-31775
-31784
-31785
-31794
-31795
-31803
-31804</MemberIds>
+      <MemberIds>28406
+28407
+28408
+28409
+28416
+28423
+28479
+28480
+28487
+28510
+28511
+28519
+28520
+28529
+28530
+28539
+28540
+28548
+28549
+28558
+28567
+28615
+28616
+28625
+28626
+28635
+28636
+28646
+28647
+28656
+28657
+28666
+28687
+28688
+28697
+28698
+28707
+28708
+28716
+28717</MemberIds>
     </extension>
     <extension id="279" parent="2" name="plpgsql">
       <Comment>PL/pgSQL procedural language</Comment>
@@ -5973,11 +5973,11 @@ false Zulu
     <routine id="418" parent="286" name="check_memory_growth">
       <ArgumentsDefinition>pid integer</ArgumentsDefinition>
       <DetailsLevel>3</DetailsLevel>
-      <ObjectId>31498</ObjectId>
+      <ObjectId>28757</ObjectId>
       <ResultsDefinition>void</ResultsDefinition>
       <Rows>0.0</Rows>
       <SourceTextLength>232</SourceTextLength>
-      <StateNumber>1299</StateNumber>
+      <StateNumber>1189</StateNumber>
       <LanguageName>plpgsql</LanguageName>
       <OwnerName>jomikk</OwnerName>
     </routine>
@@ -5998,44 +5998,45 @@ false Zulu
     </routine>
     <table id="421" parent="286" name="orders">
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>31834</ObjectId>
+      <ObjectId>32768</ObjectId>
       <PartitionKey>RANGE (order_range)</PartitionKey>
-      <StateNumber>1310</StateNumber>
+      <StateNumber>1246</StateNumber>
+      <SuccessorIds>32774,32780,32786,32792</SuccessorIds>
       <OwnerName>jomikk</OwnerName>
     </table>
     <table id="422" parent="286" name="p1">
-      <AncestorIds>31820</AncestorIds>
+      <AncestorIds>32768</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>31826</ObjectId>
+      <ObjectId>32774</ObjectId>
       <PartitionExpression>FOR VALUES FROM (1) TO (1000000)</PartitionExpression>
-      <StateNumber>1303</StateNumber>
+      <StateNumber>1246</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
     <table id="423" parent="286" name="p2">
-      <AncestorIds>31820</AncestorIds>
+      <AncestorIds>32768</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>31832</ObjectId>
+      <ObjectId>32780</ObjectId>
       <PartitionExpression>FOR VALUES FROM (1000000) TO (10000000)</PartitionExpression>
-      <StateNumber>1304</StateNumber>
+      <StateNumber>1247</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
     <table id="424" parent="286" name="p3">
-      <AncestorIds>31820</AncestorIds>
+      <AncestorIds>32768</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>31838</ObjectId>
+      <ObjectId>32786</ObjectId>
       <PartitionExpression>FOR VALUES FROM (10000000) TO (100000000)</PartitionExpression>
-      <StateNumber>1305</StateNumber>
+      <StateNumber>1248</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
     <table id="425" parent="286" name="p4">
-      <AncestorIds>31820</AncestorIds>
+      <AncestorIds>32768</AncestorIds>
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>31844</ObjectId>
+      <ObjectId>32792</ObjectId>
       <PartitionExpression>FOR VALUES FROM (100000000) TO (1000000000)</PartitionExpression>
-      <StateNumber>1306</StateNumber>
+      <StateNumber>1249</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
@@ -9752,41 +9753,41 @@ false Zulu
     </argument>
     <column id="1170" parent="421" name="order_id">
       <Position>1</Position>
-      <StateNumber>1310</StateNumber>
-      <StoredType>partkey|0s</StoredType>
-      <TypeId>31833</TypeId>
+      <StateNumber>1245</StateNumber>
+      <StoredType>integer|0s</StoredType>
+      <TypeId>23</TypeId>
     </column>
     <column id="1171" parent="421" name="order_range">
       <NotNull>1</NotNull>
       <Position>2</Position>
-      <StateNumber>1310</StateNumber>
+      <StateNumber>1245</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1172" parent="421" name="order_text">
-      <Position>3</Position>
-      <StateNumber>1310</StateNumber>
-      <StoredType>text|0s</StoredType>
-      <TypeId>25</TypeId>
-    </column>
-    <index id="1173" parent="421" name="orders_pk">
+    <index id="1172" parent="421" name="orders_pk">
       <ColNames>order_range</ColNames>
-      <ObjectId>31838</ObjectId>
+      <ObjectId>32772</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1310</StateNumber>
+      <StateNumber>1246</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
+    <index id="1173" parent="421" name="orders_idx">
+      <ColNames>order_id</ColNames>
+      <ObjectId>32798</ObjectId>
+      <StateNumber>1252</StateNumber>
+      <AccessMethodId>403</AccessMethodId>
+    </index>
     <key id="1174" parent="421" name="orders_pk">
-      <ObjectId>31839</ObjectId>
+      <ObjectId>32773</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1310</StateNumber>
-      <UnderlyingIndexId>31838</UnderlyingIndexId>
+      <StateNumber>1245</StateNumber>
+      <UnderlyingIndexId>32772</UnderlyingIndexId>
     </key>
     <column id="1175" parent="422" name="order_id">
       <Inherited>1</Inherited>
       <Position>1</Position>
-      <StateNumber>1303</StateNumber>
+      <StateNumber>1246</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
@@ -9794,143 +9795,171 @@ false Zulu
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
       <Position>2</Position>
-      <StateNumber>1303</StateNumber>
+      <StateNumber>1246</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
     <index id="1177" parent="422" name="p1_pkey">
       <ColNames>order_range</ColNames>
       <NameSurrogate>1</NameSurrogate>
-      <ObjectId>31829</ObjectId>
+      <ObjectId>32777</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1303</StateNumber>
+      <StateNumber>1246</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
-      <AncestorIds>31824</AncestorIds>
+      <AncestorIds>32772</AncestorIds>
     </index>
-    <key id="1178" parent="422" name="p1_pkey">
+    <index id="1178" parent="422" name="p1_order_id_idx">
+      <ColNames>order_id</ColNames>
+      <ObjectId>32799</ObjectId>
+      <StateNumber>1252</StateNumber>
+      <AccessMethodId>403</AccessMethodId>
+      <AncestorIds>32798</AncestorIds>
+    </index>
+    <key id="1179" parent="422" name="p1_pkey">
       <NameSurrogate>1</NameSurrogate>
-      <ObjectId>31830</ObjectId>
+      <ObjectId>32778</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1303</StateNumber>
-      <UnderlyingIndexId>31829</UnderlyingIndexId>
+      <StateNumber>1246</StateNumber>
+      <UnderlyingIndexId>32777</UnderlyingIndexId>
     </key>
-    <column id="1179" parent="423" name="order_id">
+    <column id="1180" parent="423" name="order_id">
       <Inherited>1</Inherited>
       <Position>1</Position>
-      <StateNumber>1304</StateNumber>
+      <StateNumber>1247</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1180" parent="423" name="order_range">
+    <column id="1181" parent="423" name="order_range">
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
       <Position>2</Position>
-      <StateNumber>1304</StateNumber>
+      <StateNumber>1247</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <index id="1181" parent="423" name="p2_pkey">
+    <index id="1182" parent="423" name="p2_pkey">
       <ColNames>order_range</ColNames>
       <NameSurrogate>1</NameSurrogate>
-      <ObjectId>31835</ObjectId>
+      <ObjectId>32783</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1304</StateNumber>
+      <StateNumber>1247</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
-      <AncestorIds>31824</AncestorIds>
+      <AncestorIds>32772</AncestorIds>
     </index>
-    <key id="1182" parent="423" name="p2_pkey">
+    <index id="1183" parent="423" name="p2_order_id_idx">
+      <ColNames>order_id</ColNames>
+      <ObjectId>32800</ObjectId>
+      <StateNumber>1252</StateNumber>
+      <AccessMethodId>403</AccessMethodId>
+      <AncestorIds>32798</AncestorIds>
+    </index>
+    <key id="1184" parent="423" name="p2_pkey">
       <NameSurrogate>1</NameSurrogate>
-      <ObjectId>31836</ObjectId>
+      <ObjectId>32784</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1304</StateNumber>
-      <UnderlyingIndexId>31835</UnderlyingIndexId>
+      <StateNumber>1247</StateNumber>
+      <UnderlyingIndexId>32783</UnderlyingIndexId>
     </key>
-    <column id="1183" parent="424" name="order_id">
+    <column id="1185" parent="424" name="order_id">
       <Inherited>1</Inherited>
       <Position>1</Position>
-      <StateNumber>1305</StateNumber>
+      <StateNumber>1248</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1184" parent="424" name="order_range">
+    <column id="1186" parent="424" name="order_range">
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
       <Position>2</Position>
-      <StateNumber>1305</StateNumber>
+      <StateNumber>1248</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <index id="1185" parent="424" name="p3_pkey">
+    <index id="1187" parent="424" name="p3_pkey">
       <ColNames>order_range</ColNames>
       <NameSurrogate>1</NameSurrogate>
-      <ObjectId>31841</ObjectId>
+      <ObjectId>32789</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1305</StateNumber>
+      <StateNumber>1248</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
-      <AncestorIds>31824</AncestorIds>
+      <AncestorIds>32772</AncestorIds>
     </index>
-    <key id="1186" parent="424" name="p3_pkey">
+    <index id="1188" parent="424" name="p3_order_id_idx">
+      <ColNames>order_id</ColNames>
+      <ObjectId>32801</ObjectId>
+      <StateNumber>1252</StateNumber>
+      <AccessMethodId>403</AccessMethodId>
+      <AncestorIds>32798</AncestorIds>
+    </index>
+    <key id="1189" parent="424" name="p3_pkey">
       <NameSurrogate>1</NameSurrogate>
-      <ObjectId>31842</ObjectId>
+      <ObjectId>32790</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1305</StateNumber>
-      <UnderlyingIndexId>31841</UnderlyingIndexId>
+      <StateNumber>1248</StateNumber>
+      <UnderlyingIndexId>32789</UnderlyingIndexId>
     </key>
-    <column id="1187" parent="425" name="order_id">
+    <column id="1190" parent="425" name="order_id">
       <Inherited>1</Inherited>
       <Position>1</Position>
-      <StateNumber>1306</StateNumber>
+      <StateNumber>1249</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1188" parent="425" name="order_range">
+    <column id="1191" parent="425" name="order_range">
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
       <Position>2</Position>
-      <StateNumber>1306</StateNumber>
+      <StateNumber>1249</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <index id="1189" parent="425" name="p4_pkey">
+    <index id="1192" parent="425" name="p4_pkey">
       <ColNames>order_range</ColNames>
       <NameSurrogate>1</NameSurrogate>
-      <ObjectId>31847</ObjectId>
+      <ObjectId>32795</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1306</StateNumber>
+      <StateNumber>1249</StateNumber>
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
-      <AncestorIds>31824</AncestorIds>
+      <AncestorIds>32772</AncestorIds>
     </index>
-    <key id="1190" parent="425" name="p4_pkey">
+    <index id="1193" parent="425" name="p4_order_id_idx">
+      <ColNames>order_id</ColNames>
+      <ObjectId>32802</ObjectId>
+      <StateNumber>1252</StateNumber>
+      <AccessMethodId>403</AccessMethodId>
+      <AncestorIds>32798</AncestorIds>
+    </index>
+    <key id="1194" parent="425" name="p4_pkey">
       <NameSurrogate>1</NameSurrogate>
-      <ObjectId>31848</ObjectId>
+      <ObjectId>32796</ObjectId>
       <Primary>1</Primary>
-      <StateNumber>1306</StateNumber>
-      <UnderlyingIndexId>31847</UnderlyingIndexId>
+      <StateNumber>1249</StateNumber>
+      <UnderlyingIndexId>32795</UnderlyingIndexId>
     </key>
-    <column id="1191" parent="426" name="i">
+    <column id="1195" parent="426" name="i">
       <NotNull>1</NotNull>
       <Position>1</Position>
       <StateNumber>1330</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1192" parent="426" name="v">
+    <column id="1196" parent="426" name="v">
       <Position>2</Position>
       <StateNumber>1330</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1193" parent="426" name="x">
+    <column id="1197" parent="426" name="x">
       <Position>3</Position>
       <StateNumber>1330</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <index id="1194" parent="426" name="t_int_pkey">
+    <index id="1198" parent="426" name="t_int_pkey">
       <ColNames>i</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>28896</ObjectId>
@@ -9939,7 +9968,7 @@ false Zulu
       <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="1195" parent="426" name="t_int_v">
+    <index id="1199" parent="426" name="t_int_v">
       <ColNames>v</ColNames>
       <IncludedColNames>i</IncludedColNames>
       <ObjectId>28902</ObjectId>
@@ -9947,14 +9976,14 @@ false Zulu
       <Unique>1</Unique>
       <AccessMethodId>28444</AccessMethodId>
     </index>
-    <key id="1196" parent="426" name="t_int_pkey">
+    <key id="1200" parent="426" name="t_int_pkey">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>28897</ObjectId>
       <Primary>1</Primary>
       <StateNumber>1339</StateNumber>
       <UnderlyingIndexId>28896</UnderlyingIndexId>
     </key>
-    <column id="1197" parent="427" name="i">
+    <column id="1201" parent="427" name="i">
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -9962,21 +9991,21 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1198" parent="427" name="v">
+    <column id="1202" parent="427" name="v">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>1336</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1199" parent="427" name="x">
+    <column id="1203" parent="427" name="x">
       <Inherited>1</Inherited>
       <Position>3</Position>
       <StateNumber>1336</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <index id="1200" parent="427" name="t_int_1_pkey">
+    <index id="1204" parent="427" name="t_int_1_pkey">
       <ColNames>i</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>28898</ObjectId>
@@ -9986,14 +10015,14 @@ false Zulu
       <AccessMethodId>403</AccessMethodId>
       <AncestorIds>28896</AncestorIds>
     </index>
-    <key id="1201" parent="427" name="t_int_1_pkey">
+    <key id="1205" parent="427" name="t_int_1_pkey">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>28899</ObjectId>
       <Primary>1</Primary>
       <StateNumber>1342</StateNumber>
       <UnderlyingIndexId>28898</UnderlyingIndexId>
     </key>
-    <column id="1202" parent="428" name="i">
+    <column id="1206" parent="428" name="i">
       <Inherited>1</Inherited>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -10001,21 +10030,21 @@ false Zulu
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1203" parent="428" name="v">
+    <column id="1207" parent="428" name="v">
       <Inherited>1</Inherited>
       <Position>2</Position>
       <StateNumber>1337</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="1204" parent="428" name="x">
+    <column id="1208" parent="428" name="x">
       <Inherited>1</Inherited>
       <Position>3</Position>
       <StateNumber>1337</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <index id="1205" parent="428" name="t_int_2_pkey">
+    <index id="1209" parent="428" name="t_int_2_pkey">
       <ColNames>i</ColNames>
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>28900</ObjectId>
@@ -10025,7 +10054,7 @@ false Zulu
       <AccessMethodId>403</AccessMethodId>
       <AncestorIds>28896</AncestorIds>
     </index>
-    <key id="1206" parent="428" name="t_int_2_pkey">
+    <key id="1210" parent="428" name="t_int_2_pkey">
       <NameSurrogate>1</NameSurrogate>
       <ObjectId>28901</ObjectId>
       <Primary>1</Primary>

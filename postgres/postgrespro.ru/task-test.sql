@@ -1276,16 +1276,25 @@ insert into orders(order_id, order_range)
 select g.item, g.item
 from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 
+-- Action 1
 create unique index orders_gidx on orders using gbtree (order_id);
+
 
 update orders
 set order_id = order_range
 where order_id > 10000;
 
 
--- Action 1, build on the task branch (ent-master) by current commit '5612d3cbef597f1f56a28b92daf418f0b42875cc'
+-- Action 1, oom-kill ... Killed process 23188 (postgres) total-vm:26011676kB...
+-- build on:
+-- branch (ent-master) by current commit '5612d3cbef597f1f56a28b92daf418f0b42875cc'
 -- and on the task branch - 17912-ent-master
 create unique index orders_gidx on orders using gbtree (order_id);
+
+-- Action 2, ok
+create index orders_idx on orders using btree (order_id);
+
+
 
 --Out of memory: Killed process
 -- =====================================================================================================================

@@ -71,6 +71,9 @@ cd ${task} && (
 cd -
 ss -xlp | grep .s.PGSQL.
 # coredumpctl list | grep $(date +%Y-%m-%d)
+    # git apply --check ${patch} \
+    #  && (git apply ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
+ 
 ```
 
 
@@ -80,21 +83,7 @@ ss -xlp | grep .s.PGSQL.
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
-export task=~/task/17912
-
-export pg=ent-master
-
-# export up=origin/17912-ent-master
-# export up='7006ad32639ef1b4fcd3b51d2deb8be01cc6f472'
-# export up=origin/ent-master
-up=origin/14980-ent-master
-
-export port=5432
-export patch=${notes}/17912-t1.patch
-
-#export pg=ent-18
-#export up=origin/14980-ent-18
-#export port=5432
+export task=~/task/17912  pg=ent-master  up=origin/ent-master  port=5432
 
 mkdir -p ${task}
 cd ${task} && (
@@ -111,17 +100,25 @@ cd ${task} && (
     git reset --hard
     git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
     git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-    
-    # git apply --check ${patch} \
-    #  && (git apply ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
       
     mkdir -p build
     cd build && (
       echo "configure ... "
       # ----------------------------------------------------------------------------------------------------------------
       # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
-        --enable-debug --enable-tap-tests --enable-cassert \
+       CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
+         --enable-debug --enable-tap-tests --enable-cassert \
+         --prefix=$(pwd)/install --with-pgport=${port} \
+         --quiet
+      # ----------------------------------------------------------------------------------------------------------------
+      # Ver.2, ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      # CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
+      #   --enable-debug --enable-tap-tests --enable-cassert \
+      #   --prefix=$(pwd)/install --with-pgport=${port} \
+      #   --quiet
+      # ----------------------------------------------------------------------------------------------------------------
+      # Ver.3, ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
         --prefix=$(pwd)/install --with-pgport=${port} \
         --quiet
       # ----------------------------------------------------------------------------------------------------------------

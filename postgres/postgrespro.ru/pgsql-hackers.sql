@@ -104,6 +104,64 @@ select row(2, 3)::p < row(4, 5)::p;
 -- ? select row(2, 3)::grid < row(4, 5)::grid;
 
 -- ---------------------------------------------------------------------------------------------------------------------
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- По замечанию Девида, да подход работает в случае применения кастомизированного B-tree
+
+select * from pg_available_extension_versions where name like 'partition%';
+
+select * from pg_extension where extname like 'partition%';
+
+drop
+    extension if exists partition_custom_compare cascade;
+
+drop
+    extension if exists partition_key_as_fraction cascade;
+create
+    extension if not exists partition_key_as_fraction;
+
+
+select fraction_eq((1,3)::fraction,(2,6)::fraction);
+
+select (1,3)::fraction = (2,6)::fraction;
+
+select 'True'
+ where (1,3)::fraction = (2,6)::fraction;
+
+
+select (1,3)::fraction < (3,6)::fraction;
+
+
+drop
+    table if exists axis cascade;
+
+create
+    table axis (
+        id serial,
+        key fraction,
+        label text
+    ) partition by range (key fraction_ops);
+
+
+-- Создаем несколько секций
+create table segment_1 partition of axis for values from ((0,1)::fraction) to ((1,3)::fraction);
+create table segment_2 partition of axis for values from ((2,5)::fraction) to ((4,5)::fraction);
+create table segment_3 partition of axis for values from ((15,45)::fraction) to ((2,5)::fraction);
+
+insert into axis(key,label) select (1,5)::fraction, '1/5';
+insert into axis(key,label) select (1,2)::fraction, '1/2';
+insert into axis(key,label) select (1,3)::fraction, '1/3';
+
+insert into axis(key,label) select (7,5)::fraction, '1/5';
+
+select * from segment_1;
+select * from segment_2;
+select * from segment_3;
+
+
+
+
+-- ---------------------------------------------------------------------------------------------------------------------
 
 drop
     type if exists partkey cascade;

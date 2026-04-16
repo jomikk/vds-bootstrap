@@ -77,66 +77,68 @@ ss -xlp | grep .s.PGSQL.
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
-export task=~  repo=vanilla  up=origin/master  port=54321
+export repo=~/vanilla  up=origin/master  port=54321
 
-mkdir -p ${task}
-cd ${task} && (
+mkdir -p ${repo} 
+cd ${repo} && (
 
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
-    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}") || echo "[None] <pid> by socket .s.PGSQL.${port}"
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+    kill -9 $pid \
+    && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}"
+  ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
 
-  test -d ${repo} || git clone git@github.com:postgres/postgres.git ${repo}
+  echo "PWD : $(pwd)"
+  test -z $(ls -A . 2>/dev/null) && (git clone git@github.com:postgres/postgres.git .)
   
-  cd ${repo} && (
-    # ! Need UDP for: git fetch 
-    test -d ./build || git fetch --all
+  # ! Need UDP for: git fetch 
+  test -d ./build || git fetch --all
     
-    # Если удалить build - репозиторий будет сброшен и переключен на указанную ветку.
-    test -d ./build || git clean -dfxq
-    test -d ./build || git reset --hard
-    test -d ./build || git checkout -f ${up}
+  # Если удалить build - репозиторий будет сброшен и переключен на указанную ветку.
+  test -d ./build || git clean -dfxq
+  test -d ./build || git reset --hard
+  test -d ./build || git checkout -f ${up}
     
-    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-    # git --no-pager tag | grep 'REL_18'
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  # git --no-pager tag | grep 'REL_18'
     
-      mkdir -p build
-      cd build && (
-        echo "configure ..."
-        # ----------------------------------------------------------------------------------------------------------------
-        # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-        CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
-          --enable-debug --enable-tap-tests --enable-cassert \
-          --quiet --prefix=$(pwd)/install \
-          --prefix=$(pwd)/install --with-pgport=${port} \
-          --quiet
-        # ----------------------------------------------------------------------------------------------------------------
-        # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
-        # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
-        #   --enable-debug --enable-tap-tests \
-        #   --without-readline --without-zlib --without-icu \
-        #   --prefix=$(pwd)/install --with-pgport=${port} \
-        #   --quiet
-        
-        echo "install ..."
-        make -sj$(nproc) install-world-bin
-        # make -sj$(nproc) -C contrib/partition_custom_compare install
-        
-        cd install && (
-          test -d ./data || ./bin/initdb -D ./data -k
-   
-          export log=./data/postgresql.logfile
-          export conf=./data/postgresql.conf
+  mkdir -p build
+  cd build && (
+    echo "configure ..."
+    # ----------------------------------------------------------------------------------------------------------------
+    # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --quiet --prefix=$(pwd)/install \
+      --prefix=$(pwd)/install --with-pgport=${port} \
+      --quiet
+    # ----------------------------------------------------------------------------------------------------------------
+    # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+    # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+    #   --enable-debug --enable-tap-tests \
+    #   --without-readline --without-zlib --without-icu \
+    #   --prefix=$(pwd)/install --with-pgport=${port} \
+    #   --quiet
+    
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+    # make -sj$(nproc) -C contrib/partition_custom_compare install
+    # make -sj$(nproc) -C contrib/partition_key_as_fraction install
+    
+    cd install && (
+      test -d ./data || ./bin/initdb -D ./data -k
+      
+      export log=./data/postgresql.logfile
+      export conf=./data/postgresql.conf
 
-          ./bin/pg_ctl start -D ./data -l ${log}
-          ./bin/psql --pset=pager=off \
-                     -d "postgres" \
-                     -c "select pg_backend_pid(), version();"
-          # Не останавливаем для проведения installcheck
-          # ./bin/pg_ctl stop -D ./data
-        )
-      ) 
-  )
+      ./bin/pg_ctl start -D ./data -l ${log}
+      ./bin/psql --pset=pager=off \
+                 -d "postgres" \
+                 -c "select pg_backend_pid(), version();"
+      # Не останавливаем для проведения installcheck
+      # ./bin/pg_ctl stop -D ./data
+    )
+  ) 
 )
 cd -
 ss -xlp | grep .s.PGSQL.
@@ -723,6 +725,152 @@ Dear David, thank you for the detailed response.
 I understand your concerns, so I have rethought my approach a bit and would like to discuss, 
 in general terms, the concept that I would try to implement.
 
+
+
+
+## Test with an ordering relation for common fractions 
+
+Введем тип - обыкновенная дробь, как пара, она же ключ секционирования,
+далее вводим отношение порядка как для обычных дробей и создаем 
+кастомный класс операторов для сравнения этих типов.
+Учитывая что все дроби лежат на одной прямой с известным отношением порядка,
+создадим секционирование по разбиению рациональной прямой на интервалы
+которые и будут представлять собой секции. Этот пример точно укладывается в
+представление B-tree дерева поиска и должен работать, если нет выяснять почему.
+
+Назовем расширение - partition_key_as_fraction
+
+```bash
+export task=~  repo=vanilla
+
+cd ${task}/${repo}/contrib && (
+  echo "PWD : $(pwd)"
+  mkdir -p partition_key_as_fraction
+  ls
+  cd partition_key_as_fraction && ( 
+    touch Makefile
+    touch partition_key_as_fraction.control
+    touch partition_key_as_fraction.c    
+    touch partition_key_as_fraction--1.0.sql
+    mkdir -p sql
+    touch sql/test.sql
+  )
+)
+cd -
+```
+
+
+```bash
+# Очистить журнал логирования.
+export task=~  repo=vanilla
+
+cd ${task}/${repo}/build/install/ && (
+  echo "PWD : $(pwd)"
+  export log=./data/postgresql.logfile
+  export conf=./data/postgresql.conf
+  
+  > ${log}
+)
+cd -
+```
+
+```bash
+# Быстрая сборка когда конфигурация над репозиторием проведена и рестарт кластера т.к. требуется перезагрузить *.so.
+export task=~  repo=vanilla
+
+cd ${task}/${repo}/build/ && (
+  echo "PWD : $(pwd)"
+  make -sj$(nproc) -C contrib/partition_key_as_fraction install && (
+  
+    cd install && (
+   
+      export log=./data/postgresql.logfile
+      export conf=./data/postgresql.conf
+
+      ./bin/pg_ctl restart -D ./data -l ${log}
+      ./bin/psql --pset=pager=off \
+                 -d "postgres" \
+                 -c "select pg_backend_pid(), version();"
+    )
+  )
+)
+cd -
+```
+
+```bash
+# Создать патч, который включает untracked файлы, файлы просто добавляем: 
+# git add -N contrib/partition_key_as_fraction/
+# ----------------------------------------------------------------------------------------------------------------------
+export task=~  repo=vanilla
+
+cd ${task}/${repo}/ && (
+  echo "PWD : $(pwd)"
+  test -f ${notes}/partition_key_as_fraction_v1.patch \
+       || (git diff HEAD contrib/partition_key_as_fraction > ${notes}/partition_key_as_fraction_v1.patch)
+)
+cd -
+```
+
+
+```bash
+export task=~  repo=vanilla  patch=${notes}/partition_key_as_fraction_v1.patch
+
+cd ${task}/${repo}/ && (
+  echo "PWD : $(pwd)"
+  git apply --check ${patch} \
+      && (git apply ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
+)
+cd -
+```
+
+```bash
+export task=~  repo=vanilla  patch=${notes}/partition_key_as_fraction_v1.patch
+
+cd ${task}/${repo}/ && (
+  echo "PWD : $(pwd)"
+  git apply -R --check ${patch} \
+      && (git apply -R ${patch} && echo "[Ok] git apply patch: ${patch}") || echo "[No] git apply patch: ${patch}"
+)
+cd -
+```
+
+```bash
+# Новый подход к определению переменных в скриптах генерации, указываем только repo
+export repo=~/vanilla2  up=origin/master  port=55555
+
+mkdir -p ${repo} 
+cd ${repo} && (
+
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+    kill -9 $pid \
+    && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}"
+  ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
+
+  echo "PWD : $(pwd)"
+  # test -z $(ls -A . 2>/dev/null) && echo "Directory : $(pwd) is empty." || echo "Directory : $(pwd) is NOT empty."
+  test -z $(ls -A . 2>/dev/null) && (git clone git@github.com:postgres/postgres.git .)
+   
+#  test -d ${repo} || git clone git@github.com:postgres/postgres.git ${repo}
+#  
+#  cd ${repo} && (
+#    # ! Need UDP for: git fetch 
+#    test -d ./build || git fetch --all
+#    
+#    # Если удалить build - репозиторий будет сброшен и переключен на указанную ветку.
+#    test -d ./build || git clean -dfxq
+#    test -d ./build || git reset --hard
+#    test -d ./build || git checkout -f ${up}
+#    
+#    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+#    # git --no-pager tag | grep 'REL_18'
+#    
+#      mkdir -p build
+#      cd build && ()
+#  )
+)
+cd -
+```
 
 
 

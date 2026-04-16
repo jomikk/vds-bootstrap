@@ -123,9 +123,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-17912 - [gbtree] Возможность создания глобального индекса по столбцу, входящему в PK
-[PGPRO-17912](https://jira.postgrespro.ru/browse/PGPRO-17912)
-> Highest
 
 #### PGPRO-16206 - [gbtree] Поддержка ON CONFLICT action
 [PGPRO-16206](https://jira.postgrespro.ru/browse/PGPRO-16206)
@@ -133,7 +130,7 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 #### PGPRO-14980 - [part_by_ref] Секционирование по ссылке на глобальный уникальный индекс
 [PGPRO-14980](https://jira.postgrespro.ru/browse/PGPRO-14980)
-> 
+> Ok, 2026-04-14
 
 #### PGPRO-17144 - [Налог-Сервис ФНС России] Ошибки could not find block containing chunk при выполнении функции
 [PGPRO-17144](https://jira.postgrespro.ru/browse/PGPRO-17144)
@@ -147,6 +144,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- =============================================================================================================== -->
 ## In waiting ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-17912 - [gbtree] Возможность создания глобального индекса по столбцу, входящему в PK
+[PGPRO-17912](https://jira.postgrespro.ru/browse/PGPRO-17912)
+> Highest, 2026-04-15
 
 #### SPPT-10268 - Помощь в освоении кластера DevCI
 [SPPT-10268](https://jira.postgrespro.ru/browse/SPPT-10268)
