@@ -155,7 +155,9 @@ insert into axis(key,label) select (1,3)::fraction, '1/3';
 insert into axis(key,label) select (7,5)::fraction, '1/5';
 
 select * from segment_1;
+
 select * from segment_2;
+
 select * from segment_3;
 
 

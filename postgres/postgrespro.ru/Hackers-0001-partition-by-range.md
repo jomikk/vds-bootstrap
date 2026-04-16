@@ -715,6 +715,40 @@ Postgres проверяет не проекции, а выполняет пос�
 Мне понятны ваши опасения, поэтому немного переосмыслил свой подход и хотел бы обсудить, в общих чертах, концепцию, 
 которую попробовал бы реализовать.
 
+Возможность определить a btree operator class (opclass) в предложении:
+PARTITION BY RANGE ( { column_name | ( expression ) } [ opclass ] [, ...] ),
+позволяет деласть секционирования по довольно широкому классу множеств
+с заданным отношением порядка на нем. Например, красивый пример в
+расширение для обыкновенных дробей представляемых как row(p,q) эквивалентное p/q
+с естественным классом операторов B-дерева, позволяет получить красивый приме, что то вроде:
+
+```sql
+drop
+    table if exists axis cascade;
+
+create
+    table axis (
+        id serial,
+        key fraction,
+        label text
+    ) partition by range (key fraction_ops);
+
+create table segment_1 partition of axis for values from ((0,1)::fraction) to ((1,3)::fraction);
+create table segment_2 partition of axis for values from ((2,5)::fraction) to ((4,5)::fraction);
+create table segment_3 partition of axis for values from ((15,45)::fraction) to ((2,5)::fraction);
+-- segment_1,2,3 : [0, 1/3], [2/5, 4/5], [1/3, 2/5], where 15/45 == 1/3  
+
+insert into axis(key,label) select (1,5)::fraction, '1/5';
+-- insert to segment_1
+insert into axis(key,label) select (1,2)::fraction, '1/2';
+-- insert to segment_2
+insert into axis(key,label) select (1,3)::fraction, '1/3';
+-- insert to segment_3
+```
+
+Но 
+
+Нужен GiST
 
 
 
