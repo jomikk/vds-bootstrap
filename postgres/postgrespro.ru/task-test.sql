@@ -1480,11 +1480,25 @@ CREATE INDEX idx_global ON test_part_2024 using gbtree(id);
 -- 16206
 -- =====================================================================================================================
 
+create extension if not exists pgpro_gbtree;
+
+select * from pg_available_extension_versions where name like 'pgpro_gbtree';
 
 
+CREATE TABLE t_range (i int PRIMARY KEY, t text, v int) PARTITION BY RANGE (i);
+
+CREATE TABLE t_range_1 PARTITION OF t_range FOR VALUES FROM (1) TO (5);
+CREATE TABLE t_range_2 PARTITION OF t_range FOR VALUES FROM (5) TO (10);
+
+CREATE UNIQUE INDEX t_range_v_gidx ON t_range USING gbtree (v);
+
+INSERT INTO t_range VALUES (1, 'one', 10);
+INSERT INTO t_range VALUES (2, 'two', 20);
+-- Conflict: updating a tuple in another partition
+INSERT INTO t_range VALUES (8, 'three', 10) ON CONFLICT (v) DO UPDATE SET t = 'one-upsert-update';
 
 
-
+select * from t_range;
 
 
 

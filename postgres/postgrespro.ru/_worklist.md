@@ -433,3 +433,16 @@ Build, Execution, Deployment → Python Interpreter
 Выберите System Interpreter
 
 Укажите путь /usr/bin/python или выберите из списка
+
+[9]
+https://www.vishnevskogo.ru/patients/enciclopedia-pacient/abdominalnaya-khirurgiya/gastrointestinalnaya-stromalnaya-opukhol-gist
+
+Гастроинтестинальная стромальная опухоль (GIST)
+
+Гастроинтестинальная стромальная опухоль (GIST) составляет примерно 1% от всех 
+злокачественных опухолей желудочно-кишечного тракта, но 80% от сарком данной локализации. 
+В последние два десятилетия заболеваемость в странах Европы и Северной Америки выросла в 2-3 раза.
+
+Сегодня основным методом лечения GIST является хирургический, 
+
+
