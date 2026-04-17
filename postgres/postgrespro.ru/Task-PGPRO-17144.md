@@ -468,17 +468,227 @@ https://localrepo.l.postgrespro.ru/cert/iso/PostgresProEntCert-14.15.1.iso
 sudo apt install x11-xserver-utils -y
 
 
-
-
-
-
-
-
-
 09.03.2026 06:35:58
 25.02.2026 19:38:27
 07.02.2026 21:37:42
 12.01.2026 15:55:38
 30.12.2025 13:29:07
+
+
+Анализ от Павла Сафонова. 
+Вывод: изучайте линукс, иногда стоит отступиться раньше.
+```text
+
+1) Вероятно, что выключен ASLR либо в ОС (для всех процессов), либо только для postgres. 
+Иначе бинарь postgres работать на x64 машине не будет. Т.е. администраторы (или при сборке postgres) 
+отключили ASLR, чтобы postgres хоть как-то заработал.
+
+Отключение ASLR - это снижение безопасности.
+
+Это произошло, вероятно, из-за некорректной компиляции postgres.
+
+Обратил внимание на пути к исходникам, которые указывают на debug-сборку. Возможно,
+именно по этой причине отключен ASLR для postgres (это следует уточнить):
+/usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/executor/nodeWindowAgg.c:936
+
+Содержимое файла 
+PGPRO-17144/evm-218627/pgpro-sysrep-e5201-db0503-2026-02-26-023927
+...
+# Content of /proc/self/maps
+00400000-0048a000 r--p 00000000 41:04 1007140136                         /opt/pgpro/ent-14/bin/postgres
+0048a000-00982000 r-xp 0008a000 41:04 1007140136                         /opt/pgpro/ent-14/bin/postgres
+00982000-00c2b000 r--p 00582000 41:04 1007140136                         /opt/pgpro/ent-14/bin/postgres
+00c2b000-00c2c000 r--p 0082a000 41:04 1007140136                         /opt/pgpro/ent-14/bin/postgres
+00c2c000-00c41000 rw-p 0082b000 41:04 1007140136                         /opt/pgpro/ent-14/bin/postgres
+...
+
+postgres прогружен в памяти по адресу 00400000.
+Согласно результатам дизассемблирования postgres, базовый адрес модуля postgres 00400000.
+Т.е. ASLR применён не был.
+
+2)
+Функция указывает на проблему со сборкой.
+
+.text:0000000000956C80                               ; void __fastcall MemoryContextStatsInternal(MemoryContext context, int level, bool print, int max_children, MemoryContextCounters *totals, bool print_to_stderr)
+.text:0000000000956C80                               MemoryContextStatsInternal proc near    ; CODE XREF: MemoryContextStatsInternal+9A↓p
+.text:0000000000956C80                                                                       ; MemoryContextStatsInternal+17F↓p ...
+.text:0000000000956C80
+.text:0000000000956C80                               print           = byte ptr -71h
+.text:0000000000956C80                               var_70          = dword ptr -70h
+.text:0000000000956C80                               level           = dword ptr -6Ch
+.text:0000000000956C80                               local_totals    = MemoryContextCounters ptr -68h
+.text:0000000000956C80                               var_40          = qword ptr -40h
+.text:0000000000956C80
+.text:0000000000956C80                               context = rdi                           ; MemoryContext
+.text:0000000000956C80                               level_0 = rsi                           ; int
+.text:0000000000956C80                               print_0 = rdx                           ; bool
+.text:0000000000956C80                               max_children = rcx                      ; int
+.text:0000000000956C80                               totals = r8                             ; MemoryContextCounters *
+.text:0000000000956C80                               print_to_stderr = r9                    ; bool
+.text:0000000000956C80                               ; __unwind {
+.text:0000000000956C80 41 57                                         push    r15
+.text:0000000000956C82 44 89 C8                                      mov     eax, r9d
+.text:0000000000956C85 41 56                                         push    r14
+.text:0000000000956C87 49 89 FE                                      mov     r14, context
+.text:0000000000956C8A 41 55                                         push    r13
+.text:0000000000956C8C 41 89 D5                                      mov     r13d, edx
+.text:0000000000956C8F 41 54                                         push    r12
+.text:0000000000956C91 44 0F B6 E0                                   movzx   r12d, al
+.text:0000000000956C95 55                                            push    rbp
+.text:0000000000956C96 4C 89 C5                                      mov     rbp, totals
+.text:0000000000956C99 45 89 E0                                      mov     r8d, r12d
+.text:0000000000956C9C                               totals = rbp                            ; MemoryContextCounters *
+.text:0000000000956C9C 53                                            push    rbx
+.text:0000000000956C9D 89 CB                                         mov     ebx, ecx
+.text:0000000000956C9F 48 83 EC 48                                   sub     rsp, 48h
+.text:0000000000956CA3 89 74 24 0C                                   mov     [rsp+78h+level], esi
+.text:0000000000956CA7 BE 90 6E 95 00                                mov     esi, offset MemoryContextStatsPrint    // усечение указателя
+.text:0000000000956CAC 44 89 4C 24 08                                mov     [rsp+78h+var_70], r9d
+.text:0000000000956CB1 4C 8B 4F 10                                   mov     print_to_stderr, [context+10h]
+.text:0000000000956CB5 88 54 24 07                                   mov     [rsp+78h+print], dl
+.text:0000000000956CB9 64 48 8B 0C 25 28 00 00 00                    mov     max_children, fs:28h
+.text:0000000000956CC2 48 89 4C 24 38                                mov     [rsp+78h+var_40], max_children
+.text:0000000000956CC7 31 C9                                         xor     ecx, ecx
+
+
+Усечение 64-битного указателя до 32-ух бит.
+mov     esi, offset MemoryContextStatsPrint
+- отключение ASLR и сдвиг базы 00400000 (по-умолчанию база модуля postgres = 0) позволяет запускать приложение с подобным приведением указателя.
+Старшие 32-бита регистра rsi в таком случае = 0, а младшие содержат 32-битный адрес MemoryContextStatsPrint
+
+Сдвиг базы с 0 на 00400000, предположительно, необходим в таком случае, для избежания пересечения с зарезервированнаыми ОС адресами.
+
+Факт приведения 64-битных указателей к 32-битным int-ам указывает на особенности используемого для сборки компилятора, который по-умолчанию (когда отсуствует явное приведение типа указателя) приводит указатели к 32-битному int. Следствием этого является потенциальное наличие подобных приведений в других местах модуля.
+
+В исходных кодах это следующая конструкция:
+static void
+MemoryContextStatsInternal(MemoryContext context, int level,
+						   bool print, int max_children,
+						   MemoryContextCounters *totals,
+						   bool print_to_stderr)
+{
+	MemoryContextCounters local_totals;
+	MemoryContext child;
+	int			ichild;
+
+	AssertArg(MemoryContextIsValid(context));
+
+	/* Examine the context itself */
+	context->methods->stats(context,
+							print ? MemoryContextStatsPrint : NULL,
+							(void *) &level,
+							totals, print_to_stderr);    // неверное приведение указателя
+
+
+Сколько ещё подобных мест в Postgres сказать затруднительно.
+
+3) Точка падения
+
+Информация из crash_info:
+3   postgres + 0x951f30              0x000000951f77  0x00007fff05a672c0  load_tzoffsets + 0x5d7
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/aset.c:827
+  AllocSetAlloc  /usr/src/debug/postgrespro-enterprise-14.15.1/src/backend/utils/mmgr/aset.c:744
+
+...
+RAX = 0000000000001f09 // регистр в точке падения
+RBX = 00000000034dd0f0
+RCX = 0000000000000003
+RDX = 00000000034dd108
+RBP = 00000000034dd0f0
+RSP = 00007fff05a672c0
+RSI = 000000000000001a
+RDI = 00000000034dd0f0
+
+R8  = 0000000000000006
+R9  = 00007fff05a66d27
+R10 = 00000000ffffffff
+R11 = 0000000000000001
+R12 = 00000000037b2ef0
+R13 = 00000000037b2c78
+R14 = 0000000000000000
+R15 = 00000000037b2a50
+
+RIP = 0000000000951f77
+
+EFL = 0000000000010206
+ZF = 0  PF = 1  AF = 0
+OF = 0  SF = 0  DF = 0
+CF = 0  TF = 0  IF = 1
+
+ERR = 0000000000000004
+CR2 = 0000000000001f11  // mov     rcx, [rax+8]    ; RIP точка падения (первоначальная)
+...
+  
+
+.text:0000000000951F30                               ; void *__fastcall AllocSetAlloc(MemoryContext context, Size size)
+.text:0000000000951F30                               AllocSetAlloc   proc near               ; CODE XREF: AllocSetRealloc+DB↓p
+.text:0000000000951F30                                                                       ; DATA XREF: .rodata:AllocSetMethods↓o
+.text:0000000000951F30                               size = rsi                              ; Size
+.text:0000000000951F30                               set = rdi                               ; AllocSet
+.text:0000000000951F30                               ; __unwind {
+.text:0000000000951F30 41 57                                         push    r15
+.text:0000000000951F32 41 56                                         push    r14
+.text:0000000000951F34 41 55                                         push    r13
+.text:0000000000951F36 41 54                                         push    r12
+.text:0000000000951F38 55                                            push    rbp
+.text:0000000000951F39 48 89 FD                                      mov     rbp, set
+.text:0000000000951F3C 53                                            push    rbx
+.text:0000000000951F3D 48 83 EC 08                                   sub     rsp, 8
+.text:0000000000951F41 48 39 B7 C8 00 00 00                          cmp     [set+0C8h], size
+.text:0000000000951F48 0F 82 C2 01 00 00                             jb      loc_952110
+.text:0000000000951F4E 31 C9                                         xor     ecx, ecx
+.text:0000000000951F50 48 83 FE 08                                   cmp     size, 8
+.text:0000000000951F54 76 10                                         jbe     short loc_951F66
+.text:0000000000951F56 83 EE 01                                      sub     esi, 1
+.text:0000000000951F59 B9 1D 00 00 00                                mov     ecx, 1Dh
+.text:0000000000951F5E 0F BD F6                                      bsr     esi, esi
+.text:0000000000951F61 83 F6 1F                                      xor     esi, 1Fh
+.text:0000000000951F64 29 F1                                         sub     ecx, esi
+.text:0000000000951F66
+.text:0000000000951F66                               loc_951F66:                             ; CODE XREF: AllocSetAlloc+24↑j
+.text:0000000000951F66 48 63 C1                                      movsxd  rax, ecx
+.text:0000000000951F69 48 8D 54 C5 00                                lea     rdx, [rbp+rax*8+0]
+.text:0000000000951F6E 48 8B 42 58                                   mov     rax, [rdx+58h]  ; причина - "битая" память по адресу [rdx + 0x58]
+.text:0000000000951F72 48 85 C0                                      test    rax, rax
+.text:0000000000951F75 74 29                                         jz      short loc_951FA0
+.text:0000000000951F77 48 8B 48 08                                   mov     rcx, [rax+8]    ; RIP точка падения (первоначальная)
+.text:0000000000951F77                                                                       ;
+.text:0000000000951F77                                                                       ; RAX = 0000000000001f09, соответственно адрес RAX + 0x08 = 0000000000001f11 (CR2)
+.text:0000000000951F7B 48 83 C0 10                                   add     rax, 10h
+.text:0000000000951F7F 48 89 4A 58                                   mov     [rdx+58h], rcx
+.text:0000000000951F83 48 89 68 F8                                   mov     [rax-8], rbp
+
+
+
+	/*
+	 * Request is small enough to be treated as a chunk.  Look in the
+	 * corresponding free list to see if there is a free chunk we could reuse.
+	 * If one is found, remove it from the free list, make it again a member
+	 * of the alloc set and return its data address.
+	 */
+	fidx = AllocSetFreeIndex(size);
+	chunk = set->freelist[fidx];   // chunk невалидный
+	if (chunk != NULL)
+	{
+		Assert(chunk->size >= size);
+
+		set->freelist[fidx] = (AllocChunk) chunk->aset;
+
+		chunk->aset = (void *) set;
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 

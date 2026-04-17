@@ -1294,9 +1294,8 @@ create unique index orders_gidx on orders using gbtree (order_id);
 -- Action 2, ok
 create index orders_idx on orders using btree (order_id);
 
-
-
 --Out of memory: Killed process
+
 -- =====================================================================================================================
 -- =====================================================================================================================
 
