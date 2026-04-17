@@ -1404,11 +1404,6 @@ create unique index orders_gidx on orders using gbtree (order_id);
 -- =====================================================================================================================
 -- =====================================================================================================================
 
-
-
-
-
-
 create extension if not exists pgpro_gbtree;
 
 drop type if exists grid cascade ;
@@ -1447,11 +1442,11 @@ alter table orders attach partition ext_p2 for values from (0) to (maxvalue);
 -- [42809] ERROR: cannot attach table "ext_p2" because it contains global index
 --   Detail: Table "ext_p2" contains global index "ext_p2_gidx".
 
-
 drop table if exists t1;
 create table t1 (order_range int primary key);
 
 -- Executable action 1 or 2
+
 
 
 -- Action 1, build on the task branch (17912-ent-master)
@@ -1463,42 +1458,6 @@ create unique index t1_gidx on t1 using gbtree (order_range);
 
 
 
-
-
-
-
-
-
-
-drop table if exists grid2 cascade;
-
-create table grid2(x bigint, y bigint) partition by range (x,y);
-
--- two dim range, ok
-create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
-create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
-create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
-create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
-
-
-insert into grid2(x, y) select 15,5;
-
-select * from g2_part3;
-
-drop table if exists grid2 cascade;
-
-create table grid2(x bigint, y bigint) partition by range (x,y);
-
--- two dim range, ok
-create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
-create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
-create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
-create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
-
-
-insert into grid2(x, y) select 15,5;
-
-select * from g2_part3;
 
 
 drop table test_part cascade ;
@@ -1515,6 +1474,37 @@ CREATE TABLE test_part_2024 PARTITION OF test_part
 -- Пытаемся создать индекс напрямую на секции с указанием GLOBAL
 -- Это вызовет ошибку в некоторых СУБД (Oracle) или при эмуляции
 CREATE INDEX idx_global ON test_part_2024 using gbtree(id);
+
+
+-- =====================================================================================================================
+-- 16206
+-- =====================================================================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

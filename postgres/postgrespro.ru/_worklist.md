@@ -132,11 +132,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 [PGPRO-14980](https://jira.postgrespro.ru/browse/PGPRO-14980)
 > Ok, 2026-04-14
 
-#### PGPRO-17144 - [Налог-Сервис ФНС России] Ошибки could not find block containing chunk при выполнении функции
-[PGPRO-17144](https://jira.postgrespro.ru/browse/PGPRO-17144)
-> Нет результата. Воспроизведение получить не удалось.
-> None: 2026-04-10
-
 #### PGPRO-8937 - Тест src/test/recovery/t/007_sync_rep.pl периодически падает
 [PGPRO-8937 ](https://jira.postgrespro.ru/browse/PGPRO-8937)
 > 
@@ -162,6 +157,12 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-17144 - [Налог-Сервис ФНС России] Ошибки could not find block containing chunk при выполнении функции
+[PGPRO-17144](https://jira.postgrespro.ru/browse/PGPRO-17144)
+> Нет результата. Воспроизведение получить не удалось.
+> None: 2026-04-10, новая гипотеза - не используется ASLR
+> (Address Space Layout Randomization) — это рандомизация размещения адресного пространства.
 
 #### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
 [PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)

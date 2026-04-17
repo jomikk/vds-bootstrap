@@ -18,7 +18,7 @@ cd ${repo} && (
   ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
 
   echo "PWD : $(pwd)"
-  test -z $(ls -A . 2>/dev/null) && (git clone git@github.com:postgres/postgres.git .)
+  test -z $(ls -A . 2>/dev/null) && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git .)
   
   git fetch --all
   git clean -dfxq
@@ -32,7 +32,7 @@ cd ${repo} && (
     # ----------------------------------------------------------------------------------------------------------------
     # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
     CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
-      --enable-debug --enable-tap-tests --enable-cassert \
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points\
       --prefix=$(pwd)/install --with-pgport=${port} \
       --quiet
     # ----------------------------------------------------------------------------------------------------------------
@@ -45,6 +45,7 @@ cd ${repo} && (
     
     echo "install ..."
     make -sj$(nproc) install-world-bin
+    make -sj$(nproc) -C src/test/modules/injection_points install
     # make -sj$(nproc) -C contrib/partition_key_as_fraction install
     
     cd install && (
@@ -60,6 +61,9 @@ cd ${repo} && (
       # Не останавливаем для проведения installcheck
       # ./bin/pg_ctl stop -D ./data
     )
+    cd ..
+    echo "installcheck .. "
+    make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
   ) 
 )
 cd -
@@ -68,6 +72,26 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
+```bash
+export repo=~/task/16206/ent-master 
+
+item=0
+cd ${repo}/build/ && (
+  while true; do
+    item=$((item + 1))
+    echo "date test: $(date +%Y-%m-%d), item : ${item}"
+    make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1
+    echo "sleep 10s ... "
+    sleep 10
+    # touch ~/stop
+    test -f ~/stop && exit 0;
+  done   
+)
+cd -  
+rm ~/stop
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
 
 
 
