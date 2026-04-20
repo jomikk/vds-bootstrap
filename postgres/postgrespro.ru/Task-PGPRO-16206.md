@@ -1,6 +1,5 @@
 
 
-
 #### Ent
 
 ```bash
@@ -18,7 +17,9 @@ cd ${repo} && (
   ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
 
   echo "PWD : $(pwd)"
-  test -z $(ls -A . 2>/dev/null) && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git .)
+  # (ls -A ./false 1>/dev/null 2>&1) - проверить на директории которой не существует.
+  (ls -A . 1>/dev/null 2>&1) && \
+    (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
   
   git fetch --all
   git clean -dfxq
@@ -32,7 +33,7 @@ cd ${repo} && (
     # ----------------------------------------------------------------------------------------------------------------
     # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
     CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
-      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points\
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
       --prefix=$(pwd)/install --with-pgport=${port} \
       --quiet
     # ----------------------------------------------------------------------------------------------------------------

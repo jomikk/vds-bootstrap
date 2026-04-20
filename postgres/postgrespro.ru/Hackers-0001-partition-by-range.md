@@ -706,7 +706,7 @@ Postgres проверяет не проекции, а выполняет пос�
 с его аргументом про одномерную сортировку, либо предложить **новый метод секционирования** (например, `PARTITION BY BOX`), 
 не ломающий старый `RANGE`.
 
-## Концепция (ответ Дэвиду после переосмысления).
+## Ответ Дэвиду после переосмысления.
 
 #### RU
 
@@ -957,6 +957,14 @@ cd ${repo} && (
 cd -
 ```
 
+
+## Link on GiST
+
+http://www.sai.msu.su/~megera/, http://www.sai.msu.su/~megera/postgres/gist/
+
+https://postgrespro.ru/docs/postgresql/current/gist, https://www.postgresql.org/docs/current/gist.html
+
+http://gist.cs.berkeley.edu/
 
 
 ## Description of the issue.
