@@ -17,7 +17,7 @@ cd ${repo} && (
   (ls -A . 1>/dev/null 2>&1) && \
     (test -z "$(ls -A . )" && (git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . ))
 
-  git fetch --all
+  # git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
@@ -28,13 +28,13 @@ cd ${repo} && (
     echo "configure ..."
     # ----------------------------------------------------------------------------------------------------------------
     # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
+    CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
       --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
       --prefix=$(pwd)/install --with-pgport=${port} \
       --quiet
     # ----------------------------------------------------------------------------------------------------------------
     # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
-    # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+    # CC='/usr/bin/gcc -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
     #   --enable-debug --enable-tap-tests --enable-cassert \
     #   --without-readline --without-zlib --without-icu \
     #   --prefix=$(pwd)/install --with-pgport=${port} \
@@ -50,6 +50,24 @@ cd ${repo} && (
 
       export log=./data/postgresql.logfile
       export conf=./data/postgresql.conf
+      export hba=./data/pg_hba.conf
+
+      echo 'postgresql.conf ...'
+      sed -i "s/^#\?listen_addresses = .*$/listen_addresses = '*'/" ${conf}
+      sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug2/" ${conf}
+      sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug2/" ${conf}
+      sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${conf}
+      sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${conf}
+      sed -n '/^#\?listen_addresses/{=;p}' ${conf}
+      sed -n '/^log_min_messages/{=;p}' ${conf}
+      sed -n '/^log_min_error_statement/{=;p}' ${conf}
+      sed -n '/^log_min_duration_statement/{=;p}' ${conf}
+      sed -n '/^log_min_duration_sample/{=;p}' ${conf}
+
+      echo 'pg_hba.conf ...'
+
+      sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
+      sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
 
       ./bin/pg_ctl start -D ./data -l ${log}
       ./bin/psql --pset=pager=off \

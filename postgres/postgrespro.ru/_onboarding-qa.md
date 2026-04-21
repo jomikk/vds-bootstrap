@@ -540,13 +540,17 @@ sudo apt update -y; sudo apt upgrade -y;
 sudo apt install systemd-coredump build-essential gcc libreadline-dev zlib1g-dev flex bison gdb libxml2-dev libxslt-dev libssl-dev libxml2-utils xsltproc ccache pkg-config icu-devtools libicu-dev liblz4-dev libipc-run-perl git tmux mc micro libtool pandoc automake autotools-dev libevent-dev libunwind-dev libzstd-dev libldap2-dev tcl-dev libperl-dev python3-dev libfuse-perl valgrind gettext systemtap-sdt-dev lcov -y;
 ```
 
-
 ```bash
 # Копирование с хоста на ВМ
 sshpass -p 'packer' scp ${notes}/bash/pgpro-build.sh packer@10.5.56.57:~/upload
 
 # Изменяем 
 sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/pgpro-build.sh; ls -la ~/upload;"
+```
+
+```bash
+# Из ВМ можно запустить скрипт:
+~/upload/pgpro-build.sh
 ```
 
 

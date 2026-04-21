@@ -82,5 +82,11 @@
         </introspection-scope>
       </schema-mapping>
     </data-source>
+    <data-source name="vm" uuid="213a8e45-7890-4f51-809f-572b289f4eda">
+      <database-info product="" version="" jdbc-version="" driver-name="" driver-version="" dbms="POSTGRES" />
+      <secret-storage>master_key</secret-storage>
+      <user-name>packer</user-name>
+      <schema-mapping />
+    </data-source>
   </component>
 </project>
