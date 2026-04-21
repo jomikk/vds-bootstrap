@@ -1111,8 +1111,6 @@ select row(2, 3)::grid operator(public.<) row(4, 5)::grid;
 
 ## Extension
 
-
-
 ```bash
 export task=~  repo=vanilla  patch=${notes}/v1-0001-poc-partition-by-range.patch
 
@@ -1156,7 +1154,6 @@ include $(top_srcdir)/contrib/contrib-global.mk
 endif
 ```
 
-
 ```text
 # contrib/partition_custom_compare/partition_custom_compare.control
 
@@ -1170,8 +1167,6 @@ schema = public
 
 ```c++
 /* contrib/partition_custom_compare/partition_custom_compare.c */
-
-
 
 ```
 
