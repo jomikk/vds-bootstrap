@@ -72,7 +72,7 @@ cd ${repo} && (
       ./bin/pg_ctl start -D ./data -l ${log}
       ./bin/psql --pset=pager=off \
                  -d "postgres" \
-                 -c "select pg_backend_pid(), version();"
+                 -c "select pg_backend_pid(), version(); create database r2_cred_debt; "
       # Не останавливаем для проведения installcheck
       # ./bin/pg_ctl stop -D ./data
     )

@@ -95,7 +95,51 @@ sudo resize2fs /dev/vda1
 df -h / ; df; sudo fdisk -l /dev/vda
 ```
 
+#### Dump
+
+```bash
+# В текущей папке появится файл r2_cred_debt.dmp. Исходный .gz файл будет удалён.
+gunzip r2_cred_debt.dmp.gz
+
+# r2_cred_debt.dmp: PostgreSQL custom database dump - v1.16-0
+file r2_cred_debt.dmp 
+```
+
+```bash
+cd ~/ent-master/build/install/bin/
+
+./psql --pset=pager=off -d "postgres" -c "alter user packer with password '123456';"
+./psql --pset=pager=off -d "postgres" -c "create database r2_cred_debt;"
+./psql --pset=pager=off -d "r2_cred_debt" -c "create schema if not exists bank;"
+
+./pg_restore -d r2_cred_debt -U packer -h localhost  --clean --if-exists -v ~/upload/r2_cred_debt.dmp
+```
 
 
+```bash
+sed -n '1,20p' ~/upload/r2_cred_debt.dmp
+# PGDM6
+#      ~pigd17.617.6
+#                   _�0ENCODINENCODINGSET client_encoding = 'UTF8';
+# false`�00
+# STDSTRINGS
+# STDSTRINGS(SET standard_conforming_strings = 'on';
+# falsea�00
+# SEARCHPATH
+# SEARCHPATH8SELECT pg_catalog.set_config('search_path', '', false);
+# falseb�126216413pigDATABASE�CREATE DATABASE pigd WITH TEMPLATE = template0 ENCODING = 'UTF8' LOCALE_PROVIDER = icu LC_COLLATE = 'C' LC_CTYPE = 'ru_RU.UTF-8' ICU_LOCALE = 'ru-RU' TABLESPACE = data;
+# DROP DATABASE pigd;
+# DATABASE pigdACL*GRANT CREATE ON DATABASE pigd TO app_srv;
+# ibsownerfalse365154d�00pigdDATABASE PROPERTIES{ALTER ROLE app_srv IN DATABASE pigd SET search_path TO 'bank', 'sys', 'app', 'rtl', 'aud', 'uadm', 'public', 'pg_catalog';
+# ibsownerfalse��1259244794Z#R2_CRED_DEBTTABLE�CREATE TABLE bank."Z#R2_CRED_DEBT" (
+#     rowid character varying DEFAULT (nextval('app."Z#R2_CRED_DEBT_ROWID_SEQ"'::regclass))::character varying NOT NULL,
+#     sn numeric(38,0),
+#     su numeric(38,0),
+#     c_pn numeric NOT NULL,
+#     c_product numeric(38,0),
+#     c_vid_debt numeric(38,0),
+#     c_summa numeric(17,2),
+#     c_currency numeric(38,0),
+```
 
 

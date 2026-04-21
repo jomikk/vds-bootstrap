@@ -1,75 +1,74 @@
+
 ## Debug build
 
 #### PostgresPro
 
 ```bash
-export task=~/pgpro  repo=.  up=origin/14980-ent-master  port=54321
+export repo=~/pgpro  up=origin/14980-ent-master  port=54321
 
-mkdir -p ${task}
-cd ${task} && (
+mkdir -p ${repo} 
+cd ${repo} && (
 
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] \
-    && (kill -9 $pid && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}") || echo "[None] <pid> by socket .s.PGSQL.${port}"
+  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+    kill -9 $pid \
+    && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}"
+  ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
 
-  test -d ${repo} || git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ${repo}
+  echo "PWD : $(pwd)"
+  # (ls -A ./false 1>/dev/null 2>&1) - проверка на директории которой не существует.
+  (ls -A . 1>/dev/null 2>&1) && \
+    (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
   
-  cd ${repo} && (
-    echo "repo pwd : $(pwd)"
-    # git fetch --all
-    # git clean -dfxq
-    # git reset --hard
-    # git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
-    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
+  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
     
-    mkdir -p build
-    cd build && (
-      echo "build pwd : $(pwd)"
-      echo "configure ... "
-      # ----------------------------------------------------------------------------------------------------------------
-      # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-      CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" ./../configure \
-        --enable-debug --enable-tap-tests --enable-cassert \
-        --prefix=$(pwd)/install --with-pgport=${port} \
-        --quiet
-      # ----------------------------------------------------------------------------------------------------------------
-      # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
-      # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
-      #   --enable-debug --enable-tap-tests --enable-cassert \
-      #   --without-readline --without-zlib --without-icu \
-      #   --prefix=$(pwd)/install --with-pgport=${port} \
-      #   --quiet
+  mkdir -p build
+  cd build && (
+    echo "configure ..."
+    # ----------------------------------------------------------------------------------------------------------------
+    # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+      --prefix=$(pwd)/install --with-pgport=${port} \
+      --quiet
+    # ----------------------------------------------------------------------------------------------------------------
+    # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+    # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+    #   --enable-debug --enable-tap-tests --enable-cassert \
+    #   --without-readline --without-zlib --without-icu \
+    #   --prefix=$(pwd)/install --with-pgport=${port} \
+    #   --quiet
+    
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+    make -sj$(nproc) -C src/test/modules/injection_points install
+    # make -sj$(nproc) -C contrib/partition_key_as_fraction install
+    
+    cd install && (
+      test -d ./data || ./bin/initdb -D ./data -k
       
-      test -d ./build && (echo "rm -rf ./build" && rm -rf ./build)
-            
-      echo "install ... "
-      make -sj$(nproc) install-world-bin
-      
-      cd install && (
-        echo "install pwd : $(pwd)"
-        # test -d ./data && (echo "rm -rf ./data" && rm -rf ./data)
-        
-        ./bin/initdb -D ./data -k
-   
-        export log=./data/postgresql.logfile
-        export conf=./data/postgresql.conf
+      export log=./data/postgresql.logfile
+      export conf=./data/postgresql.conf
 
-        ./bin/pg_ctl start -D ./data -l ${log}
-        ./bin/psql --pset=pager=off \
-                    -d "postgres" \
-                    -c "select pg_backend_pid(), version();"
-        # Не останавливаем для проведения installcheck
-        # ./bin/pg_ctl stop -D ./data
-      )
-      cd ..
-      echo "installcheck .. "
-      make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      ./bin/pg_ctl start -D ./data -l ${log}
+      ./bin/psql --pset=pager=off \
+                 -d "postgres" \
+                 -c "select pg_backend_pid(), version();"
+      # Не останавливаем для проведения installcheck
+      # ./bin/pg_ctl stop -D ./data
     )
-  )
+    cd ..
+    echo "installcheck .. "
+    make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+  ) 
 )
 cd -
 ss -xlp | grep .s.PGSQL.
-# coredumpctl list | grep $(date +%Y-%m-%d)
+coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 #### Vanilla
@@ -89,7 +88,8 @@ cd ${repo} && (
   ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
 
   echo "PWD : $(pwd)"
-  test -z $(ls -A . 2>/dev/null) && (git clone git@github.com:postgres/postgres.git .)
+  (ls -A . 1>/dev/null 2>&1) && \
+    (test -z "$(ls -A . )" && (git clone git@github.com:postgres/postgres.git . ))
   
   # ! Need UDP for: git fetch 
   test -d ./build || git fetch --all
@@ -157,10 +157,13 @@ Build by CLion.
 5. Build > Build Install and wait install to folder set by configuration step, which definition by option --prefix.
 ```
 
-```bash
-export task=~  repo=vanilla  patch=${notes}/v1-0001-poc-partition-by-range.patch
+#### Apply of patch.
 
-cd ${task}/${repo}/ && (
+```bash
+# Apply
+export repo=~/vanilla  patch=${notes}/v1-0001-poc-partition-by-range.patch
+
+cd ${repo}/ && (
   echo "PWD : $(pwd)"
   git apply --check ${patch} \
       && (git apply ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
@@ -169,9 +172,10 @@ cd -
 ```
 
 ```bash
-export task=~  repo=vanilla  patch=${notes}/v1-0001-poc-partition-by-range.patch
+# Reverse
+export repo=~/vanilla  patch=${notes}/v1-0001-poc-partition-by-range.patch
 
-cd ${task}/${repo}/ && (
+cd ${repo}/ && (
   echo "PWD : $(pwd)"
   git apply -R --check ${patch} \
       && (git apply -R ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
@@ -191,7 +195,6 @@ Changes not staged for commit:
         modified:   src/backend/executor/execPartition.c
         modified:   src/backend/partitioning/partbounds.c
         modified:   src/backend/partitioning/partdesc.c
-
 ```
 
 
@@ -217,32 +220,21 @@ Changes not staged for commit:
 Имя файла: Строчные буквы, дефис вместо подчеркивания (пример: v2-0001-Add-wait-events-for-slru.patch).
 
 Содержимое файла:
+
 ```bash
-git diff --patch --no-prefix master > my_feature.patch
-
-git diff --patch --no-prefix > ${notes}/.patch
-
-git diff --patch --no-prefix > ${notes}/poc-partition-by-range-v1.patch
-
-git diff --patch --no-prefix > ${notes}/Hackers-0001-partition-by-range-scratch.patch
+git diff --patch > ${notes}/Hackers-0001-partition-by-range-scratch.patch
 
 git diff > ${notes}/poc-partition-by-range-v1.patch
 ```
 
 
-## Letter PoC
+## Thread (www.postgresql.org).
+
+[Whole Thread](https://www.postgresql.org/message-id/flat/CADY9qXf_RsNNfZ88qYpzW7-3kreQq2fd%2B6Gezbm85pm_-FZHGQ%40mail.gmail.com)
 
 PoC - Proof of concept
 
-#### Subject by RU 
-
-[PATCH v1] PoC 
-
-#### Subject by EN
-
-[PATCH PoC] SQL Partitioning Range Comparison Discussion
-
-#### Body by RU:
+#### Letters.
 
 Hackers, Hi!
 
@@ -325,14 +317,12 @@ plt.grid(True, alpha=0.3)
 plt.show()
 ```
 
-
 [Исключено из сообщения]
-Кажется, текущее затруднение с созданием секции, вызвано обобщением реализованного в коде алгоритма логарифмического поиска 
-для случая ключа секционирования с одним атрибутом на случай n - атрибутного ключа с n > 1. Проблема состоит в том, 
-что для выбора применяется подход - значение левее или правее, но этот подход работает только в случае n = 1 
-и не работает при n = 2 так как появляются понятия выше и ниже, в случае n = 3 добавляются ближе и дальше 
-и так далее т.е. количество степеней свободы увеличивается с ростом n.
-
+> Кажется, текущее затруднение с созданием секции, вызвано обобщением реализованного в коде алгоритма логарифмического поиска 
+> для случая ключа секционирования с одним атрибутом на случай n - атрибутного ключа с n > 1. Проблема состоит в том, 
+> что для выбора применяется подход - значение левее или правее, но этот подход работает только в случае n = 1 
+> и не работает при n = 2 так как появляются понятия выше и ниже, в случае n = 3 добавляются ближе и дальше 
+> и так далее т.е., количество степеней свободы увеличивается с ростом n.
 
 Приведем обобщенное рассуждение:
 
@@ -389,6 +379,7 @@ create table g2_part7 partition of grid2 for values from (8,12) to (13,17); -- �
 
 
 ```
+
 То иллюстрация с помощью python скрипта, иллюстрирует отсутствие каких либо пересечений указанных
 областей значений атрибутов ключа.
 ```bash
@@ -537,17 +528,11 @@ wrote:
 >
 > Why is that?
 
-
-
 Because (5,15) is between (1,3) (inclusive) and (7,11) (non-inclusive)
-
-
 
 > According to the documentation, the row comparison rule for tables applies (subsection 9.25.5).
 > However, in the case of row comparison, it is possible to override comparison operators, which is not the case when defining partitions.
 > There is no way to override the comparison operator for partition ranges. And is this general approach always correct in the case of partitioning?
-
-
 
 You're free to create your own type and own btree opfamily, but I
 don't see how you're going to tell it that (5,15) isn't above or equal
@@ -556,17 +541,11 @@ notion of sorting on a single dimention, where "y" is the tiebreaker
 for equal "x" values. There's just no way to map that into
 2-dimentional space with table partitioning.
 
-
-
 Note the part of the documentation in [1]:
-
-
 
 "For example, given PARTITION BY RANGE (x,y), a partition bound FROM
 (1, 2) TO (3, 4) allows x=1 with any y>=2, x=2 with any non-null y,
 and x=3 with any y<4."
-
-
 
 > Let us provide a generalized reasoning:
 >
@@ -581,13 +560,9 @@ and x=3 with any y<4."
 >
 > In this case, the following theorem (statement) holds true:
 
-
-
 So I think you must be thinking that another RANGE column adds another
 dimention. That's not the case. It's still 1 dimention, you just have
 more tiebreaker columns in the notion sorting by the partition bound.
-
-
 
 > Two parallelepipeds do not intersect if and only if there exists at least one coordinate k (from 1 to n) for which the projection intervals on this axis do not intersect; that is, the intersection of [a_k, a_k'] and [b_k, b_k'] is an empty set, or equivalently, the condition (a_k' < b_k) OR (b_k' < a_k) holds for one of the k values.
 >
@@ -597,13 +572,9 @@ more tiebreaker columns in the notion sorting by the partition bound.
 >
 > Moreover, the algorithm for determining the partition of a new key during an insert operation is even more mysterious in the current implementation; my patch corrects this.
 
-
-
 It uses a binary search to determine if the partition key columns in
 the inserted tuple falls within a partition's bound. It's not clear to
 me what exactly isn't correct about that.
-
-
 
 > In the proposed patch, writing to output directly via fprintf is hardcoded. This allows obtaining a plain text list of existing and added ranges after each operation for the illustrative Python script.
 >
@@ -612,8 +583,6 @@ me what exactly isn't correct about that.
 > Or would adding an override for the range comparison operator be a more flexible and correct approach?
 >
 > I would like to hear your opinion, dear hackers!
-
-
 
 You can't change how RANGE partitioning works and not break things for
 everyone using RANGE partitioning when they upgrade. If your patch is
@@ -625,8 +594,6 @@ partitioning, there can be only (at most) a single partition for any
 given tuple. The tuple routing done during INSERT and UPDATE requires
 that. Finding the correct partition must also be fast as INSERT/UPDATE
 performance needs to run that code for every affected tuple.
-
-
 
 David
 
@@ -722,6 +689,9 @@ PARTITION BY RANGE ( { column_name | ( expression ) } [ opclass ] [, ...] ),
 расширением для обыкновенных дробей (p/q) представленных как row(p,q)
 с естественным классом операторов B-дерева отношения порядка для обыкновенных дробей:
 
+[Исключено из сообщения]
+> ${notes}/partition_key_as_fraction_v1.patch
+
 ```sql
 drop
     table if exists axis cascade;
@@ -813,7 +783,18 @@ John.
 
 
 
-## Test with an ordering relation for common fractions 
+
+
+
+
+
+
+
+
+
+## Test with an ordering relation
+
+####  Common fractions
 
 Введем тип - обыкновенная дробь, как пара, она же ключ секционирования,
 далее вводим отношение порядка как для обычных дробей и создаем 
@@ -826,9 +807,9 @@ John.
 Назовем расширение - partition_key_as_fraction
 
 ```bash
-export task=~  repo=vanilla
+export repo=~/vanilla
 
-cd ${task}/${repo}/contrib && (
+cd ${repo}/contrib && (
   echo "PWD : $(pwd)"
   mkdir -p partition_key_as_fraction
   ls
@@ -838,7 +819,7 @@ cd ${task}/${repo}/contrib && (
     touch partition_key_as_fraction.c    
     touch partition_key_as_fraction--1.0.sql
     mkdir -p sql
-    touch sql/test.sql
+      touch sql/test.sql
   )
 )
 cd -
@@ -847,9 +828,9 @@ cd -
 
 ```bash
 # Очистить журнал логирования.
-export task=~  repo=vanilla
+export repo=~/vanilla
 
-cd ${task}/${repo}/build/install/ && (
+cd ${repo}/build/install/ && (
   echo "PWD : $(pwd)"
   export log=./data/postgresql.logfile
   export conf=./data/postgresql.conf
@@ -861,9 +842,9 @@ cd -
 
 ```bash
 # Быстрая сборка когда конфигурация над репозиторием проведена и рестарт кластера т.к. требуется перезагрузить *.so.
-export task=~  repo=vanilla
+export repo=~/vanilla
 
-cd ${task}/${repo}/build/ && (
+cd ${repo}/build/ && (
   echo "PWD : $(pwd)"
   make -sj$(nproc) -C contrib/partition_key_as_fraction install && (
   
@@ -886,9 +867,9 @@ cd -
 # Создать патч, который включает untracked файлы, файлы просто добавляем: 
 # git add -N contrib/partition_key_as_fraction/
 # ----------------------------------------------------------------------------------------------------------------------
-export task=~  repo=vanilla
+export repo=~/vanilla
 
-cd ${task}/${repo}/ && (
+cd ${repo}/ && (
   echo "PWD : $(pwd)"
   test -f ${notes}/partition_key_as_fraction_v1.patch \
        || (git diff HEAD contrib/partition_key_as_fraction > ${notes}/partition_key_as_fraction_v1.patch)
@@ -898,9 +879,9 @@ cd -
 
 
 ```bash
-export task=~  repo=vanilla  patch=${notes}/partition_key_as_fraction_v1.patch
+export repo=~/vanilla  patch=${notes}/partition_key_as_fraction_v1.patch
 
-cd ${task}/${repo}/ && (
+cd ${repo}/ && (
   echo "PWD : $(pwd)"
   git apply --check ${patch} \
       && (git apply ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
@@ -909,50 +890,12 @@ cd -
 ```
 
 ```bash
-export task=~  repo=vanilla  patch=${notes}/partition_key_as_fraction_v1.patch
+export repo=~/vanilla  patch=${notes}/partition_key_as_fraction_v1.patch
 
-cd ${task}/${repo}/ && (
+cd ${repo}/ && (
   echo "PWD : $(pwd)"
   git apply -R --check ${patch} \
       && (git apply -R ${patch} && echo "[Ok] git apply patch: ${patch}") || echo "[No] git apply patch: ${patch}"
-)
-cd -
-```
-
-```bash
-# Новый подход к определению переменных в скриптах генерации, указываем только repo
-export repo=~/vanilla2  up=origin/master  port=55555
-
-mkdir -p ${repo} 
-cd ${repo} && (
-
-  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
-    kill -9 $pid \
-    && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}"
-  ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
-
-  echo "PWD : $(pwd)"
-  # test -z $(ls -A . 2>/dev/null) && echo "Directory : $(pwd) is empty." || echo "Directory : $(pwd) is NOT empty."
-  test -z $(ls -A . 2>/dev/null) && (git clone git@github.com:postgres/postgres.git .)
-   
-#  test -d ${repo} || git clone git@github.com:postgres/postgres.git ${repo}
-#  
-#  cd ${repo} && (
-#    # ! Need UDP for: git fetch 
-#    test -d ./build || git fetch --all
-#    
-#    # Если удалить build - репозиторий будет сброшен и переключен на указанную ветку.
-#    test -d ./build || git clean -dfxq
-#    test -d ./build || git reset --hard
-#    test -d ./build || git checkout -f ${up}
-#    
-#    git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
-#    # git --no-pager tag | grep 'REL_18'
-#    
-#      mkdir -p build
-#      cd build && ()
-#  )
 )
 cd -
 ```
@@ -1233,125 +1176,10 @@ schema = public
 ```
 
 
-partition_custom_compare--1.0.sql
-```text
-
-```
 
 
 
-```c++
-/* example key (int,text) */
-/* contrib/partition_custom_compare/partition_custom_compare.c */
 
-#include "postgres.h"
-
-#include "fmgr.h"
-#include "funcapi.h"
-#include "lib/stringinfo.h"
-#include "utils/builtins.h"
-#include "utils/lsyscache.h"
-#include "access/htup_details.h"
-#include "catalog/pg_type.h"
-#include "catalog/pg_collation_d.h"
-
-PG_MODULE_MAGIC;
-
-/* -------------------------------------------------------------------------
- * Структура для хранения распакованного составного типа part_key_2
- * ------------------------------------------------------------------------- */
-typedef struct PartKey2
-{
-	int32   col1;
-	text   *col2;
-} PartKey2;
-
-/* -------------------------------------------------------------------------
- * Вспомогательная функция: извлечение значений из HeapTupleHeader
- * ------------------------------------------------------------------------- */
-static void
-part_key_2_from_tuple(HeapTupleHeader tup, PartKey2 *result)
-{
-	bool        isnull;
-	Datum       datum;
-	Oid         tupType;
-	int32       tupTypmod;
-	TupleDesc   tupDesc;
-	HeapTupleData tmptup;
-
-	/* Получаем дескриптор кортежа */
-	tupType = HeapTupleHeaderGetTypeId(tup);
-	tupTypmod = HeapTupleHeaderGetTypMod(tup);
-	tupDesc = lookup_rowtype_tupdesc(tupType, tupTypmod);
-
-	/* Ожидаем ровно 2 атрибута: col1 (int4), col2 (text) */
-	if (tupDesc->natts != 2)
-		elog(ERROR, "part_key_2 must have exactly 2 attributes");
-
-	/* Инициализируем HeapTupleData для доступа к атрибутам */
-	tmptup.t_len = HeapTupleHeaderGetDatumLength(tup);
-	tmptup.t_data = tup;
-	ItemPointerSetInvalid(&(tmptup.t_self));
-	tmptup.t_tableOid = InvalidOid;
-
-	/* Извлекаем col1 (int4) */
-	datum = heap_getattr(&tmptup, 1, tupDesc, &isnull);
-	if (isnull)
-		elog(ERROR, "col1 cannot be NULL in part_key_2 comparison");
-	result->col1 = DatumGetInt32(datum);
-
-	/* Извлекаем col2 (text) */
-	datum = heap_getattr(&tmptup, 2, tupDesc, &isnull);
-	if (isnull)
-		elog(ERROR, "col2 cannot be NULL in part_key_2 comparison");
-	result->col2 = DatumGetTextPP(datum);
-
-	ReleaseTupleDesc(tupDesc);
-}
-
-/* -------------------------------------------------------------------------
- * Основная функция сравнения (support function 1 для B-tree)
- *
- * Возвращает:
- *   < 0  если a < b
- *   = 0  если a = b
- *   > 0  если a > b
- *
- * Логика: col1 сравнивается стандартно (ASC), col2 инвертированно (DESC)
- * ------------------------------------------------------------------------- */
-PG_FUNCTION_INFO_V1(part_key_2_cmp);
-
-Datum
-part_key_2_cmp(PG_FUNCTION_ARGS)
-{
-	HeapTupleHeader rec1 = PG_GETARG_HEAPTUPLEHEADER(0);
-	HeapTupleHeader rec2 = PG_GETARG_HEAPTUPLEHEADER(1);
-	PartKey2        k1, k2;
-	int32           cmp;
-
-	/* Распаковываем первый ключ */
-	part_key_2_from_tuple(rec1, &k1);
-
-	/* Распаковываем второй ключ */
-	part_key_2_from_tuple(rec2, &k2);
-
-	/* Сравнение col1 (стандартное, ASC) */
-	if (k1.col1 < k2.col1)
-		PG_RETURN_INT32(-1);
-	if (k1.col1 > k2.col1)
-		PG_RETURN_INT32(1);
-
-	/* col1 равны — сравниваем col2 с ИНВЕРСИЕЙ (DESC) */
-	cmp = DatumGetInt32(DirectFunctionCall2Coll(bttextcmp,
-												DEFAULT_COLLATION_OID,
-											 PointerGetDatum(k1.col2),
-												PointerGetDatum(k2.col2)));
-
-	/* Инвертируем результат для DESC-поведения */
-	PG_RETURN_INT32(-cmp);
-}
-
-```
 
 
 
