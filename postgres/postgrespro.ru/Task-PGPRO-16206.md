@@ -5,7 +5,7 @@
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/16206/ent-master  up=origin/16206-ent-master  port=5432
+export repo=~/task/16206/ent-17  up=origin/16206-ent-17  port=5432
 
 mkdir -p ${repo} 
 cd ${repo} && (
@@ -17,7 +17,7 @@ cd ${repo} && (
   ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
 
   echo "PWD : $(pwd)"
-  # (ls -A ./false 1>/dev/null 2>&1) - проверить на директории которой не существует.
+  # (ls -A ./false 1>/dev/null 2>&1) - проверка на директории которой не существует.
   (ls -A . 1>/dev/null 2>&1) && \
     (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
   
@@ -74,7 +74,7 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 
 
 ```bash
-export repo=~/task/16206/ent-master 
+export repo=~/task/16206/ent-17 
 
 item=0
 cd ${repo}/build/ && (

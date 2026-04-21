@@ -123,14 +123,13 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-
-#### PGPRO-16206 - [gbtree] Поддержка ON CONFLICT action
-[PGPRO-16206](https://jira.postgrespro.ru/browse/PGPRO-16206)
+#### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
+[PGPRO-18241](https://jira.postgrespro.ru/browse/PGPRO-18241)
 > 
 
-#### PGPRO-14980 - [part_by_ref] Секционирование по ссылке на глобальный уникальный индекс
-[PGPRO-14980](https://jira.postgrespro.ru/browse/PGPRO-14980)
-> Ok, 2026-04-14
+#### PGPRO-17384 - [background_freezer] Реализовать два варианта поведения при проблемах с UDP-сокетом
+[PGPRO-17384](https://jira.postgrespro.ru/browse/PGPRO-17384)
+> 
 
 #### PGPRO-8937 - Тест src/test/recovery/t/007_sync_rep.pl периодически падает
 [PGPRO-8937 ](https://jira.postgrespro.ru/browse/PGPRO-8937)
@@ -157,6 +156,14 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-16206 - [gbtree] Поддержка ON CONFLICT action
+[PGPRO-16206](https://jira.postgrespro.ru/browse/PGPRO-16206)
+> Ok, 2026-04-21
+
+#### PGPRO-14980 - [part_by_ref] Секционирование по ссылке на глобальный уникальный индекс
+[PGPRO-14980](https://jira.postgrespro.ru/browse/PGPRO-14980)
+> Ok, 2026-04-14
 
 #### PGPRO-17144 - [Налог-Сервис ФНС России] Ошибки could not find block containing chunk при выполнении функции
 [PGPRO-17144](https://jira.postgrespro.ru/browse/PGPRO-17144)

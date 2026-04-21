@@ -505,6 +505,51 @@ tester@el1's password:
 //ssh-keygen -y -f ~/.ssh/id-tester  > ~/.ssh/id-tester.pub
 
 
+#### SSH Proxmox
+
+В `Server View` по ПКМ на `Virtual Machine 1014 (ubuntu-25.10-x86-64-project-rp-latest-template) on node 'asusnode5'`
+выбрать - clone, и выполнить в режиме (Mode) - `Full Clone` 
+
+
+Узнать ip адрес ВМ изнутри:
+
+```bash
+ip a
+```
+
+```bash
+# Когда установлен sshpass, чтобы не вводить пароль
+# Требуется повторять команду после перезагрузки хоста.
+sshpass -p 'packer' ssh packer@10.5.56.57
+```
+
+Выполнение одиночных команд без интерактивности.
+Если необходимо выполнить команду и получить текстовый вывод, 
+TTY не нужен и даже может мешать, поэтому используем ключ -T.
+
+```bash
+sshpass -p 'packer' ssh -T packer@10.5.56.57 "mkdir -p ~/upload; ls -la ~/"
+```
+
+
+```bash
+# update and upgrade VM
+sudo apt update -y; sudo apt upgrade -y;
+
+# on VM (ubuntu) add packages
+sudo apt install systemd-coredump build-essential gcc libreadline-dev zlib1g-dev flex bison gdb libxml2-dev libxslt-dev libssl-dev libxml2-utils xsltproc ccache pkg-config icu-devtools libicu-dev liblz4-dev libipc-run-perl git tmux mc micro libtool pandoc automake autotools-dev libevent-dev libunwind-dev libzstd-dev libldap2-dev tcl-dev libperl-dev python3-dev libfuse-perl valgrind gettext systemtap-sdt-dev lcov -y;
+```
+
+
+```bash
+# Копирование с хоста на ВМ
+sshpass -p 'packer' scp ${notes}/bash/pgpro-build.sh packer@10.5.56.57:~/upload
+
+# Изменяем 
+sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/pgpro-build.sh; ls -la ~/upload;"
+```
+
+
 #### Get pronode, proup.
 
 Readme [pronode](https://git.postgrespro.ru/devops/public-tools/pronode/-/blob/main/README.md)
