@@ -1,0 +1,15 @@
+probe begin {
+    printf("Monitoring background freezer UDP sockets...\n");
+}
+
+probe syscall.recvfrom, syscall.sendto {
+    if (execname() == "postgres" && pid() == target()) {
+        // Проверяем дескриптор (аргумент 1)
+        fd = $fd;
+        if (fd == 9) {
+            // Принудительно возвращаем ошибку EIO (Input/output error)
+            errno = -5; // EIO
+            printf("Blocking UDP operation on FD 9\n");
+        }
+    }
+}

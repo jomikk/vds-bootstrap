@@ -1170,9 +1170,49 @@ schema = public
 
 ```
 
+## Concept.
 
+К существующему синтаксису создания секционированной таблицы:
 
+```text
+CREATE [ [ GLOBAL | LOCAL ] { TEMPORARY | TEMP } | UNLOGGED | CONSTANT ] TABLE [ IF NOT EXISTS ] имя_таблицы ( [
+  { имя_столбца тип_данных [ STORAGE { PLAIN | EXTERNAL | EXTENDED | MAIN | DEFAULT } ] [ COMPRESSION метод_сжатия ] [ COLLATE правило_сортировки ] [ ограничение_столбца [ ... ] ]
+    | ограничение_таблицы
+    | LIKE таблица_источник [ параметр_LIKE ... ] }
+    [, ... ]
+] )
+[ INHERITS ( таблица_родитель [, ... ] ) ]
+[ PARTITION BY { RANGE | LIST | HASH } ( { имя_столбца | ( выражение ) } [ COLLATE правило_сортировки ] [ класс_операторов ] [, ... ] )  ]
+[ PARTITION BY REFERENCE (имя_внешнего_ключа)  ]
+[ USING метод ]
+[ WITH ( параметр_хранения [= значение] [, ... ] ) | WITHOUT OIDS ]
+[ ON COMMIT { PRESERVE ROWS | DELETE ROWS | DROP } ]
+[ TABLESPACE табл_пространство ]
+```
 
+И к синтаксису создания секций:
+
+```text
+CREATE [ [ GLOBAL | LOCAL ] { TEMPORARY | TEMP } | UNLOGGED ] TABLE [ IF NOT EXISTS ] имя_таблицы
+    PARTITION OF таблица_родитель [ (
+  { имя_столбца [ WITH OPTIONS ] [ ограничение_столбца [ ... ] ]
+    | ограничение_таблицы }
+    [, ... ]
+) ] { FOR VALUES указание_границ_секции | DEFAULT }
+[ PARTITION BY { RANGE | LIST | HASH } ( { имя_столбца | ( выражение ) } [ COLLATE правило_сортировки ] [ класс_операторов ] [, ... ] )  ]
+[ USING метод ]
+[ WITH ( параметр_хранения [= значение] [, ... ] ) | WITHOUT OIDS ]
+[ ON COMMIT { PRESERVE ROWS | DELETE ROWS | DROP } ]
+[ TABLESPACE табл_пространство ]
+```
+
+Добавить в предложение `PARTITION BY` новую стратегию секционирования с именем `SPATIAL`:
+
+```text
+[PARTITION BY { ... | SPATIAL } ... ]
+```
+
+И разъяснением понимания границ секции указываемых при этой стратегии секционирования в предложении `FOR VALUES`.
 
 
 
