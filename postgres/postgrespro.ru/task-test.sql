@@ -1256,7 +1256,8 @@ select pg_backend_pid() as pid, version();
 
 
 -- set test.rows = 7_000_000;
-set test.rows = 14_000_000;
+-- set test.rows = 14_000_000;
+set test.rows = 14_000;
 
 create extension if not exists pgpro_gbtree;
 
@@ -1279,11 +1280,30 @@ from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 -- Action 1
 create unique index orders_gidx on orders using gbtree (order_id);
 
+update orders
+set order_id = order_range
+where order_id > 10000;
+--  4,000 rows affected in 86 ms
 
 update orders
 set order_id = order_range
 where order_id > 10000;
+-- [23505] ERROR: duplicate key value violates unique constraint "orders_gidx"
+-- [2026-04-22 09:09:04] Detail: Key (order_id)=(10001) already exists (in partition "p1").
 
+update p1
+set order_id = order_range
+where order_id > 10000;
+-- 4,000 rows affected in 53 ms
+
+select count(*) from orders where order_id = 10001;
+-- 1 row retrieved starting from 1 in 373 ms (execution: 1 ms, fetching: 372 ms)
+
+
+update orders set order_id = order_range where order_id > 10000;
+
+select * from orders
+where order_id = 10001;
 
 -- Action 1, oom-kill ... Killed process 23188 (postgres) total-vm:26011676kB...
 -- build on:

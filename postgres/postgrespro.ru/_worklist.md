@@ -123,13 +123,17 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
-[PGPRO-18241](https://jira.postgrespro.ru/browse/PGPRO-18241)
-> 
-
 #### PGPRO-17384 - [background_freezer] Реализовать два варианта поведения при проблемах с UDP-сокетом
 [PGPRO-17384](https://jira.postgrespro.ru/browse/PGPRO-17384)
 > 
+
+#### PGPRO-18189 - [gbtree] Большое потребление памяти на операции update на секционированной таблице с глобальным индексом.
+[PGPRO-18189](https://jira.postgrespro.ru/browse/PGPRO-18189)
+> 
+
+#### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
+[PGPRO-18241](https://jira.postgrespro.ru/browse/PGPRO-18241)
+> Ошибка восстановления дампа, требуется уточнение у клиента.
 
 #### PGPRO-8937 - Тест src/test/recovery/t/007_sync_rep.pl периодически падает
 [PGPRO-8937 ](https://jira.postgrespro.ru/browse/PGPRO-8937)
@@ -138,10 +142,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- =============================================================================================================== -->
 ## In waiting ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
-
-#### PGPRO-17912 - [gbtree] Возможность создания глобального индекса по столбцу, входящему в PK
-[PGPRO-17912](https://jira.postgrespro.ru/browse/PGPRO-17912)
-> Highest, 2026-04-15
 
 #### SPPT-10268 - Помощь в освоении кластера DevCI
 [SPPT-10268](https://jira.postgrespro.ru/browse/SPPT-10268)
@@ -156,6 +156,11 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-17912 - [gbtree] Возможность создания глобального индекса по столбцу, входящему в PK
+[PGPRO-17912](https://jira.postgrespro.ru/browse/PGPRO-17912)
+> Highest,
+> Ok: 2026-04-15
 
 #### PGPRO-16206 - [gbtree] Поддержка ON CONFLICT action
 [PGPRO-16206](https://jira.postgrespro.ru/browse/PGPRO-16206)

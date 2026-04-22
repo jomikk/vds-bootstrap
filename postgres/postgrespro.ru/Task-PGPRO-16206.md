@@ -5,7 +5,7 @@
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/16206/ent-17  up=origin/16206-ent-17  port=5432
+export repo=~/task/18189/ent  up=origin/18189-ent-master  port=5432
 
 mkdir -p ${repo} 
 cd ${repo} && (
@@ -94,7 +94,32 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
+```bash
+export repo=~/task/18189/ent
 
+cd ${repo}/build/install/ && (
+  export log=./data/postgresql.logfile
+  ./bin/pg_ctl restart -D ./data -l ${log}
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+```bash
+export repo=~/task/18189/ent
+
+cd ${repo}/build/install/ && (
+  ss -xlp | grep .s.PGSQL.
+  export PGHOST=localhost  PGPORT=5432  PGUSER=jomikk  PGDATABASE=postgres
+  echo "update orders set order_id = order_range where order_id > 10000;" | ./bin/pgbench -n -j$(nproc) -c 1 -t 5 -f - -P 10
+  # Отслеживаем потребление памяти , просто смотри:
+  # watch -n 1 "ps aux | grep [p]ostgres:"
+)
+cd -  
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
 
 
 
