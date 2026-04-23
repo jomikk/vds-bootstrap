@@ -5,7 +5,7 @@
 ```bash
 # Собираем БД git checkout -f origin/17384-ent-master
 # ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432
+export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v1.patch
 # export repo=~/task/17384/ent-master  up=7006ad32639ef1b4fcd3b51d2deb8be01cc6f472  port=5432
 
 mkdir -p ${repo} 
@@ -27,6 +27,9 @@ cd ${repo} && (
   git reset --hard
   git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+    
+  git apply --check ${patch} \
+    && (git apply  ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
     
   mkdir -p build
   cd build && (
@@ -161,7 +164,7 @@ cd ${repo}/build/ && (
     echo "sleep 10s ... "
     sleep 10
     
-    test -n "$(coredumpctl --no-pager --since="1 minutes ago" 2>/dev/null)" && exit 0;
+    test -n "$(coredumpctl --no-pager --since="5 minutes ago" 2>/dev/null)" && exit 0;
     
     # touch ~/stop1
     test -f ~/stop1 && exit 0;
@@ -517,6 +520,244 @@ starting background freezer (worker: enabled, backends: enabled)  и все
 
 ```
 
+
+84696|85106|85288|85438
+**Теперь понял!** Вы правы — segfault происходит **внутри условия `if (len < 0)`**, а именно на **`break`**, когда происходит выход из цикла.
+
+## Механика segfault в условии
+
+```c
+while (running)  // внешний цикл
+{
+    while (processing)  // внутренний цикл
+    {
+        elog(LOG, "check background freezer socket");
+        
+        len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
+        // При segfault: len вернул -1, errno = EBADF (сокет закрыт)
+        // Управление ВЕРНУЛОСЬ в userspace!
+        
+        if (len < 0)  // ← заходим сюда (len = -1)
+        {
+            if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+                break;  // не этот break
+            
+            if (errno == EBADF || errno == ENOTSOCK || errno == EINVAL)
+                socket_error = true;  // ← выставляем флаг
+            
+            ereport(WARNING, ...);  // ← НЕ ПЕЧАТАЕТСЯ при segfault!
+            
+            break;  // ← ВОТ ЗДЕСЬ ПАДАЕТ!
+            // Выходим из внутреннего цикла
+        }
+    }
+    
+    // После break попадаем сюда
+    if (socket_error)
+    {
+        // Попытка переинициализации
+        cleanup_freezer();  // ← ЗДЕСЬ SEGFAULT
+        // Или:
+        restart_freezer();  // ← Или здесь
+    }
+}
+```
+
+## Почему `ereport(WARNING)` не печатается, но падаем после `break`
+
+```c
+if (len < 0)
+{
+    if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
+        break;  // ← не этот
+    
+    if (errno == EBADF || errno == ENOTSOCK || errno == EINVAL)
+        socket_error = true;  // ← ВЫПОЛНЯЕТСЯ
+    
+    /* Этот ereport может НЕ выполниться, если:
+     * - буфер лога повреждён
+     * - ereport пытается выделить память и падает
+     * - fd для лога (stderr) тоже повреждён
+     */
+    ereport(WARNING,
+            (errcode_for_socket_access(),
+             errmsg("background freezer could not read info message: %m")));
+    // ↑ МОЖЕТ УПАСТЬ ЗДЕСЬ, если %m вызывает strerror(errno)
+    //   и strerror пытается читать повреждённую память
+    
+    break;  // ← Или здесь, если ereport() кое-как отработал
+}
+```
+
+## Что происходит после `break`
+
+```c
+break;  // вышли из внутреннего цикла
+
+// Попадаем в обработчик после цикла
+if (socket_error)  // ← TRUE (мы его выставили)
+{
+    /* Здесь происходит переинициализация */
+    ereport(LOG, "restarting background freezer");  // ← ЭТОГО НЕТ В ЛОГЕ
+    
+    /* Закрываем старый epoll */
+    if (state->epoll_fd >= 0)
+    {
+        epoll_ctl(state->epoll_fd, EPOLL_CTL_DEL, BgFreezerSock, NULL);
+        //                          ↑
+        // SEGFAULT: state->epoll_fd унаследован из shared memory
+        //          BgFreezerSock = 9 — чужая переменная
+        close(state->epoll_fd);
+    }
+    
+    /* Или здесь */
+    cleanup_and_restart();  // ← SEGFAULT при обращении к shared memory
+}
+```
+
+## Что показал ваш эксперимент
+
+```
+Точки останова:
+1. ПЕРЕД `if (len < 0)` — стои́м (управление есть)
+2. ВНУТРИ `if` — до `break` доходим
+3. ПОСЛЕ `if (len < 0)` — НЕ доходим
+```
+
+Это значит:
+
+```c
+len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
+// len = -1, errno = EBADF
+// Управление ВЕРНУЛОСЬ
+
+if (len < 0)  // ← Точка 1: здесь мы есть
+{
+    if (errno == EAGAIN || ...)
+        break;  // мимо
+    
+    if (errno == EBADF || ...)
+        socket_error = true;  // ← выставили
+    
+    ereport(WARNING, ...);  // ← Точка 2: или здесь падает
+                           //   Или проходит, но не печатает
+    
+    break;  // ← Точка 3: или здесь падает
+            //   break завершает цикл, но переход
+            //   к следующей инструкции приводит к segfault
+}
+
+// Сюда не доходим — segfault где-то выше
+```
+
+## Почему WARNING не печатается при segfault
+
+```c
+/* Вариант 1: ereport() падает внутри */
+ereport(WARNING,
+        (errcode_for_socket_access(),
+         errmsg("background freezer could not read info message: %m")));
+//                                               ↑
+// %m вызывает strerror_r(errno)
+// strerror_r может требовать выделения памяти
+// Память повреждена → SIGSEGV внутри ereport()
+
+/* Вариант 2: Буфер лога в shared memory повреждён */
+// ereport пишет в лог через pipe/socket
+// Этот fd тоже мог быть закрыт в другом процессе
+// → ошибка записи → попытка обработать ошибку → SIGSEGV
+
+/* Вариант 3: break переходит на код, который уже невалиден */
+break;
+// Компилятор оптимизировал код после цикла
+// Адрес перехода указывает на shared memory
+// Код в shared memory уже невалиден → SIGSEGV
+```
+
+## Что происходит в успешном случае
+
+```c
+/* Успешный сценарий: процесс ещё жив, память цела */
+len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
+// len = -1, errno = EBADF
+
+if (len < 0)
+{
+    if (errno == EBADF || ...)
+        socket_error = true;
+    
+    ereport(WARNING, ...);  // ← РАБОТАЕТ: память цела, fd лога валиден
+    // WARNING печатается в лог
+    
+    break;  // ← РАБОТАЕТ: код после цикла валиден
+}
+
+// Попадаем в обработчик
+if (socket_error)
+{
+    cleanup_freezer();  // ← РАБОТАЕТ: shared memory корректна
+    restart_freezer();  // ← fork() + новый процесс
+}
+```
+
+## Как точно найти место
+
+```c
+/* Добавить отладочные elog ДО ereport */
+if (len < 0)
+{
+    if (errno == EBADF || errno == ENOTSOCK || errno == EINVAL)
+    {
+        elog(LOG, "DEBUG: setting socket_error=true, errno=%d", errno);
+        socket_error = true;
+        elog(LOG, "DEBUG: socket_error set successfully");
+    }
+    
+    elog(LOG, "DEBUG: before ereport, errno=%d", errno);
+    
+    ereport(WARNING,
+            (errcode_for_socket_access(),
+             errmsg("background freezer could not read info message: %m")));
+    
+    elog(LOG, "DEBUG: after ereport, before break");  // ← ДОХОДИТ СЮДА?
+    
+    break;
+    
+    elog(LOG, "DEBUG: after break");  // ← НИКОГДА НЕ ВЫПОЛНИТСЯ
+}
+```
+
+## Реальное место segfault
+
+Судя по регистрам (`r12=0x3090d540`, `rcx=0x3090d530`), падение вероятнее всего здесь:
+
+```c
+ereport(WARNING,
+        (errcode_for_socket_access(),  // ← макрос, который читает errno
+         errmsg("background freezer could not read info message: %m")));
+//                                                    ↑
+// %m → strerror(errno) → читает таблицу строк
+// Таблица строк может быть в разделяемой библиотеке
+// Если адресное пространство повреждено → SIGSEGV
+```
+
+**Или здесь:**
+
+```c
+break;  // Выход из цикла
+// После выхода переход на код:
+if (socket_error) {
+    /* state = get_shared_state(); */
+    /* state->some_pointer → SIGSEGV при разыменовании */
+}
+```
+
+**Кратко:** `recv()` возвращает -1, вы заходите в `if (len < 0)`, выставляете `socket_error = true`, но падаете либо на `ereport()` (когда `%m` пытается прочитать описание ошибки через повреждённый `strerror`), либо на `break` (когда переходите к коду после цикла и там разыменовываете висячий указатель). Поэтому WARNING не печатается, а процесс умирает с SIGSEGV.
+```text
+
+
+
+```
 
 Корка на была раз: 1 + 
 ```text

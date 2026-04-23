@@ -5,7 +5,7 @@
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/18189/ent  up=origin/18189-ent-master  port=5432
+export repo=~/task/18189/ent  up=origin/18189-ent-master  port=5432 patch=~/task/17384/patch/test-v1.patch
 
 mkdir -p ${repo} 
 cd ${repo} && (
@@ -26,6 +26,9 @@ cd ${repo} && (
   git reset --hard
   git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
   git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+   
+  git apply --check ${patch} \
+      && (git apply  ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
     
   mkdir -p build
   cd build && (
