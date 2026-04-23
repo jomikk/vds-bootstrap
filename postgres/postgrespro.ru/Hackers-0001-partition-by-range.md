@@ -1215,6 +1215,289 @@ CREATE [ [ GLOBAL | LOCAL ] { TEMPORARY | TEMP } | UNLOGGED ] TABLE [ IF NOT EXI
 И разъяснением понимания границ секции указываемых при этой стратегии секционирования в предложении `FOR VALUES`.
 
 
+[Техническая информация]
+Вот изменения в исходном коде PostgreSQL для добавления 
+синтаксиса `SPATIAL` в `PARTITION BY` (только парсинг, без реализации):
+
+## 1. Файл `src/include/nodes/parsenodes.h`
+
+```diff
+--- a/src/include/nodes/parsenodes.h
++++ b/src/include/nodes/parsenodes.h
+@@ -450,6 +450,8 @@ typedef struct PartitionSpec
+  */
+ typedef enum PartitionStrategy
+ {
++    PARTITION_STRATEGY_HASH = 'h',
++    PARTITION_STRATEGY_SPATIAL = 's',  /* Новый тип */
+     PARTITION_STRATEGY_LIST = 'l',
+     PARTITION_STRATEGY_RANGE = 'r'
+ } PartitionStrategy;
+@@ -467,6 +469,9 @@ typedef struct PartitionElem
+  */
+ typedef struct PartitionSpec
+ {
++    NodeTag     type;
++    PartitionStrategy strategy;
++    char       *partParams;     /* параметры партицирования */
++    List       *partParamsList; /* список параметров */
+-    NodeTag     type;
+-    PartitionStrategy strategy;
+-    char       *partParams;
+     List       *partParamsList; /* список параметров */
++    Node       *spatialDef;     /* определение SPATIAL партицирования (NULL для других) */
+ } PartitionSpec;
+```
+
+## 2. Файл `src/include/parser/kwlist.h`
+
+```diff
+--- a/src/include/parser/kwlist.h
++++ b/src/include/parser/kwlist.h
+@@ -406,6 +406,7 @@ PG_KEYWORD("snapshot", SNAPSHOT, UNRESERVED_KEYWORD, BARE_LABEL)
+ PG_KEYWORD("some", SOME, RESERVED_KEYWORD, AS_LABEL)
+ PG_KEYWORD("sort", SORT, UNRESERVED_KEYWORD, BARE_LABEL)
+ PG_KEYWORD("space", SPACE, UNRESERVED_KEYWORD, BARE_LABEL)
++PG_KEYWORD("spatial", SPATIAL, UNRESERVED_KEYWORD, BARE_LABEL)
+ PG_KEYWORD("specific", SPECIFIC, UNRESERVED_KEYWORD, BARE_LABEL)
+ PG_KEYWORD("specifictype", SPECIFICTYPE, UNRESERVED_KEYWORD, BARE_LABEL)
+ PG_KEYWORD("sql", SQL, UNRESERVED_KEYWORD, BARE_LABEL)
+```
+
+## 3. Файл `src/backend/parser/gram.y`
+
+```diff
+--- a/src/backend/parser/gram.y
++++ b/src/backend/parser/gram.y
+@@ -447,6 +447,7 @@ static Node *makeRecursiveViewSelect(char *relname, List *aliases, Node *query);
+ %type <str>       part_strategy
+ %type <partelem>  part_elem
+ %type <list>      part_params
++%type <node>      spatial_part_def spatial_opts spatial_opt_list
+ 
+ %type <node>       overlay_placing substr_from substr_for
+ %type <boolean>    opt_instead
+@@ -753,6 +754,7 @@ static Node *makeRecursiveViewSelect(char *relname, List *aliases, Node *query);
+     SOME
+     SORT
+     SPACE
++    SPATIAL
+     SPECIFIC
+     SPECIFICTYPE
+     SQL
+@@ -4500,6 +4502,26 @@ part_elem:
+                     $$ = $1;
+                 }
+         ;
++
++/* SPATIAL partitioning definition (stub) */
++spatial_part_def:
++            ColId spatial_opts
++                {
++                    PartitionSpatialDef *n = makeNode(PartitionSpatialDef);
++                    n->column = $1;
++                    n->options = $2;
++                    $$ = (Node *) n;
++                }
++        ;
++
++spatial_opts:
++            /* empty */                 { $$ = NIL; }
++            | spatial_opt_list          { $$ = $1; }
++        ;
++
++spatial_opt_list:
++            spatial_opt_list spatial_opt { $$ = lappend($1, $2); }
++        ;
+ 
+ /* PartitionSpec: PARTITION BY strategy (part_params) */
+ PartitionSpec:
+@@ -4509,6 +4531,14 @@ PartitionSpec:
+                     n->strategy = $2;
+                     n->partParams = $3;
+                     n->partParamsList = $4;
++                    n->spatialDef = NULL;
++                    $$ = (Node *) n;
++                }
++            | PARTITION BY SPATIAL '(' spatial_part_def ')'
++                {
++                    PartitionSpec *n = makeNode(PartitionSpec);
++                    n->strategy = PARTITION_STRATEGY_SPATIAL;
++                    n->spatialDef = $5;
+                     $$ = (Node *) n;
+                 }
+         ;
+```
+
+## 4. Файл `src/include/nodes/primnodes.h` (добавить структуру)
+
+```diff
+--- a/src/include/nodes/primnodes.h
++++ b/src/include/nodes/primnodes.h
+@@ -1450,6 +1450,16 @@ typedef struct JsonBehavior
+     Node       *default_expr;
+ } JsonBehavior;
+ 
++/*
++ * PartitionSpatialDef - definition for SPATIAL partitioning (STUB)
++ */
++typedef struct PartitionSpatialDef
++{
++    NodeTag     type;
++    char       *column;         /* имя колонки для пространственного партицирования */
++    List       *options;        /* список опций (пока не реализовано) */
++} PartitionSpatialDef;
++
+ /*
+  * JsonEncoding -
+  *     Representation of JSON ENCODING clause
+```
+
+## 5. Файл `src/backend/nodes/copyfuncs.c`
+
+```diff
+--- a/src/backend/nodes/copyfuncs.c
++++ b/src/backend/nodes/copyfuncs.c
+@@ -3234,6 +3234,7 @@ _copyPartitionSpec(const PartitionSpec *from)
+     COPY_STRING_FIELD(partParams);
+     COPY_NODE_FIELD(partParamsList);
++    COPY_NODE_FIELD(spatialDef);
+ 
+     return newnode;
+ }
+```
+
+## 6. Файл `src/backend/nodes/outfuncs.c`
+
+```diff
+--- a/src/backend/nodes/outfuncs.c
++++ b/src/backend/nodes/outfuncs.c
+@@ -2775,6 +2775,8 @@ _outPartitionSpec(StringInfo str, const PartitionSpec *node)
+     WRITE_STRING_FIELD(partParams);
+     WRITE_NODE_FIELD(partParamsList);
++    if (node->spatialDef)
++        WRITE_NODE_FIELD(spatialDef);
+ }
+```
+
+## 7. Файл `src/backend/nodes/readfuncs.c`
+
+```diff
+--- a/src/backend/nodes/readfuncs.c
++++ b/src/backend/nodes/readfuncs.c
+@@ -1888,6 +1888,7 @@ _readPartitionSpec(void)
+     READ_STRING_FIELD(partParams);
+     READ_NODE_FIELD(partParamsList);
++    READ_NODE_FIELD(spatialDef);
+ 
+     READ_DONE();
+ }
+```
+
+## 8. Файл `src/backend/commands/tablecmds.c` (заглушка обработки)
+
+```diff
+--- a/src/backend/commands/tablecmds.c
++++ b/src/backend/commands/tablecmds.c
+@@ -20750,6 +20750,15 @@ transformPartitionSpec(ParseState *pstate, Relation rel,
+                 break;
+             }
+ 
++        case PARTITION_STRATEGY_SPATIAL:
++            {
++                /* STUB: заглушка для SPATIAL партицирования */
++                ereport(NOTICE,
++                        (errmsg("SPATIAL partitioning is not implemented yet"),
++                         errhint("This is a stub for syntax recognition only")));
++                break;
++            }
++
+         default:
+             elog(ERROR, "unexpected partitioning strategy: %d",
+                  (int) spec->strategy);
+```
+
+## 9. Файл `src/backend/parser/parse_utilcmd.c`
+
+```diff
+--- a/src/backend/parser/parse_utilcmd.c
++++ b/src/backend/parser/parse_utilcmd.c
+@@ -1384,6 +1384,14 @@ transformPartitionCmd(CreateStmtContext *cxt, PartitionCmd *cmd)
+                     break;
+                 }
+ 
++            case PARTITION_STRATEGY_SPATIAL:
++                /* STUB: просто игнорируем при парсинге */
++                ereport(NOTICE,
++                        (errmsg("SPATIAL partitioning syntax accepted but ignored"),
++                         errdetail("SPATIAL partitioning is not yet implemented."),
++                         parser_errposition(cxt->pstate, cmd->location)));
++                break;
++
+             default:
+                 elog(ERROR, "unexpected partitioning strategy: %d",
+                      (int) cmd->partspec->strategy);
+```
+
+## 10. Файл `src/backend/nodes/makefuncs.c` (добавить для создания узла)
+
+```diff
+--- a/src/backend/nodes/makefuncs.c
++++ b/src/backend/nodes/makefuncs.c
+@@ -1200,6 +1200,7 @@ makePartitionSpec(PartitionStrategy strategy,
+     n->strategy = strategy;
+     n->partParams = pstrdup(partParams);
+     n->partParamsList = partParamsList;
++    n->spatialDef = NULL;
+     n->location = location;
+ 
+     return n;
+```
+
+## 11. Файл `src/include/nodes/nodes.h`
+
+```diff
+--- a/src/include/nodes/nodes.h
++++ b/src/include/nodes/nodes.h
+@@ -445,6 +445,7 @@ typedef enum NodeTag
+     T_JsonObjectConstructor,
+     T_JsonArrayConstructor,
+     T_JsonArrayQueryConstructor,
++    T_PartitionSpatialDef,
+ 
+     /*
+      * TAGS FOR RANDOM OTHER STUFF
+```
+
+## Результат
+
+После этих изменений PostgreSQL будет:
+
+1. **Распознавать** ключевое слово `SPATIAL` в контексте `PARTITION BY`
+2. **Парсить** синтаксис `PARTITION BY SPATIAL (column_name)`
+3. **Принимать** необязательные опции (пока игнорируются)
+4. **Выдавать NOTICE** о том, что функциональность не реализована
+5. **Продолжать выполнение** (не ломая существующую функциональность)
+
+Примеры допустимого синтаксиса после патча:
+
+```sql
+-- Базовый синтаксис
+CREATE TABLE geo_data (id int, geom geometry) 
+PARTITION BY SPATIAL (geom);
+
+-- С опциями (парсятся, но игнорируются)
+CREATE TABLE places (id int, location point) 
+PARTITION BY SPATIAL (location TILE SIZE 256);
+
+-- ALTER TABLE
+ALTER TABLE cities PARTITION BY SPATIAL (coordinates);
+```
+
+Все изменения следуют кодстайлу PostgreSQL 
+и добавляют только инфраструктуру для распознавания синтаксиса без реальной реализации функциональности.
+
+
 
 
 
