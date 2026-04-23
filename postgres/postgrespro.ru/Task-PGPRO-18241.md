@@ -18,11 +18,10 @@ ip a
 sshpass -p 'packer' ssh packer@10.5.56.57
 ```
 
-Выполнение одиночных команд без интерактивности.
-Если необходимо выполнить команду и получить текстовый вывод,
-TTY не нужен и даже может мешать, поэтому используем ключ -T.
-
 ```bash
+# Выполнение одиночных команд без интерактивности.
+# Если необходимо выполнить команду и получить текстовый вывод,
+# TTY не нужен и даже может мешать, поэтому используем ключ -T.
 sshpass -p 'packer' ssh -T packer@10.5.56.57 "mkdir -p ~/upload; ls -la ~/"
 ```
 
@@ -113,6 +112,7 @@ cd ~/ent-master/build/install/bin/
 ./psql --pset=pager=off -d "r2_cred_debt" -c "create schema if not exists bank;"
 
 ./pg_restore -d r2_cred_debt -U packer -h localhost  --clean --if-exists -v ~/upload/r2_cred_debt.dmp
+# Ошибка восстановления дампа, требуется новый дамп.
 ```
 
 

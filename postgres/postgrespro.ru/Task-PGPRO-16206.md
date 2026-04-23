@@ -106,6 +106,38 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
+#### Test 1
+
+```sql
+select pg_backend_pid() as pid, version();
+
+
+-- set test.rows = 7_000_000;
+-- set test.rows = 14_000_000;
+set test.rows = 14_000;
+
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create table orders (
+    order_id int,
+    order_range int,
+    constraint orders_pk primary key(order_range)
+) partition by range(order_range);
+
+create table p1 partition of orders for values from (1) to (1_000_000);
+create table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
+
+insert into orders(order_id, order_range)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+-- Action 1
+create unique index orders_gidx on orders using gbtree (order_id);
+
+```
 
 ```bash
 export repo=~/task/18189/ent
@@ -113,7 +145,7 @@ export repo=~/task/18189/ent
 cd ${repo}/build/install/ && (
   ss -xlp | grep .s.PGSQL.
   export PGHOST=localhost  PGPORT=5432  PGUSER=jomikk  PGDATABASE=postgres
-  echo "update orders set order_id = order_range where order_id > 10000;" | ./bin/pgbench -n -j$(nproc) -c 1 -t 5 -f - -P 10
+  echo "update orders set order_id = order_range where order_id > 10000;" | ./bin/pgbench -n -j$(nproc) -c 10 -t 5 -f - -P 10
   # Отслеживаем потребление памяти , просто смотри:
   # watch -n 1 "ps aux | grep [p]ostgres:"
 )

@@ -1256,8 +1256,8 @@ select pg_backend_pid() as pid, version();
 
 
 -- set test.rows = 7_000_000;
--- set test.rows = 14_000_000;
-set test.rows = 14_000;
+set test.rows = 14_000_000;
+-- set test.rows = 14_000;
 
 create extension if not exists pgpro_gbtree;
 
@@ -1318,6 +1318,53 @@ create index orders_idx on orders using btree (order_id);
 
 -- =====================================================================================================================
 -- =====================================================================================================================
+
+CREATE TABLE employees (
+                           id SERIAL PRIMARY KEY,
+                           name VARCHAR(100),
+                           manager_id INT REFERENCES employees(id),
+                           salary DECIMAL(10,2),
+                           level INT DEFAULT 0
+);
+
+-- Вставляем тестовые данные
+INSERT INTO employees (id, name, manager_id, salary) VALUES
+                                                         (1, 'CEO', NULL, 200000),
+                                                         (2, 'VP Sales', 1, 150000),
+                                                         (3, 'VP Engineering', 1, 160000),
+                                                         (4, 'Sales Manager', 2, 100000),
+                                                         (5, 'Senior Dev', 3, 120000),
+                                                         (6, 'Sales Rep', 4, 60000),
+                                                         (7, 'Junior Dev', 5, 70000),
+                                                         (8, 'Intern', 7, 40000);
+
+-- Рекурсивный UPDATE: повышаем зарплату на 10% всем подчиненным VP Engineering (id=3)
+-- и всем их подчиненным рекурсивно
+WITH RECURSIVE subordinates AS (
+    -- Базовый случай: сам VP Engineering
+    SELECT id, manager_id, salary, 1 as depth
+    FROM employees
+    WHERE id = 3
+
+    UNION ALL
+
+    -- Рекурсивная часть: все подчиненные
+    SELECT e.id, e.manager_id, e.salary, s.depth + 1
+    FROM employees e
+             INNER JOIN subordinates s ON e.manager_id = s.id
+    WHERE s.depth < 10  -- ограничение глубины для безопасности
+)
+UPDATE employees e
+SET
+    salary = e.salary * 1.10,
+    level = s.depth
+FROM subordinates s
+WHERE e.id = s.id
+RETURNING e.id, e.name, e.salary AS new_salary, s.depth AS level;
+
+-- =====================================================================================================================
+-- =====================================================================================================================
+
 
 
 -- Action 2, build on the task branch (17912-ent-master)

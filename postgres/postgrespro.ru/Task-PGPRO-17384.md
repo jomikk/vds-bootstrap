@@ -5,7 +5,8 @@
 ```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/17384/ent-master2  up=origin/17384-ent-master  port=5432
+export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432
+# export repo=~/task/17384/ent-master  up=7006ad32639ef1b4fcd3b51d2deb8be01cc6f472  port=5432
 
 mkdir -p ${repo} 
 cd ${repo} && (
@@ -134,7 +135,7 @@ cd -
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
-#### Test
+#### Test 1
 
 Запускаем `Action 1` - непрерывное повторение регрессионного теста,
 в то же самое (одновременно) время выполняем действии `Action 2` - 
@@ -143,7 +144,7 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 
 ```bash
 # Action 1
-export repo=~/task/17384/ent-master2
+export repo=~/task/17384/ent-master
 
 cd ${repo}/build/ && (
 
@@ -152,6 +153,9 @@ cd ${repo}/build/ && (
 
     echo "sleep 10s ... "
     sleep 10
+    
+    test -n "$(coredumpctl --no-pager --since="3 hour ago" 2>/dev/null)" && exit 0;
+    
     # touch ~/stop1
     test -f ~/stop1 && exit 0;
   done   
@@ -187,9 +191,41 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
+```bash
+# Action 3 (грязный хак - стек вызовов будет испорчен вторжением отладчика.)
+# На action 2, ловим сегфолд, есть подозрение что файловый дескриптор меняет номер, утем это
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    pid=$(pgrep -f "background freezer")
+    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+      fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+      [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+        echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+        gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
+        && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
+      ) || echo "[None] Udp socket"
+    ) || echo "[None] Background freezer"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    # touch ~/stop2
+    test -f ~/stop2 && exit 0;
+  done   
+)
+cd -  
+rm ~/stop2
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
 
 ```bash
-# Action 3 (тоже грязный хак)
+# Action 4 (тоже грязный хак)
 export repo=~/task/17384/ent-master2
 
 cd ${repo}/build/ && (
@@ -246,54 +282,83 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
+#### Test 2
+
+Запускаем `Action 1` - непрерывное повторение регрессионного теста,
+в то же самое (одновременно) время выполняем действии `Action 2` -
+при включенной опции (enable_background_freezer = on) закрываем
+в процессе background freezer его udp сокет.
+
+```bash
+# Action 1
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/install/ && (
+
+  # Этап 1: Инициализация (создание таблиц)
+  ./bin/pgbench -i postgres --fillfactor=10
+  
+  # Этап 2: Запуск теста
+  # ./bin/pgbench -j$(nproc) -c 10 -t 50 -P 10 postgres
+  ./bin/pgbench -j$(nproc) -c 10 -T 3600 -P 60 postgres
+)
+cd -  
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+```bash
+# Action 2 (грязный хак - стек вызовов будет испорчен вторжением отладчика.)
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    pid=$(pgrep -f "background freezer")
+    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+      fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+      [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+        echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+        gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
+        && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
+      ) || echo "[None] Udp socket"
+    ) || echo "[None] Background freezer"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    # touch ~/stop2
+    test -f ~/stop2 && exit 0;
+  done   
+)
+cd -  
+rm ~/stop2
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+
 
 
 ```text 
-Every 1.0s: ps aux | grep [p]ostgres:                                                                   fedora: Wed Apr 22 12:23:29 2026
-jomikk    188916  0.0  0.1 446440 43844 ?        Ss   12:21   0:00 postgres: io worker 0
-jomikk    188917  0.0  0.0 446292 17032 ?        Ss   12:21   0:00 postgres: io worker 1
-jomikk    188918  0.0  0.0 446292 12640 ?        Ss   12:21   0:00 postgres: io worker 2
-jomikk    188919  0.8  0.4 448440 133456 ?       Ss   12:21   0:00 postgres: checkpointer
-jomikk    188920  0.0  0.0 446292  7516 ?        Ss   12:21   0:00 postgres: background writer
-jomikk    188991  0.1  0.0 446292  9920 ?        Ss   12:21   0:00 postgres: walwriter
-jomikk    188992  0.0  0.0 447836  9388 ?        Ss   12:21   0:00 postgres: autovacuum launcher
-jomikk    188993  0.0  0.0 446572  6904 ?        Ss   12:21   0:00 postgres: cfs gc launcher
-jomikk    188995  0.0  0.0 448844  8920 ?        Ss   12:21   0:00 postgres: logical replication launcher
-jomikk    188997  0.0  0.0 451808  7176 ?        Ss   12:21   0:00 postgres: cfs-worker-0
-jomikk    191000  2.1  0.0 446436 17744 ?        Ss   12:22   0:00 postgres: background freezer
-jomikk    191064 50.0  0.1 451460 36068 ?        Rs   12:22   0:00 postgres: jomikk regression [local] SELECT
+Every 1.0s: ps aux | grep [p]ostgres:                                                                       fedora: Thu Apr 23 14:33:02 2026
+
+jomikk     84431  0.1  0.2 447344 66604 ?        Ss   14:27   0:00 postgres: checkpointer
+jomikk     84432  0.0  0.0 446368  7140 ?        Ss   14:27   0:00 postgres: background writer
+jomikk     84434  0.0  0.0 446352 16364 ?        Ss   14:27   0:00 postgres: io worker 0
+jomikk     84435  0.0  0.0 446200  6244 ?        Ss   14:27   0:00 postgres: io worker 1
+jomikk     84436  0.0  0.0 446200  5652 ?        Ss   14:27   0:00 postgres: io worker 2
+jomikk     84437  0.0  0.0 446200  9504 ?        Ss   14:27   0:00 postgres: walwriter
+jomikk     84438  0.0  0.0 447788  8868 ?        Ss   14:27   0:00 postgres: autovacuum launcher
+jomikk     84439  0.0  0.0 446552  6948 ?        Ss   14:27   0:00 postgres: cfs gc launcher
+jomikk     84440  0.0  0.0 446776 24168 ?        Ss   14:27   0:00 postgres: background freezer
+jomikk     84441  0.0  0.0 447772  8280 ?        Ss   14:27   0:00 postgres: logical replication launcher
+jomikk     84442  0.0  0.0 451684  7156 ?        Ss   14:27   0:00 postgres: cfs-worker-0
+jomikk     86816 54.3  0.1 452356 35940 ?        Rs   14:33   0:00 postgres: jomikk regression [local] SELECT
 
 
-Every 1.0s: ps aux | grep [p]ostgres:                                                                   fedora: Wed Apr 22 14:10:08 2026
-
-jomikk    280373  0.5  0.4 448672 144520 ?       Ss   14:01   0:02 postgres: checkpointer
-jomikk    280374  0.0  0.0 446372 10492 ?        Ss   14:01   0:00 postgres: background writer
-jomikk    280376  0.0  0.1 446356 60412 ?        Ss   14:01   0:00 postgres: io worker 0
-jomikk    280377  0.0  0.0 446204 14560 ?        Ss   14:01   0:00 postgres: io worker 2
-jomikk    280378  0.0  0.0 446204 23452 ?        Ss   14:01   0:00 postgres: io worker 1
-jomikk    280379  0.0  0.0 446204  9932 ?        Ss   14:01   0:00 postgres: walwriter
-jomikk    280380  0.0  0.0 449840 10232 ?        Ss   14:01   0:00 postgres: autovacuum launcher
-jomikk    280381  0.0  0.0 446556  7236 ?        Ss   14:01   0:00 postgres: cfs gc launcher
-jomikk    280383  0.0  0.0 448800  9516 ?        Ss   14:01   0:00 postgres: logical replication launcher
-jomikk    280384  0.0  0.0 451688  7228 ?        Ss   14:01   0:00 postgres: cfs-worker-0
-jomikk    286439  0.5  0.0 447292 21780 ?        Ss   14:10   0:00 postgres: background freezer
-jomikk    286547 98.0  0.1 457060 48680 ?        Rs   14:10   0:01 postgres: jomikk regression [local] SELECT
-
-
-Every 1.0s: ps aux | grep [p]ostgres:                                                                   fedora: Wed Apr 22 16:11:11 2026
-
-jomikk    389247  0.0  0.0 446296  8732 ?        Ss   16:11   0:00 postgres: io worker 0
-jomikk    389248  0.0  0.0 446296  5528 ?        Ss   16:11   0:00 postgres: io worker 2
-jomikk    389249  0.0  0.0 446296  5892 ?        Ss   16:11   0:00 postgres: io worker 1
-jomikk    389250  0.2  0.1 446596 51536 ?        Ss   16:11   0:00 postgres: checkpointer
-jomikk    389251  0.0  0.0 446296  6040 ?        Ss   16:11   0:00 postgres: background writer
-jomikk    389569  0.0  0.0 446296  9464 ?        Ss   16:11   0:00 postgres: walwriter
-jomikk    389571  0.0  0.0 447840  8788 ?        Ss   16:11   0:00 postgres: autovacuum launcher
-jomikk    389572  0.0  0.0 446608  6976 ?        Ss   16:11   0:00 postgres: cfs gc launcher
-jomikk    389573  1.2  0.0 446832 14936 ?        Ss   16:11   0:00 postgres: background freezer
-jomikk    389574  0.0  0.0 447824  8168 ?        Ss   16:11   0:00 postgres: logical replication launcher
-jomikk    389575  0.0  0.0 451740  7148 ?        Ss   16:11   0:00 postgres: cfs-worker-0
-jomikk    389816 48.9  0.1 452600 33600 ?        Rs   16:11   0:00 postgres: jomikk regression [local] DROP TABLE
 
 ```
 
@@ -315,6 +380,15 @@ cat /proc/${pid}/status | grep -E "VmRSS|VmSize|VmPeak"
 ls -l /proc/${pid}/fd/ | grep socket
 # lrwx------ 1 jomikk jomikk 64 Feb 20 16:33 9 -> socket:[842745]
 
+ls -l /proc/$(pgrep -f "background freezer")/fd/ | grep socket
+# lrwx------ 1 jomikk jomikk 64 Feb 20 16:33 9 -> socket:[842745]
+
+fd=$( ls -l /proc/$(pgrep -f "background freezer")/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+
+postmaster=$(ps -C postgres -o pid,cmd | grep /bin/postgres | sed -n 's/.* \([0-9]\+\).*/\1/p')
+
+test -n "$(coredumpctl --no-pager --since="5 hour ago" 2>/dev/null)" && echo "None" || echo "Exists"
+
 ps aux | grep  "[b]ackground freezer"
 # jomikk     83023  0.0  0.0 445884  5060 ?        Ss   17:13   0:00 postgres: background freezer 
 
@@ -323,6 +397,11 @@ ss -u -a -p | grep 271786
 ```
 
 ####  Add info.
+
+```bash
+test -n "$(coredumpctl --no-pager --since="5 hour ago" 2>/dev/null)" && echo "Exists" || echo "None"
+
+```
 
 ```bash
 # Установить отладочные символы для postgres и всех библиотек (для Fedora 42)
@@ -359,9 +438,47 @@ sudo iptables -D INPUT -p udp --dport 54321 -j DROP
 
 
 
- 
+Спросить почему что и что разные 
+What is interesting is that the kitchen is always small.
+Что интересно, что кухня всегда маленькая
 
 
+My son said:
+It snowed at night
 
+My son tell me that said:
+It snowed last night.
 
+#### Info 
 
+```text
+Все допустимые опции для -i (инициализация)
+bash
+# Только эти опции работают с -i:
+./bin/pgbench -i postgres \
+    --scale=10              # Масштаб (количество строк = scale * 100000)
+    --fillfactor=10          # Fillfactor для таблиц
+    --foreign-keys           # Создать внешние ключи
+    --index-tablespace=NAME  # Табличное пространство для индексов
+    --tablespace=NAME        # Табличное пространство для таблиц
+    --partition-method=NAME  # Метод партицирования (range/hash)
+    --partitions=NUM         # Количество партиций
+    --unlogged-tables        # Создать UNLOGGED таблицы
+Все допустимые опции для тестирования (без -i)
+bash
+# Эти опции работают БЕЗ -i:
+./bin/pgbench -j$(nproc) -c 10 -t 5 -P 10 postgres \
+    --client=10             # Количество клиентов (-c)
+    --jobs=$(nproc)         # Потоков (-j)
+    --transactions=5        # Транзакций на клиента (-t)
+    --time=60               # Или время теста (-T)
+    --progress=10           # Отчет каждые N секунд (-P)
+    --report-latencies      # Показать задержки
+    --rate=100              # Ограничение скорости
+    --latency-limit=100     # Максимальная задержка
+    --file=script.sql       # Пользовательский скрипт (-f)
+    --builtin=NAME          # Встроенный скрипт (-b)
+    --mode=prepared         # Режим запросов (simple/extended/prepared)
+    --sampling-rate=0.01    # Частота семплирования логов
+    --aggregate-interval=1  # Агрегация задержек
+```
