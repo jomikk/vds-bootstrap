@@ -19,13 +19,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_proxmox.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16206.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16206.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17384.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17384.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-18241.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-18241.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -458,7 +453,7 @@
       <workItem from="1776750554249" duration="24253000" />
       <workItem from="1776831645642" duration="31356000" />
       <workItem from="1776916969762" duration="14974000" />
-      <workItem from="1776936657570" duration="5308000" />
+      <workItem from="1776936657570" duration="16111000" />
     </task>
     <servers />
   </component>

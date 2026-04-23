@@ -56,18 +56,25 @@ cd ${repo} && (
       export log=./data/postgresql.logfile
       export conf=./data/postgresql.conf
       
-  #        sed -i "s/^#\?unix_socket_directories = .*$/unix_socket_directories = '\/home\/jomikk\/task\/17234\/tmp'/" ${conf} 
-  #         sed -i "s/^#\?enable_background_freezer = .*$/enable_background_freezer = on/" ${conf}               
-  #        sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pgpro_stats'/" ${conf}
+      echo "postgresql.conf ..."
       { 
         echo "enable_background_freezer = on"
       } >> ${conf}
-  #        echo "postgresql.conf :"
-  #        sed -n '/^unix_socket_directories/{=;p}' ${conf}
-      sed -n '/^enable_background_freezer/{=;p}' ${conf}
-  #        sed -n '/^shared_preload_libraries/{=;p}' ${conf}
-  #        sed -n '/^pgpro_stats.max/{=;p}' ${conf}
-  #        sed -n '/^pgpro_stats.trac/{=;p}' ${conf}          
+  
+      sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
+      sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
+      sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${conf}
+      sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${conf}
+      # sed -i "s/^#\?unix_socket_directories = .*$/unix_socket_directories = '\/home\/jomikk\/task\/17234\/tmp'/" ${conf} 
+      # sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pgpro_stats'/" ${conf}
+      
+      sed -n '/^enable_background_freezer/{=;p}' ${conf}      
+      sed -n '/^log_min_messages/{=;p}' ${conf}
+      sed -n '/^log_min_error_statement/{=;p}' ${conf}
+      sed -n '/^log_min_duration_statement/{=;p}' ${conf}
+      sed -n '/^log_min_duration_sample/{=;p}' ${conf}
+      # sed -n '/^unix_socket_directories/{=;p}' ${conf}
+      # sed -n '/^shared_preload_libraries/{=;p}' ${conf}
                   
       ./bin/pg_ctl start -D ./data -l ${log}
       ./bin/psql --pset=pager=off \
@@ -77,7 +84,7 @@ cd ${repo} && (
       # ./bin/pg_ctl stop -D ./data
     )
     cd ..
-    echo "installcheck .. "
+    echo "installcheck ..."
     make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
   ) 
 )
@@ -154,13 +161,20 @@ cd ${repo}/build/ && (
     echo "sleep 10s ... "
     sleep 10
     
-    test -n "$(coredumpctl --no-pager --since="3 hour ago" 2>/dev/null)" && exit 0;
+    test -n "$(coredumpctl --no-pager --since="1 minutes ago" 2>/dev/null)" && exit 0;
     
     # touch ~/stop1
     test -f ~/stop1 && exit 0;
   done   
 )
-cd -  
+cd -
+
+label=$(date +"%Y-%m-%dT%H_%M_%S.%3N")
+cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.diffs  \
+   /home/jomikk/task/17384/upload/regression-"${label}".diffs
+cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.out  \
+   /home/jomikk/task/17384/upload/regression-"${label}".out
+
 rm ~/stop1
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
@@ -222,7 +236,7 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
-
+234677|234916|235112|235374
 
 ```bash
 # Action 4 (тоже грязный хак)
@@ -435,8 +449,152 @@ sudo iptables -D INPUT -p udp --dport 54321 -j DROP
 ```
 
 
+#### Error
+234677|234916|235112|235374|243997|284653|284924|285083
+```text
+Дима, добрый вечер. Немного инфы к размышлению и как автору. Вот лог
+
+42 matches (42 checked) found in open files
+/home/jomikk/task/17384/ent-master/build/install/data/postgresql.logfile: 42
+2782543: 30: 2026-04-23 16:30:15.623 MSK [234677] LOG:  starting background freezer (worker: enabled, backends: enabled)
+2826786: 30: 2026-04-23 16:30:25.828 MSK [234677] WARNING:  background freezer could not read info message: Bad file descriptor
+2826787: 30: 2026-04-23 16:30:25.828 MSK [234677] LOG:  restarting background freezer
+2826788: 30: 2026-04-23 16:30:25.828 MSK [234677] ERROR:  epoll_ctl() failed: Bad file descriptor
+2826789: 30: 2026-04-23 16:30:25.828 MSK [234677] LOG:  restarting background freezer worker after socket error
+
+2826791: 30: 2026-04-23 16:30:25.829 MSK [234916] LOG:  starting background freezer (worker: enabled, backends: enabled)
+2854627: 30: 2026-04-23 16:30:36.048 MSK [234916] WARNING:  background freezer could not read info message: Bad file descriptor
+2854628: 30: 2026-04-23 16:30:36.048 MSK [234916] LOG:  restarting background freezer
+2854629: 30: 2026-04-23 16:30:36.048 MSK [234916] ERROR:  epoll_ctl() failed: Bad file descriptor
+2854630: 30: 2026-04-23 16:30:36.048 MSK [234916] LOG:  restarting background freezer worker after socket error
+
+2854633: 30: 2026-04-23 16:30:36.049 MSK [235112] LOG:  starting background freezer (worker: enabled, backends: enabled)
+2892937: 76: 2026-04-23 16:30:47.515 MSK [207762] LOG:  background freezer process (PID 235112) was terminated by signal 11: Segmentation fault
+
+2892990: 30: 2026-04-23 16:30:47.887 MSK [235374] LOG:  starting background freezer (worker: enabled, backends: enabled)
+2893043: 30: 2026-04-23 16:52:41.256 MSK [235374] WARNING:  background freezer could not read info message: Bad file descriptor
+2893044: 30: 2026-04-23 16:52:41.256 MSK [235374] LOG:  restarting background freezer
+2893045: 30: 2026-04-23 16:52:41.256 MSK [235374] ERROR:  epoll_ctl() failed: Bad file descriptor
+2893046: 30: 2026-04-23 16:52:41.256 MSK [235374] LOG:  restarting background freezer worker after socket error
+
+2953007: 30: 2026-04-23 16:53:00.060 MSK [243997] LOG:  starting background freezer (worker: enabled, backends: enabled)
+2956439: 30: 2026-04-23 16:53:13.878 MSK [243997] WARNING:  background freezer could not read info message: Bad file descriptor
+2956440: 30: 2026-04-23 16:53:13.878 MSK [243997] LOG:  restarting background freezer
+2956441: 30: 2026-04-23 16:53:13.878 MSK [243997] ERROR:  epoll_ctl() failed: Bad file descriptor
+2956442: 30: 2026-04-23 16:53:13.878 MSK [243997] LOG:  restarting background freezer worker after socket error
+
+7505524: 30: 2026-04-23 17:22:56.642 MSK [284653] LOG:  starting background freezer (worker: enabled, backends: enabled)
+7534404: 30: 2026-04-23 17:23:06.472 MSK [284653] WARNING:  background freezer could not read info message: Bad file descriptor
+7534405: 30: 2026-04-23 17:23:06.472 MSK [284653] LOG:  restarting background freezer
+7534406: 30: 2026-04-23 17:23:06.472 MSK [284653] ERROR:  epoll_ctl() failed: Bad file descriptor
+7534407: 30: 2026-04-23 17:23:06.472 MSK [284653] LOG:  restarting background freezer worker after socket error
+
+7534410: 30: 2026-04-23 17:23:06.474 MSK [284924] LOG:  starting background freezer (worker: enabled, backends: enabled)
+7553355: 30: 2026-04-23 17:23:22.280 MSK [284924] WARNING:  background freezer could not read info message: Bad file descriptor
+7553356: 30: 2026-04-23 17:23:22.280 MSK [284924] LOG:  restarting background freezer
+7553357: 30: 2026-04-23 17:23:22.280 MSK [284924] ERROR:  epoll_ctl() failed: Bad file descriptor
+7553360: 30: 2026-04-23 17:23:22.281 MSK [284924] LOG:  restarting background freezer worker after socket error
+
+7553364: 30: 2026-04-23 17:23:22.283 MSK [285083] LOG:  starting background freezer (worker: enabled, backends: enabled)
+7568134: 76: 2026-04-23 17:23:28.153 MSK [207762] LOG:  background freezer process (PID 285083) was terminated by signal 11: Segmentation fault
 
 
+Segfault возникает на процессе когда в логе только сообщение, что делаю
+starting background freezer (worker: enabled, backends: enabled)  и все 
+нет последующих сообщений о попытке проверить нет - background freezer could not read info message: Bad file descriptor.
+
+Есть гипотеза о том, что новый процесс форкается и получает копию указателей на локальную память старого процесса. 
+При попытке обратиться по этим указателям происходит переход в стек и segfault, вероятно от того что 
+какие то указатели еще валидны, закрыт обычный сокет (который читает/пишет данные), 
+но сам epoll fd (управляющий дескриптор, который следит за сокетами) остался открыт.
+
+Мне думается какая то более тонкая работа с АПИ требуется.
+
+Сам код еще не смотрел, проверял первую гипотезу Максима, час работало не упало на пгбенче.
+
+
+правильно ли думать что новый процесс читает форк памяти и соотвтетственно указатель на fd который уже закрыт?
+
+```
+
+
+Корка на была раз: 1 + 
+```text
+ok 134       + generated_stored                          554 ms
+ok 135       + join_hash                                 696 ms
+# parallel group (2 tests, in groups of 1):  brin_bloom brin_multi
+ok 136       + brin_bloom                                 79 ms
+ok 137       + brin_multi                                329 ms
+# parallel group (6 tests, in groups of 1):  atx0 atx1 atx2 atx3 atx4 atx_pt
+ok 138       + atx0                                      288 ms
+ok 139       + atx1                                     1237 ms
+not ok 140   + atx2                                     1616 ms
+# (test process exited with exit code 2)
+not ok 141   + atx3                                       21 ms
+# (test process exited with exit code 2)
+not ok 142   + atx4                                        3 ms
+# (test process exited with exit code 2)
+not ok 143   + atx_pt                                      3 ms
+# (test process exited with exit code 2)
+# parallel group (20 tests, in groups of 1):  create_table_like alter_generic alter_operator misc async dbsize merge misc_functions sysviews tsrf tid tidscan tidrangescan collate.utf8 collate.icu.utf8 incremental_sort create_role create_package without_overlaps generated_virtual
+not ok 144   + create_table_like                           3 ms
+# (test process exited with exit code 2)
+not ok 145   + alter_generic                               3 ms
+# (test process exited with exit code 2)
+not ok 146   + alter_operator                              3 ms
+# (test process exited with exit code 2)
+not ok 147   + misc                                        3 ms
+
+```
+
+Корка на была раз: 1 +
+```text
+ok 53        + xid64                                      13 ms
+ok 54        + mvcc                                       39 ms
+not ok 55    + database                                 2459 ms
+# (test process exited with exit code 2)
+not ok 56    + stats_import                                2 ms
+# (test process exited with exit code 2)
+# parallel group (7 tests, in groups of 1):  copy copyselect copydml copyencoding insert insert_conflict replan
+not ok 57    + copy                                        3 ms
+# (test process exited with exit code 2)
+not ok 58    + copyselect                                  3 ms
+# (test process exited with exit code 2)
+not ok 59    + copydml                                     2 ms
+# (test process exited with exit code 2)
+not ok 60    + copyencoding                                3 ms
+# (test process exited with exit code 2)
+not ok 61    + insert                                      3 ms
+# (test process exited with exit code 2)
+not ok 62    + insert_conflict                             2 ms
+# (test process exited with exit code 2)
+not ok 63    + replan                                      3 ms
+# (test process exited with exit code 2)
+# parallel group (7 tests, in groups of 1):  create_function_c create_misc create_operator create_procedure create_table create_type create_schema
+not ok 64    + create_function_c                           3 ms
+# (test process exited with exit code 2)
+not ok 65    + create_misc                                 2 ms
+# (test process exited with exit code 2)
+not ok 66    + create_operator                             3 ms
+# (test process exited with exit code 2)
+not ok 67    + create_procedure                            3 ms
+# (test process exited with exit code 2)
+not ok 68    + create_table                                3 ms
+# (test process exited with exit code 2)
+not ok 69    + create_type                                 3 ms
+# (test process exited with exit code 2)
+not ok 70    + create_schema                               3 ms
+# (test process exited with exit code 2)
+# parallel group (
+```
+
+Причем если закрыть fd после завершения тестов, то BF не переоткрывает сокет UDP, запуск тестов заставляет
+BF переподнять сокет и снова начать закрывать их с интервалом 10 секунд.
+
+
+cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.diffs  /home/jomikk/task/17384/upload/regression"$(date +"%Y-%m-%d-%H-%M-%S.%3N")".diffs
+
+#### En
 
 Спросить почему что и что разные 
 What is interesting is that the kitchen is always small.
@@ -481,4 +639,168 @@ bash
     --mode=prepared         # Режим запросов (simple/extended/prepared)
     --sampling-rate=0.01    # Частота семплирования логов
     --aggregate-interval=1  # Агрегация задержек
+```
+
+
+
+```text
+**Ключевой вывод из регистров:** RIP указывает на **стек** (`0x7ffe14d0574f`), а там `int3` — это **не валидный код**, а мусор/ловушка. Это классический **стековый segfault** из-за перехода по битому адресу возврата.
+
+## Анализ регистров
+
+```
+rip = 0x7ffe14d0574f  ← в стеке (0x7ffe...)
+rsp = 0x7ffe14d05740  ← рядом
+rdi = 0x9             ← возможно, номер fd (9)
+rcx = 0x3090d530      ← похож на адрес кучи
+r12 = 0x3090d540      ← рядом с rcx (+0x10)
+```
+
+**Это НЕ случайное падение.** Процесс выполнял код, который привёл к переходу в стек через испорченный указатель функции.
+
+## Что произошло
+
+```c
+/* Типичный сценарий в freezer */
+typedef struct FreezerSharedState {
+    /* ... */
+    void (*error_callback)(int fd, void *data);  // Указатель на функцию
+    void *callback_data;                          // Данные для callback
+} FreezerSharedState;
+
+/* В старом процессе */
+state->error_callback = &handle_socket_error;
+state->callback_data = palloc(...);
+
+/* После закрытия fd и перезапуска — новый процесс */
+void freezer_main() {
+    FreezerSharedState *state = get_shared_state();
+    
+    /* state->error_callback всё ещё указывает на код старого процесса */
+    /* Но старый процесс уже мёртв, его код выгружен */
+    
+    /* При ошибке: */
+    state->error_callback(some_fd, state->callback_data);
+    // ↑ Переход по адресу из state->error_callback
+    // Адрес = 0x7ffe14d0574f (в стеке старого процесса!)
+    // Там уже не код, а мусор → int3 → SIGSEGV
+}
+```
+
+## Проверить через core dump
+
+```bash
+# Получить backtrace (хоть символов и нет)
+(gdb) bt
+# Покажет цепочку вызовов, даже без символов
+
+# Посмотреть что вокруг rsp (стек)
+(gdb) x/20gx $rsp
+# Найти адрес возврата и предыдущие фреймы
+
+# Проверить, куда указывал r12 (похож на указатель структуры)
+(gdb) x/16gx $r12
+(gdb) x/16gx $r12-0x10
+
+# Посмотреть содержимое по адресу в rcx
+(gdb) x/s $rcx
+# Возможно, там строка или данные
+
+# Проверить все регистры на предмет указателей в стек
+(gdb) info registers
+# Если любой регистр содержит 0x7ffe... → указатель в стек
+
+# Попробовать найти границы shared memory
+(gdb) info proc mappings
+# Смотрим, какие адреса относятся к shared memory
+# Если rcx/r12 не в shared memory → висячий указатель
+```
+
+## Анализ без символов
+
+```bash
+# В GDB можно посмотреть raw стек
+(gdb) x/64gx $rsp-32
+
+# Найти потенциальный адрес возврата
+(gdb) x/i *($rsp-8)
+# Может показать, откуда был вызов
+
+# Проверить, не является ли rdi (9) номером fd
+(gdb) call fcntl(9, 1)  # F_GETFD
+# Если вернёт -1 с errno EBADF → подтверждение что это закрытый fd
+
+# Посмотреть, есть ли в памяти следы структуры
+(gdb) x/32gx 0x3090d530-32
+# rcx часто указывает на начало структуры
+```
+
+## Что доказывает теорию shared memory
+
+Из ваших данных:
+
+1. **`rdi = 0x9`** — похож на fd=9, который был закрыт в другом процессе
+2. **`rcx = 0x3090d530`, `r12 = 0x3090d540`** — адреса кучи (не shared memory, не стек)
+3. **`rip = 0x7ffe14d0574f`** — в стеке
+
+```c
+/* Восстановление логики */
+int closed_fd = 9;  // rdi
+SomeStruct *obj = (SomeStruct *)0x3090d530;  // rcx — адрес в куче
+SomeStruct *obj2 = (SomeStruct *)0x3090d540; // r12 — рядом
+
+/* Где-то в коде: */
+void process_socket(int fd, SomeStruct *data) {
+    // ...
+    int ret = read(fd, data->buffer, data->size);
+    // fd=9 уже закрыт → EBADF
+    // data указывает на память старого процесса
+    // → при обращении к data->buffer → SIGSEGV
+}
+```
+
+## Как найти точное место падения
+
+```bash
+# В GDB
+(gdb) info proc mappings
+# Найти, какому модулю принадлежал код рядом с rip
+
+# Если есть bed-файл с символами (даже stripped):
+(gdb) info symbol 0x7ffe14d0574f
+# Может показать имя функции
+
+# Поискать адрес возврата на стеке
+(gdb) x/32gx $rsp
+# Самый верхний ненулевой адрес, похожий на код — адрес возврата
+(gdb) x/i 0x00007fd3ff812345
+```
+
+## Практический вывод
+
+У вас в shared memory хранится:
+```c
+struct FreezerSharedState {
+    // ...
+    int epoll_fd;           // ← устарел (закрыт)
+    void *callback;         // ← указывает на код/данные старого процесса
+    int *fd_array;          // ← указывает на palloc() старого процесса
+    // ...
+};
+```
+
+**Решение:** Нужно сбрасывать эти поля при инициализации нового процесса:
+```c
+void freezer_init_new_process() {
+    FreezerSharedState *state = get_shared_state();
+    
+    state->epoll_fd = -1;
+    state->callback = NULL;
+    state->fd_array = NULL;
+    state->fd_count = 0;
+    /* сбросить все указатели */
+}
+```
+
+**Ответ на ваш вопрос:** Да, новый процесс форкается и получает копию указателей на локальную память старого процесса. При попытке обратиться по этим указателям (через `rdi=9` — закрытый fd, `rcx=0x3090d530` — адрес в куче) происходит переход в стек и segfault.
 ```
