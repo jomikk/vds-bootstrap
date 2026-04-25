@@ -5,7 +5,7 @@
 ```bash
 # Собираем БД git checkout -f origin/17384-ent-master
 # ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v1.patch
+export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v3.patch
 # export repo=~/task/17384/ent-master  up=7006ad32639ef1b4fcd3b51d2deb8be01cc6f472  port=5432
 
 mkdir -p ${repo} 
@@ -22,7 +22,7 @@ cd ${repo} && (
   (ls -A . 1>/dev/null 2>&1) && \
     (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
   
-  git fetch --all
+  # git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
@@ -36,7 +36,7 @@ cd ${repo} && (
     echo "configure ..."
     # ----------------------------------------------------------------------------------------------------------------
     # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -ggdb -Og" ./../configure \
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -DWAIT_USE_EPOLL -ggdb -Og" ./../configure \
       --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
       --prefix=$(pwd)/install --with-pgport=${port} \
       --quiet
@@ -164,7 +164,7 @@ cd ${repo}/build/ && (
     echo "sleep 10s ... "
     sleep 10
     
-    test -n "$(coredumpctl --no-pager --since="5 minutes ago" 2>/dev/null)" && exit 0;
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
     
     # touch ~/stop1
     test -f ~/stop1 && exit 0;
@@ -216,15 +216,17 @@ export repo=~/task/17384/ent-master
 cd ${repo}/build/ && (
 
   while true; do
-    pid=$(pgrep -f "background freezer")
-    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
-      fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
-      [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
-        echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
-        gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
-        && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
-      ) || echo "[None] Udp socket"
-    ) || echo "[None] Background freezer"
+    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+      pid=$(pgrep -f "background freezer")
+      [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+        fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+        [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+          echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+          gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
+          && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
+        ) || echo "[None] Udp socket"
+      ) || echo "[None] Background freezer"
+    ) || echo "[Many] Background freezer (is not one)"
 
     echo "sleep 10s ... "
     sleep 10
@@ -239,32 +241,127 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
-234677|234916|235112|235374
+```text
+вывод по логу
+Кратко: segfault в poll(set->pollfds, set->nevents, cur_timeout), когда ядро внутри do_poll() 
+разыменовывает file->f_op->poll() для fd=9, чей file* уже освобождён GDB через close(9). 
+Проверка fcntl() перед poll() предотвратит падение.
 
-```bash
-# Action 4 (тоже грязный хак)
-export repo=~/task/17384/ent-master2
+Кратко: В Linux нет атомарной блокировки fd. Но epoll автоматически увеличивает счётчик ссылок на file* при добавлении fd, 
+поэтому GDB close() не освободит file* пока epoll его держит. poll() этого не делает. 
+Решение: перейти на epoll есть какая то подготовка.
 
-cd ${repo}/build/ && (
+но по логу уже epoll
 
-  while true; do
-    pid=$(pgrep -f "background freezer")
-    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
-      gdb -p $pid -batch -ex 'call (int)syscall(436, 9, 9, 0)' -ex 'detach' \
-      && echo "[Kill] Udp socket closed by <${pid}>"
-    ) || echo "[None] Background freezer"
-      
-    echo "sleep 10s ... "
-    sleep 10
-    # touch ~/stop2
-    test -f ~/stop2 && exit 0;
-  done   
-)
-cd -
-rm ~/stop2
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
+Переделано не до конца — где-то остался старый код, который не адаптирован под epoll, или структуры не совпадают.
+
+
+poll() ждёт события на fd: вызывает file->f_op->poll() для каждого fd, регистрирует ожидание, засыпает, 
+просыпается при событии, проверяет revents. Не увеличивает счётчик ссылок на file* — поэтому если GDB закрыл fd, 
+file* освобождается, и poll() падает при разыменовании.
+
+вывод: создавать всегда новый сокет — не использовать унаследованный. 
+Судя по ошибке epoll_ctl() failed: Bad file descriptor, код пытается использовать epoll, но в WaitEventSetWaitBlock всё ещё вызывается poll() вместо epoll_wait().
+
+
+Лог падения.
+1762054: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: loop start, MyLatch=0x7fd809f31124, msgs=0x7fff578c2e50, BgFreezerSock=9
+1762055: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
+1762056: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: fcntl=0
+1762057: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
+1762058: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: fcntl=0
+1762059: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain:1
+1762821: 30: 2026-04-25 14:08:39.247 MSK [332807] LOG:  restarting background freezer
+1762822: 30: 2026-04-25 14:08:39.247 MSK [332807] ERROR:  epoll_ctl() failed: Bad file descriptor
+1770149: 79: 2026-04-25 14:08:47.008 MSK [333084] LOG:  still waiting for backend with PID 332807 to accept ProcSignalBarrier
+1770151: 30: 2026-04-25 14:08:49.247 MSK [332807] LOG:  BgFreezerMain: loop start, MyLatch=0x7fd809f31124, msgs=0x7fff578c2e50, BgFreezerSock=9
+1770152: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
+1770153: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  BgFreezerMain: fcntl=-1
+1770154: 30: 2026-04-25 14:08:49.248 MSK [332807] WARNING:  background freezer could not read info message: Bad file descriptor
+1770155: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  BgFreezerMain:1
+1770156: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  restarting background freezer
+1770157: 30: 2026-04-25 14:08:49.248 MSK [332807] ERROR:  epoll_ctl() failed: Bad file descriptor
+1770158: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  restarting background freezer worker after socket error
+1770162: 30: 2026-04-25 14:08:49.250 MSK [333093] LOG:  starting background freezer (worker: enabled, backends: enabled)
+1770163: 30: 2026-04-25 14:08:49.250 MSK [333093] LOG:  BgFreezerMain: loop start, MyLatch=0x7fd809f31124, msgs=0x7fff578c2e50, BgFreezerSock=9
+1770164: 30: 2026-04-25 14:08:49.250 MSK [333093] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
+1770165: 30: 2026-04-25 14:08:49.250 MSK [333093] LOG:  BgFreezerMain: fcntl=0
+1770348: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
+1770349: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain: fcntl=0
+1770350: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
+1770351: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain: fcntl=0
+1770352: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain:1
+1770353: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  WaitLatchOrSocket:1 fcntl=0
+1770447: 76: 2026-04-25 14:08:50.988 MSK [330539] LOG:  background freezer process (PID 333093) was terminated by signal 11: Segmentation fault
+
 ```
+
+```gitdiff
+$ git diff
+diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
+index d675db7562e..db5a2c90a01 100644
+--- a/src/backend/postmaster/bgfreezer.c
++++ b/src/backend/postmaster/bgfreezer.c
+@@ -576,6 +576,7 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
+                int                     nmsgs;
+                int                     rc;
+ 
++               elog(LOG, "BgFreezerMain: loop start, MyLatch=%p, msgs=%p, BgFreezerSock=%d",  MyLatch, msgs, BgFreezerSock);
+                /* Clear any already-pending wakeups. */
+                ResetLatch(MyLatch);
+ 
+@@ -590,6 +591,8 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
+ #ifdef WIN32
+                        pgwin32_noblock = 1;
+ #endif
++                       elog(LOG, "BgFreezerMain: about to recv, BgFreezerSock=%d", BgFreezerSock);
++                       elog(LOG, "BgFreezerMain: fcntl=%d", fcntl(BgFreezerSock, F_GETFD));
+ 
+                        len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
+ 
+@@ -657,11 +660,12 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
+                                }
+                        }
+                }                                               /* end of inner message-processing loop */
+-
++               elog(LOG, "BgFreezerMain:1");
+                /* Sleep until there's something to do. */
+                rc = WaitLatchOrSocket(MyLatch, WL_LATCH_SET | WL_POSTMASTER_DEATH | WL_SOCKET_READABLE,
+                                                           BgFreezerSock, -1,
+                                                           WAIT_EVENT_BGFREEZER_MAIN);
++               elog(LOG, "BgFreezerMain:2, rc = %d",rc);
+ 
+                /*
+                 * Emergency bailout if postmaster has died. This is to avoid the
+diff --git a/src/backend/storage/ipc/latch.c b/src/backend/storage/ipc/latch.c
+index c6aefd2f688..b2c69a9e887 100644
+--- a/src/backend/storage/ipc/latch.c
++++ b/src/backend/storage/ipc/latch.c
+@@ -23,6 +23,7 @@
+ #include "storage/latch.h"
+ #include "storage/waiteventset.h"
+ #include "utils/resowner.h"
++#include <fcntl.h>
+ 
+ /* A common WaitEventSet used to implement WaitLatch() */
+ static WaitEventSet *LatchWaitSet;
+@@ -255,9 +256,9 @@ WaitLatchOrSocket(Latch *latch, int wakeEvents, pgsocket sock,
+                ev = wakeEvents & WL_SOCKET_MASK;
+                AddWaitEventToSet(set, ev, sock, NULL, NULL);
+        }
+-
++       elog(LOG, "WaitLatchOrSocket:1 fcntl=%d", fcntl(sock, F_GETFD));
+        rc = WaitEventSetWait(set, timeout, &event, 1, wait_event_info);
+-
++       elog(LOG, "WaitLatchOrSocket:2, rc = %d",rc);
+        if (rc == 0)
+                ret |= WL_TIMEOUT;
+        else
+
+```
+
+
+
 
 
 ```bash
@@ -520,6 +617,9 @@ starting background freezer (worker: enabled, backends: enabled)  и все
 
 ```
 
+75337|75724|75955|76105|76317
+
+47148|47421|47829|48021|48172
 
 84696|85106|85288|85438
 **Теперь понял!** Вы правы — segfault происходит **внутри условия `if (len < 0)`**, а именно на **`break`**, когда происходит выход из цикла.
