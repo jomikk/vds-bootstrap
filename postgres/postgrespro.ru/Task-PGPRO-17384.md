@@ -241,6 +241,8 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
+61230|61510|61703|61884
+
 ```text
 вывод по логу
 Кратко: segfault в poll(set->pollfds, set->nevents, cur_timeout), когда ядро внутри do_poll() 
