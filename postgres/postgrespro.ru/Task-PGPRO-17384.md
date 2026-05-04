@@ -379,158 +379,7 @@ dmesg -T > /tmp/dmesg.log
 **Причина падения:** После того как GDB закрыл fd=9 в процессе, который активно использует epoll с этим fd, 
 процесс не смог корректно обработать ситуацию — либо упал при попытке перерегистрации закрытого fd в epoll, 
 либо при следующем вызове epoll_wait с невалидным fd.
-```
 
-
-
-
-
-```bash
-export repo=~/task/16206/ent-17 
-
-item=0
-cd ${repo}/build/ && (
-  while true; do
-    item=$((item + 1))
-    echo "date test: $(date +%Y-%m-%d), item : ${item}"
-    make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1
-    echo "sleep 10s ... "
-    sleep 10
-    # touch ~/stop
-    test -f ~/stop && exit 0;
-  done   
-)
-cd -  
-rm ~/stop
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-```bash
-export repo=~/task/18189/ent
-
-cd ${repo}/build/install/ && (
-  export log=./data/postgresql.logfile
-  ./bin/pg_ctl restart -D ./data -l ${log}
-)
-cd -
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-
-```bash
-export repo=~/task/18189/ent
-
-cd ${repo}/build/install/ && (
-  ss -xlp | grep .s.PGSQL.
-  export PGHOST=localhost  PGPORT=5432  PGUSER=jomikk  PGDATABASE=postgres
-  echo "update orders set order_id = order_range where order_id > 10000;" | ./bin/pgbench -n -j$(nproc) -c 1 -t 5 -f - -P 10
-  # Отслеживаем потребление памяти , просто смотри:
-  # watch -n 1 "ps aux | grep [p]ostgres:"
-)
-cd -  
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-#### Test 1
-
-Запускаем `Action 1` - непрерывное повторение регрессионного теста,
-в то же самое (одновременно) время выполняем действии `Action 2` - 
-при включенной опции (enable_background_freezer = on) закрываем 
-в процессе background freezer его udp сокет.
-
-```bash
-# Action 1
-export repo=~/task/17384/ent-master
-
-cd ${repo}/build/ && (
-
-  while true; do
-    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-
-    echo "sleep 10s ... "
-    sleep 10
-    
-    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
-    
-    # touch ~/stop1
-    test -f ~/stop1 && exit 0;
-  done   
-)
-cd -
-
-label=$(date +"%Y-%m-%dT%H_%M_%S.%3N")
-cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.diffs  \
-   /home/jomikk/task/17384/upload/regression-"${label}".diffs
-cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.out  \
-   /home/jomikk/task/17384/upload/regression-"${label}".out
-
-rm ~/stop1
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-```bash
-# Action 2 (грязный хак - стек вызовов будет испорчен вторжением отладчика.)
-export repo=~/task/17384/ent-master2
-
-cd ${repo}/build/ && (
-
-  while true; do
-    pid=$(pgrep -f "background freezer")
-    [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
-      gdb -p $pid -batch -ex 'call (int) close((int)9)' -ex 'detach' \
-      && echo "[Kill] Udp socket closed by <${pid}>"
-    ) || echo "[None] Background freezer"
-      
-    echo "sleep 10s ... "
-    sleep 10
-    # touch ~/stop2
-    test -f ~/stop2 && exit 0;
-  done   
-)
-cd -  
-rm ~/stop2
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-```bash
-# Action 3 (грязный хак - стек вызовов будет испорчен вторжением отладчика.)
-# На action 2, ловим сегфолд, есть подозрение что файловый дескриптор меняет номер, утем это
-export repo=~/task/17384/ent-master
-
-cd ${repo}/build/ && (
-
-  while true; do
-    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
-      pid=$(pgrep -f "background freezer")
-      [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
-        fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
-        [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
-          echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
-          exec 100<> /proc/${pid}/fd/${fd}
-          gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
-          && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
-        ) || echo "[None] Udp socket"
-      ) || echo "[None] Background freezer"
-    ) || echo "[Many] Background freezer (is not one)"
-
-    echo "sleep 10s ... "
-    sleep 10
-    
-    # touch ~/stop2
-    test -f ~/stop2 && exit 0;
-  done   
-)
-cd -  
-rm ~/stop2
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-85333|85487|85687
 
 ```text
 epoll_wait — это системный вызов, который ждёт события на группе файловых дескрипторов, зарегистрированных в epoll. 
@@ -654,62 +503,7 @@ dmesg -T | grep -i "epoll\|eventpoll\|use-after-free"
 echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
 
 
-
-
-#!/bin/bash
-# Собираем ТОЛЬКО нужные события
-
-# 1. Включаем трассировку конкретных системных вызовов
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_exit_epoll_wait/enable
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_close/enable
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_dup/enable
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_dup2/enable
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_fcntl/enable
-
-# 2. Добавляем события выделения/освобождения памяти (use-after-free)
-echo 1 > /sys/kernel/debug/tracing/events/kmem/kmalloc/enable
-echo 1 > /sys/kernel/debug/tracing/events/kmem/kfree/enable
-
-# 3. Запускаем сбор в фоне
-cat /sys/kernel/debug/tracing/trace_pipe > /tmp/epoll_trace.log &
-TRACE_PID=$!
-
-# 4. Запускаем атаку
-echo "=== START ATTACK at $(date +%T.%6N) ===" >> /tmp/epoll_trace.log
-./your_gdb_close_script.sh
-echo "=== END ATTACK at $(date +%T.%6N) ===" >> /tmp/epoll_trace.log
-
-# 5. Ждём падения или 10 секунд
-sleep 10
-
-# 6. Останавливаем трассировку
-kill $TRACE_PID
-echo 0 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
-echo 0 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_close/enable
-echo 0 > /sys/kernel/debug/tracing/events/kmem/kmalloc/enable
-echo 0 > /sys/kernel/debug/tracing/events/kmem/kfree/enable
-
-
-Как найти реальную причину на вашем ядре
-1. Включить детальное логирование ядра
-bash
-# Включить трассировку epoll
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_close/enable
-echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_dup/enable
-
-# Включить логирование slab-аллокатора
-echo 1 > /sys/kernel/debug/tracing/events/kmem/kmalloc/enable
-echo 1 > /sys/kernel/debug/tracing/events/kmem/kfree/enable
-
-# Запустить тест и собрать трассировку
-cat /sys/kernel/debug/tracing/trace_pipe > /tmp/epoll_trace.log &
-# ... запустить скрипт атаки ...
-kill %1
-
-
-2. Проверить через crash dump
+Проверить через crash dump
 bash
 # Установить отладчик ядра
 dnf install crash kernel-debuginfo
@@ -722,73 +516,59 @@ echo "core.%e.%p" > /proc/sys/kernel/core_pattern
 crash /usr/lib/debug/lib/modules/$(uname -r)/vmlinux /var/crash/vmcore
 ```
 
-```gitdiff
-$ git diff
-diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
-index d675db7562e..db5a2c90a01 100644
---- a/src/backend/postmaster/bgfreezer.c
-+++ b/src/backend/postmaster/bgfreezer.c
-@@ -576,6 +576,7 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
-                int                     nmsgs;
-                int                     rc;
- 
-+               elog(LOG, "BgFreezerMain: loop start, MyLatch=%p, msgs=%p, BgFreezerSock=%d",  MyLatch, msgs, BgFreezerSock);
-                /* Clear any already-pending wakeups. */
-                ResetLatch(MyLatch);
- 
-@@ -590,6 +591,8 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
- #ifdef WIN32
-                        pgwin32_noblock = 1;
- #endif
-+                       elog(LOG, "BgFreezerMain: about to recv, BgFreezerSock=%d", BgFreezerSock);
-+                       elog(LOG, "BgFreezerMain: fcntl=%d", fcntl(BgFreezerSock, F_GETFD));
- 
-                        len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
- 
-@@ -657,11 +660,12 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
-                                }
-                        }
-                }                                               /* end of inner message-processing loop */
--
-+               elog(LOG, "BgFreezerMain:1");
-                /* Sleep until there's something to do. */
-                rc = WaitLatchOrSocket(MyLatch, WL_LATCH_SET | WL_POSTMASTER_DEATH | WL_SOCKET_READABLE,
-                                                           BgFreezerSock, -1,
-                                                           WAIT_EVENT_BGFREEZER_MAIN);
-+               elog(LOG, "BgFreezerMain:2, rc = %d",rc);
- 
-                /*
-                 * Emergency bailout if postmaster has died. This is to avoid the
-diff --git a/src/backend/storage/ipc/latch.c b/src/backend/storage/ipc/latch.c
-index c6aefd2f688..b2c69a9e887 100644
---- a/src/backend/storage/ipc/latch.c
-+++ b/src/backend/storage/ipc/latch.c
-@@ -23,6 +23,7 @@
- #include "storage/latch.h"
- #include "storage/waiteventset.h"
- #include "utils/resowner.h"
-+#include <fcntl.h>
- 
- /* A common WaitEventSet used to implement WaitLatch() */
- static WaitEventSet *LatchWaitSet;
-@@ -255,9 +256,9 @@ WaitLatchOrSocket(Latch *latch, int wakeEvents, pgsocket sock,
-                ev = wakeEvents & WL_SOCKET_MASK;
-                AddWaitEventToSet(set, ev, sock, NULL, NULL);
-        }
--
-+       elog(LOG, "WaitLatchOrSocket:1 fcntl=%d", fcntl(sock, F_GETFD));
-        rc = WaitEventSetWait(set, timeout, &event, 1, wait_event_info);
--
-+       elog(LOG, "WaitLatchOrSocket:2, rc = %d",rc);
-        if (rc == 0)
-                ret |= WL_TIMEOUT;
-        else
 
+## Tests 3
+
+```bash
+export repo=~/task/16206/ent-17 
+
+item=0
+cd ${repo}/build/ && (
+  while true; do
+    item=$((item + 1))
+    echo "date test: $(date +%Y-%m-%d), item : ${item}"
+    make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1
+    echo "sleep 10s ... "
+    sleep 10
+    # touch ~/stop
+    test -f ~/stop && exit 0;
+  done   
+)
+cd -  
+rm ~/stop
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+```bash
+export repo=~/task/18189/ent
+
+cd ${repo}/build/install/ && (
+  export log=./data/postgresql.logfile
+  ./bin/pg_ctl restart -D ./data -l ${log}
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
+```bash
+export repo=~/task/18189/ent
+
+cd ${repo}/build/install/ && (
+  ss -xlp | grep .s.PGSQL.
+  export PGHOST=localhost  PGPORT=5432  PGUSER=jomikk  PGDATABASE=postgres
+  echo "update orders set order_id = order_range where order_id > 10000;" | ./bin/pgbench -n -j$(nproc) -c 1 -t 5 -f - -P 10
+  # Отслеживаем потребление памяти , просто смотри:
+  # watch -n 1 "ps aux | grep [p]ostgres:"
+)
+cd -  
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
 
 
+## Test 4
 
 ```bash
 sudo dnf install bpftrace -y
@@ -822,7 +602,7 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
-#### Test 2
+## Test 5
 
 Запускаем `Action 1` - непрерывное повторение регрессионного теста,
 в то же самое (одновременно) время выполняем действии `Action 2` -
@@ -879,24 +659,126 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
+## Test 6
+
+Запускаем `Action 1` - непрерывное повторение регрессионного теста,
+в то же самое (одновременно) время выполняем действии `Action 2` -
+при включенной опции (enable_background_freezer = on) закрываем
+в процессе background freezer его udp сокет.
+
+```bash
+# Action 1
+
+watch -n 1  "ps aux | grep [p]ostgres:"
+```
+
+```bash
+# Action 2
+
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    
+    # touch ~/stop1
+    test -f ~/stop1 && exit 0;
+  done   
+)
+cd -
+
+rm ~/stop1
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+```bash
+# Action 3
+
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+      pid=$(pgrep -f "background freezer")
+      [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+        kill -9 ${pid} \
+          && echo "[Kill] background freezer by pid : <${pid}>"
+      ) || echo "[None] Background freezer"
+    ) || echo "[Many] Background freezer (is not one)"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    ps aux | grep [p]ostgres:
+    
+    # touch ~/stop2
+    test -f ~/stop2 && exit 0;
+  done   
+)
+cd -  
+rm ~/stop2
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+
 
 
 
 ```text 
-Every 1.0s: ps aux | grep [p]ostgres:                                                                       fedora: Thu Apr 23 14:33:02 2026
+Every 1.0s: ps aux | grep [p]ostgres:                                                                      fedora: Mon May  4 18:47:51 2026
 
-jomikk     84431  0.1  0.2 447344 66604 ?        Ss   14:27   0:00 postgres: checkpointer
-jomikk     84432  0.0  0.0 446368  7140 ?        Ss   14:27   0:00 postgres: background writer
-jomikk     84434  0.0  0.0 446352 16364 ?        Ss   14:27   0:00 postgres: io worker 0
-jomikk     84435  0.0  0.0 446200  6244 ?        Ss   14:27   0:00 postgres: io worker 1
-jomikk     84436  0.0  0.0 446200  5652 ?        Ss   14:27   0:00 postgres: io worker 2
-jomikk     84437  0.0  0.0 446200  9504 ?        Ss   14:27   0:00 postgres: walwriter
-jomikk     84438  0.0  0.0 447788  8868 ?        Ss   14:27   0:00 postgres: autovacuum launcher
-jomikk     84439  0.0  0.0 446552  6948 ?        Ss   14:27   0:00 postgres: cfs gc launcher
-jomikk     84440  0.0  0.0 446776 24168 ?        Ss   14:27   0:00 postgres: background freezer
-jomikk     84441  0.0  0.0 447772  8280 ?        Ss   14:27   0:00 postgres: logical replication launcher
-jomikk     84442  0.0  0.0 451684  7156 ?        Ss   14:27   0:00 postgres: cfs-worker-0
-jomikk     86816 54.3  0.1 452356 35940 ?        Rs   14:33   0:00 postgres: jomikk regression [local] SELECT
+jomikk    213553  0.1  0.2 447340 67092 ?        Ss   18:41   0:00 postgres: checkpointer
+jomikk    213554  0.0  0.0 446384  7256 ?        Ss   18:41   0:00 postgres: background writer
+jomikk    213556  0.0  0.0 446340 16904 ?        Ss   18:41   0:00 postgres: io worker 0
+jomikk    213557  0.0  0.0 446204  4876 ?        Ss   18:41   0:00 postgres: io worker 2
+jomikk    213558  0.0  0.0 446204  6076 ?        Ss   18:41   0:00 postgres: io worker 1
+jomikk    213559  0.0  0.0 446204  9492 ?        Ss   18:41   0:00 postgres: walwriter
+jomikk    213560  0.0  0.0 447800  8884 ?        Ss   18:41   0:00 postgres: autovacuum launcher
+jomikk    213561  0.0  0.0 446568  7072 ?        Ss   18:41   0:00 postgres: cfs gc launcher
+jomikk    213562  0.1  0.0 446788 26812 ?        Rs   18:41   0:00 postgres: background freezer
+jomikk    213563  0.0  0.0 447784  8324 ?        Ss   18:41   0:00 postgres: logical replication launcher
+jomikk    213564  0.0  0.0 451700  7116 ?        Ss   18:41   0:00 postgres: cfs-worker-0
+
+jomikk    214995 71.4  0.1 451624 38416 ?        Rs   18:47   0:00 postgres: jomikk regression [local] DROP TABLE
+
+
+Every 1.0s: ps aux | grep [p]ostgres:                                                                      fedora: Mon May  4 18:48:27 2026
+
+jomikk    215729  0.0  0.0 446256  4840 ?        Ss   18:48   0:00 postgres: io worker 2
+jomikk    215730  0.0  0.0 446256  4744 ?        Ss   18:48   0:00 postgres: io worker 0
+jomikk    215731  0.0  0.0 446256  4940 ?        Ss   18:48   0:00 postgres: io worker 1
+jomikk    215732  0.4  0.0 446576 18672 ?        Ss   18:48   0:00 postgres: checkpointer
+jomikk    215733  0.0  0.0 446256  6164 ?        Ss   18:48   0:00 postgres: background writer
+jomikk    216313  0.0  0.0 446256  9416 ?        Ss   18:48   0:00 postgres: walwriter
+jomikk    216314  0.0  0.0 447804  8480 ?        Ss   18:48   0:00 postgres: autovacuum launcher
+jomikk    216315  0.0  0.0 446568  6444 ?        Ss   18:48   0:00 postgres: cfs gc launcher
+jomikk    216316  0.0  0.0 446256  5148 ?        Ss   18:48   0:00 postgres: background freezer
+jomikk    216317  0.0  0.0 447788  7752 ?        Ss   18:48   0:00 postgres: logical replication launcher
+jomikk    216318  0.0  0.0 451700  7208 ?        Ss   18:48   0:00 postgres: cfs-worker-0
+
+
+Every 1.0s: ps aux | grep [p]ostgres:                                                                      fedora: Mon May  4 18:49:59 2026
+
+jomikk    222006 12.7  0.0 446320  5364 ?        Ds   18:49   0:00 postgres: startup
+jomikk    222007  0.0  0.0 446280  4968 ?        Ss   18:49   0:00 postgres: io worker 0
+jomikk    222008  0.0  0.0 446280  4968 ?        Ss   18:49   0:00 postgres: io worker 2
+jomikk    222009  0.0  0.0 446280  4972 ?        Ss   18:49   0:00 postgres: io worker 1
+jomikk    222010  0.0  0.0 446280  5212 ?        Ss   18:49   0:00 postgres: checkpointer
+jomikk    222011  0.0  0.0 446280  5236 ?        Ss   18:49   0:00 postgres: background writer
+
+
+
+
 
 
 
@@ -941,7 +823,6 @@ ss -u -a -p | grep 271786
 
 ```bash
 test -n "$(coredumpctl --no-pager --since="5 hour ago" 2>/dev/null)" && echo "Exists" || echo "None"
-
 ```
 
 ```bash
@@ -975,316 +856,6 @@ sudo iptables -D OUTPUT -p udp --sport 54321 -j DROP
 sudo iptables -D INPUT -p udp --dport 54321 -j DROP
 ```
 
-
-#### Error
-234677|234916|235112|235374|243997|284653|284924|285083
-```text
-Дима, добрый вечер. Немного инфы к размышлению и как автору. Вот лог
-
-42 matches (42 checked) found in open files
-/home/jomikk/task/17384/ent-master/build/install/data/postgresql.logfile: 42
-2782543: 30: 2026-04-23 16:30:15.623 MSK [234677] LOG:  starting background freezer (worker: enabled, backends: enabled)
-2826786: 30: 2026-04-23 16:30:25.828 MSK [234677] WARNING:  background freezer could not read info message: Bad file descriptor
-2826787: 30: 2026-04-23 16:30:25.828 MSK [234677] LOG:  restarting background freezer
-2826788: 30: 2026-04-23 16:30:25.828 MSK [234677] ERROR:  epoll_ctl() failed: Bad file descriptor
-2826789: 30: 2026-04-23 16:30:25.828 MSK [234677] LOG:  restarting background freezer worker after socket error
-
-2826791: 30: 2026-04-23 16:30:25.829 MSK [234916] LOG:  starting background freezer (worker: enabled, backends: enabled)
-2854627: 30: 2026-04-23 16:30:36.048 MSK [234916] WARNING:  background freezer could not read info message: Bad file descriptor
-2854628: 30: 2026-04-23 16:30:36.048 MSK [234916] LOG:  restarting background freezer
-2854629: 30: 2026-04-23 16:30:36.048 MSK [234916] ERROR:  epoll_ctl() failed: Bad file descriptor
-2854630: 30: 2026-04-23 16:30:36.048 MSK [234916] LOG:  restarting background freezer worker after socket error
-
-2854633: 30: 2026-04-23 16:30:36.049 MSK [235112] LOG:  starting background freezer (worker: enabled, backends: enabled)
-2892937: 76: 2026-04-23 16:30:47.515 MSK [207762] LOG:  background freezer process (PID 235112) was terminated by signal 11: Segmentation fault
-
-2892990: 30: 2026-04-23 16:30:47.887 MSK [235374] LOG:  starting background freezer (worker: enabled, backends: enabled)
-2893043: 30: 2026-04-23 16:52:41.256 MSK [235374] WARNING:  background freezer could not read info message: Bad file descriptor
-2893044: 30: 2026-04-23 16:52:41.256 MSK [235374] LOG:  restarting background freezer
-2893045: 30: 2026-04-23 16:52:41.256 MSK [235374] ERROR:  epoll_ctl() failed: Bad file descriptor
-2893046: 30: 2026-04-23 16:52:41.256 MSK [235374] LOG:  restarting background freezer worker after socket error
-
-2953007: 30: 2026-04-23 16:53:00.060 MSK [243997] LOG:  starting background freezer (worker: enabled, backends: enabled)
-2956439: 30: 2026-04-23 16:53:13.878 MSK [243997] WARNING:  background freezer could not read info message: Bad file descriptor
-2956440: 30: 2026-04-23 16:53:13.878 MSK [243997] LOG:  restarting background freezer
-2956441: 30: 2026-04-23 16:53:13.878 MSK [243997] ERROR:  epoll_ctl() failed: Bad file descriptor
-2956442: 30: 2026-04-23 16:53:13.878 MSK [243997] LOG:  restarting background freezer worker after socket error
-
-7505524: 30: 2026-04-23 17:22:56.642 MSK [284653] LOG:  starting background freezer (worker: enabled, backends: enabled)
-7534404: 30: 2026-04-23 17:23:06.472 MSK [284653] WARNING:  background freezer could not read info message: Bad file descriptor
-7534405: 30: 2026-04-23 17:23:06.472 MSK [284653] LOG:  restarting background freezer
-7534406: 30: 2026-04-23 17:23:06.472 MSK [284653] ERROR:  epoll_ctl() failed: Bad file descriptor
-7534407: 30: 2026-04-23 17:23:06.472 MSK [284653] LOG:  restarting background freezer worker after socket error
-
-7534410: 30: 2026-04-23 17:23:06.474 MSK [284924] LOG:  starting background freezer (worker: enabled, backends: enabled)
-7553355: 30: 2026-04-23 17:23:22.280 MSK [284924] WARNING:  background freezer could not read info message: Bad file descriptor
-7553356: 30: 2026-04-23 17:23:22.280 MSK [284924] LOG:  restarting background freezer
-7553357: 30: 2026-04-23 17:23:22.280 MSK [284924] ERROR:  epoll_ctl() failed: Bad file descriptor
-7553360: 30: 2026-04-23 17:23:22.281 MSK [284924] LOG:  restarting background freezer worker after socket error
-
-7553364: 30: 2026-04-23 17:23:22.283 MSK [285083] LOG:  starting background freezer (worker: enabled, backends: enabled)
-7568134: 76: 2026-04-23 17:23:28.153 MSK [207762] LOG:  background freezer process (PID 285083) was terminated by signal 11: Segmentation fault
-
-
-Segfault возникает на процессе когда в логе только сообщение, что делаю
-starting background freezer (worker: enabled, backends: enabled)  и все 
-нет последующих сообщений о попытке проверить нет - background freezer could not read info message: Bad file descriptor.
-
-Есть гипотеза о том, что новый процесс форкается и получает копию указателей на локальную память старого процесса. 
-При попытке обратиться по этим указателям происходит переход в стек и segfault, вероятно от того что 
-какие то указатели еще валидны, закрыт обычный сокет (который читает/пишет данные), 
-но сам epoll fd (управляющий дескриптор, который следит за сокетами) остался открыт.
-
-Мне думается какая то более тонкая работа с АПИ требуется.
-
-Сам код еще не смотрел, проверял первую гипотезу Максима, час работало не упало на пгбенче.
-
-
-правильно ли думать что новый процесс читает форк памяти и соотвтетственно указатель на fd который уже закрыт?
-
-```
-
-75337|75724|75955|76105|76317
-
-47148|47421|47829|48021|48172
-
-84696|85106|85288|85438
-**Теперь понял!** Вы правы — segfault происходит **внутри условия `if (len < 0)`**, а именно на **`break`**, когда происходит выход из цикла.
-
-## Механика segfault в условии
-
-```c
-while (running)  // внешний цикл
-{
-    while (processing)  // внутренний цикл
-    {
-        elog(LOG, "check background freezer socket");
-        
-        len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
-        // При segfault: len вернул -1, errno = EBADF (сокет закрыт)
-        // Управление ВЕРНУЛОСЬ в userspace!
-        
-        if (len < 0)  // ← заходим сюда (len = -1)
-        {
-            if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
-                break;  // не этот break
-            
-            if (errno == EBADF || errno == ENOTSOCK || errno == EINVAL)
-                socket_error = true;  // ← выставляем флаг
-            
-            ereport(WARNING, ...);  // ← НЕ ПЕЧАТАЕТСЯ при segfault!
-            
-            break;  // ← ВОТ ЗДЕСЬ ПАДАЕТ!
-            // Выходим из внутреннего цикла
-        }
-    }
-    
-    // После break попадаем сюда
-    if (socket_error)
-    {
-        // Попытка переинициализации
-        cleanup_freezer();  // ← ЗДЕСЬ SEGFAULT
-        // Или:
-        restart_freezer();  // ← Или здесь
-    }
-}
-```
-
-## Почему `ereport(WARNING)` не печатается, но падаем после `break`
-
-```c
-if (len < 0)
-{
-    if (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR)
-        break;  // ← не этот
-    
-    if (errno == EBADF || errno == ENOTSOCK || errno == EINVAL)
-        socket_error = true;  // ← ВЫПОЛНЯЕТСЯ
-    
-    /* Этот ereport может НЕ выполниться, если:
-     * - буфер лога повреждён
-     * - ereport пытается выделить память и падает
-     * - fd для лога (stderr) тоже повреждён
-     */
-    ereport(WARNING,
-            (errcode_for_socket_access(),
-             errmsg("background freezer could not read info message: %m")));
-    // ↑ МОЖЕТ УПАСТЬ ЗДЕСЬ, если %m вызывает strerror(errno)
-    //   и strerror пытается читать повреждённую память
-    
-    break;  // ← Или здесь, если ereport() кое-как отработал
-}
-```
-
-## Что происходит после `break`
-
-```c
-break;  // вышли из внутреннего цикла
-
-// Попадаем в обработчик после цикла
-if (socket_error)  // ← TRUE (мы его выставили)
-{
-    /* Здесь происходит переинициализация */
-    ereport(LOG, "restarting background freezer");  // ← ЭТОГО НЕТ В ЛОГЕ
-    
-    /* Закрываем старый epoll */
-    if (state->epoll_fd >= 0)
-    {
-        epoll_ctl(state->epoll_fd, EPOLL_CTL_DEL, BgFreezerSock, NULL);
-        //                          ↑
-        // SEGFAULT: state->epoll_fd унаследован из shared memory
-        //          BgFreezerSock = 9 — чужая переменная
-        close(state->epoll_fd);
-    }
-    
-    /* Или здесь */
-    cleanup_and_restart();  // ← SEGFAULT при обращении к shared memory
-}
-```
-
-## Что показал ваш эксперимент
-
-```
-Точки останова:
-1. ПЕРЕД `if (len < 0)` — стои́м (управление есть)
-2. ВНУТРИ `if` — до `break` доходим
-3. ПОСЛЕ `if (len < 0)` — НЕ доходим
-```
-
-Это значит:
-
-```c
-len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
-// len = -1, errno = EBADF
-// Управление ВЕРНУЛОСЬ
-
-if (len < 0)  // ← Точка 1: здесь мы есть
-{
-    if (errno == EAGAIN || ...)
-        break;  // мимо
-    
-    if (errno == EBADF || ...)
-        socket_error = true;  // ← выставили
-    
-    ereport(WARNING, ...);  // ← Точка 2: или здесь падает
-                           //   Или проходит, но не печатает
-    
-    break;  // ← Точка 3: или здесь падает
-            //   break завершает цикл, но переход
-            //   к следующей инструкции приводит к segfault
-}
-
-// Сюда не доходим — segfault где-то выше
-```
-
-## Почему WARNING не печатается при segfault
-
-```c
-/* Вариант 1: ereport() падает внутри */
-ereport(WARNING,
-        (errcode_for_socket_access(),
-         errmsg("background freezer could not read info message: %m")));
-//                                               ↑
-// %m вызывает strerror_r(errno)
-// strerror_r может требовать выделения памяти
-// Память повреждена → SIGSEGV внутри ereport()
-
-/* Вариант 2: Буфер лога в shared memory повреждён */
-// ereport пишет в лог через pipe/socket
-// Этот fd тоже мог быть закрыт в другом процессе
-// → ошибка записи → попытка обработать ошибку → SIGSEGV
-
-/* Вариант 3: break переходит на код, который уже невалиден */
-break;
-// Компилятор оптимизировал код после цикла
-// Адрес перехода указывает на shared memory
-// Код в shared memory уже невалиден → SIGSEGV
-```
-
-## Что происходит в успешном случае
-
-```c
-/* Успешный сценарий: процесс ещё жив, память цела */
-len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
-// len = -1, errno = EBADF
-
-if (len < 0)
-{
-    if (errno == EBADF || ...)
-        socket_error = true;
-    
-    ereport(WARNING, ...);  // ← РАБОТАЕТ: память цела, fd лога валиден
-    // WARNING печатается в лог
-    
-    break;  // ← РАБОТАЕТ: код после цикла валиден
-}
-
-// Попадаем в обработчик
-if (socket_error)
-{
-    cleanup_freezer();  // ← РАБОТАЕТ: shared memory корректна
-    restart_freezer();  // ← fork() + новый процесс
-}
-```
-
-## Как точно найти место
-
-```c
-/* Добавить отладочные elog ДО ereport */
-if (len < 0)
-{
-    if (errno == EBADF || errno == ENOTSOCK || errno == EINVAL)
-    {
-        elog(LOG, "DEBUG: setting socket_error=true, errno=%d", errno);
-        socket_error = true;
-        elog(LOG, "DEBUG: socket_error set successfully");
-    }
-    
-    elog(LOG, "DEBUG: before ereport, errno=%d", errno);
-    
-    ereport(WARNING,
-            (errcode_for_socket_access(),
-             errmsg("background freezer could not read info message: %m")));
-    
-    elog(LOG, "DEBUG: after ereport, before break");  // ← ДОХОДИТ СЮДА?
-    
-    break;
-    
-    elog(LOG, "DEBUG: after break");  // ← НИКОГДА НЕ ВЫПОЛНИТСЯ
-}
-```
-
-## Реальное место segfault
-
-Судя по регистрам (`r12=0x3090d540`, `rcx=0x3090d530`), падение вероятнее всего здесь:
-
-```c
-ereport(WARNING,
-        (errcode_for_socket_access(),  // ← макрос, который читает errno
-         errmsg("background freezer could not read info message: %m")));
-//                                                    ↑
-// %m → strerror(errno) → читает таблицу строк
-// Таблица строк может быть в разделяемой библиотеке
-// Если адресное пространство повреждено → SIGSEGV
-```
-
-**Или здесь:**
-
-```c
-break;  // Выход из цикла
-// После выхода переход на код:
-if (socket_error) {
-    /* state = get_shared_state(); */
-    /* state->some_pointer → SIGSEGV при разыменовании */
-}
-```
-
-**Кратко:** `recv()` возвращает -1, вы заходите в `if (len < 0)`, выставляете `socket_error = true`, но падаете либо на `ereport()` (когда `%m` пытается прочитать описание ошибки через повреждённый `strerror`), либо на `break` (когда переходите к коду после цикла и там разыменовываете висячий указатель). Поэтому WARNING не печатается, а процесс умирает с SIGSEGV.
-```text
-
-
-
-```
 
 Корка на была раз: 1 + 
 ```text
