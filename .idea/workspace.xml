@@ -21,6 +21,7 @@
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17384.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17384.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -458,6 +459,7 @@
       <workItem from="1777013466407" duration="5280000" />
       <workItem from="1777098255380" duration="17998000" />
       <workItem from="1777233129782" duration="3690000" />
+      <workItem from="1777871658788" duration="18843000" />
     </task>
     <servers />
   </component>

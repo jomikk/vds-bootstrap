@@ -127,10 +127,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 [PGPRO-17384](https://jira.postgrespro.ru/browse/PGPRO-17384)
 > 
 
-#### PGPRO-18189 - [gbtree] Большое потребление памяти на операции update на секционированной таблице с глобальным индексом.
-[PGPRO-18189](https://jira.postgrespro.ru/browse/PGPRO-18189)
-> 
-
 #### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
 [PGPRO-18241](https://jira.postgrespro.ru/browse/PGPRO-18241)
 > Ошибка восстановления дампа, требуется уточнение у клиента.
@@ -156,6 +152,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18189 - [gbtree] Большое потребление памяти на операции update на секционированной таблице с глобальным индексом.
+[PGPRO-18189](https://jira.postgrespro.ru/browse/PGPRO-18189)
+> Ok, 2026-05-04
 
 #### PGPRO-17912 - [gbtree] Возможность создания глобального индекса по столбцу, входящему в PK
 [PGPRO-17912](https://jira.postgrespro.ru/browse/PGPRO-17912)

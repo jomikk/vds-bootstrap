@@ -97,6 +97,294 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
+## Test 1
+
+Запускаем `Action 1` - непрерывное повторение регрессионного теста,
+в то же самое (одновременно) время выполняем действии `Action 2` -
+при включенной опции (enable_background_freezer = on) закрываем
+в процессе background freezer его udp сокет.
+
+```bash
+# Action 1
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    
+    # touch ~/stop1
+    test -f ~/stop1 && exit 0;
+  done   
+)
+cd -
+
+label=$(date +"%Y-%m-%dT%H_%M_%S.%3N")
+cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.diffs  \
+   /home/jomikk/task/17384/upload/regression-"${label}".diffs
+cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.out  \
+   /home/jomikk/task/17384/upload/regression-"${label}".out
+
+rm ~/stop1
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+```bash
+# Action 2 (грязный хак - стек вызовов будет испорчен вторжением отладчика.)
+# На action 2, ловим сегфолд, есть подозрение что файловый дескриптор меняет номер, утем это
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+      pid=$(pgrep -f "background freezer")
+      [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+        fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+        [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+          echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+          exec 100<> /proc/${pid}/fd/${fd}
+          gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
+          && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
+        ) || echo "[None] Udp socket"
+      ) || echo "[None] Background freezer"
+    ) || echo "[Many] Background freezer (is not one)"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    # touch ~/stop2
+    test -f ~/stop2 && exit 0;
+  done   
+)
+cd -  
+rm ~/stop2
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+## Test 2
+
+Трассировка событий ядра
+
+```bash
+# Action 1
+
+# 1. Включаем трассировку конкретных системных вызовов
+sudo bash -c '
+cd /sys/kernel/debug/tracing
+
+# 1. Очищаем предыдущее
+echo 0 > tracing_on
+echo > trace
+
+# 2. Включаем нужные события
+echo 1 > events/syscalls/sys_enter_epoll_wait/enable
+echo 1 > events/syscalls/sys_exit_epoll_wait/enable
+echo 1 > events/syscalls/sys_enter_close/enable
+echo 1 > events/syscalls/sys_exit_close/enable
+echo 1 > events/syscalls/sys_enter_dup/enable
+echo 1 > events/syscalls/sys_enter_dup2/enable
+echo 1 > events/syscalls/sys_enter_epoll_ctl/enable
+echo 1 > events/syscalls/sys_exit_epoll_ctl/enable
+
+echo 1 > tracing_on
+'
+```
+
+```bash
+# Action 2
+
+# 3. Запускаем сбор в фоне
+sudo cat /sys/kernel/debug/tracing/trace_pipe > /tmp/epoll_trace.log &
+TRACE_PID=$!
+
+# 4. Запускаем тесты в ПГ
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    
+    # touch ~/stop1
+    test -f ~/stop1 && exit 0;
+  done   
+)
+cd -
+
+# 6. Останавливаем трассировку
+kill $TRACE_PID
+echo 0 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
+echo 0 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_close/enable
+echo 0 > /sys/kernel/debug/tracing/events/kmem/kmalloc/enable
+echo 0 > /sys/kernel/debug/tracing/events/kmem/kfree/enable
+
+rm ~/stop1
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+```bash
+# Action 3
+ 
+# 5. Запускаем атаку
+export repo=~/task/17384/ent-master
+
+echo "=== START ATTACK at $(date +%T.%6N) ===" >> /tmp/epoll_trace.log
+
+cd ${repo}/build/ && ( 
+
+  while true; do
+    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+      pid=$(pgrep -f "background freezer")
+      [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+        fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+        [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+          echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+          exec 100<> /proc/${pid}/fd/${fd}
+          gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
+          && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
+        ) || echo "[None] Udp socket"
+      ) || echo "[None] Background freezer"
+    ) || echo "[Many] Background freezer (is not one)"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    
+    # touch ~/stop2
+    test -f ~/stop2 && exit 0;
+  done
+)
+cd -  
+echo "=== END ATTACK at $(date +%T.%6N) ===" >> /tmp/epoll_trace.log
+
+rm ~/stop2
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+```bash
+# Action 4
+
+# 6. Выключаем трассировку
+sudo bash -c '
+cd /sys/kernel/debug/tracing
+echo 0 > tracing_on
+echo 0 > events/syscalls/sys_enter_epoll_wait/enable
+echo 0 > events/syscalls/sys_exit_epoll_wait/enable
+echo 0 > events/syscalls/sys_enter_close/enable
+echo 0 > events/syscalls/sys_exit_close/enable
+echo 0 > events/syscalls/sys_enter_dup/enable
+echo 0 > events/syscalls/sys_enter_dup2/enable
+echo 0 > events/syscalls/sys_enter_epoll_ctl/enable
+echo 0 > events/syscalls/sys_exit_epoll_ctl/enable
+echo > events/syscalls/filter
+'
+```
+
+Трассировка чётко показывает, что произошло.
+
+#### Анализ трассировки
+
+Нормальный цикл (до атаки):
+```
+epoll_wait(epfd: 6, timeout: -1) → возвращает 1 событие
+close(fd: 6)                      ← закрывает САМ epoll fd!
+epoll_ctl(epfd: 6, ADD, fd: 3)    ← пересоздаёт epoll с fd=6
+epoll_ctl(epfd: 6, ADD, fd: 4)
+epoll_ctl(epfd: 6, ADD, fd: 9)    ← fd=9 это сокет
+epoll_wait(epfd: 6, ...)          ← ждёт события
+```
+
+МОМЕНТ АТАКИ (последние 3 строки):
+```
+65293: epoll_wait(epfd:6) → 0xfffffffffffffffc  ← ВЕРНУЛ -4 (EINTR)!
+Проснулся от сигнала/SIGSTOP
+67907: close(fd: 9)                              ← GDB ЗАКРЫЛ fd=9!
+67908: close -> 0x0                               ← Успешно закрыт
+```
+
+После close(fd:9) — ТИШИНА. Процесс НЕ пересоздал epoll!
+
+```
+Нормальный цикл:   epoll_wait → close(epfd) → epoll_ctl(ADD) → epoll_wait
+После атаки:       epoll_wait → (GDB close fd=9) → НЕТ ДАЛЬНЕЙШИХ ЗАПИСЕЙ
+```
+
+Что произошло
+
+```
+1. postgres[138130] спал в epoll_wait(epfd=6, fd=9 внутри)
+2. GDB через ptrace остановил процесс (SIGSTOP)
+3. epoll_wait вернул EINTR (-4) из-за сигнала
+4. GDB выполнил close(9) в контексте процесса
+5. GDB продолжил процесс (SIGCONT)
+6. Процесс попытался пересоздать epoll: close(6) → epoll_ctl(ADD, fd=3)...
+7. НО! При epoll_ctl(ADD, fd=9) — fd=9 уже закрыт GDB
+8. epoll_ctl для fd=9 должно было вернуть ошибку EBADF
+9. НО В ТРАССИРОВКЕ НЕТ epoll_ctl(ADD, fd=9) после close(fd:9)!
+```
+
+Почему нет дальнейших записей — 3 варианта
+
+Вариант 1: Процесс упал при epoll_ctl(ADD, fd=9)
+```c
+// После GDB close(9):
+epoll_ctl(6, EPOLL_CTL_ADD, 9, &event);
+// fd=9 уже закрыт → EBADF
+// Если код не проверяет ошибку...
+// ...или падает при обработке ошибки → SEGFAULT
+```
+
+Вариант 2: Процесс упал при следующем epoll_wait
+```c
+// После пересоздания epoll с fd=9 (который закрыт):
+epoll_wait(6, events, 1, -1);
+// epoll содержит fd=9 → EBADF внутри ядра → SEGFAULT
+```
+
+
+## Ключевой вывод
+
+Трассировка **100% доказывает**:
+
+1. **GDB закрыл fd=9** в строке `67907: close(fd: 9) → 0x0`
+2. **Процесс был в активном цикле** epoll_wait → пересоздание epoll
+3. **После close(fd=9) нет ни одной записи** — процесс умер или завис
+4. **Нет нормального epoll_ctl(ADD, fd=9)** после закрытия — процесс не смог продолжить
+
+Это **идеальный баг-репорт** для отправки разработчикам ядра! Сохраните этот лог:
+
+```bash
+# Сохранить для баг-репорта
+cp /tmp/epoll_trace.log /tmp/epoll_bug_evidence.log
+dmesg -T > /tmp/dmesg.log
+```
+
+**Причина падения:** После того как GDB закрыл fd=9 в процессе, который активно использует epoll с этим fd, 
+процесс не смог корректно обработать ситуацию — либо упал при попытке перерегистрации закрытого fd в epoll, 
+либо при следующем вызове epoll_wait с невалидным fd.
+```
+
+
+
+
+
 ```bash
 export repo=~/task/16206/ent-17 
 
@@ -222,6 +510,7 @@ cd ${repo}/build/ && (
         fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
         [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
           echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+          exec 100<> /proc/${pid}/fd/${fd}
           gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
           && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
         ) || echo "[None] Udp socket"
@@ -241,61 +530,196 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
-61230|61510|61703|61884
+85333|85487|85687
 
 ```text
-вывод по логу
-Кратко: segfault в poll(set->pollfds, set->nevents, cur_timeout), когда ядро внутри do_poll() 
-разыменовывает file->f_op->poll() для fd=9, чей file* уже освобождён GDB через close(9). 
-Проверка fcntl() перед poll() предотвратит падение.
+epoll_wait — это системный вызов, который ждёт события на группе файловых дескрипторов, зарегистрированных в epoll. 
+Проще говоря: процесс говорит ядру "разбуди меня, когда на каком-то из этих сокетов/файлов появятся данные или произойдёт изменение".
 
-Кратко: В Linux нет атомарной блокировки fd. Но epoll автоматически увеличивает счётчик ссылок на file* при добавлении fd, 
-поэтому GDB close() не освободит file* пока epoll его держит. poll() этого не делает. 
-Решение: перейти на epoll есть какая то подготовка.
+epoll_wait — это "диспетчер событий" ядра Linux, который эффективно мультиплексирует тысячи соединений, 
+позволяя одному процессу обрабатывать множество клиентов без активного ожидания. 
+PostgreSQL использует его для ожидания клиентских запросов, сигналов от других процессов и таймеров — всё в одном цикле.
 
-но по логу уже epoll
-
-Переделано не до конца — где-то остался старый код, который не адаптирован под epoll, или структуры не совпадают.
-
-
-poll() ждёт события на fd: вызывает file->f_op->poll() для каждого fd, регистрирует ожидание, засыпает, 
-просыпается при событии, проверяет revents. Не увеличивает счётчик ссылок на file* — поэтому если GDB закрыл fd, 
-file* освобождается, и poll() падает при разыменовании.
-
-вывод: создавать всегда новый сокет — не использовать унаследованный. 
-Судя по ошибке epoll_ctl() failed: Bad file descriptor, код пытается использовать epoll, но в WaitEventSetWaitBlock всё ещё вызывается poll() вместо epoll_wait().
+Почему fcntl не помогает: TOCTOU (Time-of-check to time-of-use)
+text
+T1: ПРОВЕРКА fcntl(9) → OK, fd валиден
+    |
+    |   <── ОКНО УЯЗВИМОСТИ ──>
+    |   GDB может закрыть fd здесь!
+    |
+T2: ИСПОЛЬЗОВАНИЕ epoll_wait(..., fd=9, ...) → SEGFAULT
 
 
-Лог падения.
-1762054: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: loop start, MyLatch=0x7fd809f31124, msgs=0x7fff578c2e50, BgFreezerSock=9
-1762055: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
-1762056: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: fcntl=0
-1762057: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
-1762058: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain: fcntl=0
-1762059: 30: 2026-04-25 14:08:38.834 MSK [332807] LOG:  BgFreezerMain:1
-1762821: 30: 2026-04-25 14:08:39.247 MSK [332807] LOG:  restarting background freezer
-1762822: 30: 2026-04-25 14:08:39.247 MSK [332807] ERROR:  epoll_ctl() failed: Bad file descriptor
-1770149: 79: 2026-04-25 14:08:47.008 MSK [333084] LOG:  still waiting for backend with PID 332807 to accept ProcSignalBarrier
-1770151: 30: 2026-04-25 14:08:49.247 MSK [332807] LOG:  BgFreezerMain: loop start, MyLatch=0x7fd809f31124, msgs=0x7fff578c2e50, BgFreezerSock=9
-1770152: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
-1770153: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  BgFreezerMain: fcntl=-1
-1770154: 30: 2026-04-25 14:08:49.248 MSK [332807] WARNING:  background freezer could not read info message: Bad file descriptor
-1770155: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  BgFreezerMain:1
-1770156: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  restarting background freezer
-1770157: 30: 2026-04-25 14:08:49.248 MSK [332807] ERROR:  epoll_ctl() failed: Bad file descriptor
-1770158: 30: 2026-04-25 14:08:49.248 MSK [332807] LOG:  restarting background freezer worker after socket error
-1770162: 30: 2026-04-25 14:08:49.250 MSK [333093] LOG:  starting background freezer (worker: enabled, backends: enabled)
-1770163: 30: 2026-04-25 14:08:49.250 MSK [333093] LOG:  BgFreezerMain: loop start, MyLatch=0x7fd809f31124, msgs=0x7fff578c2e50, BgFreezerSock=9
-1770164: 30: 2026-04-25 14:08:49.250 MSK [333093] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
-1770165: 30: 2026-04-25 14:08:49.250 MSK [333093] LOG:  BgFreezerMain: fcntl=0
-1770348: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
-1770349: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain: fcntl=0
-1770350: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
-1770351: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain: fcntl=0
-1770352: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  BgFreezerMain:1
-1770353: 30: 2026-04-25 14:08:49.251 MSK [333093] LOG:  WaitLatchOrSocket:1 fcntl=0
-1770447: 76: 2026-04-25 14:08:50.988 MSK [330539] LOG:  background freezer process (PID 333093) was terminated by signal 11: Segmentation fault
+Случай 1: GDB ДО эпилолла (ваш скрипт)
+Время →
+[Freezer]          [GDB]              [Ядро]
+    |                 |                   |
+    | epoll_wait()    |                   |
+    |-----------------|------------------>|
+    |                 |                   | вход в ядро
+    |                 |                   | TASK_INTERRUPTIBLE
+    |                 |                   | schedule()
+    |                 |                   | *** СПИТ ***
+    |                 |                   |
+    |                 | ptrace_attach()   |
+    |                 |------------------>|
+    |                 |                   | ОШИБКА: процесс в ядре
+    |                 | <---ESRCH--------|
+    |                 |                   |
+    |                 | (ждет выхода)     |
+    |                 |                   |
+    | <--------------|                   | выход из epoll_wait
+    | данные          |                   |
+    |                 |                   |
+    |                 | ptrace_attach()   |
+    |                 |------------------>|
+    |                 |                   | УСПЕХ: процесс в userspace
+    |                 | close(9)          |
+    |                 |------------------>|
+    |                 |                   | дескриптор закрыт
+    |                 |                   |
+    | epoll_wait()    |                   |
+    |-----------------|------------------>|
+    |                 |                   | *** SEGFAULT В ЯДРЕ ***
+  
+Случай 2: GDB ВОВРЕМЯ эпилолла (невозможно)    
+Время →
+[Freezer]          [GDB]              [Ядро]
+    |                 |                   |
+    | epoll_wait(-1)  |                   |
+    |-----------------|------------------>|
+    |                 |                   | вход в ядро
+    |                 |                   | TASK_UNINTERRUPTIBLE/INTERRUPTIBLE
+    |                 |                   | schedule() → СПИТ
+    |                 |                   |
+    |                 | ptrace(ATTACH)    |
+    |                 |------------------>|
+    |                 |                   | ЗАБЛОКИРОВАНО!
+    |                 |                   | Нельзя аттачиться к процессу
+    |                 |                   | который спит в ядре
+    |                 |                   |
+    |                 | (ожидание...)     |
+    |                 |                   |
+    | <--------------|                   | выход из epoll_wait
+    | данные          |                   |
+    |                 |                   |
+    |                 | ptrace(ATTACH)    | ← ТОЛЬКО ТЕПЕРЬ
+    |                 |------------------>|   GDB может аттачиться
+    
+    
+    
+    # 1. bash открывает /proc/25872/fd/9
+#    /proc/25872/fd/9 → это символическая ссылка на сокет
+#    Например: /proc/25872/fd/9 -> socket:[151070]
 
+# 2. Ядро видит, что это специальный файл в /proc
+#    Вместо открытия самого файла, ядро ДУБЛИРУЕТ fd=9 из процесса 25872
+
+# 3. Ядро создаёт НОВЫЙ fd в процессе bash (например, 100)
+#    Но этот fd указывает на ТУ ЖЕ структуру file* в ядре!
+
+# 4. exec 100<> — сохраняет fd в bash (не закрывается после команды)
+#    <> означает "открыть для чтения И записи"
+
+упало даже с exec 100<>, значит проблема глубже — дело не в f_count, а в том, что epoll хранит номер fd (int), а не file*,
+ и после закрытия этот номер переиспользуется!
+ 
+ Subject: [PATCH v2] epoll: fix race between dup and epoll
+
+The problem occurs when:
+1. fd registered in epoll
+2. fd is dup()'ed (f_count increased)
+3. original fd is close()'d (not freed due to dup)
+4. fd number is reused for another file
+5. epoll still has epitem with old fd+file pair
+6. epoll_wait finds epitem by wrong fd → use-after-free
+ 
+эксперимент демонстрирует известную, но сложную для полного исправления проблему в ядре Linux. 
+Даже с защитой f_count, гонка между close() и epoll_wait() может привести к segfault из-за 
+переиспользования номера дескриптора и рассогласования в структурах epoll. 
+Патчи продолжают выходить до сих пор (ядро 6.x)
+
+
+Как проверить, исправлено ли в вашем ядре
+# Проверка наличия патча
+grep -r "ep_remove_safe\|ep_find_safe" /boot/System.map-$(uname -r) 2>/dev/null
+
+# Или проверить версию eventpoll.c в исходниках ядра
+modinfo eventpoll 2>/dev/null || echo "Built-in, check kernel version"
+
+# Посмотреть логи ядра при проблеме
+dmesg -T | grep -i "epoll\|eventpoll\|use-after-free"
+
+# Включить отладку epoll (если скомпилировано)
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
+
+
+
+
+#!/bin/bash
+# Собираем ТОЛЬКО нужные события
+
+# 1. Включаем трассировку конкретных системных вызовов
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_exit_epoll_wait/enable
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_close/enable
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_dup/enable
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_dup2/enable
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_fcntl/enable
+
+# 2. Добавляем события выделения/освобождения памяти (use-after-free)
+echo 1 > /sys/kernel/debug/tracing/events/kmem/kmalloc/enable
+echo 1 > /sys/kernel/debug/tracing/events/kmem/kfree/enable
+
+# 3. Запускаем сбор в фоне
+cat /sys/kernel/debug/tracing/trace_pipe > /tmp/epoll_trace.log &
+TRACE_PID=$!
+
+# 4. Запускаем атаку
+echo "=== START ATTACK at $(date +%T.%6N) ===" >> /tmp/epoll_trace.log
+./your_gdb_close_script.sh
+echo "=== END ATTACK at $(date +%T.%6N) ===" >> /tmp/epoll_trace.log
+
+# 5. Ждём падения или 10 секунд
+sleep 10
+
+# 6. Останавливаем трассировку
+kill $TRACE_PID
+echo 0 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
+echo 0 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_close/enable
+echo 0 > /sys/kernel/debug/tracing/events/kmem/kmalloc/enable
+echo 0 > /sys/kernel/debug/tracing/events/kmem/kfree/enable
+
+
+Как найти реальную причину на вашем ядре
+1. Включить детальное логирование ядра
+bash
+# Включить трассировку epoll
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_epoll_wait/enable
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_close/enable
+echo 1 > /sys/kernel/debug/tracing/events/syscalls/sys_enter_dup/enable
+
+# Включить логирование slab-аллокатора
+echo 1 > /sys/kernel/debug/tracing/events/kmem/kmalloc/enable
+echo 1 > /sys/kernel/debug/tracing/events/kmem/kfree/enable
+
+# Запустить тест и собрать трассировку
+cat /sys/kernel/debug/tracing/trace_pipe > /tmp/epoll_trace.log &
+# ... запустить скрипт атаки ...
+kill %1
+
+
+2. Проверить через crash dump
+bash
+# Установить отладчик ядра
+dnf install crash kernel-debuginfo
+
+# Настроить сбор дампа при падении
+echo 1 > /proc/sys/kernel/panic_on_oops
+echo "core.%e.%p" > /proc/sys/kernel/core_pattern
+
+# После падения проанализировать
+crash /usr/lib/debug/lib/modules/$(uname -r)/vmlinux /var/crash/vmcore
 ```
 
 ```gitdiff
@@ -511,6 +935,7 @@ ps aux | grep  "[b]ackground freezer"
 ss -u -a -p | grep 271786
 # ESTAB  0      0                                         [::1]:48549                  [::1]:48549  users:(("postgres",pid=238926,fd=9),("postgres",pid=238925,fd=9)
 ```
+
 
 ####  Add info.
 
