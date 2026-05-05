@@ -5,7 +5,7 @@
 ```bash
 # Собираем БД git checkout -f origin/17384-ent-master
 # ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v3.patch
+export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v2.patch
 # export repo=~/task/17384/ent-master  up=7006ad32639ef1b4fcd3b51d2deb8be01cc6f472  port=5432
 
 mkdir -p ${repo} 
@@ -61,7 +61,8 @@ cd ${repo} && (
       
       echo "postgresql.conf ..."
       { 
-        echo "enable_background_freezer = on"
+        echo "enable_background_freezer_worker = on"
+        # echo "enable_background_freezer = true"
       } >> ${conf}
   
       sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
@@ -70,6 +71,7 @@ cd ${repo} && (
       sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${conf}
       # sed -i "s/^#\?unix_socket_directories = .*$/unix_socket_directories = '\/home\/jomikk\/task\/17234\/tmp'/" ${conf} 
       # sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pgpro_stats'/" ${conf}
+      # sed -i "s/^#\?enable_background_freezer_worker = .*$/enable_background_freezer_worker = off/" ${conf}
       
       sed -n '/^enable_background_freezer/{=;p}' ${conf}      
       sed -n '/^log_min_messages/{=;p}' ${conf}
@@ -78,6 +80,7 @@ cd ${repo} && (
       sed -n '/^log_min_duration_sample/{=;p}' ${conf}
       # sed -n '/^unix_socket_directories/{=;p}' ${conf}
       # sed -n '/^shared_preload_libraries/{=;p}' ${conf}
+      sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
                   
       ./bin/pg_ctl start -D ./data -l ${log}
       ./bin/psql --pset=pager=off \
@@ -95,6 +98,18 @@ cd -
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
+
+
+```bash
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/install/ && (
+  ./bin/pg_ctl stop -D ./data
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+```
+
 
 
 ## Test 1
@@ -124,12 +139,6 @@ cd ${repo}/build/ && (
 )
 cd -
 
-label=$(date +"%Y-%m-%dT%H_%M_%S.%3N")
-cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.diffs  \
-   /home/jomikk/task/17384/upload/regression-"${label}".diffs
-cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.out  \
-   /home/jomikk/task/17384/upload/regression-"${label}".out
-
 rm ~/stop1
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
@@ -150,7 +159,7 @@ cd ${repo}/build/ && (
         [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
           echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
           exec 100<> /proc/${pid}/fd/${fd}
-          gdb -p ${pid} -batch -ex "call (int) close((int)${fd})" -ex 'detach' \
+          gdb -p ${pid} -batch -ex "call (int)close((int)${fd})" -ex 'detach' \
           && echo "[Kill] Udp socket fd : ${fd} closed by pid : <${pid}>"
         ) || echo "[None] Udp socket"
       ) || echo "[None] Background freezer"
@@ -162,6 +171,142 @@ cd ${repo}/build/ && (
     # touch ~/stop2
     test -f ~/stop2 && exit 0;
   done   
+)
+cd -  
+rm ~/stop2
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+```bash
+# Action 2.2 
+
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+      pid=$(pgrep -f "background freezer")
+      [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+        fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+        [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+          echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+          # 2 = SHUT_RDWR
+          gdb -p ${pid} -batch -ex "call (int)shutdown((int)${fd}, 2)" -ex 'detach' \
+          && echo "[Down] Udp socket fd : ${fd} shutdown by pid : <${pid}>"
+        ) || echo "[None] Udp socket"
+      ) || echo "[None] Background freezer"
+    ) || echo "[Many] Background freezer (is not one)"
+
+    echo "sleep 10s ... "
+    sleep 10
+        
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+ 
+    # touch ~/stop2
+    test -f ~/stop2 && exit 0;
+  done   
+)
+cd -  
+rm ~/stop2
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+```bash
+# Action 2.3
+
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+      pid=$(pgrep -f "background freezer")
+      [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+        fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+        [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+          echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+          # Перевод сокет в неблокирующий режим
+          gdb -p ${pid} -batch \
+              -ex "call (int)fcntl((int)${fd}, 4, fcntl((int)${fd}, 3, 0) | 0x800)" \
+              -ex 'detach' \
+          && echo "[Unlock] Udp socket fd : ${fd} unlock by pid : <${pid}>"
+        ) || echo "[None] Udp socket"
+      ) || echo "[None] Background freezer"
+    ) || echo "[Many] Background freezer (is not one)"
+
+# В этом случае нет ожидания на 
+# build/pgpro/src/backend/postmaster/bgfreezer.c:596
+#		len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
+# и постоянно загружен CPU, но падение все равон из за гонки процессов есть 
+# jomikk    380125 99.2  0.0 446256  5468 ?        Rs   15:18  13:34 postgres: background freezer
+
+    echo "sleep 10s ... "
+    sleep 10
+
+    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+      pid=$(pgrep -f "background freezer")
+      [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+        fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+        [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+          echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+          gdb -p ${pid} -batch \
+              -ex "call (int)shutdown((int)${fd}, 2)" \
+              -ex 'detach' \
+          && echo "[Down] Udp socket fd : ${fd} shutdown by pid : <${pid}>"
+        ) || echo "[None] Udp socket"
+      ) || echo "[None] Background freezer"
+    ) || echo "[Many] Background freezer (is not one)"
+
+    echo "sleep add 10s ... "
+    echo
+    sleep 10      
+    
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+ 
+    # touch ~/stop2
+    test -f ~/stop2 && exit 0;
+  done   
+)
+cd -  
+rm ~/stop2
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+
+
+```bash
+# Action 2 (грязный хак - стек вызовов будет испорчен вторжением отладчика.)
+# На action 2, ловим сегфолд, есть подозрение что файловый дескриптор меняет номер, утем это
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+#  while true; do
+    [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+      pid=$(pgrep -f "background freezer")
+      [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (
+        fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+        [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+          # Эксклюзивная блокировка для файла на диске, сокет не файл на диске. 
+          flock /proc/${pid}/fd/${fd} -x \
+            && echo "[Flock] Udp socket fd : ${fd} closed by pid : <${pid}>"
+        ) || echo "[None] Udp socket"
+      ) || echo "[None] Background freezer"
+    ) || echo "[Many] Background freezer (is not one)"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    # touch ~/stop2
+    test -f ~/stop2 && exit 0;
+#  done   
 )
 cd -  
 rm ~/stop2
@@ -703,6 +848,7 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 
 export repo=~/task/17384/ent-master
 
+ps aux | grep [p]ostgres:
 cd ${repo}/build/ && (
 
   while true; do
@@ -735,51 +881,61 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 
 
 ```text 
-Every 1.0s: ps aux | grep [p]ostgres:                                                                      fedora: Mon May  4 18:47:51 2026
-
-jomikk    213553  0.1  0.2 447340 67092 ?        Ss   18:41   0:00 postgres: checkpointer
-jomikk    213554  0.0  0.0 446384  7256 ?        Ss   18:41   0:00 postgres: background writer
-jomikk    213556  0.0  0.0 446340 16904 ?        Ss   18:41   0:00 postgres: io worker 0
-jomikk    213557  0.0  0.0 446204  4876 ?        Ss   18:41   0:00 postgres: io worker 2
-jomikk    213558  0.0  0.0 446204  6076 ?        Ss   18:41   0:00 postgres: io worker 1
-jomikk    213559  0.0  0.0 446204  9492 ?        Ss   18:41   0:00 postgres: walwriter
-jomikk    213560  0.0  0.0 447800  8884 ?        Ss   18:41   0:00 postgres: autovacuum launcher
-jomikk    213561  0.0  0.0 446568  7072 ?        Ss   18:41   0:00 postgres: cfs gc launcher
-jomikk    213562  0.1  0.0 446788 26812 ?        Rs   18:41   0:00 postgres: background freezer
-jomikk    213563  0.0  0.0 447784  8324 ?        Ss   18:41   0:00 postgres: logical replication launcher
-jomikk    213564  0.0  0.0 451700  7116 ?        Ss   18:41   0:00 postgres: cfs-worker-0
-
-jomikk    214995 71.4  0.1 451624 38416 ?        Rs   18:47   0:00 postgres: jomikk regression [local] DROP TABLE
-
-
-Every 1.0s: ps aux | grep [p]ostgres:                                                                      fedora: Mon May  4 18:48:27 2026
-
-jomikk    215729  0.0  0.0 446256  4840 ?        Ss   18:48   0:00 postgres: io worker 2
-jomikk    215730  0.0  0.0 446256  4744 ?        Ss   18:48   0:00 postgres: io worker 0
-jomikk    215731  0.0  0.0 446256  4940 ?        Ss   18:48   0:00 postgres: io worker 1
-jomikk    215732  0.4  0.0 446576 18672 ?        Ss   18:48   0:00 postgres: checkpointer
-jomikk    215733  0.0  0.0 446256  6164 ?        Ss   18:48   0:00 postgres: background writer
-jomikk    216313  0.0  0.0 446256  9416 ?        Ss   18:48   0:00 postgres: walwriter
-jomikk    216314  0.0  0.0 447804  8480 ?        Ss   18:48   0:00 postgres: autovacuum launcher
-jomikk    216315  0.0  0.0 446568  6444 ?        Ss   18:48   0:00 postgres: cfs gc launcher
-jomikk    216316  0.0  0.0 446256  5148 ?        Ss   18:48   0:00 postgres: background freezer
-jomikk    216317  0.0  0.0 447788  7752 ?        Ss   18:48   0:00 postgres: logical replication launcher
-jomikk    216318  0.0  0.0 451700  7208 ?        Ss   18:48   0:00 postgres: cfs-worker-0
-
-
-Every 1.0s: ps aux | grep [p]ostgres:                                                                      fedora: Mon May  4 18:49:59 2026
-
-jomikk    222006 12.7  0.0 446320  5364 ?        Ds   18:49   0:00 postgres: startup
-jomikk    222007  0.0  0.0 446280  4968 ?        Ss   18:49   0:00 postgres: io worker 0
-jomikk    222008  0.0  0.0 446280  4968 ?        Ss   18:49   0:00 postgres: io worker 2
-jomikk    222009  0.0  0.0 446280  4972 ?        Ss   18:49   0:00 postgres: io worker 1
-jomikk    222010  0.0  0.0 446280  5212 ?        Ss   18:49   0:00 postgres: checkpointer
-jomikk    222011  0.0  0.0 446280  5236 ?        Ss   18:49   0:00 postgres: background writer
-
-
-
-
-
+jomikk     22676  0.4  0.4 448056 131256 ?       Ss   08:26   0:00 postgres: checkpointer 
+jomikk     22677  0.0  0.0 446384  7700 ?        Ss   08:26   0:00 postgres: background writer 
+jomikk     22679  0.0  0.0 446340 29704 ?        Ss   08:26   0:00 postgres: io worker 0
+jomikk     22680  0.0  0.0 446204 11116 ?        Ss   08:26   0:00 postgres: io worker 1
+jomikk     22681  0.0  0.0 446204  9312 ?        Ss   08:26   0:00 postgres: io worker 2
+jomikk     22682  0.0  0.0 446204  9792 ?        Ss   08:26   0:00 postgres: walwriter 
+jomikk     22683  0.0  0.0 447800  9344 ?        Ss   08:26   0:00 postgres: autovacuum launcher 
+jomikk     22684  0.0  0.0 446568  7200 ?        Ss   08:26   0:00 postgres: cfs gc launcher 
+jomikk     22685  1.1  0.3 447440 100148 ?       Ss   08:26   0:01 postgres: background freezer 
+jomikk     22686  0.0  0.0 447784  8368 ?        Ss   08:26   0:00 postgres: logical replication launcher 
+jomikk     22687  0.0  0.0 451700  7152 ?        Ss   08:26   0:00 postgres: cfs-worker-0 
+jomikk     23529 15.5  0.3 453192 103572 ?       Ss   08:28   0:01 postgres: jomikk statistic_vacuum_database_regression [local] SELECT
+[Kill] background freezer by pid : <22685>
+sleep 10s ... 
+jomikk     23604  0.0  0.0 446256  7844 ?        Ss   08:28   0:00 postgres: io worker 1
+jomikk     23605  0.3  0.0 446392 20772 ?        Ss   08:28   0:00 postgres: io worker 0
+jomikk     23606  0.0  0.0 446256  7524 ?        Ss   08:28   0:00 postgres: io worker 2
+jomikk     23607  1.2  0.2 446720 69864 ?        Ss   08:28   0:00 postgres: checkpointer 
+jomikk     23608  0.0  0.0 446256  6204 ?        Ss   08:28   0:00 postgres: background writer 
+jomikk     23837  0.0  0.0 446256  9640 ?        Ss   08:28   0:00 postgres: walwriter 
+jomikk     23838  0.0  0.0 447804  8792 ?        Ss   08:28   0:00 postgres: autovacuum launcher 
+jomikk     23839  0.0  0.0 446568  7256 ?        Ss   08:28   0:00 postgres: cfs gc launcher 
+jomikk     23840  2.8  0.0 448360 19604 ?        Ss   08:28   0:00 postgres: background freezer 
+jomikk     23841  0.0  0.0 447788  8208 ?        Ss   08:28   0:00 postgres: logical replication launcher 
+jomikk     23843  0.0  0.0 451700  7216 ?        Ss   08:28   0:00 postgres: cfs-worker-0 
+jomikk     23977 60.7  0.1 452708 36960 ?        Rs   08:28   0:00 postgres: jomikk regression [local] CREATE TYPE
+[Kill] background freezer by pid : <23840>
+sleep 10s ... 
+jomikk     24660  0.1  0.0 446256 14372 ?        Ss   08:28   0:00 postgres: io worker 0
+jomikk     24661  0.0  0.0 446256  6248 ?        Ss   08:28   0:00 postgres: io worker 1
+jomikk     24662  0.0  0.0 446256  5808 ?        Ss   08:28   0:00 postgres: io worker 2
+jomikk     24663  1.5  0.1 446828 47556 ?        Ss   08:28   0:00 postgres: checkpointer 
+jomikk     24664  0.0  0.0 446256  6280 ?        Ss   08:28   0:00 postgres: background writer 
+jomikk     24668  0.0  0.0 446256  9716 ?        Ss   08:28   0:00 postgres: walwriter 
+jomikk     24669  0.0  0.0 447804  8684 ?        Ss   08:28   0:00 postgres: autovacuum launcher 
+jomikk     24670  0.0  0.0 446568  7268 ?        Ss   08:28   0:00 postgres: cfs gc launcher 
+jomikk     24671  3.6  0.0 446500 19856 ?        Ss   08:28   0:00 postgres: background freezer 
+jomikk     24672  0.0  0.0 447824  8124 ?        Ss   08:28   0:00 postgres: logical replication launcher 
+jomikk     24673  0.0  0.0 451700  7288 ?        Ss   08:28   0:00 postgres: cfs-worker-0 
+jomikk     25004 61.3  0.1 454408 52536 ?        Ds   08:29   0:00 postgres: jomikk regression [local] REINDEX
+[Kill] background freezer by pid : <24671>
+sleep 10s ... 
+jomikk     25016  0.0  0.0 446256  6756 ?        Ss   08:29   0:00 postgres: io worker 1
+jomikk     25017  0.0  0.0 446256 13328 ?        Ss   08:29   0:00 postgres: io worker 0
+jomikk     25018  0.0  0.0 446256  6044 ?        Ss   08:29   0:00 postgres: io worker 2
+jomikk     25019  2.5  0.0 447260 25904 ?        Ss   08:29   0:00 postgres: checkpointer 
+jomikk     25020  0.0  0.0 446256  6220 ?        Ss   08:29   0:00 postgres: background writer 
+jomikk     26082  0.0  0.0 446256  9716 ?        Ss   08:29   0:00 postgres: walwriter 
+jomikk     26083  0.0  0.0 447804  8928 ?        Ss   08:29   0:00 postgres: autovacuum launcher 
+jomikk     26084  0.0  0.0 446568  7264 ?        Ss   08:29   0:00 postgres: cfs gc launcher 
+jomikk     26085  3.5  0.0 446832 24624 ?        Ss   08:29   0:00 postgres: background freezer 
+jomikk     26086  0.0  0.0 447824  8128 ?        Ss   08:29   0:00 postgres: logical replication launcher 
+jomikk     26087  0.0  0.0 451700  7236 ?        Ss   08:29   0:00 postgres: cfs-worker-0 
+jomikk     26256 50.0  0.0 450316 30492 ?        Ds   08:29   0:00 postgres: jomikk regression [local] ALTER TABLE
+[Kill] background freezer by pid : <26085>
 
 
 ```
@@ -1348,5 +1504,240 @@ void safe_check_freezer_socket() {
 
 
 
+### Примечание 3: использование GUC-переменная enable_background_freezer_worker
+
+ + 1) С помощью строки "enable_background_freezer_worker = off" в файле postgresql.conf 
+можно запретить запуск процесса (worker-а) *background freezer*.
+
+Action: Собираем с enable_background_freezer_worker = off и смотрим что BF не запущен и ошибок при тестах нет.
+
+
+2) В функции инициализации UDP-сокета для *background freezer* (BgFreezerInit) в случае ошибки добавлено 
+выставление переменной enable_background_freezer_worker=false. 
+Это означает, что если мы не смогли нормально инициализировать UDP-сокет, 
+то нам не нужно стартовать worker для background freezer, поскольку он всё равно не сможет корректно работать.
+
+Action:
+
+```bash
+# Список правил для UDP
+sudo nft -a list ruleset | grep "udp"
+```
+
+```bash
+# Запрет UDP, add table
+sudo nft add table inet block_udp &
+wait
+
+# Запрет UDP, add chain
+sudo nft "add chain inet block_udp input { type filter hook input priority 0; policy accept; }" &
+wait
+
+sudo nft "add chain inet block_udp output { type filter hook output priority 0; policy accept; }" &
+wait
+
+# Запрет UDP, add rule
+sudo nft add rule inet block_udp input meta l4proto udp drop &
+wait
+
+sudo nft add rule inet block_udp output meta l4proto udp drop &
+wait
+
+# Посмотреть все правила таблицы inet block_udp с handles
+sudo nft -a list table inet block_udp
+```
+
+```bash
+# Проверить реальную блокировку
+(
+  # Слушаем UDP порт
+  nc -ul 8888 & 
+  pid=$!
+  echo "pid : ${pid}"
+
+  # Должно "подвиснуть" или отказать
+  echo "test" | nc -u localhost 8888
+  
+  echo "sleep 10s ... "
+  sleep 10
+  kill -9 ${pid} && echo "[Kill] by pid : ${pid}"
+)
+ps aux | grep [8]888
+```
+
+```bash
+# удалить всю таблицу со всеми созданными правилами целиком
+sudo nft delete table inet block_udp
+```
+
+```bash
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/install/ && (
+  export log=./data/postgresql.logfile
+  ./bin/pg_ctl restart -D ./data -l ${log}
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+```
+
+
+3) В случае, если в процессе работы worker-а возникает одна из трёх ошибок 
+(EBADF ("Bad File Descriptor"), ENOTSOCK  ("Socket operation on non-socket"), EINVAL ("Invalid Argument")), 
+то выставляется в true значение статической переменной socket_error и считается, 
+что произошла проблема с UDP-сокетом. 
+И затем, при обработке ошибки в секции "if (sigsetjmp(local_sigjmp_buf, 1) != 0)" 
+выполняется корректное закрытие worker-а с помощью вызова "proc_exit(0);".
+
+
+## Типы ошибок и способы их вызвать через GDB
+
+### 1. EBADF — "Bad File Descriptor"
+
+**Что это:** Файловый дескриптор невалиден — закрыт, никогда не открывался, или принадлежит другому процессу.
+
+**Как вызвать через GDB:**
+
+```bash
+# Закрыть fd до вызова recv()
+gdb -p $PID -batch -ex "call (int)close(9)"
+
+# Или закрыть все копии (если dup'ировался)
+gdb -p $PID -batch -ex "
+call (int)close(9)
+call (int)close(10)
+"
+```
+
+**Механика:** После `close(9)` ядро освобождает запись в файловой таблице процесса. Следующий `recv(9, ...)` находит пустую ячейку → `EBADF`.
+
+---
+
+### 2. ENOTSOCK — "Socket operation on non-socket"
+
+**Что это:** Файловый дескриптор указывает на объект, который не является сокетом (файл, pipe, каталог, устройство и т.д.).
+
+**Как вызвать через GDB:**
+
+```bash
+# Метод А: Подменить fd файлом
+gdb -p $PID -batch -ex "
+call (int)close(9)
+call (int)dup2(open(\"/dev/null\", 0), 9)
+"
+
+# Метод Б: Открыть файл, который займёт fd=9
+gdb -p $PID -batch -ex "
+call (int)close(9)
+set \$fd = (int)open(\"/etc/hostname\", 0)
+"
+# Если \$fd != 9, сделать dup2
+gdb -p $PID -batch -ex "
+if (\$fd != 9)
+  call (int)dup2(\$fd, 9)
+end
+"
+
+# Метод В: Через pipe (создаёт два fd)
+gdb -p $PID -batch -ex "
+call (int)close(9)
+set \$pipefd = (int[2]){0, 0}
+call (int)pipe(\$pipefd)
+call (int)dup2(\$pipefd[0], 9)
+call (int)close(\$pipefd[0])
+call (int)close(\$pipefd[1])
+"
+```
+
+**Механика:** `recv()` вызывает `sock->ops->recvmsg()`. Если `filp->f_op` не содержит сокетных операций → ядро проверяет тип → возвращает `ENOTSOCK`.
+
+---
+
+### 3. EINVAL — "Invalid Argument"
+
+**Что это:** Аргументы системного вызова некорректны — невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии.
+
+**Как вызвать через GDB:**
+
+```bash
+# Метод А: Передать NULL как буфер
+gdb -p $PID -batch -ex "call (int)recv(9, (void*)0, 1024, 0x2)"
+
+# Метод Б: Передать невалидный адрес (например, 0x1)
+gdb -p $PID -batch -ex "call (int)recv(9, (void*)0x1, 1024, 0x2)"
+
+# Метод В: Передать отрицательный размер
+gdb -p $PID -batch -ex "call (int)recv(9, buffer, -1, 0x2)"
+
+# Метод Г: Невалидные флаги (неподдерживаемая комбинация)
+gdb -p $PID -batch -ex "call (int)recv(9, buffer, 1024, 0xFFFFFFFF)"
+
+# Метод Д: MSG_OOB без поддержки OOB данных
+gdb -p $PID -batch -ex "call (int)recv(9, buffer, 1024, 0x1)"
+
+# Метод Е: Записать -1 в BgFreezerSock (если глобальная переменная)
+gdb -p $PID -batch -ex "call (int)memset(&BgFreezerSock, 0xFF, 4)"
+```
+
+**Механика:**
+- `NULL` буфер → ядро проверяет `access_ok(VERIFY_WRITE, buf, len)` → `EINVAL`
+- `len < 0` → валидация параметров → `EINVAL`
+- Неподдерживаемые флаги → проверка `flags & ~(MSG_PEEK | MSG_OOB | ...)` → `EINVAL`
+
+---
+
+## Сводная таблица
+
+| Ошибка | GDB команда | Что происходит |
+|--------|------------|----------------|
+| **EBADF** | `call (int)close(9)` | fd удаляется из таблицы процесса |
+| **ENOTSOCK** | `call (int)dup2(open("/dev/null", 0), 9)` | fd указывает на файл вместо сокета |
+| **EINVAL** | `call (int)recv(9, 0, 1024, 2)` | Буфер NULL, ядро не может записать данные |
+
+## Проверка через переменные GDB
+
+```bash
+# Перед вызовом ошибки проверить текущее состояние
+gdb -p $PID -batch -ex "
+printf \"fd=9 valid: %d\\n\", (int)fcntl(9, 1)
+printf \"fd=9 type: %d\\n\", (int)getsockopt(9, 1, 15, &type, &optlen)
+"
+
+# После вызова ошибки проверить errno
+gdb -p $PID -batch -ex "
+call (int)close(9)
+call (int)recv(9, buffer, 1024, 0x2)
+printf \"errno: %d\\n\", (int)__errno_location()[0]
+"
+```
+
+**Примечание:** `MSG_PEEK` имеет значение `2` в Linux. Для вызова `recv()` с флагом `MSG_PEEK` используйте третий аргумент `0x2` (или `2`).
+
+нужен отнострочник на Си чтобы что то отправлял в пайп или udp этот что то ждал скрипт bash и когда это происходило выполнял операцию что то отправлял в ответ , и далее основной код продолжал выполнятся.
+# Создаём именованный pipe
+mkfifo /tmp/testpipe
+
+# Bash скрипт-обработчик
+while true; do
+if read line < /tmp/testpipe; then
+echo "Получено: $line"
+echo "ответ" > /tmp/testpipe  # Отправить ответ обратно
+fi
+done
+
+# C однострочник — отправить и прочитать ответ
+gcc -x c -o /tmp/sender - <<< 'int main(){FILE*f;f=popen("echo test > /tmp/testpipe && cat /tmp/testpipe","r");char b[256];fgets(b,256,f);printf("Ответ: %s",b);pclose(f);}' && /tmp/sender
+
+4) После закрытия worker-а в postmaster осуществляется перезапуск worker-а с помощью вызова "StartChildProcess(B_BG_FREEZER)".
+   Но если сокет действительно повреждён, то простой перезапуск worker-а ничего не даст, worker всё равно не сможет работать с повреждённым UDP-сокетом. Поэтому вызов "StartChildProcess(B_BG_FREEZER)" делается из функции StartChildBgfreezerProcess, в которой также проверяется (и при необходимости - исправляется) состояние UDP-сокета в функции BgFreezerReInit.
+
+5) Функция BgFreezerReInit делает следующее:
+вначале мы тестируем сокет BgFreezerSock с помощью вызова recv(..., MSG_PEEK), где флаг MSG_PEEK запрещает реальное чтение из сокета. 
+Если при этом ошибки нет, то далее просто запускается worker background freezer-а. 
+Если же возникает одна из трёх ошибок, которые перечислены в п. 3, 
+то выполняется попытка закрыть и заново инициализировать UDP-сокет с помощью вызова BgFreezerInit(). 
+И, как отмечалось в п. 2, в случае неудачи выставляется enable_background_freezer_worker=false 
+и мы больше не будем пытаться запускать worker. 
+Если же BgFreezerInit() отработает корректно, worker будет запущен.
 
 

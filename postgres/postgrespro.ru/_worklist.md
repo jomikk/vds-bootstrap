@@ -127,6 +127,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 [PGPRO-17384](https://jira.postgrespro.ru/browse/PGPRO-17384)
 > 
 
+#### PGPRO-15002 - [ЦОКР (Казначейство)] SVAP. Ситуация с подменой данных через FDW
+[PGPRO-15002](https://jira.postgrespro.ru/browse/PGPRO-15002)
+>
+
 #### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
 [PGPRO-18241](https://jira.postgrespro.ru/browse/PGPRO-18241)
 > Ошибка восстановления дампа, требуется уточнение у клиента.
