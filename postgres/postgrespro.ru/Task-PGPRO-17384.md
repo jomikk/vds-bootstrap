@@ -5,7 +5,7 @@
 ```bash
 # Собираем БД git checkout -f origin/17384-ent-master
 # ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v2.patch
+export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v4.patch
 # export repo=~/task/17384/ent-master  up=7006ad32639ef1b4fcd3b51d2deb8be01cc6f472  port=5432
 
 mkdir -p ${repo} 
@@ -1512,7 +1512,7 @@ void safe_check_freezer_socket() {
 Action: Собираем с enable_background_freezer_worker = off и смотрим что BF не запущен и ошибок при тестах нет.
 
 
-2) В функции инициализации UDP-сокета для *background freezer* (BgFreezerInit) в случае ошибки добавлено 
+ + 2) В функции инициализации UDP-сокета для *background freezer* (BgFreezerInit) в случае ошибки добавлено 
 выставление переменной enable_background_freezer_worker=false. 
 Это означает, что если мы не смогли нормально инициализировать UDP-сокет, 
 то нам не нужно стартовать worker для background freezer, поскольку он всё равно не сможет корректно работать.
@@ -1590,11 +1590,10 @@ ss -xlp | grep .s.PGSQL.
 выполняется корректное закрытие worker-а с помощью вызова "proc_exit(0);".
 
 
-## Типы ошибок и способы их вызвать через GDB
+Типы ошибок и способы их вызвать через GDB:
 
-### 1. EBADF — "Bad File Descriptor"
-
-**Что это:** Файловый дескриптор невалиден — закрыт, никогда не открывался, или принадлежит другому процессу.
+1. EBADF — "Bad File Descriptor"
+> Файловый дескриптор невалиден — закрыт, никогда не открывался, или принадлежит другому процессу.
 
 **Как вызвать через GDB:**
 
@@ -1609,13 +1608,13 @@ call (int)close(10)
 "
 ```
 
-**Механика:** После `close(9)` ядро освобождает запись в файловой таблице процесса. Следующий `recv(9, ...)` находит пустую ячейку → `EBADF`.
+**Механика:** После `close(9)` ядро освобождает запись в файловой таблице процесса. 
+Следующий `recv(9, ...)` находит пустую ячейку → `EBADF`.
 
 ---
 
-### 2. ENOTSOCK — "Socket operation on non-socket"
-
-**Что это:** Файловый дескриптор указывает на объект, который не является сокетом (файл, pipe, каталог, устройство и т.д.).
+2. ENOTSOCK — "Socket operation on non-socket"
+> Файловый дескриптор указывает на объект, который не является сокетом (файл, pipe, каталог, устройство и т.д.).
 
 **Как вызвать через GDB:**
 
@@ -1653,9 +1652,8 @@ call (int)close(\$pipefd[1])
 
 ---
 
-### 3. EINVAL — "Invalid Argument"
-
-**Что это:** Аргументы системного вызова некорректны — невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии.
+3. EINVAL — "Invalid Argument"
+> Аргументы системного вызова некорректны — невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии.
 
 **Как вызвать через GDB:**
 
@@ -1714,22 +1712,76 @@ printf \"errno: %d\\n\", (int)__errno_location()[0]
 **Примечание:** `MSG_PEEK` имеет значение `2` в Linux. Для вызова `recv()` с флагом `MSG_PEEK` используйте третий аргумент `0x2` (или `2`).
 
 нужен отнострочник на Си чтобы что то отправлял в пайп или udp этот что то ждал скрипт bash и когда это происходило выполнял операцию что то отправлял в ответ , и далее основной код продолжал выполнятся.
+
+```bash
 # Создаём именованный pipe
 mkfifo /tmp/testpipe
 
 # Bash скрипт-обработчик
 while true; do
-if read line < /tmp/testpipe; then
-echo "Получено: $line"
-echo "ответ" > /tmp/testpipe  # Отправить ответ обратно
-fi
-done
+  if read line < /tmp/testpipe; then
+    echo "Received: $line"
+    
+    [[ $line == 'background freezer' ]] && (
+      [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+        pid=$(pgrep -f "background freezer")
+        [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+          fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+          [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+            echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+            # 2 = SHUT_RDWR
+            gdb -p ${pid} -batch \
+                -ex "call (int)close((int)${fd})" \
+                -ex "call (int)dup2(open(\"/dev/null\", 0), (int)${fd})" \
+                -ex 'detach' \
+            && echo "[Down] Udp socket fd : ${fd} shutdown by pid : <${pid}>"
+          ) || echo "[None] Udp socket"
+        ) || echo "[None] Background freezer"
+      ) || echo "[Many] Background freezer (is not one)"
+    )
+      
+    echo "sleep 10s ... "
+    sleep 10
+    # Отправить ответ обратно
+    echo -e "Ok : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/testpipe 
 
-# C однострочник — отправить и прочитать ответ
-gcc -x c -o /tmp/sender - <<< 'int main(){FILE*f;f=popen("echo test > /tmp/testpipe && cat /tmp/testpipe","r");char b[256];fgets(b,256,f);printf("Ответ: %s",b);pclose(f);}' && /tmp/sender
+  fi
+done
+```
+
+```c++
+/* C однострочник — отправить и прочитать ответ */
+int main(){
+  FILE*f;
+  f=popen("echo 'background freezer' > /tmp/testpipe && cat /tmp/testpipe", "r");
+  char b[32];
+  fgets(b,32,f);
+  fprintf(stdout, "Answer: %s", b); 
+  fflush(stdout);
+  pclose(f);
+}
+
+```
+
+```text
+nswer: Ok : 2026-05-05 22:53:51.6299902026-05-05 22:53:51.630 MSK [64797] LOG:  BgFreezerMain: fcntl=0, len = -1, errno = 88 <- ENOTSOCK
+2026-05-05 22:53:51.630 MSK [64797] WARNING:  background freezer could not read info message: Socket operation on non-socket
+2026-05-05 22:53:51.630 MSK [66628] DEBUG:  finished waiting for all backends to process ProcSignalBarrier generation 2
+2026-05-05 22:53:51.630 MSK [66628] STATEMENT:  DROP DATABASE regression_utf8;
+2026-05-05 22:53:51.630 MSK [64797] LOG:  BgFreezerMain:1, BgFreezerSock=9
+2026-05-05 22:53:51.630 MSK [64797] LOG:  WaitLatchOrSocket:1 fcntl=0
+2026-05-05 22:53:51.630 MSK [64797] LOG:  WaitLatchOrSocket:2 fcntl=0
+2026-05-05 22:53:51.630 MSK [64797] LOG:  restarting background freezer
+2026-05-05 22:53:51.630 MSK [64797] ERROR:  epoll_ctl() failed: Operation not permitted
+2026-05-05 22:53:51.630 MSK [64797] LOG:  restarting background freezer worker after socket error
+2026-05-05 22:53:51.630 MSK [64787] LOG:  check background freezer socket
+2026-05-05 22:53:51.631 MSK [67072] LOG:  starting background freezer (worker: enabled, backends: disabled)
+2026-05-05 22:53:51.631 MSK [67072] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
+```
 
 4) После закрытия worker-а в postmaster осуществляется перезапуск worker-а с помощью вызова "StartChildProcess(B_BG_FREEZER)".
-   Но если сокет действительно повреждён, то простой перезапуск worker-а ничего не даст, worker всё равно не сможет работать с повреждённым UDP-сокетом. Поэтому вызов "StartChildProcess(B_BG_FREEZER)" делается из функции StartChildBgfreezerProcess, в которой также проверяется (и при необходимости - исправляется) состояние UDP-сокета в функции BgFreezerReInit.
+   Но если сокет действительно повреждён, то простой перезапуск worker-а ничего не даст, 
+   worker всё равно не сможет работать с повреждённым UDP-сокетом. Поэтому вызов "StartChildProcess(B_BG_FREEZER)" делается из функции StartChildBgfreezerProcess, в которой также проверяется (и при необходимости - исправляется) состояние UDP-сокета в функции BgFreezerReInit.
 
 5) Функция BgFreezerReInit делает следующее:
 вначале мы тестируем сокет BgFreezerSock с помощью вызова recv(..., MSG_PEEK), где флаг MSG_PEEK запрещает реальное чтение из сокета. 
@@ -1739,5 +1791,11 @@ gcc -x c -o /tmp/sender - <<< 'int main(){FILE*f;f=popen("echo test > /tmp/testp
 И, как отмечалось в п. 2, в случае неудачи выставляется enable_background_freezer_worker=false 
 и мы больше не будем пытаться запускать worker. 
 Если же BgFreezerInit() отработает корректно, worker будет запущен.
+
+
+```bash
+watch -n 1 "ps aux | grep [p]ostgres:"
+```
+
 
 
