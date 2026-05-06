@@ -1858,6 +1858,8 @@ Action: Посылаем в /tmp/test-pipe сигнал запуска проц�
 echo 'start' > /tmp/test-pipe && cat /tmp/test-pipe
 ```
 
+
+
 ```text
 nswer: Ok : 2026-05-05 22:53:51.6299902026-05-05 22:53:51.630 MSK [64797] LOG:  BgFreezerMain: fcntl=0, len = -1, errno = 88 <- ENOTSOCK
 2026-05-05 22:53:51.630 MSK [64797] WARNING:  background freezer could not read info message: Socket operation on non-socket
