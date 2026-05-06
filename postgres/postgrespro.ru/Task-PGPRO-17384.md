@@ -1614,16 +1614,18 @@ ss -xlp | grep .s.PGSQL.
 
 Action: Тесты проходят успешно несколько итераций
 
-3) В случае, если в процессе работы worker-а возникает одна из трёх ошибок 
-(EBADF ("Bad File Descriptor"), ENOTSOCK  ("Socket operation on non-socket"), EINVAL ("Invalid Argument")), 
-то выставляется в true значение статической переменной socket_error и считается, что произошла проблема с UDP-сокетом. 
+3) В случае, если в процессе работы worker-а возникает одна из трёх ошибок:
+EBADF ("Bad File Descriptor") - закрыт, никогда не открывался, или принадлежит другому процессу, 
+ENOTSOCK ("Socket operation on non-socket") - указывает на объект, который не является сокетом (файл, pipe, каталог, устройство и т.д.), 
+EINVAL ("Invalid Argument")) - аргументы системного вызова некорректны (невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии), 
+то значение статической переменной socket_error выставляется в true и считается, что существует проблема с UDP-сокетом. 
 И затем, при обработке ошибки в секции "if (sigsetjmp(local_sigjmp_buf, 1) != 0)" 
 выполняется корректное закрытие worker-а с помощью вызова "proc_exit(0);".
 
 
 Типы ошибок и способы их вызвать через GDB:
 
-1. EBADF — "Bad File Descriptor"
+1. EBADF (9) — "Bad File Descriptor"
 > Файловый дескриптор невалиден — закрыт, никогда не открывался, или принадлежит другому процессу.
 
 **Как вызвать через GDB:**
@@ -1644,7 +1646,7 @@ call (int)close(10)
 
 ---
 
-2. ENOTSOCK — "Socket operation on non-socket"
+2. ENOTSOCK (88) — "Socket operation on non-socket"
 > Файловый дескриптор указывает на объект, который не является сокетом (файл, pipe, каталог, устройство и т.д.).
 
 **Как вызвать через GDB:**
@@ -1683,7 +1685,7 @@ call (int)close(\$pipefd[1])
 
 ---
 
-3. EINVAL — "Invalid Argument"
+3. EINVAL (22) — "Invalid Argument"
 > Аргументы системного вызова некорректны — невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии.
 
 **Как вызвать через GDB:**
@@ -1742,7 +1744,36 @@ printf \"errno: %d\\n\", (int)__errno_location()[0]
 
 **Примечание:** `MSG_PEEK` имеет значение `2` в Linux. Для вызова `recv()` с флагом `MSG_PEEK` используйте третий аргумент `0x2` (или `2`).
 
-нужен отнострочник на Си чтобы что то отправлял в пайп или udp этот что то ждал скрипт bash и когда это происходило выполнял операцию что то отправлял в ответ , и далее основной код продолжал выполнятся.
+
+#### test 
+
+```c++
+/* 
+   Патч для build/pgpro/src/backend/postmaster/bgfreezer.c 
+   git diff > ~/task/17384/patch/test-v4.patch
+*/
+
+			elog(LOG, "BgFreezerMain: about to recv, BgFreezerSock=%d", BgFreezerSock);
+
+			FILE*f;
+			f=popen("echo 'background freezer' > /tmp/test-pipe && cat /tmp/test-pipe", "r");
+			char b[32];
+			fgets(b,32,f);
+			elog(LOG, "BgFreezerMain: answer from /tmp/test-pipe: %s", b);
+			/*fprintf(stdout, "Answer: %s", b);
+			fflush(stdout);*/
+			pclose(f);
+
+            /* build/pgpro/src/backend/postmaster/bgfreezer.c:594 */
+			len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
+			
+			int saved_errno = errno;
+            elog(LOG, "BgFreezerMain: fcntl=%d, len = %d, errno = %d", fcntl(BgFreezerSock, F_GETFD), len, saved_errno);
+}
+
+```
+
+Action: запускаем скрипт обработки сообщений /tmp/test-pipe
 
 ```bash
 # Создаём именованный pipe
@@ -1793,27 +1824,38 @@ done
 rm /tmp/test-pipe && echo "rm /tmp/test-pipe"
 ```
 
-```c++
-/* Патч для build/pgpro/src/backend/postmaster/bgfreezer.c */
+Action: Собираем ПГ с enable_background_freezer_worker = on и запускаем тесты
 
-			elog(LOG, "BgFreezerMain: about to recv, BgFreezerSock=%d", BgFreezerSock);
 
-			FILE*f;
-			f=popen("echo 'background freezer' > /tmp/test-pipe && cat /tmp/test-pipe", "r");
-			char b[32];
-			fgets(b,32,f);
-			elog(LOG, "BgFreezerMain: answer from /tmp/test-pipe: %s", b);
-			/*fprintf(stdout, "Answer: %s", b);
-			fflush(stdout);*/
-			pclose(f);
+```bash
+# Action 1
+export repo=~/task/17384/ent-master
 
-            /* build/pgpro/src/backend/postmaster/bgfreezer.c:594 */
-			len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
-			
-			int saved_errno = errno;
-            elog(LOG, "BgFreezerMain: fcntl=%d, len = %d, errno = %d", fcntl(BgFreezerSock, F_GETFD), len, saved_errno);
-}
+cd ${repo}/build/ && (
 
+  while true; do
+    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    
+    # touch ~/stop1
+    test -f ~/stop1 && exit 0;
+  done   
+)
+cd -
+
+rm ~/stop1
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+Action: Посылаем в /tmp/test-pipe сигнал запуска процесса по изменению работоспособности сокета, ждем сегфолд
+
+```bash
+echo 'start' > /tmp/test-pipe && cat /tmp/test-pipe
 ```
 
 ```text
@@ -1834,7 +1876,9 @@ nswer: Ok : 2026-05-05 22:53:51.6299902026-05-05 22:53:51.630 MSK [64797] LOG:  
 
 4) После закрытия worker-а в postmaster осуществляется перезапуск worker-а с помощью вызова "StartChildProcess(B_BG_FREEZER)".
    Но если сокет действительно повреждён, то простой перезапуск worker-а ничего не даст, 
-   worker всё равно не сможет работать с повреждённым UDP-сокетом. Поэтому вызов "StartChildProcess(B_BG_FREEZER)" делается из функции StartChildBgfreezerProcess, в которой также проверяется (и при необходимости - исправляется) состояние UDP-сокета в функции BgFreezerReInit.
+   worker всё равно не сможет работать с повреждённым UDP-сокетом. 
+   Поэтому вызов "StartChildProcess(B_BG_FREEZER)" делается из функции StartChildBgfreezerProcess, 
+   в которой также проверяется (и при необходимости - исправляется) состояние UDP-сокета в функции BgFreezerReInit.
 
 5) Функция BgFreezerReInit делает следующее:
 вначале мы тестируем сокет BgFreezerSock с помощью вызова recv(..., MSG_PEEK), где флаг MSG_PEEK запрещает реальное чтение из сокета. 
