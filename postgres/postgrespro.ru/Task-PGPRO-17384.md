@@ -3,33 +3,28 @@
 #### Ent
 
 ```bash
-# Собираем БД git checkout -f origin/17384-ent-master
 # ----------------------------------------------------------------------------------------------------------------------
 export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v4.patch
-# export repo=~/task/17384/ent-master  up=7006ad32639ef1b4fcd3b51d2deb8be01cc6f472  port=5432
+# ----------------------------------------------------------------------------------------------------------------------
 
 mkdir -p ${repo} 
 cd ${repo} && (
-
+  echo "repo : $(pwd)"
+  
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
-    kill -9 $pid \
-    && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}"
-  ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
-
-  echo "PWD : $(pwd)"
-  # (ls -A ./false 1>/dev/null 2>&1) - проверка на директории которой не существует.
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
+    (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
+    
   (ls -A . 1>/dev/null 2>&1) && \
     (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
   
   # git fetch --all
   git clean -dfxq
   git reset --hard
-  git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
-  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  git checkout -f ${up}
+  git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
     
-  git apply --check ${patch} \
-    && (git apply  ${patch} && echo "[Ok] git apply patch: ${patch}" ) || echo "[No] git apply patch: ${patch}"
+  git apply --check ${patch} && (git apply ${patch} && echo "git apply ${patch}") || exit 0
     
   mkdir -p build
   cd build && (
@@ -51,35 +46,23 @@ cd ${repo} && (
     echo "install ..."
     make -sj$(nproc) install-world-bin
     make -sj$(nproc) -C src/test/modules/injection_points install
-    # make -sj$(nproc) -C contrib/partition_key_as_fraction install
-    
+   
     cd install && (
       test -d ./data || ./bin/initdb -D ./data -k
       
-      export log=./data/postgresql.logfile
+      export log=./data/postgresql.log
       export conf=./data/postgresql.conf
       
       echo "postgresql.conf ..."
       { 
         echo "enable_background_freezer_worker = on"
-        # echo "enable_background_freezer = true"
       } >> ${conf}
   
       sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
       sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
-      sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${conf}
-      sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${conf}
-      # sed -i "s/^#\?unix_socket_directories = .*$/unix_socket_directories = '\/home\/jomikk\/task\/17234\/tmp'/" ${conf} 
-      # sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pgpro_stats'/" ${conf}
-      # sed -i "s/^#\?enable_background_freezer_worker = .*$/enable_background_freezer_worker = off/" ${conf}
-      
-      sed -n '/^enable_background_freezer/{=;p}' ${conf}      
+     
       sed -n '/^log_min_messages/{=;p}' ${conf}
       sed -n '/^log_min_error_statement/{=;p}' ${conf}
-      sed -n '/^log_min_duration_statement/{=;p}' ${conf}
-      sed -n '/^log_min_duration_sample/{=;p}' ${conf}
-      # sed -n '/^unix_socket_directories/{=;p}' ${conf}
-      # sed -n '/^shared_preload_libraries/{=;p}' ${conf}
       sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
                   
       ./bin/pg_ctl start -D ./data -l ${log}
@@ -89,9 +72,6 @@ cd ${repo} && (
       # Не останавливаем для проведения installcheck
       # ./bin/pg_ctl stop -D ./data
     )
-    cd ..
-    echo "installcheck ..."
-    make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
   ) 
 )
 cd -
@@ -1506,13 +1486,13 @@ void safe_check_freezer_socket() {
 
 ### Примечание 3: использование GUC-переменная enable_background_freezer_worker
 
- + 1) С помощью строки "enable_background_freezer_worker = off" в файле postgresql.conf 
+ 1) С помощью строки "enable_background_freezer_worker = off" в файле postgresql.conf 
 можно запретить запуск процесса (worker-а) *background freezer*.
 
 Action: Собираем с enable_background_freezer_worker = off и смотрим что BF не запущен и ошибок при тестах нет.
 
 
- + 2) В функции инициализации UDP-сокета для *background freezer* (BgFreezerInit) в случае ошибки добавлено 
+ 2) В функции инициализации UDP-сокета для *background freezer* (BgFreezerInit) в случае ошибки добавлено 
 выставление переменной enable_background_freezer_worker=false. 
 Это означает, что если мы не смогли нормально инициализировать UDP-сокет, 
 то нам не нужно стартовать worker для background freezer, поскольку он всё равно не сможет корректно работать.
@@ -1555,7 +1535,6 @@ sudo nft -a list table inet block_udp
   pid=$!
   echo "pid : ${pid}"
 
-  # Должно "подвиснуть" или отказать
   echo "test" | nc -u localhost 8888
   
   echo "sleep 10s ... "
@@ -1896,7 +1875,7 @@ text
 
 Результат: ENOTSOCK будет вызываться контролируемо, без гонки сигналов и segfault.
 
-Проверяем гипотезу ....
+Проверяем гипотезу .... да работает.
 ```
 
 
