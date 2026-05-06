@@ -1802,6 +1802,7 @@ while true; do
             echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
             # 2 = SHUT_RDWR
             gdb -p ${pid} -batch \
+                -ex "handle SIGUSR1 noprint nostop pass" \
                 -ex "call (int)close((int)${fd})" \
                 -ex "call (int)dup2(open(\"/dev/null\", 0), (int)${fd})" \
                 -ex 'detach' \
@@ -1858,23 +1859,48 @@ Action: Посылаем в /tmp/test-pipe сигнал запуска проц�
 echo 'start' > /tmp/test-pipe && cat /tmp/test-pipe
 ```
 
-
-
 ```text
-nswer: Ok : 2026-05-05 22:53:51.6299902026-05-05 22:53:51.630 MSK [64797] LOG:  BgFreezerMain: fcntl=0, len = -1, errno = 88 <- ENOTSOCK
-2026-05-05 22:53:51.630 MSK [64797] WARNING:  background freezer could not read info message: Socket operation on non-socket
-2026-05-05 22:53:51.630 MSK [66628] DEBUG:  finished waiting for all backends to process ProcSignalBarrier generation 2
-2026-05-05 22:53:51.630 MSK [66628] STATEMENT:  DROP DATABASE regression_utf8;
-2026-05-05 22:53:51.630 MSK [64797] LOG:  BgFreezerMain:1, BgFreezerSock=9
-2026-05-05 22:53:51.630 MSK [64797] LOG:  WaitLatchOrSocket:1 fcntl=0
-2026-05-05 22:53:51.630 MSK [64797] LOG:  WaitLatchOrSocket:2 fcntl=0
-2026-05-05 22:53:51.630 MSK [64797] LOG:  restarting background freezer
-2026-05-05 22:53:51.630 MSK [64797] ERROR:  epoll_ctl() failed: Operation not permitted
-2026-05-05 22:53:51.630 MSK [64797] LOG:  restarting background freezer worker after socket error
-2026-05-05 22:53:51.630 MSK [64787] LOG:  check background freezer socket
-2026-05-05 22:53:51.631 MSK [67072] LOG:  starting background freezer (worker: enabled, backends: disabled)
-2026-05-05 22:53:51.631 MSK [67072] LOG:  BgFreezerMain: about to recv, BgFreezerSock=9
+Кратко: Segfault из-за того, что close(9) в GDB был прерван сигналом SIGUSR1 (ProcSignalBarrier от postmaster), 
+в результате fd=9 остался в неопределённом состоянии. Последующий dup2() и recv() на повреждённом fd + висячие указатели 
+из shared memory → SIGSEGV.
+
+В PostgreSQL SIGUSR1 используется для:
+
+ProcSignalBarrier — синхронизация между процессами, уведомления от других backend-процессов
+
+В логе было:
+
+text
+09:53:04.971 - still waiting for backend with PID 34389 to accept ProcSignalBarrier
+Postmaster ждал, пока freezer примет ProcSignalBarrier (через SIGUSR1). 
+Freezer висел в popen() → не обрабатывал сигнал → postmaster отправил SIGUSR1 принудительно.
+
+Цепочка segfault
+text
+1. PID 34478 висит в popen()
+2. Postmaster отправляет ProcSignalBarrier → SIGUSR1
+3. SIGUSR1 доставлен процессу
+4. Но процесс под ptrace (GDB), сигнал перехвачен GDB
+5. GDB в этот момент выполняет close(9)
+6. close() прерван SIGUSR1
+7. fd=9 в неопределённом состоянии
+8. GDB продолжает: dup2(open("/dev/null", 0), 9)
+   → dup2() на повреждённый fd → состояние гонки в ядре
+9. GDB detach
+10. Процесс возвращается из popen()
+11. recv(9, msgs, ...) → fd=9 повреждён + msgs из shared memory → SIGSEGV
+
+Блокировать SIGUSR1 на время GDB, добавив
+
+-ex "handle SIGUSR1 noprint nostop pass" 
+
+Результат: ENOTSOCK будет вызываться контролируемо, без гонки сигналов и segfault.
+
+Проверяем гипотезу ....
 ```
+
+
+
 
 4) После закрытия worker-а в postmaster осуществляется перезапуск worker-а с помощью вызова "StartChildProcess(B_BG_FREEZER)".
    Но если сокет действительно повреждён, то простой перезапуск worker-а ничего не даст, 
@@ -1896,5 +1922,9 @@ nswer: Ok : 2026-05-05 22:53:51.6299902026-05-05 22:53:51.630 MSK [64797] LOG:  
 watch -n 1 "ps aux | grep [p]ostgres:"
 ```
 
+```bash
+# Дата и время запуска по pid
+date -d @$(stat -c %Y /proc/74766/cmdline) +%Y-%m-%d\T%T.%6N
+```
 
 
