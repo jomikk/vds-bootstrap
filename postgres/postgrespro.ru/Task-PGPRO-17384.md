@@ -1715,14 +1715,23 @@ printf \"errno: %d\\n\", (int)__errno_location()[0]
 
 ```bash
 # Создаём именованный pipe
-mkfifo /tmp/testpipe
+mkfifo /tmp/test-pipe
 
 # Bash скрипт-обработчик
+action='off'
 while true; do
-  if read line < /tmp/testpipe; then
-    echo "Received: $line"
+  if read line < /tmp/test-pipe; then
+    echo "[Received] $(date +%Y-%m-%d) $(date +%T.%6N) : ${line}"
     
-    [[ $line == 'background freezer' ]] && (
+    # echo 'start' > /tmp/test-pipe && cat /tmp/test-pipe
+    [[ ${line} == 'start' ]] && { action='on'; echo "Set action as : ${action}" > /tmp/test-pipe; }
+    # echo 'stop' > /tmp/test-pipe && cat /tmp/test-pipe
+    [[ ${line} == 'stop' ]] && { action='off'; echo "Set action as : ${action}" > /tmp/test-pipe; }
+    # echo 'exit' > /tmp/test-pipe && cat /tmp/test-pipe
+    [[ ${line} == 'exit' ]] && { action='off'; echo "Set action as : ${action} and [EXIT]" > /tmp/test-pipe; break; }
+    
+      
+    [[ ${line} == 'background freezer' && ${action} == 'on' ]] && (
       [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
         pid=$(pgrep -f "background freezer")
         [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
@@ -1738,22 +1747,23 @@ while true; do
           ) || echo "[None] Udp socket"
         ) || echo "[None] Background freezer"
       ) || echo "[Many] Background freezer (is not one)"
-    )
+        
+      # Отправить ответ обратно
+      echo -e "Ok : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/test-pipe
       
-    echo "sleep 10s ... "
-    sleep 10
-    # Отправить ответ обратно
-    echo -e "Ok : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/testpipe 
-
+      echo "sleep 10s ... "
+      sleep 10
+    )
   fi
 done
+rm /tmp/test-pipe && echo "rm /tmp/test-pipe"
 ```
 
 ```c++
 /* C однострочник — отправить и прочитать ответ */
 int main(){
   FILE*f;
-  f=popen("echo 'background freezer' > /tmp/testpipe && cat /tmp/testpipe", "r");
+  f=popen("echo 'background freezer' > /tmp/test-pipe && cat /tmp/test-pipe", "r");
   char b[32];
   fgets(b,32,f);
   fprintf(stdout, "Answer: %s", b); 
