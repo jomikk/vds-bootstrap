@@ -1,6 +1,86 @@
 
 # Notes by build of postgres.
 
+
+```bash
+# ----------------------------------------------------------------------------------------------------------------------
+export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v4.patch
+# ----------------------------------------------------------------------------------------------------------------------
+
+mkdir -p ${repo} 
+cd ${repo} && (
+  echo "repo : $(pwd)"
+  
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
+    (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
+    
+  (ls -A . 1>/dev/null 2>&1) && \
+    (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
+  
+  # git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f ${up}
+  git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    
+  git apply --check ${patch} && (git apply ${patch} && echo "git apply ${patch}") || exit 0
+    
+  mkdir -p build
+  cd build && (
+    echo "configure ..."
+    # ----------------------------------------------------------------------------------------------------------------
+    # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -DWAIT_USE_EPOLL -ggdb -Og" ./../configure \
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+      --prefix=$(pwd)/install --with-pgport=${port} \
+      --quiet
+    # ----------------------------------------------------------------------------------------------------------------
+    # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+    # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
+    #   --enable-debug --enable-tap-tests --enable-cassert \
+    #   --without-readline --without-zlib --without-icu \
+    #   --prefix=$(pwd)/install --with-pgport=${port} \
+    #   --quiet
+    
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+    make -sj$(nproc) -C src/test/modules/injection_points install
+   
+    cd install && (
+      test -d ./data || ./bin/initdb -D ./data -k
+      
+      export log=./data/postgresql.log
+      export conf=./data/postgresql.conf
+      
+      echo "postgresql.conf ..."
+      { 
+        echo "enable_background_freezer_worker = on"
+      } >> ${conf}
+  
+      sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
+      sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
+     
+      sed -n '/^log_min_messages/{=;p}' ${conf}
+      sed -n '/^log_min_error_statement/{=;p}' ${conf}
+      sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
+                  
+      ./bin/pg_ctl start -D ./data -l ${log}
+      ./bin/psql --pset=pager=off \
+                 -d "postgres" \
+                 -c "select pg_backend_pid(), version();"
+      # Не останавливаем для проведения installcheck
+      # ./bin/pg_ctl stop -D ./data
+    )
+  ) 
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+
 ## Clone.
 
 [GitHub](https://github.com/postgres/postgres)

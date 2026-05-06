@@ -1,13 +1,14 @@
 
 
-#### Ent
+#### Скрипты действий.
 
 ```bash
+# Build
 # ----------------------------------------------------------------------------------------------------------------------
 export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v4.patch
 # ----------------------------------------------------------------------------------------------------------------------
 
-mkdir -p ${repo} 
+mkdir -p ${repo}
 cd ${repo} && (
   echo "repo : $(pwd)"
   
@@ -29,24 +30,14 @@ cd ${repo} && (
   mkdir -p build
   cd build && (
     echo "configure ..."
-    # ----------------------------------------------------------------------------------------------------------------
-    # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -DWAIT_USE_EPOLL -ggdb -Og" ./../configure \
-      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-ggdb -Og" ./../configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
       --prefix=$(pwd)/install --with-pgport=${port} \
       --quiet
-    # ----------------------------------------------------------------------------------------------------------------
-    # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
-    # CC='/usr/bin/gcc-15 -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
-    #   --enable-debug --enable-tap-tests --enable-cassert \
-    #   --without-readline --without-zlib --without-icu \
-    #   --prefix=$(pwd)/install --with-pgport=${port} \
-    #   --quiet
     
     echo "install ..."
     make -sj$(nproc) install-world-bin
-    make -sj$(nproc) -C src/test/modules/injection_points install
-   
+  
     cd install && (
       test -d ./data || ./bin/initdb -D ./data -k
       
@@ -79,16 +70,277 @@ ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
+```bash
+# Check
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    echo "sleep 10s ... "
+    sleep 10
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    test -f ~/stop1 && exit 0;
+  done   
+)
+cd -
+rm ~/stop1
+coredumpctl --no-pager --since="2 minutes ago"
+```
 
 ```bash
+# Restart
 export repo=~/task/17384/ent-master
 
 cd ${repo}/build/install/ && (
-  ./bin/pg_ctl stop -D ./data
+  export log=./data/postgresql.log
+  ./bin/pg_ctl restart -D ./data -l ${log}
 )
 cd -
 ss -xlp | grep .s.PGSQL.
 ```
+
+```bash
+# Stop
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/install/ && (./bin/pg_ctl stop -D ./data)
+cd -
+```
+
+
+```bash
+# Pipe
+mkfifo /tmp/test-pipe
+
+action='off'
+while true; do
+  if read line < /tmp/test-pipe; then
+    echo "[Received] $(date +%Y-%m-%d) $(date +%T.%6N) : ${line}"
+    
+    # echo 'start' > /tmp/test-pipe && cat /tmp/test-pipe
+    [[ ${line} == 'start' ]] && { action='on'; echo "Set action as : ${action}" > /tmp/test-pipe; }
+    # echo 'stop' > /tmp/test-pipe && cat /tmp/test-pipe
+    [[ ${line} == 'stop' ]] && { action='off'; echo "Set action as : ${action}" > /tmp/test-pipe; }
+    # echo 'exit' > /tmp/test-pipe && cat /tmp/test-pipe
+    [[ ${line} == 'exit' ]] && { action='off'; echo "Set action as : ${action} and [EXIT]" > /tmp/test-pipe; break; }
+    
+      
+    [[ ${line} == 'background freezer' && ${action} == 'on' ]] && (
+      [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
+        pid=$(pgrep -f "background freezer")
+        [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
+          fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
+          [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
+            echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
+            # 2 = SHUT_RDWR
+            gdb -p ${pid} -batch \
+                -ex "handle SIGUSR1 noprint nostop pass" \
+                -ex "call (int)close((int)${fd})" \
+                -ex "call (int)dup2(open(\"/dev/null\", 0), (int)${fd})" \
+                -ex 'detach' \
+            && echo "[Down] Udp socket fd : ${fd} shutdown by pid : <${pid}>"
+          ) || echo "[None] Udp socket"
+        ) || echo "[None] Background freezer"
+      ) || echo "[Many] Background freezer (is not one)"
+        
+      # Отправить ответ обратно
+      echo -e "Action [ON] : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/test-pipe
+      
+      echo "sleep 10s ... "
+      sleep 10
+    )
+    [[ ${line} == 'background freezer' && ${action} == 'off' ]] && { 
+        echo -e "Action [OFF] : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/test-pipe; 
+      }
+  fi
+done
+rm /tmp/test-pipe && echo "rm /tmp/test-pipe"
+```
+
+```text
+# Patch
+diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
+index d675db7562e..eee7cde4f61 100644
+--- a/src/backend/postmaster/bgfreezer.c
++++ b/src/backend/postmaster/bgfreezer.c
+@@ -590,9 +590,18 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
+ #ifdef WIN32
+                        pgwin32_noblock = 1;
+ #endif
++                       elog(LOG, "BgFreezerMain: 1, BgFreezerSock=%d", BgFreezerSock);
+ 
+-                       len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
++                       FILE*f;
++                       f=popen("echo 'background freezer' > /tmp/test-pipe && cat /tmp/test-pipe", "r");
++                       char b[128];
++                       fgets(b,128,f);
++                       elog(LOG, "BgFreezerMain: answer from /tmp/test-pipe: %s", b);
++                       pclose(f);
+ 
++                       len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
++                       int saved_errno = errno;
++                       elog(LOG, "BgFreezerMain: 2, len = %d, errno = %d", len, saved_errno);
+ #ifdef WIN32
+                        pgwin32_noblock = 0;
+ #endif
+
+```
+
+
+#### Тест кейсы
+
+Выполнены по Примечание 3: использование GUC-переменная enable_background_freezer_worker
+
+1) С помощью строки "enable_background_freezer_worker = off" в файле postgresql.conf
+   можно запретить запуск процесса (worker-а) *background freezer*.
+
+Action: Выполняем `#Build` с `enable_background_freezer_worker = off`, запускаем `#Check`
+Check: BF не запущен, ошибок в тестах нет.
+
+2) В функции инициализации UDP-сокета для *background freezer* (BgFreezerInit) в случае ошибки добавлено
+   выставление переменной enable_background_freezer_worker=false.
+   Это означает, что если мы не смогли нормально инициализировать UDP-сокет,
+   то нам не нужно стартовать worker для background freezer, поскольку он всё равно не сможет корректно работать.
+
+Action: Устанавливаем запрет на использование UDP в OS
+
+```bash
+# Посмотреть список существующих правил для UDP
+sudo nft -a list ruleset | grep "udp"
+```
+
+```bash
+# Запрет UDP
+sudo nft add table inet block_udp &
+wait
+sudo nft "add chain inet block_udp input { type filter hook input priority 0; policy accept; }" &
+wait
+sudo nft "add chain inet block_udp output { type filter hook output priority 0; policy accept; }" &
+wait
+sudo nft add rule inet block_udp input meta l4proto udp drop &
+wait
+sudo nft add rule inet block_udp output meta l4proto udp drop &
+wait
+
+# Посмотреть все правила таблицы inet block_udp
+sudo nft -a list table inet block_udp
+```
+
+```bash
+# Проверить что блокировка UDP установлена
+(
+  # Слушаем UDP порт
+  nc -ul 8888 & 
+  pid=$!
+  echo "pid : ${pid}"
+  echo "test message" | nc -u localhost 8888
+  echo "sleep 10s ... "
+  sleep 10
+  kill -9 ${pid} && echo "kill by pid : ${pid}"
+)
+ps aux | grep [8]888
+```
+
+Action: Выполняем `#Build` с `enable_background_freezer_worker = on`, запускаем `#Check`
+Check: BF не запущен `ps aux | grep "[b]ackground freezer"`, ошибок в тестах нет несколько итераций.
+
+Action: Не останавливая `#Check` возвращаем доступность UDP:
+```bash
+# удалить таблицу со всеми созданными правилами целиком
+sudo nft delete table inet block_udp
+```
+Check: BF не запущен `ps aux | grep "[b]ackground freezer"`, ошибок в тестах нет несколько итераций.
+
+Action: Не останавливая `#Check` в паузу делаем рестарт сервера `#Restart`.
+Check: BF запускается `ps aux | grep "[b]ackground freezer"` и ошибок в тестах нет несколько итераций
+
+
+3) В случае, если в процессе работы worker-а возникает одна из трёх ошибок:
+   EBADF ("Bad File Descriptor") - закрыт, никогда не открывался, или принадлежит другому процессу,
+   ENOTSOCK ("Socket operation on non-socket") - указывает на объект, который не является сокетом (файл, pipe, каталог, устройство и т.д.),
+   EINVAL ("Invalid Argument")) - аргументы системного вызова некорректны (невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии),
+   то значение статической переменной socket_error выставляется в true и считается, что существует проблема с UDP-сокетом.
+   И затем, при обработке ошибки в секции "if (sigsetjmp(local_sigjmp_buf, 1) != 0)"
+   выполняется корректное закрытие worker-а с помощью вызова "proc_exit(0);".
+
+Action: Запускаем `#Pipe` обработки сообщений, выполняем `#Build` с `enable_background_freezer_worker = on` 
+        и примененным `#Patch`, запускаем `#Check`
+Check: BF запускается `ps aux | grep "[b]ackground freezer"` и ошибок в тестах нет несколько итераций
+
+Action: Посылаем в /tmp/test-pipe сигнал запуска процесса по изменению работоспособности сокета
+
+```bash
+echo 'start' > /tmp/test-pipe && cat /tmp/test-pipe
+```
+
+Check: BF многократно перезапускается `ps aux | grep "[b]ackground freezer"` и ошибок в тестах нет несколько итераций
+
+Основные стратегии создания ошибок на сокете:
+
+**EBADF** `call (int)close(9)` - fd удаляется из таблицы процесса
+**ENOTSOCK** `call (int)dup2(open("/dev/null", 0), 9)` - fd указывает на файл вместо сокета,
+**EINVAL** `call (int)recv(9, (void*)0, 1024, 0x2)` - буфер NULL, ядро не может записать данные
+
+```text
+Важно! 
+При проведении манипуляций с файловым дескриптором через gdb, блокировать сигнал SIGUSR1 от postmaster, 
+добавив `-ex "handle SIGUSR1 noprint nostop pass"` в цепочку действий.
+
+Иначе будет Segfault из-за того, что close(9) в GDB может быть прерван сигналом SIGUSR1 (ProcSignalBarrier от postmaster), 
+в результате fd=9 остается в неопределённом состоянии. Последующий dup2() и recv() на повреждённом fd + висячие указатели 
+из shared memory -> SIGSEGV.
+
+В PostgreSQL SIGUSR1 используется для ProcSignalBarrier — синхронизация между процессами, уведомления от других backend-процессов
+
+Цепочка segfault
+text
+1. PID BF висит в popen()
+2. Postmaster отправляет ProcSignalBarrier → SIGUSR1
+3. SIGUSR1 доставлен процессу
+4. Но процесс под ptrace (GDB), сигнал перехвачен GDB
+5. GDB в этот момент выполняет close(9)
+6. close() прерван SIGUSR1
+7. fd=9 в неопределённом состоянии
+8. GDB продолжает: dup2(open("/dev/null", 0), 9)
+   -> dup2() на повреждённый fd → состояние гонки в ядре
+9. GDB detach
+10. Процесс возвращается из popen()
+11. recv(9, msgs, ...) -> fd=9 повреждён + msgs из shared memory -> SIGSEGV
+```
+
+Пункты 4) и 5) вариации с размещением кода `#Patch` в функциях BgFreezerReInit, BgFreezerInit.
+
+
+
+
+
+EINVAL (22) — "Invalid Argument"
+> Аргументы системного вызова некорректны — невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии.
+
+**Как вызвать через GDB:**
+
+```bash
+# Метод А: Передать NULL как буфер
+gdb -p $PID -batch -ex "call (int)recv(9, (void*)0, 1024, 0x2)"
+
+# Метод Б: Передать невалидный адрес (например, 0x1)
+gdb -p $PID -batch -ex "call (int)recv(9, (void*)0x1, 1024, 0x2)"
+
+# Метод В: Передать отрицательный размер
+gdb -p $PID -batch -ex "call (int)recv(9, buffer, -1, 0x2)"
+
+# Метод Г: Невалидные флаги (неподдерживаемая комбинация)
+gdb -p $PID -batch -ex "call (int)recv(9, buffer, 1024, 0xFFFFFFFF)"
+
+# Метод Д: MSG_OOB без поддержки OOB данных
+gdb -p $PID -batch -ex "call (int)recv(9, buffer, 1024, 0x1)"
+
+# Метод Е: Записать -1 в BgFreezerSock (если глобальная переменная)
+gdb -p $PID -batch -ex "call (int)memset(&BgFreezerSock, 0xFF, 4)"
+```
+
 
 
 
@@ -107,21 +359,15 @@ cd ${repo}/build/ && (
 
   while true; do
     make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-
     echo "sleep 10s ... "
     sleep 10
-    
     test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
-    
-    # touch ~/stop1
     test -f ~/stop1 && exit 0;
   done   
 )
 cd -
-
 rm ~/stop1
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
+coredumpctl --no-pager --since="2 minutes ago"
 ```
 
 ```bash
@@ -856,72 +1102,6 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
-
-
-
-
-```text 
-jomikk     22676  0.4  0.4 448056 131256 ?       Ss   08:26   0:00 postgres: checkpointer 
-jomikk     22677  0.0  0.0 446384  7700 ?        Ss   08:26   0:00 postgres: background writer 
-jomikk     22679  0.0  0.0 446340 29704 ?        Ss   08:26   0:00 postgres: io worker 0
-jomikk     22680  0.0  0.0 446204 11116 ?        Ss   08:26   0:00 postgres: io worker 1
-jomikk     22681  0.0  0.0 446204  9312 ?        Ss   08:26   0:00 postgres: io worker 2
-jomikk     22682  0.0  0.0 446204  9792 ?        Ss   08:26   0:00 postgres: walwriter 
-jomikk     22683  0.0  0.0 447800  9344 ?        Ss   08:26   0:00 postgres: autovacuum launcher 
-jomikk     22684  0.0  0.0 446568  7200 ?        Ss   08:26   0:00 postgres: cfs gc launcher 
-jomikk     22685  1.1  0.3 447440 100148 ?       Ss   08:26   0:01 postgres: background freezer 
-jomikk     22686  0.0  0.0 447784  8368 ?        Ss   08:26   0:00 postgres: logical replication launcher 
-jomikk     22687  0.0  0.0 451700  7152 ?        Ss   08:26   0:00 postgres: cfs-worker-0 
-jomikk     23529 15.5  0.3 453192 103572 ?       Ss   08:28   0:01 postgres: jomikk statistic_vacuum_database_regression [local] SELECT
-[Kill] background freezer by pid : <22685>
-sleep 10s ... 
-jomikk     23604  0.0  0.0 446256  7844 ?        Ss   08:28   0:00 postgres: io worker 1
-jomikk     23605  0.3  0.0 446392 20772 ?        Ss   08:28   0:00 postgres: io worker 0
-jomikk     23606  0.0  0.0 446256  7524 ?        Ss   08:28   0:00 postgres: io worker 2
-jomikk     23607  1.2  0.2 446720 69864 ?        Ss   08:28   0:00 postgres: checkpointer 
-jomikk     23608  0.0  0.0 446256  6204 ?        Ss   08:28   0:00 postgres: background writer 
-jomikk     23837  0.0  0.0 446256  9640 ?        Ss   08:28   0:00 postgres: walwriter 
-jomikk     23838  0.0  0.0 447804  8792 ?        Ss   08:28   0:00 postgres: autovacuum launcher 
-jomikk     23839  0.0  0.0 446568  7256 ?        Ss   08:28   0:00 postgres: cfs gc launcher 
-jomikk     23840  2.8  0.0 448360 19604 ?        Ss   08:28   0:00 postgres: background freezer 
-jomikk     23841  0.0  0.0 447788  8208 ?        Ss   08:28   0:00 postgres: logical replication launcher 
-jomikk     23843  0.0  0.0 451700  7216 ?        Ss   08:28   0:00 postgres: cfs-worker-0 
-jomikk     23977 60.7  0.1 452708 36960 ?        Rs   08:28   0:00 postgres: jomikk regression [local] CREATE TYPE
-[Kill] background freezer by pid : <23840>
-sleep 10s ... 
-jomikk     24660  0.1  0.0 446256 14372 ?        Ss   08:28   0:00 postgres: io worker 0
-jomikk     24661  0.0  0.0 446256  6248 ?        Ss   08:28   0:00 postgres: io worker 1
-jomikk     24662  0.0  0.0 446256  5808 ?        Ss   08:28   0:00 postgres: io worker 2
-jomikk     24663  1.5  0.1 446828 47556 ?        Ss   08:28   0:00 postgres: checkpointer 
-jomikk     24664  0.0  0.0 446256  6280 ?        Ss   08:28   0:00 postgres: background writer 
-jomikk     24668  0.0  0.0 446256  9716 ?        Ss   08:28   0:00 postgres: walwriter 
-jomikk     24669  0.0  0.0 447804  8684 ?        Ss   08:28   0:00 postgres: autovacuum launcher 
-jomikk     24670  0.0  0.0 446568  7268 ?        Ss   08:28   0:00 postgres: cfs gc launcher 
-jomikk     24671  3.6  0.0 446500 19856 ?        Ss   08:28   0:00 postgres: background freezer 
-jomikk     24672  0.0  0.0 447824  8124 ?        Ss   08:28   0:00 postgres: logical replication launcher 
-jomikk     24673  0.0  0.0 451700  7288 ?        Ss   08:28   0:00 postgres: cfs-worker-0 
-jomikk     25004 61.3  0.1 454408 52536 ?        Ds   08:29   0:00 postgres: jomikk regression [local] REINDEX
-[Kill] background freezer by pid : <24671>
-sleep 10s ... 
-jomikk     25016  0.0  0.0 446256  6756 ?        Ss   08:29   0:00 postgres: io worker 1
-jomikk     25017  0.0  0.0 446256 13328 ?        Ss   08:29   0:00 postgres: io worker 0
-jomikk     25018  0.0  0.0 446256  6044 ?        Ss   08:29   0:00 postgres: io worker 2
-jomikk     25019  2.5  0.0 447260 25904 ?        Ss   08:29   0:00 postgres: checkpointer 
-jomikk     25020  0.0  0.0 446256  6220 ?        Ss   08:29   0:00 postgres: background writer 
-jomikk     26082  0.0  0.0 446256  9716 ?        Ss   08:29   0:00 postgres: walwriter 
-jomikk     26083  0.0  0.0 447804  8928 ?        Ss   08:29   0:00 postgres: autovacuum launcher 
-jomikk     26084  0.0  0.0 446568  7264 ?        Ss   08:29   0:00 postgres: cfs gc launcher 
-jomikk     26085  3.5  0.0 446832 24624 ?        Ss   08:29   0:00 postgres: background freezer 
-jomikk     26086  0.0  0.0 447824  8128 ?        Ss   08:29   0:00 postgres: logical replication launcher 
-jomikk     26087  0.0  0.0 451700  7236 ?        Ss   08:29   0:00 postgres: cfs-worker-0 
-jomikk     26256 50.0  0.0 450316 30492 ?        Ds   08:29   0:00 postgres: jomikk regression [local] ALTER TABLE
-[Kill] background freezer by pid : <26085>
-
-
-```
-
-
-
 #### Other
 
 ```bash
@@ -993,81 +1173,6 @@ sudo iptables -D INPUT -p udp --dport 54321 -j DROP
 ```
 
 
-Корка на была раз: 1 + 
-```text
-ok 134       + generated_stored                          554 ms
-ok 135       + join_hash                                 696 ms
-# parallel group (2 tests, in groups of 1):  brin_bloom brin_multi
-ok 136       + brin_bloom                                 79 ms
-ok 137       + brin_multi                                329 ms
-# parallel group (6 tests, in groups of 1):  atx0 atx1 atx2 atx3 atx4 atx_pt
-ok 138       + atx0                                      288 ms
-ok 139       + atx1                                     1237 ms
-not ok 140   + atx2                                     1616 ms
-# (test process exited with exit code 2)
-not ok 141   + atx3                                       21 ms
-# (test process exited with exit code 2)
-not ok 142   + atx4                                        3 ms
-# (test process exited with exit code 2)
-not ok 143   + atx_pt                                      3 ms
-# (test process exited with exit code 2)
-# parallel group (20 tests, in groups of 1):  create_table_like alter_generic alter_operator misc async dbsize merge misc_functions sysviews tsrf tid tidscan tidrangescan collate.utf8 collate.icu.utf8 incremental_sort create_role create_package without_overlaps generated_virtual
-not ok 144   + create_table_like                           3 ms
-# (test process exited with exit code 2)
-not ok 145   + alter_generic                               3 ms
-# (test process exited with exit code 2)
-not ok 146   + alter_operator                              3 ms
-# (test process exited with exit code 2)
-not ok 147   + misc                                        3 ms
-
-```
-
-Корка на была раз: 1 +
-```text
-ok 53        + xid64                                      13 ms
-ok 54        + mvcc                                       39 ms
-not ok 55    + database                                 2459 ms
-# (test process exited with exit code 2)
-not ok 56    + stats_import                                2 ms
-# (test process exited with exit code 2)
-# parallel group (7 tests, in groups of 1):  copy copyselect copydml copyencoding insert insert_conflict replan
-not ok 57    + copy                                        3 ms
-# (test process exited with exit code 2)
-not ok 58    + copyselect                                  3 ms
-# (test process exited with exit code 2)
-not ok 59    + copydml                                     2 ms
-# (test process exited with exit code 2)
-not ok 60    + copyencoding                                3 ms
-# (test process exited with exit code 2)
-not ok 61    + insert                                      3 ms
-# (test process exited with exit code 2)
-not ok 62    + insert_conflict                             2 ms
-# (test process exited with exit code 2)
-not ok 63    + replan                                      3 ms
-# (test process exited with exit code 2)
-# parallel group (7 tests, in groups of 1):  create_function_c create_misc create_operator create_procedure create_table create_type create_schema
-not ok 64    + create_function_c                           3 ms
-# (test process exited with exit code 2)
-not ok 65    + create_misc                                 2 ms
-# (test process exited with exit code 2)
-not ok 66    + create_operator                             3 ms
-# (test process exited with exit code 2)
-not ok 67    + create_procedure                            3 ms
-# (test process exited with exit code 2)
-not ok 68    + create_table                                3 ms
-# (test process exited with exit code 2)
-not ok 69    + create_type                                 3 ms
-# (test process exited with exit code 2)
-not ok 70    + create_schema                               3 ms
-# (test process exited with exit code 2)
-# parallel group (
-```
-
-Причем если закрыть fd после завершения тестов, то BF не переоткрывает сокет UDP, запуск тестов заставляет
-BF переподнять сокет и снова начать закрывать их с интервалом 10 секунд.
-
-
-cp /home/jomikk/task/17384/ent-master/build/src/test/regress/regression.diffs  /home/jomikk/task/17384/upload/regression"$(date +"%Y-%m-%d-%H-%M-%S.%3N")".diffs
 
 #### En
 
@@ -1114,53 +1219,6 @@ bash
     --mode=prepared         # Режим запросов (simple/extended/prepared)
     --sampling-rate=0.01    # Частота семплирования логов
     --aggregate-interval=1  # Агрегация задержек
-```
-
-
-
-ИИ 1
-
-**Ключевой вывод из регистров:** RIP указывает на **стек** (`0x7ffe14d0574f`), а там `int3` — это **не валидный код**, а мусор/ловушка. Это классический **стековый segfault** из-за перехода по битому адресу возврата.
-
-## Анализ регистров
-
-```
-rip = 0x7ffe14d0574f  ← в стеке (0x7ffe...)
-rsp = 0x7ffe14d05740  ← рядом
-rdi = 0x9             ← возможно, номер fd (9)
-rcx = 0x3090d530      ← похож на адрес кучи
-r12 = 0x3090d540      ← рядом с rcx (+0x10)
-```
-
-**Это НЕ случайное падение.** Процесс выполнял код, который привёл к переходу в стек через испорченный указатель функции.
-
-## Что произошло
-
-```c
-/* Типичный сценарий в freezer */
-typedef struct FreezerSharedState {
-    /* ... */
-    void (*error_callback)(int fd, void *data);  // Указатель на функцию
-    void *callback_data;                          // Данные для callback
-} FreezerSharedState;
-
-/* В старом процессе */
-state->error_callback = &handle_socket_error;
-state->callback_data = palloc(...);
-
-/* После закрытия fd и перезапуска — новый процесс */
-void freezer_main() {
-    FreezerSharedState *state = get_shared_state();
-    
-    /* state->error_callback всё ещё указывает на код старого процесса */
-    /* Но старый процесс уже мёртв, его код выгружен */
-    
-    /* При ошибке: */
-    state->error_callback(some_fd, state->callback_data);
-    // ↑ Переход по адресу из state->error_callback
-    // Адрес = 0x7ffe14d0574f (в стеке старого процесса!)
-    // Там уже не код, а мусор → int3 → SIGSEGV
-}
 ```
 
 ## Проверить через core dump
@@ -1211,29 +1269,6 @@ void freezer_main() {
 # rcx часто указывает на начало структуры
 ```
 
-## Что доказывает теорию shared memory
-
-Из ваших данных:
-
-1. **`rdi = 0x9`** — похож на fd=9, который был закрыт в другом процессе
-2. **`rcx = 0x3090d530`, `r12 = 0x3090d540`** — адреса кучи (не shared memory, не стек)
-3. **`rip = 0x7ffe14d0574f`** — в стеке
-
-```c
-/* Восстановление логики */
-int closed_fd = 9;  // rdi
-SomeStruct *obj = (SomeStruct *)0x3090d530;  // rcx — адрес в куче
-SomeStruct *obj2 = (SomeStruct *)0x3090d540; // r12 — рядом
-
-/* Где-то в коде: */
-void process_socket(int fd, SomeStruct *data) {
-    // ...
-    int ret = read(fd, data->buffer, data->size);
-    // fd=9 уже закрыт → EBADF
-    // data указывает на память старого процесса
-    // → при обращении к data->buffer → SIGSEGV
-}
-```
 
 ## Как найти точное место падения
 
@@ -1250,632 +1285,6 @@ void process_socket(int fd, SomeStruct *data) {
 (gdb) x/32gx $rsp
 # Самый верхний ненулевой адрес, похожий на код — адрес возврата
 (gdb) x/i 0x00007fd3ff812345
-```
-
-## Практический вывод
-
-У вас в shared memory хранится:
-```c
-struct FreezerSharedState {
-    // ...
-    int epoll_fd;           // ← устарел (закрыт)
-    void *callback;         // ← указывает на код/данные старого процесса
-    int *fd_array;          // ← указывает на palloc() старого процесса
-    // ...
-};
-```
-
-**Решение:** Нужно сбрасывать эти поля при инициализации нового процесса:
-```c
-void freezer_init_new_process() {
-    FreezerSharedState *state = get_shared_state();
-    
-    state->epoll_fd = -1;
-    state->callback = NULL;
-    state->fd_array = NULL;
-    state->fd_count = 0;
-    /* сбросить все указатели */
-}
-```
-
-**Ответ на ваш вопрос:** Да, новый процесс форкается и получает копию указателей на локальную память старого процесса. При попытке обратиться по этим указателям (через `rdi=9` — закрытый fd, `rcx=0x3090d530` — адрес в куче) происходит переход в стек и segfault.
-
-
-
-ИИ 2
-
-
-Вот что происходит в этой строке и почему она может вызывать segfault:
-
-## Анализ проблемной строки
-
-```c
-elog(LOG, "check background freezer socket");
-len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
-```
-
-### Ключевые проблемы:
-
-## 1. **BgFreezerSock — глобальная переменная из shared memory**
-
-```c
-/* Где-то в заголовках */
-static int BgFreezerSock = -1;  // Глобальная переменная
-
-/* При инициализации старого процесса */
-BgFreezerSock = socket(AF_UNIX, SOCK_DGRAM, 0);  // fd=9
-
-/* Новый процесс после fork() */
-void freezer_init() {
-    /* BgFreezerSock ВСЁ ЕЩЁ содержит 9 из shared memory */
-    /* Но fd=9 в этом процессе либо:
-     * - не существует (закрыт)
-     * - указывает на другой файл/сокет
-     */
-    
-    elog(LOG, "check background freezer socket");  // ← это печатается
-    
-    /* А здесь ПАДАЕТ */
-    len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
-    //         ↑
-    // BgFreezerSock = 9 (унаследован)
-    // recv() с невалидным fd → EBADF или SIGSEGV
-}
-```
-
-## 2. **msgs — указатель на память старого процесса**
-
-```c
-/* В старом процессе */
-struct FreezerMessage {
-    int type;
-    char data[256];
-};
-
-struct FreezerMessage *msgs = palloc(sizeof(struct FreezerMessage) * 10);
-
-/* В shared memory сохраняется указатель */
-state->msgs_buffer = msgs;  // Адрес в куче старого процесса
-
-/* Новый процесс: */
-struct FreezerMessage *msgs = state->msgs_buffer;  // 0x3090d530 (как ваш rcx)
-
-/* recv() пытается писать по этому адресу */
-len = recv(BgFreezerSock, msgs, sizeof(msgs), MSG_PEEK);
-//                          ↑
-// msgs указывает на память, которая:
-// - либо освобождена → SIGSEGV при записи
-// - либо принадлежит другому объекту → повреждение данных
-```
-
-## 3. **Нет проверки валидности перед recv()**
-
-```c
-/* Что ДОЛЖНО быть: */
-elog(LOG, "check background freezer socket");
-
-/* Проверка 1: Валиден ли fd */
-if (BgFreezerSock < 0 || fcntl(BgFreezerSock, F_GETFD) == -1) {
-    elog(WARNING, "background freezer socket is invalid");
-    restart_freezer();
-    return;
-}
-
-/* Проверка 2: Является ли fd сокетом */
-struct stat statbuf;
-if (fstat(BgFreezerSock, &statbuf) < 0 || !S_ISSOCK(statbuf.st_mode)) {
-    elog(WARNING, "background freezer socket is not a socket");
-    restart_freezer();
-    return;
-}
-
-/* Проверка 3: msgs указывает на валидную память */
-if (msgs == NULL) {
-    elog(WARNING, "message buffer is NULL");
-    restart_freezer();
-    return;
-}
-
-/* Только теперь безопасно */
-len = recv(BgFreezerSock, msgs, sizeof(*msgs) * 10, MSG_PEEK);
-```
-
-## Почему `MSG_PEEK` особенно опасен
-
-```c
-/* MSG_PEEK читает данные НЕ удаляя их из буфера сокета */
-len = recv(BgFreezerSock, msgs, sizeof(msgs), MSG_PEEK);
-
-/* Если BgFreezerSock указывает на:
- * 1. ЗАКРЫТЫЙ сокет → EBADF (может обработаться)
- * 2. ФАЙЛ (не сокет) → ENOTSOCK (может обработаться)
- * 3. ПЕРЕИСПОЛЬЗОВАННЫЙ fd (другой сокет) → ЧУЖИЕ данные
- *    MSG_PEEK прочитает чужие данные → повреждение логики
- * 4. Освобождённый fd (use-after-free в ядре) → Kernel panic или SIGSEGV
- */
-```
-
-## Почему падает без логов
-
-```c
-void check_freezer_socket() {
-    /* 1. Этот elog выполняется */
-    elog(LOG, "check background freezer socket");
-    
-    /* 2. Здесь segfault ДО того как recv() вернёт ошибку */
-    len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), MSG_PEEK);
-    
-    /* До сюда НЕ ДОХОДИТ */
-    if (len < 0) {
-        elog(WARNING, "background freezer could not read info message: %m");
-        // %m печатает errno (Bad file descriptor)
-    }
-}
-```
-
-**Порядок событий:**
-1. Процесс вызывает `recv(fd=9, buffer=0x3090d530, ...)`
-2. Ядро проверяет fd=9 → находит, что file* указывает на освобождённую структуру
-3. Ядро пытается скопировать данные в `buffer=0x3090d530`
-4. Адрес `0x3090d530` не принадлежит процессу (память старого процесса освобождена)
-5. **Page fault → SIGSEGV** на инструкции копирования внутри ядра
-6. Процесс убивается, не успев вернуть `-1` и установить `errno`
-
-## Что показывают ваши регистры
-
-```
-rdi = 0x9          → BgFreezerSock = 9
-rcx = 0x3090d530   → msgs (указатель на буфер)
-r12 = 0x3090d540   → возможно, msgs + 0x10 (следующая структура)
-rip = 0x7ffe14d0574f → стек (не код!)
-```
-
-Это означает что в момент `recv()`:
-1. fd=9 указывает на **освобождённый** сокет (use-after-free)
-2. Ядро внутри `recv()` разыменовывает освобождённый `struct socket*`
-3. Происходит переход по битому указателю внутри ядра
-4. Возврат в userspace по испорченному адресу → `rip` в стеке
-
-## Решение
-
-```c
-void safe_check_freezer_socket() {
-    FreezerSharedState *state = get_shared_state();
-    
-    /* Всегда сбрасывать при старте нового процесса */
-    if (BgFreezerSock >= 0 && getpid() != state->last_worker_pid) {
-        elog(LOG, "new freezer process, resetting socket");
-        BgFreezerSock = -1;
-    }
-    
-    /* Создавать новый сокет при необходимости */
-    if (BgFreezerSock < 0) {
-        BgFreezerSock = create_freezer_socket();
-        if (BgFreezerSock < 0) {
-            elog(ERROR, "cannot create freezer socket");
-            return;
-        }
-        state->freezer_sock = BgFreezerSock;  // Сохранить в shared memory
-    }
-    
-    /* Проверить валидность */
-    if (fcntl(BgFreezerSock, F_GETFD) == -1) {
-        elog(WARNING, "freezer socket %d invalid: %m", BgFreezerSock);
-        BgFreezerSock = -1;
-        restart_freezer();
-        return;
-    }
-    
-    /* Выделить НОВЫЙ буфер в ЛОКАЛЬНОЙ памяти */
-    struct FreezerMessage *local_msgs = palloc(sizeof(struct FreezerMessage) * 10);
-    
-    /* Не использовать msgs из shared memory */
-    elog(LOG, "check background freezer socket");
-    len = recv(BgFreezerSock, local_msgs, sizeof(*local_msgs) * 10, MSG_PEEK);
-    
-    if (len < 0) {
-        elog(WARNING, "background freezer could not read: %m");
-        restart_freezer();
-    }
-}
-```
-
-**Краткий ответ:** `BgFreezerSock` (fd=9) и `msgs` (указатель 0x3090d530) унаследованы из shared memory старого процесса. При вызове `recv()` fd уже закрыт/переиспользован, а буфер указывает на освобождённую память. Ядро падает при попытке записи в невалидный буфер, процесс получает SIGSEGV до возврата из `recv()` и установки `errno`.
-
-
-
-### Примечание 3: использование GUC-переменная enable_background_freezer_worker
-
- 1) С помощью строки "enable_background_freezer_worker = off" в файле postgresql.conf 
-можно запретить запуск процесса (worker-а) *background freezer*.
-
-Action: Собираем с enable_background_freezer_worker = off и смотрим что BF не запущен и ошибок при тестах нет.
-
-
- 2) В функции инициализации UDP-сокета для *background freezer* (BgFreezerInit) в случае ошибки добавлено 
-выставление переменной enable_background_freezer_worker=false. 
-Это означает, что если мы не смогли нормально инициализировать UDP-сокет, 
-то нам не нужно стартовать worker для background freezer, поскольку он всё равно не сможет корректно работать.
-
-Action: Устанавливаем запрет на использование UDP в OS
-
-```bash
-# Список правил для UDP
-sudo nft -a list ruleset | grep "udp"
-```
-
-```bash
-# Запрет UDP, add table
-sudo nft add table inet block_udp &
-wait
-
-# Запрет UDP, add chain
-sudo nft "add chain inet block_udp input { type filter hook input priority 0; policy accept; }" &
-wait
-
-sudo nft "add chain inet block_udp output { type filter hook output priority 0; policy accept; }" &
-wait
-
-# Запрет UDP, add rule
-sudo nft add rule inet block_udp input meta l4proto udp drop &
-wait
-
-sudo nft add rule inet block_udp output meta l4proto udp drop &
-wait
-
-# Посмотреть все правила таблицы inet block_udp с handles
-sudo nft -a list table inet block_udp
-```
-
-```bash
-# Проверить что блокировка UDP установлена
-(
-  # Слушаем UDP порт
-  nc -ul 8888 & 
-  pid=$!
-  echo "pid : ${pid}"
-
-  echo "test" | nc -u localhost 8888
-  
-  echo "sleep 10s ... "
-  sleep 10
-  kill -9 ${pid} && echo "[Kill] by pid : ${pid}"
-)
-ps aux | grep [8]888
-```
-
-Action: Собираем ПГ с enable_background_freezer_worker = on и запускаем тесты
-
-```bash
-# Action 1
-export repo=~/task/17384/ent-master
-
-cd ${repo}/build/ && (
-
-  while true; do
-    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-
-    echo "sleep 10s ... "
-    sleep 10
-    
-    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
-    
-    # touch ~/stop1
-    test -f ~/stop1 && exit 0;
-  done   
-)
-cd -
-
-rm ~/stop1
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-Action: Тесты проходят успешно несколько итераций, не останавливая installcheck возвращаем доступность UDP
-
-```bash
-# удалить всю таблицу со всеми созданными правилами целиком
-sudo nft delete table inet block_udp
-```
-
-Action: Тесты проходят успешно несколько итераций, не останавливая installcheck делаем рестарт сервера в паузу
-
-```bash
-export repo=~/task/17384/ent-master
-
-cd ${repo}/build/install/ && (
-  export log=./data/postgresql.logfile
-  ./bin/pg_ctl restart -D ./data -l ${log}
-)
-cd -
-ss -xlp | grep .s.PGSQL.
-```
-
-Action: Тесты проходят успешно несколько итераций
-
-3) В случае, если в процессе работы worker-а возникает одна из трёх ошибок:
-EBADF ("Bad File Descriptor") - закрыт, никогда не открывался, или принадлежит другому процессу, 
-ENOTSOCK ("Socket operation on non-socket") - указывает на объект, который не является сокетом (файл, pipe, каталог, устройство и т.д.), 
-EINVAL ("Invalid Argument")) - аргументы системного вызова некорректны (невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии), 
-то значение статической переменной socket_error выставляется в true и считается, что существует проблема с UDP-сокетом. 
-И затем, при обработке ошибки в секции "if (sigsetjmp(local_sigjmp_buf, 1) != 0)" 
-выполняется корректное закрытие worker-а с помощью вызова "proc_exit(0);".
-
-
-Типы ошибок и способы их вызвать через GDB:
-
-1. EBADF (9) — "Bad File Descriptor"
-> Файловый дескриптор невалиден — закрыт, никогда не открывался, или принадлежит другому процессу.
-
-**Как вызвать через GDB:**
-
-```bash
-# Закрыть fd до вызова recv()
-gdb -p $PID -batch -ex "call (int)close(9)"
-
-# Или закрыть все копии (если dup'ировался)
-gdb -p $PID -batch -ex "
-call (int)close(9)
-call (int)close(10)
-"
-```
-
-**Механика:** После `close(9)` ядро освобождает запись в файловой таблице процесса. 
-Следующий `recv(9, ...)` находит пустую ячейку → `EBADF`.
-
----
-
-2. ENOTSOCK (88) — "Socket operation on non-socket"
-> Файловый дескриптор указывает на объект, который не является сокетом (файл, pipe, каталог, устройство и т.д.).
-
-**Как вызвать через GDB:**
-
-```bash
-# Метод А: Подменить fd файлом
-gdb -p $PID -batch -ex "
-call (int)close(9)
-call (int)dup2(open(\"/dev/null\", 0), 9)
-"
-
-# Метод Б: Открыть файл, который займёт fd=9
-gdb -p $PID -batch -ex "
-call (int)close(9)
-set \$fd = (int)open(\"/etc/hostname\", 0)
-"
-# Если \$fd != 9, сделать dup2
-gdb -p $PID -batch -ex "
-if (\$fd != 9)
-  call (int)dup2(\$fd, 9)
-end
-"
-
-# Метод В: Через pipe (создаёт два fd)
-gdb -p $PID -batch -ex "
-call (int)close(9)
-set \$pipefd = (int[2]){0, 0}
-call (int)pipe(\$pipefd)
-call (int)dup2(\$pipefd[0], 9)
-call (int)close(\$pipefd[0])
-call (int)close(\$pipefd[1])
-"
-```
-
-**Механика:** `recv()` вызывает `sock->ops->recvmsg()`. Если `filp->f_op` не содержит сокетных операций → ядро проверяет тип → возвращает `ENOTSOCK`.
-
----
-
-3. EINVAL (22) — "Invalid Argument"
-> Аргументы системного вызова некорректны — невалидный указатель буфера, отрицательный размер, неподдерживаемые флаги, или сокет не в том состоянии.
-
-**Как вызвать через GDB:**
-
-```bash
-# Метод А: Передать NULL как буфер
-gdb -p $PID -batch -ex "call (int)recv(9, (void*)0, 1024, 0x2)"
-
-# Метод Б: Передать невалидный адрес (например, 0x1)
-gdb -p $PID -batch -ex "call (int)recv(9, (void*)0x1, 1024, 0x2)"
-
-# Метод В: Передать отрицательный размер
-gdb -p $PID -batch -ex "call (int)recv(9, buffer, -1, 0x2)"
-
-# Метод Г: Невалидные флаги (неподдерживаемая комбинация)
-gdb -p $PID -batch -ex "call (int)recv(9, buffer, 1024, 0xFFFFFFFF)"
-
-# Метод Д: MSG_OOB без поддержки OOB данных
-gdb -p $PID -batch -ex "call (int)recv(9, buffer, 1024, 0x1)"
-
-# Метод Е: Записать -1 в BgFreezerSock (если глобальная переменная)
-gdb -p $PID -batch -ex "call (int)memset(&BgFreezerSock, 0xFF, 4)"
-```
-
-**Механика:**
-- `NULL` буфер → ядро проверяет `access_ok(VERIFY_WRITE, buf, len)` → `EINVAL`
-- `len < 0` → валидация параметров → `EINVAL`
-- Неподдерживаемые флаги → проверка `flags & ~(MSG_PEEK | MSG_OOB | ...)` → `EINVAL`
-
----
-
-## Сводная таблица
-
-| Ошибка | GDB команда | Что происходит |
-|--------|------------|----------------|
-| **EBADF** | `call (int)close(9)` | fd удаляется из таблицы процесса |
-| **ENOTSOCK** | `call (int)dup2(open("/dev/null", 0), 9)` | fd указывает на файл вместо сокета |
-| **EINVAL** | `call (int)recv(9, 0, 1024, 2)` | Буфер NULL, ядро не может записать данные |
-
-## Проверка через переменные GDB
-
-```bash
-# Перед вызовом ошибки проверить текущее состояние
-gdb -p $PID -batch -ex "
-printf \"fd=9 valid: %d\\n\", (int)fcntl(9, 1)
-printf \"fd=9 type: %d\\n\", (int)getsockopt(9, 1, 15, &type, &optlen)
-"
-
-# После вызова ошибки проверить errno
-gdb -p $PID -batch -ex "
-call (int)close(9)
-call (int)recv(9, buffer, 1024, 0x2)
-printf \"errno: %d\\n\", (int)__errno_location()[0]
-"
-```
-
-**Примечание:** `MSG_PEEK` имеет значение `2` в Linux. Для вызова `recv()` с флагом `MSG_PEEK` используйте третий аргумент `0x2` (или `2`).
-
-
-#### test 
-
-```c++
-/* 
-   Патч для build/pgpro/src/backend/postmaster/bgfreezer.c 
-   git diff > ~/task/17384/patch/test-v4.patch
-*/
-
-			elog(LOG, "BgFreezerMain: about to recv, BgFreezerSock=%d", BgFreezerSock);
-
-			FILE*f;
-			f=popen("echo 'background freezer' > /tmp/test-pipe && cat /tmp/test-pipe", "r");
-			char b[32];
-			fgets(b,32,f);
-			elog(LOG, "BgFreezerMain: answer from /tmp/test-pipe: %s", b);
-			/*fprintf(stdout, "Answer: %s", b);
-			fflush(stdout);*/
-			pclose(f);
-
-            /* build/pgpro/src/backend/postmaster/bgfreezer.c:594 */
-			len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
-			
-			int saved_errno = errno;
-            elog(LOG, "BgFreezerMain: fcntl=%d, len = %d, errno = %d", fcntl(BgFreezerSock, F_GETFD), len, saved_errno);
-}
-
-```
-
-Action: запускаем скрипт обработки сообщений /tmp/test-pipe
-
-```bash
-# Создаём именованный pipe
-mkfifo /tmp/test-pipe
-
-# Bash скрипт-обработчик
-action='off'
-while true; do
-  if read line < /tmp/test-pipe; then
-    echo "[Received] $(date +%Y-%m-%d) $(date +%T.%6N) : ${line}"
-    
-    # echo 'start' > /tmp/test-pipe && cat /tmp/test-pipe
-    [[ ${line} == 'start' ]] && { action='on'; echo "Set action as : ${action}" > /tmp/test-pipe; }
-    # echo 'stop' > /tmp/test-pipe && cat /tmp/test-pipe
-    [[ ${line} == 'stop' ]] && { action='off'; echo "Set action as : ${action}" > /tmp/test-pipe; }
-    # echo 'exit' > /tmp/test-pipe && cat /tmp/test-pipe
-    [[ ${line} == 'exit' ]] && { action='off'; echo "Set action as : ${action} and [EXIT]" > /tmp/test-pipe; break; }
-    
-      
-    [[ ${line} == 'background freezer' && ${action} == 'on' ]] && (
-      [[ "$( pgrep -f "background freezer" | wc -l)" == 1 ]] && (
-        pid=$(pgrep -f "background freezer")
-        [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
-          fd=$(ls -l /proc/${pid}/fd/ | grep socket | sed -n 's/.* \([0-9]\+\) ->.*/\1/p')
-          [[ -n "${fd}" && "${fd}" =~ ^[0-9]+$ ]] && (
-            echo "$(date +"%Y-%m-%d, %H:%M:%S.%3N"), fd : ${fd}, pid : ${pid}" >> ~/17384.result
-            # 2 = SHUT_RDWR
-            gdb -p ${pid} -batch \
-                -ex "handle SIGUSR1 noprint nostop pass" \
-                -ex "call (int)close((int)${fd})" \
-                -ex "call (int)dup2(open(\"/dev/null\", 0), (int)${fd})" \
-                -ex 'detach' \
-            && echo "[Down] Udp socket fd : ${fd} shutdown by pid : <${pid}>"
-          ) || echo "[None] Udp socket"
-        ) || echo "[None] Background freezer"
-      ) || echo "[Many] Background freezer (is not one)"
-        
-      # Отправить ответ обратно
-      echo -e "Action [ON] : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/test-pipe
-      
-      echo "sleep 10s ... "
-      sleep 10
-    )
-    [[ ${line} == 'background freezer' && ${action} == 'off' ]] && { 
-        echo -e "Action [OFF] : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/test-pipe; 
-      }
-  fi
-done
-rm /tmp/test-pipe && echo "rm /tmp/test-pipe"
-```
-
-Action: Собираем ПГ с enable_background_freezer_worker = on и запускаем тесты
-
-
-```bash
-# Action 1
-export repo=~/task/17384/ent-master
-
-cd ${repo}/build/ && (
-
-  while true; do
-    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-
-    echo "sleep 10s ... "
-    sleep 10
-    
-    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
-    
-    # touch ~/stop1
-    test -f ~/stop1 && exit 0;
-  done   
-)
-cd -
-
-rm ~/stop1
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-Action: Посылаем в /tmp/test-pipe сигнал запуска процесса по изменению работоспособности сокета, ждем сегфолд
-
-```bash
-echo 'start' > /tmp/test-pipe && cat /tmp/test-pipe
-```
-
-```text
-Кратко: Segfault из-за того, что close(9) в GDB был прерван сигналом SIGUSR1 (ProcSignalBarrier от postmaster), 
-в результате fd=9 остался в неопределённом состоянии. Последующий dup2() и recv() на повреждённом fd + висячие указатели 
-из shared memory → SIGSEGV.
-
-В PostgreSQL SIGUSR1 используется для:
-
-ProcSignalBarrier — синхронизация между процессами, уведомления от других backend-процессов
-
-В логе было:
-
-text
-09:53:04.971 - still waiting for backend with PID 34389 to accept ProcSignalBarrier
-Postmaster ждал, пока freezer примет ProcSignalBarrier (через SIGUSR1). 
-Freezer висел в popen() → не обрабатывал сигнал → postmaster отправил SIGUSR1 принудительно.
-
-Цепочка segfault
-text
-1. PID 34478 висит в popen()
-2. Postmaster отправляет ProcSignalBarrier → SIGUSR1
-3. SIGUSR1 доставлен процессу
-4. Но процесс под ptrace (GDB), сигнал перехвачен GDB
-5. GDB в этот момент выполняет close(9)
-6. close() прерван SIGUSR1
-7. fd=9 в неопределённом состоянии
-8. GDB продолжает: dup2(open("/dev/null", 0), 9)
-   → dup2() на повреждённый fd → состояние гонки в ядре
-9. GDB detach
-10. Процесс возвращается из popen()
-11. recv(9, msgs, ...) → fd=9 повреждён + msgs из shared memory → SIGSEGV
-
-Блокировать SIGUSR1 на время GDB, добавив
-
--ex "handle SIGUSR1 noprint nostop pass" 
-
-Результат: ENOTSOCK будет вызываться контролируемо, без гонки сигналов и segfault.
-
-Проверяем гипотезу .... да работает.
 ```
 
 
