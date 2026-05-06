@@ -1517,7 +1517,7 @@ Action: Собираем с enable_background_freezer_worker = off и смотр
 Это означает, что если мы не смогли нормально инициализировать UDP-сокет, 
 то нам не нужно стартовать worker для background freezer, поскольку он всё равно не сможет корректно работать.
 
-Action:
+Action: Устанавливаем запрет на использование UDP в OS
 
 ```bash
 # Список правил для UDP
@@ -1548,7 +1548,7 @@ sudo nft -a list table inet block_udp
 ```
 
 ```bash
-# Проверить реальную блокировку
+# Проверить что блокировка UDP установлена
 (
   # Слушаем UDP порт
   nc -ul 8888 & 
@@ -1565,10 +1565,41 @@ sudo nft -a list table inet block_udp
 ps aux | grep [8]888
 ```
 
+Action: Собираем ПГ с enable_background_freezer_worker = on и запускаем тесты
+
+```bash
+# Action 1
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+
+    echo "sleep 10s ... "
+    sleep 10
+    
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    
+    # touch ~/stop1
+    test -f ~/stop1 && exit 0;
+  done   
+)
+cd -
+
+rm ~/stop1
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+Action: Тесты проходят успешно несколько итераций, не останавливая installcheck возвращаем доступность UDP
+
 ```bash
 # удалить всю таблицу со всеми созданными правилами целиком
 sudo nft delete table inet block_udp
 ```
+
+Action: Тесты проходят успешно несколько итераций, не останавливая installcheck делаем рестарт сервера в паузу
 
 ```bash
 export repo=~/task/17384/ent-master
@@ -1581,11 +1612,11 @@ cd -
 ss -xlp | grep .s.PGSQL.
 ```
 
+Action: Тесты проходят успешно несколько итераций
 
 3) В случае, если в процессе работы worker-а возникает одна из трёх ошибок 
 (EBADF ("Bad File Descriptor"), ENOTSOCK  ("Socket operation on non-socket"), EINVAL ("Invalid Argument")), 
-то выставляется в true значение статической переменной socket_error и считается, 
-что произошла проблема с UDP-сокетом. 
+то выставляется в true значение статической переменной socket_error и считается, что произошла проблема с UDP-сокетом. 
 И затем, при обработке ошибки в секции "if (sigsetjmp(local_sigjmp_buf, 1) != 0)" 
 выполняется корректное закрытие worker-а с помощью вызова "proc_exit(0);".
 
@@ -1749,26 +1780,38 @@ while true; do
       ) || echo "[Many] Background freezer (is not one)"
         
       # Отправить ответ обратно
-      echo -e "Ok : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/test-pipe
+      echo -e "Action [ON] : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/test-pipe
       
       echo "sleep 10s ... "
       sleep 10
     )
+    [[ ${line} == 'background freezer' && ${action} == 'off' ]] && { 
+        echo -e "Action [OFF] : $(date +%Y-%m-%d) $(date +%T.%6N) \n" > /tmp/test-pipe; 
+      }
   fi
 done
 rm /tmp/test-pipe && echo "rm /tmp/test-pipe"
 ```
 
 ```c++
-/* C однострочник — отправить и прочитать ответ */
-int main(){
-  FILE*f;
-  f=popen("echo 'background freezer' > /tmp/test-pipe && cat /tmp/test-pipe", "r");
-  char b[32];
-  fgets(b,32,f);
-  fprintf(stdout, "Answer: %s", b); 
-  fflush(stdout);
-  pclose(f);
+/* Патч для build/pgpro/src/backend/postmaster/bgfreezer.c */
+
+			elog(LOG, "BgFreezerMain: about to recv, BgFreezerSock=%d", BgFreezerSock);
+
+			FILE*f;
+			f=popen("echo 'background freezer' > /tmp/test-pipe && cat /tmp/test-pipe", "r");
+			char b[32];
+			fgets(b,32,f);
+			elog(LOG, "BgFreezerMain: answer from /tmp/test-pipe: %s", b);
+			/*fprintf(stdout, "Answer: %s", b);
+			fflush(stdout);*/
+			pclose(f);
+
+            /* build/pgpro/src/backend/postmaster/bgfreezer.c:594 */
+			len = recv(BgFreezerSock, (char *) msgs, sizeof(msgs), 0);
+			
+			int saved_errno = errno;
+            elog(LOG, "BgFreezerMain: fcntl=%d, len = %d, errno = %d", fcntl(BgFreezerSock, F_GETFD), len, saved_errno);
 }
 
 ```
