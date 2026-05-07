@@ -12,9 +12,19 @@ ss -tulpn | grep :14886
 cat /proc/sys/kernel/random/uuid
 ```
 
+```bash
+# Исправить компилятор в кэше
+sudo rm /usr/lib64/ccache/gcc
+sudo ln -s /usr/bin/gcc /usr/lib64/ccache/gcc
+gcc --version
+# gcc (GCC) 15.2.1 20260123 (Red Hat 15.2.1-7)
+# Copyright (C) 2025 Free Software Foundation, Inc.
+# This is free software; see the source for copying conditions.  There is NO
+# warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE
+```
+
 
 ### Pro
-
 
 ```bash
 # Build
@@ -29,6 +39,7 @@ cat /proc/sys/kernel/random/uuid
   
   export port=5432;
   
+  export home=$(pwd);
   mkdir -p ${repo};
 }
  
@@ -55,13 +66,17 @@ cd ${repo} && (
   
 cd ${build} && (
   echo "configure ..."
-  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -ggdb -Og -Wall" ${repo}/configure \
+  # CC='/usr/bin/gcc-15' 
+  CFLAGS="-std=gnu17 -ggdb -Og -Wall" ${repo}/configure \
     --enable-debug --enable-tap-tests --enable-cassert \
     --prefix=${install} --with-pgport=${port} \
     --quiet
   
   echo "install ..."
   make -sj$(nproc) install-world-bin
+  make -sj$(nproc) -C contrib/postgres_fdw install
+
+  make -sj$(nproc) -C contrib/postgres_fdw check
   
   mkdir -p ${install}
 )
@@ -91,81 +106,20 @@ cd ${install} && (
   # Не останавливаем для проведения installcheck
   # ./bin/pg_ctl stop -D ./data
 )
-cd -
-ss -xlp | grep .s.PGSQL.
-coredumpctl list | grep $(date +%Y-%m-%d)
-```
-
-
-
-```bash
-# Build
-# ----------------------------------------------------------------------------------------------------------------------
-export repo=~/task/15002/ent-master  up=origin/15002-ent-master-rebase  port=5432  
-# ----------------------------------------------------------------------------------------------------------------------
-export patch=~/task/patches/15002-v0.patch
-# ----------------------------------------------------------------------------------------------------------------------
-mkdir -p ${repo}
-cd ${repo} && (
-  echo "repo : $(pwd)"
   
-  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
-    (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
-    
-  (ls -A . 1>/dev/null 2>&1) && \
-    (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
-  
-  # git fetch --all
-  git clean -dfxq
-  git reset --hard
-  git checkout -f ${up}
-  git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
-    
-  git apply --check ${patch} && (git apply ${patch} && echo "git apply ${patch}") || exit 0
-    
-  mkdir -p build
-  cd build && (
-    echo "configure ..."
-    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-ggdb -Og" ./../configure \
-      --enable-debug --enable-tap-tests --enable-cassert \
-      --prefix=$(pwd)/install --with-pgport=${port} \
-      --quiet
-    
-    echo "install ..."
-    make -sj$(nproc) install-world-bin
-  
-    cd install && (
-      test -d ./data || ./bin/initdb -D ./data -k
-      
-      export log=./data/postgresql.log
-      export conf=./data/postgresql.conf
-      
-      echo "postgresql.conf ..."
-      { 
-        echo "enable_background_freezer_worker = on"
-      } >> ${conf}
-  
-      sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
-      sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
-     
-      sed -n '/^log_min_messages/{=;p}' ${conf}
-      sed -n '/^log_min_error_statement/{=;p}' ${conf}
-      sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
-                  
-      ./bin/pg_ctl start -D ./data -l ${log}
-      ./bin/psql --pset=pager=off \
-                 -d "postgres" \
-                 -c "select pg_backend_pid(), version();"
-      # Не останавливаем для проведения installcheck
-      # ./bin/pg_ctl stop -D ./data
-    )
-  ) 
+cd ${build} && (
+  make -sj$(nproc) -C contrib/postgres_fdw installcheck
+  make -sj$(nproc) -C src/test/regress installcheck
+  make -sj$(nproc) -C src/test/recovery installcheck
 )
-cd -
+
+cd ${home}
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
+
+
+
 
 ```bash
 # Check
