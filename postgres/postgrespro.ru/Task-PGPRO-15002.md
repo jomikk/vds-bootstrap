@@ -30,13 +30,13 @@ gcc --version
 # Build
 # ---------------------------------------------------------
 {
-  export repo=~/task/15002/ent-master;  
-  export branch=origin/15002-ent-master-rebase;
-  export patch=~/task/patches/15002-v0.patch;
-
-  export build=${repo}/build
-  export install=${build}/install
+  export repo=~/task/15002/ent-master;
+  export build=${repo}/build;
+  export install=${build}/install;
   
+  export branch=origin/15002-ent-master-rebase;
+  
+  export patch=~/task/patches/15002-v0.patch;  
   export port=5432;
   
   export home=$(pwd);
@@ -117,6 +117,107 @@ cd ${home}
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
+
+
+
+### Valgrind
+
+```bash
+# Build
+# ---------------------------------------------------------
+{
+  export repo=~/task/15002/ent-master;
+  export build=${repo};
+  export install=${build}/install;
+  
+  export branch=origin/15002-ent-master-rebase;
+  
+  export patch=~/task/patches/15002-v0.patch;  
+  export port=5432;
+  
+  export home=$(pwd);
+  mkdir -p ${repo};
+}
+ 
+cd ${repo} && (
+  echo "repo : $(pwd)"
+  
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
+    (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
+    
+  (ls -A . 1>/dev/null 2>&1) && \
+    (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
+  
+  # git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f ${branch}
+  git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    
+  git apply --check --allow-empty ${patch} && (git apply --allow-empty ${patch} && echo "git apply ${patch}") || exit 0
+  
+  mkdir -p ${build}
+)
+  
+cd ${build} && (
+  echo "configure ..."
+  CFLAGS="-std=gnu17 -ggdb -Og -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ${repo}/configure \
+    --enable-debug --enable-tap-tests --enable-cassert \
+    --prefix=${install} --with-pgport=${port} \
+    --quiet
+  
+  echo "install ..."
+  make -sj$(nproc) install-world-bin
+  make -sj$(nproc) -C contrib/postgres_fdw install
+
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+  grep VALGRINDERROR ci_base/postmaster.log
+  
+  mkdir -p ${install}
+)
+
+cd ${install} && (
+  test -d ./data || ./bin/initdb -D ./data -k
+      
+  export log=./data/postgresql.log
+  export conf=./data/postgresql.conf
+      
+#  echo "postgresql.conf ..."
+#  { 
+#    echo "enable_background_freezer_worker = on"
+#  } >> ${conf}
+  
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
+     
+  sed -n '/^log_min_messages/{=;p}' ${conf}
+  sed -n '/^log_min_error_statement/{=;p}' ${conf}
+  sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
+                  
+  ./bin/pg_ctl start -D ./data -l ${log}
+  ./bin/psql --pset=pager=off \
+              -d "postgres" \
+              -c "select pg_backend_pid(), version();"
+  # Не останавливаем для проведения installcheck
+  # ./bin/pg_ctl stop -D ./data
+)
+  
+cd ${build} && (
+  make -sj$(nproc) -C contrib/postgres_fdw installcheck
+  make -sj$(nproc) -C src/test/regress installcheck
+  make -sj$(nproc) -C src/test/recovery installcheck
+)
+
+cd ${home}
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
 
 
 
@@ -893,9 +994,14 @@ ln -s ~/.config/JetBrains/CLion2025.2/scratches/folder-test ~/pgpro
 
 
 
+-O0                     # Переменные не оптимизированы, можно менять в GDB
+-ggdb3                  # Максимум инфы для GDB (включая макросы #define)
+-fno-omit-frame-pointer # Полный backtrace без пропусков фреймов
+-g3                     # Отладочная информация максимального уровня
 
-
-
+CFLAGS="-O0 -ggdb3 -fno-omit-frame-pointer -g3
+ -Wdiscarded-qualifiers -Wunused-value -Werror=maybe-uninitialized
+ -Werror=format -Wreturn-type"
 
 
 
