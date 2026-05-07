@@ -1,7 +1,4 @@
 
-
-
-
 ### Sockets
 ```bash
 ss -xlp | grep .s.PGSQL.
@@ -13,6 +10,195 @@ ss -tulpn | grep :14886
 ### Guid
 ```bash
 cat /proc/sys/kernel/random/uuid
+```
+
+
+### Pro
+
+
+```bash
+# Build
+# ---------------------------------------------------------
+{
+  export repo=~/task/15002/ent-master;  
+  export branch=origin/15002-ent-master-rebase;
+  export patch=~/task/patches/15002-v0.patch;
+  export port=5432;
+}
+# ----------------------------------------------------------------------------------------------------------------------
+export build=${repo}/build
+export install=${build}/install
+
+mkdir -p ${repo} ${build} ${install}
+
+cd ${repo} && (
+  echo "repo : $(pwd)"
+  
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
+    (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
+    
+  (ls -A . 1>/dev/null 2>&1) && \
+    (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
+  
+  # git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f ${branch}
+  git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    
+  git apply --check --allow-empty ${patch} && (git apply --allow-empty ${patch} && echo "git apply ${patch}") || exit 0
+)
+
+cd ${build} && (
+  echo "configure ..."
+  CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -ggdb -Og -Wall" ${repo}/configure \
+    --enable-debug --enable-tap-tests --enable-cassert \
+    --prefix=$(pwd)/install --with-pgport=${port} \
+    --quiet
+  
+  echo "install ..."
+  make -sj$(nproc) install-world-bin
+)
+
+cd ${install} && (
+  test -d ./data || ./bin/initdb -D ./data -k
+      
+  export log=./data/postgresql.log
+  export conf=./data/postgresql.conf
+      
+  echo "postgresql.conf ..."
+  { 
+    echo "enable_background_freezer_worker = on"
+  } >> ${conf}
+  
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
+     
+  sed -n '/^log_min_messages/{=;p}' ${conf}
+  sed -n '/^log_min_error_statement/{=;p}' ${conf}
+  sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
+                  
+  ./bin/pg_ctl start -D ./data -l ${log}
+  ./bin/psql --pset=pager=off \
+              -d "postgres" \
+              -c "select pg_backend_pid(), version();"
+  # Не останавливаем для проведения installcheck
+  # ./bin/pg_ctl stop -D ./data
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+
+
+```bash
+# Build
+# ----------------------------------------------------------------------------------------------------------------------
+export repo=~/task/15002/ent-master  up=origin/15002-ent-master-rebase  port=5432  
+# ----------------------------------------------------------------------------------------------------------------------
+export patch=~/task/patches/15002-v0.patch
+# ----------------------------------------------------------------------------------------------------------------------
+mkdir -p ${repo}
+cd ${repo} && (
+  echo "repo : $(pwd)"
+  
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
+    (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
+    
+  (ls -A . 1>/dev/null 2>&1) && \
+    (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
+  
+  # git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f ${up}
+  git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    
+  git apply --check ${patch} && (git apply ${patch} && echo "git apply ${patch}") || exit 0
+    
+  mkdir -p build
+  cd build && (
+    echo "configure ..."
+    CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-ggdb -Og" ./../configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --prefix=$(pwd)/install --with-pgport=${port} \
+      --quiet
+    
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  
+    cd install && (
+      test -d ./data || ./bin/initdb -D ./data -k
+      
+      export log=./data/postgresql.log
+      export conf=./data/postgresql.conf
+      
+      echo "postgresql.conf ..."
+      { 
+        echo "enable_background_freezer_worker = on"
+      } >> ${conf}
+  
+      sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
+      sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
+     
+      sed -n '/^log_min_messages/{=;p}' ${conf}
+      sed -n '/^log_min_error_statement/{=;p}' ${conf}
+      sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
+                  
+      ./bin/pg_ctl start -D ./data -l ${log}
+      ./bin/psql --pset=pager=off \
+                 -d "postgres" \
+                 -c "select pg_backend_pid(), version();"
+      # Не останавливаем для проведения installcheck
+      # ./bin/pg_ctl stop -D ./data
+    )
+  ) 
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
+
+```bash
+# Check
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    echo "sleep 10s ... "
+    sleep 10
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    test -f ~/stop1 && exit 0;
+  done   
+)
+cd -
+rm ~/stop1
+coredumpctl --no-pager --since="2 minutes ago"
+```
+
+```bash
+# Restart
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/install/ && (
+  export log=./data/postgresql.log
+  ./bin/pg_ctl restart -D ./data -l ${log}
+)
+cd -
+ss -xlp | grep .s.PGSQL.
+```
+
+```bash
+# Stop
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/install/ && (./bin/pg_ctl stop -D ./data)
+cd -
 ```
 
 

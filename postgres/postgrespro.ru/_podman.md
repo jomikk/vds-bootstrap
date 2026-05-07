@@ -466,4 +466,95 @@ alias ssh-oracle='sshpass -p "ваш_пароль" ssh oracle-vm'
 >    IdentitiesOnly yes
 >  ```
 
+#### Ubuntu 26.04
 
+podman ps -a
+podman pull ubuntu:26.04
+
+podman run -it ubuntu:24.04
+
+```bash
+# update and upgrade VM
+sudo apt update -y; sudo apt upgrade -y;
+
+# on VM (ubuntu) add packages
+sudo apt install systemd-coredump build-essential gcc libreadline-dev zlib1g-dev flex bison gdb libxml2-dev libxslt-dev libssl-dev libxml2-utils xsltproc ccache pkg-config icu-devtools libicu-dev liblz4-dev libipc-run-perl git tmux mc micro libtool pandoc automake autotools-dev libevent-dev libunwind-dev libzstd-dev libldap2-dev tcl-dev libperl-dev python3-dev -y; 
+#libfuse-perl valgrind gettext systemtap-sdt-dev lcov -y;
+```
+
+gcc --version
+ gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+ Copyright (C) 2025 Free Software Foundation, Inc.
+ This is free software; see the source for copying conditions.  There is NO
+ warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+
+getconf GNU_LIBC_VERSION
+ glibc 2.43
+
+
+(ls -A . 1>/dev/null 2>&1) && \
+  (test -z "$(ls -A . )" && (git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . ))
+
+git clean -dfxq
+git reset --hard
+git checkout -f origin/ent-master 
+
+git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+
+
+
+CFLAGS="-std=gnu17 -Og -Wall" ./configure \
+--enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+--prefix=$(pwd)/install \
+--quiet
+
+make -sj$(nproc) install-world-bin
+
+
+```
+root@26cca6e841b3:/home/ubuntu/pg# make -sj$(nproc) install-world-bin
+compression.c: In function 'parse_compress_options':
+compression.c:458:13: warning: assignment discards 'const' qualifier from pointer target type [-Wdiscarded-qualifiers]
+458 |         sep = strchr(option, ':');
+|             ^
+compression.c: In function 'parse_compress_options':
+compression.c:458:13: warning: assignment discards 'const' qualifier from pointer target type [-Wdiscarded-qualifiers]
+458 |         sep = strchr(option, ':');
+|             ^
+zic.c: In function 'doabbr':
+zic.c:2638:16: warning: assignment discards 'const' qualifier from pointer target type [-Wdiscarded-qualifiers]
+2638 |         slashp = strchr(format, '/');
+|                ^
+pg_type.c: In function 'makeMultirangeTypeName':
+pg_type.c:980:18: warning: assignment discards 'const' qualifier from pointer target type [-Wdiscarded-qualifiers]
+980 |         rangestr = strstr(rangeTypeName, "range");
+|                  ^
+```
+
+так проблем нет
+root@26cca6e841b3:/home/ubuntu/pg# git clean -dfxq
+git reset --hard
+git checkout -f origin/ent-master
+HEAD is now at c86a6e64852 [DOC][PGPRO-17896]Update info related to pgpro_multiplan_local_cache view
+HEAD is now at c86a6e64852 [DOC][PGPRO-17896]Update info related to pgpro_multiplan_local_cache view
+root@26cca6e841b3:/home/ubuntu/pg#
+root@26cca6e841b3:/home/ubuntu/pg#
+root@26cca6e841b3:/home/ubuntu/pg# CFLAGS="-std=gnu17 -Og -Wall -Wno-discarded-qualifiers" ./configure \
+--enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+--prefix=$(pwd)/install \
+--quiet
+root@26cca6e841b3:/home/ubuntu/pg# make -sj$(nproc) install-world-bin
+
+
+root@26cca6e841b3:/home/ubuntu/pg# git clean -dfxq
+git reset --hard
+git checkout -f origin/ent-master
+HEAD is now at c86a6e64852 [DOC][PGPRO-17896]Update info related to pgpro_multiplan_local_cache view
+HEAD is now at c86a6e64852 [DOC][PGPRO-17896]Update info related to pgpro_multiplan_local_cache view
+
+root@26cca6e841b3:/home/ubuntu/pg# CFLAGS="-std=gnu17 -Og -Wall" ./configure \
+--enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+--prefix=$(pwd)/install \
+--quiet
+root@26cca6e841b3:/home/ubuntu/pg# make -sj$(nproc) install-world-bin
