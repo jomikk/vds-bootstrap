@@ -23,14 +23,15 @@ cat /proc/sys/kernel/random/uuid
   export repo=~/task/15002/ent-master;  
   export branch=origin/15002-ent-master-rebase;
   export patch=~/task/patches/15002-v0.patch;
+
+  export build=${repo}/build
+  export install=${build}/install
+  
   export port=5432;
+  
+  mkdir -p ${repo};
 }
-# ----------------------------------------------------------------------------------------------------------------------
-export build=${repo}/build
-export install=${build}/install
-
-mkdir -p ${repo} ${build} ${install}
-
+ 
 cd ${repo} && (
   echo "repo : $(pwd)"
   
@@ -48,17 +49,21 @@ cd ${repo} && (
   git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
     
   git apply --check --allow-empty ${patch} && (git apply --allow-empty ${patch} && echo "git apply ${patch}") || exit 0
+  
+  mkdir -p ${build}
 )
-
+  
 cd ${build} && (
   echo "configure ..."
   CC='/usr/bin/gcc-15' CFLAGS="-std=gnu17 -ggdb -Og -Wall" ${repo}/configure \
     --enable-debug --enable-tap-tests --enable-cassert \
-    --prefix=$(pwd)/install --with-pgport=${port} \
+    --prefix=${install} --with-pgport=${port} \
     --quiet
   
   echo "install ..."
   make -sj$(nproc) install-world-bin
+  
+  mkdir -p ${install}
 )
 
 cd ${install} && (
@@ -67,10 +72,10 @@ cd ${install} && (
   export log=./data/postgresql.log
   export conf=./data/postgresql.conf
       
-  echo "postgresql.conf ..."
-  { 
-    echo "enable_background_freezer_worker = on"
-  } >> ${conf}
+#  echo "postgresql.conf ..."
+#  { 
+#    echo "enable_background_freezer_worker = on"
+#  } >> ${conf}
   
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
   sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
