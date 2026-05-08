@@ -33,10 +33,11 @@ gcc --version
   export repo=~/task/15002/ent-master;
   export build=${repo}/build;
   export install=${build}/install;
+  export data=${install}/data;
   
   export branch=origin/15002-ent-master-rebase;
   
-  export patch=~/task/patches/15002-v0.patch;  
+  export patch=~/task/patch/15002-v0.patch;  
   export port=5432;
   
   export home=$(pwd);
@@ -65,52 +66,59 @@ cd ${repo} && (
 )
   
 cd ${build} && (
+  echo "build : $(pwd)"
   echo "configure ..."
   # CC='/usr/bin/gcc-15' 
   CFLAGS="-std=gnu17 -ggdb -Og -Wall" ${repo}/configure \
     --enable-debug --enable-tap-tests --enable-cassert \
     --prefix=${install} --with-pgport=${port} \
     --quiet
-  
+
   echo "install ..."
   make -sj$(nproc) install-world-bin
+  make -sj$(nproc) -C src/test/modules/injection_points install
   make -sj$(nproc) -C contrib/postgres_fdw install
 
-  make -sj$(nproc) -C contrib/postgres_fdw check
+  # make -sj$(nproc) -C contrib/postgres_fdw check
   
   mkdir -p ${install}
 )
 
 cd ${install} && (
-  test -d ./data || ./bin/initdb -D ./data -k
+  echo "install : $(pwd)"
+  test -d ${data} || ./bin/initdb -D ${data} -k
       
-  export log=./data/postgresql.log
-  export conf=./data/postgresql.conf
+  log=${data}/postgresql.log
+  conf=${data}/postgresql.conf
       
-#  echo "postgresql.conf ..."
-#  { 
-#    echo "enable_background_freezer_worker = on"
-#  } >> ${conf}
-  
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
   sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
      
   sed -n '/^log_min_messages/{=;p}' ${conf}
   sed -n '/^log_min_error_statement/{=;p}' ${conf}
-  sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
                   
-  ./bin/pg_ctl start -D ./data -l ${log}
+  ./bin/pg_ctl start -D ${data} -l ${log}
   ./bin/psql --pset=pager=off \
               -d "postgres" \
               -c "select pg_backend_pid(), version();"
   # Не останавливаем для проведения installcheck
-  # ./bin/pg_ctl stop -D ./data
+  # ./bin/pg_ctl stop -D ${data}
 )
   
 cd ${build} && (
+  echo "build : $(pwd)"
+  
+  echo "installcheck : contrib/postgres_fdw ... "  
   make -sj$(nproc) -C contrib/postgres_fdw installcheck
+  
+  echo "installcheck : src/test/regress ... "
   make -sj$(nproc) -C src/test/regress installcheck
+  
+  echo "installcheck : src/test/recovery ... "
   make -sj$(nproc) -C src/test/recovery installcheck
+  
+  echo "installcheck : src/test/* ... "
+  make -sj$(nproc) -C src/test/ installcheck
 )
 
 cd ${home}
@@ -129,6 +137,7 @@ coredumpctl list | grep $(date +%Y-%m-%d)
   export repo=~/task/15002/ent-master;
   export build=${repo};
   export install=${build}/install;
+  export data=${install}/data;
   
   export branch=origin/15002-ent-master-rebase;
   
@@ -181,29 +190,23 @@ cd ${build} && (
 )
 
 cd ${install} && (
-  test -d ./data || ./bin/initdb -D ./data -k
+  test -d ${data} || ./bin/initdb -D ${data} -k
       
-  export log=./data/postgresql.log
-  export conf=./data/postgresql.conf
+  log=${data}/postgresql.log
+  conf=${data}/postgresql.conf
       
-#  echo "postgresql.conf ..."
-#  { 
-#    echo "enable_background_freezer_worker = on"
-#  } >> ${conf}
-  
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
   sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
      
   sed -n '/^log_min_messages/{=;p}' ${conf}
   sed -n '/^log_min_error_statement/{=;p}' ${conf}
-  sed -n '/^enable_background_freezer_worker/{=;p}' ${conf}
                   
-  ./bin/pg_ctl start -D ./data -l ${log}
+  ./bin/pg_ctl start -D ${data} -l ${log}
   ./bin/psql --pset=pager=off \
               -d "postgres" \
               -c "select pg_backend_pid(), version();"
   # Не останавливаем для проведения installcheck
-  # ./bin/pg_ctl stop -D ./data
+  # ./bin/pg_ctl stop -D ${data}
 )
   
 cd ${build} && (
