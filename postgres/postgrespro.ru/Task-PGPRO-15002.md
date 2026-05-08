@@ -43,7 +43,7 @@ gcc --version
   export home=$(pwd);
   mkdir -p ${repo};
 }
- 
+
 cd ${repo} && (
   echo "repo : $(pwd)"
   
@@ -70,7 +70,7 @@ cd ${build} && (
   echo "configure ..."
   # CC='/usr/bin/gcc-15' 
   CFLAGS="-std=gnu17 -ggdb -Og -Wall" ${repo}/configure \
-    --enable-debug --enable-tap-tests --enable-cassert \
+    --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
     --prefix=${install} --with-pgport=${port} \
     --quiet
 
@@ -108,24 +108,27 @@ cd ${install} && (
 cd ${build} && (
   echo "build : $(pwd)"
   
-  echo "installcheck : contrib/postgres_fdw ... "  
-  make -sj$(nproc) -C contrib/postgres_fdw installcheck
-  
-  echo "installcheck : src/test/regress ... "
-  make -sj$(nproc) -C src/test/regress installcheck
-  
-  echo "installcheck : src/test/recovery ... "
-  make -sj$(nproc) -C src/test/recovery installcheck
+#  echo "installcheck : contrib/postgres_fdw ... "  
+#  make -sj$(nproc) -C contrib/postgres_fdw installcheck
+#  
+#  echo "installcheck : src/test/regress ... "
+#  make -sj$(nproc) -C src/test/regress installcheck
+#  
+#  echo "installcheck : src/test/recovery ... "
+#  make -sj$(nproc) -C src/test/recovery installcheck
+#  
+# Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+#  echo "installcheck : src/test/* ... "
+#  make -sj$(nproc) -C src/test/ installcheck
   
   echo "installcheck : src/test/* ... "
-  make -sj$(nproc) -C src/test/ installcheck
+  make -s -C src/test/ installcheck
 )
 
 cd ${home}
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
-
 
 
 ### Valgrind
