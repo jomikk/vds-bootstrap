@@ -2,6 +2,125 @@
 # Notes by build of postgres.
 
 
+## Clone.
+
+[GitHub](https://github.com/postgres/postgres)
+
+[Postgresql](https://www.postgresql.org/)
+
+Need SSH key on repo [PostgresPro](https://git.postgrespro.ru/pgpro-dev/postgrespro)
+
+## Build GCC a 64-bit-only compiler then configure with --disable-multilib
+
+https://github.com/gcc-mirror/gcc.git
+https://gcc.gnu.org/wiki/InstallingGCC
+
+```bash
+git clone git@github.com:gcc-mirror/gcc.git ./gcc-mirror/gcc
+```
+
+```bash
+# Поиск тегов с отметкой о релизе версии 1[0-9]
+git --no-pager tag --list | grep ^releases/gcc-1[0-9].
+
+# Пример переключения на ветку
+git checkout -f -B build releases/gcc-13.4.0
+
+```
+
+```bash
+# Каждый путь из $PATH выводится в отдельной строке,происходит замена разделителя : на управляющий символ - перевод строки \n
+echo $PATH | sed 's/:/\n/g'
+```
+
+## Git.
+
+```bash
+# Список веток удаленного репозитория
+git branch -r
+
+# Список тегов удаленного репозитория
+git tag --list 
+
+# Список тегов с аннотациями
+git tag -n
+
+# Список из -n коммитов на указанной ветке 
+# %h - короткий хеш (7 символов)
+# %H - полный хеш (40 символов)
+# %ad - дата коммита
+# %an - имя автора
+# %s - описание коммита
+# %cd - дата коммитера
+# %cn - имя коммитера
+git log origin/<BRANCH> -n 20 --pretty=format:"%H %ad %an: %s" --date=iso
+
+git log -n 20 --pretty=format:"%H %ad %an: %s" --date=iso
+
+# на теге
+git rev-list <TAG> -n 1 --pretty=format:"%H %ad %an: %s" --date=iso
+
+# Только хэш коммит, на который указывает тег
+git rev-list -n 1 <TAG>  
+
+# Основной способ - поиск по всем веткам
+git branch -a --contains <commit-hash>
+
+# Поиск только в локальных ветках
+git branch --contains <commit-hash>
+
+# Поиск только в удаленных ветках
+git branch -r --contains <commit-hash>
+
+# обновит список удаленных веток и удалит ссылки на ветки, которые уже были удалены на remote
+git fetch --prune
+
+# Хэш коммита для головы репозитория
+git rev-parse HEAD
+
+# Если git status сильно загрязнен, то можно посмтореть что можно очистить
+git clean -fdn
+
+# Скорректировать гит echo "build/" >> .gitignore или do-git gitignore и очистить
+git clean -fd
+
+# Принудительно показать diff как текст
+git diff --text src/Makefile.global.in
+
+# Или игнорировать бинарность
+git diff --no-index --text a/src/Makefile.global.in b/src/Makefile.global.in
+```
+
+[blame](https://git.postgrespro.ru/pgpro-dev/postgrespro/-/blame/8d8935bf63472b70fc200cf8906402c3c56efafe/src/bin/pg_upgrade/t/002_pg_upgrade.pl)
+
+Checking socket connections:
+```bash
+# Посмотреть активные sockets
+ss -xlp | grep postgres
+
+ss -xlp | grep .s.PGSQL.
+
+# Проверить существование socket файла
+test -S /var/run/postgresql/.s.PGSQL.5432 && echo "Socket exists"
+
+# Подключиться через socket
+pg_isready -h /var/run/postgresql -p 5432
+```
+
+```bash
+# Проверить действительно ли порт свободен
+ss -tulpn | grep 51079
+netstat -tulpn | grep 51079
+
+# Поиск зависшего socket файл
+sudo find / -name '.s.PGSQL.*'
+```
+
+
+## Pro
+
+
+
 ```bash
 # ----------------------------------------------------------------------------------------------------------------------
 export repo=~/task/17384/ent-master  up=origin/17384-ent-master  port=5432  patch=~/task/17384/patch/test-v4.patch
@@ -81,179 +200,7 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 
 
 
-## Clone.
-
-[GitHub](https://github.com/postgres/postgres)
-
-```bash
-   cd \
-&& cd Development/Repo/github.com/ \
-&& git clone git@github.com:postgres/postgres.git ./postgres/postgres
-```
-
-[Postgresql](https://www.postgresql.org/)
-
-Need SSH key on repo [PostgresPro](https://git.postgrespro.ru/pgpro-dev/postgrespro)
-
-```bash
-   cd \
-&& cd Development/Repo/git.postgrespro.ru \
-&& git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git ./pgpro-dev/postgrespro \
-&& cd gcc-mirror/gcc
-```
-
-
-## Build GCC a 64-bit-only compiler then configure with --disable-multilib
-
-https://github.com/gcc-mirror/gcc.git
-https://gcc.gnu.org/wiki/InstallingGCC
-
-```bash
-   cd \
-&& cd Development/Repo/github.com/ \
-&& git clone git@github.com:gcc-mirror/gcc.git ./gcc-mirror/gcc
-```
-
-```bash
-cd && cd Development/Repo/github.com/gcc-mirror/gcc && git --no-pager tag --list | grep ^releases/gcc-1[0-9].
-```
-
-```bash
-tag=releases/gcc-13.4.0
-
-cd && cd Development/Repo/github.com/gcc-mirror/gcc && repo=$(pwd)
-
-git checkout -f -B build "${tag}"
-
-./contrib/download_prerequisites
-
-mkdir -p ${tag}
-
-cd ${tag}
-
-"${repo}"/configure --disable-multilib --enable-languages=c,c++,go
-
-make
-
-# to usr/local/bin
-sudo make install
-```
-
-```bash
-$ echo $PATH | sed 's/:/\n/g'
-
-/home/jomikk/Development/JetBrains/CLion/clion-2025.2/bin/
-/home/jomikk/Development/JetBrains/PyCharm/pycharm-community-2025.2.0.1/bin
-/home/jomikk
-/home/jomikk/Development/JetBrains/CLion/clion-2025.2/bin/
-/home/jomikk/Development/JetBrains/PyCharm/pycharm-community-2025.2.0.1/bin
-/home/jomikk
-/home/jomikk/.local/bin
-/home/jomikk/bin
-/usr/share/Modules/bin
-/usr/lib64/ccache
-/usr/local/bin
-/usr/bin
-/bin
-/usr/local/sbin
-/usr/sbin
-/sbin
-```
-
-## Git.
-
-```bash
-# Список веток удаленного репозитория
-git branch -r
-
-# Список тегов удаленного репозитория
-git tag --list 
-
-# Список тегов с аннотациями
-git tag -n
-
-# Список из -n коммитов на указанной ветке 
-# %h - короткий хеш (7 символов)
-# %H - полный хеш (40 символов)
-# %ad - дата коммита
-# %an - имя автора
-# %s - описание коммита
-# %cd - дата коммитера
-# %cn - имя коммитера
-git log origin/<BRANCH> -n 20 --pretty=format:"%H %ad %an: %s" --date=iso
-
-git log -n 20 --pretty=format:"%H %ad %an: %s" --date=iso
-
-# на теге
-git rev-list <TAG> -n 1 --pretty=format:"%H %ad %an: %s" --date=iso
-
-# Только хэш коммит, на который указывает тег
-git rev-list -n 1 <TAG>  
-
-# Основной способ - поиск по всем веткам
-git branch -a --contains <commit-hash>
-
-# Поиск только в локальных ветках
-git branch --contains <commit-hash>
-
-# Поиск только в удаленных ветках
-git branch -r --contains <commit-hash>
-
-# обновит список удаленных веток и удалит ссылки на ветки, которые уже были удалены на remote
-git fetch --prune
-
-
-jomikk@fedora:postgres$ git log -1 --pretty=format:"%H"
-5e2f3df49d4298c6097789364a5a53be172f6e85
-jomikk@fedora:postgres$ git rev-parse HEAD
-5e2f3df49d4298c6097789364a5a53be172f6e85
-jomikk@fedora:postgres$ git log -1 --pretty=format:"%h"
-5e2f3df49d4
-jomikk@fedora:postgres$ git branch -r --contains 5e2f3df49d4298c6097789364a5a53be172f6e85
-  origin/REL_17_STABLE
-jomikk@fedora:postgres$ 
-
-
-# Если git status сильно загрязнен, то можно посмтореть что можно очистить
-git clean -fdn
-
-# Скорректировать гит echo "build/" >> .gitignore или do-git gitignore и очистить
-git clean -fd
-
-# Принудительно показать diff как текст
-git diff --text src/Makefile.global.in
-
-# Или игнорировать бинарность
-git diff --no-index --text a/src/Makefile.global.in b/src/Makefile.global.in
-```
-
-[blame](https://git.postgrespro.ru/pgpro-dev/postgrespro/-/blame/8d8935bf63472b70fc200cf8906402c3c56efafe/src/bin/pg_upgrade/t/002_pg_upgrade.pl)
-
-Checking socket connections:
-```bash
-# Посмотреть активные sockets
-ss -xlp | grep postgres
-
-ss -xlp | grep .s.PGSQL.
-
-# Проверить существование socket файла
-test -S /var/run/postgresql/.s.PGSQL.5432 && echo "Socket exists"
-
-# Подключиться через socket
-pg_isready -h /var/run/postgresql -p 5432
-```
-
-```bash
-# Проверить действительно ли порт свободен
-ss -tulpn | grep 51079
-netstat -tulpn | grep 51079
-
-# Поиск зависшего socket файл
-sudo find / -name '.s.PGSQL.*'
-```
-
-
-## Note by version GCC.
+## GCC.
 
 Check version GCC by OS:
 ```bash
@@ -314,43 +261,9 @@ $ CFLAGS='-std=c17' ./../configure --prefix=<...> <...>
 ### .bashrc
 
 ```bash
-cp -f ${PPG_NOTES}/bash/.bashrc ${HOME}/.bashrc && source .bashrc
-
 # Show body of function from .bashrc as help
-declare -f my-func
+declare -f <my-func>
 ```
-
-Base settings:
-```bash
-# Export
-# ---------------------------------------------------------------------------------------------------------------------
-export PG_GIT=$HOME/Development/Repo/github.com/postgres/postgres
-
-export PPG_GIT=$HOME/Development/Repo/git.postgrespro.ru/pgpro-dev/postgrespro
-
-export PPG_NOTES=$HOME/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru
-
-export MAKEFILES2=$PPG_NOTES/makefiles
-
-export PATCHES=$PPG_NOTES/patches
-
-
-export PG_SRV=$HOME/Development/Postgres
-
-
-# Alias
-# ---------------------------------------------------------------------------------------------------------------------
-alias vgit="cd ${PG_GIT}"
-alias pgit="cd ${PPG_GIT}"
-
-alias notes="cd ${PPG_NOTES}"
-
-alias mk="cp -f ${MAKEFILES2}/*.mk . "
-
-alias node='cd "build/$(git rev-parse HEAD)/$(cat .node)/Code"'
-```
-
-
 
 #### Notes
 ```
@@ -367,18 +280,10 @@ alias node='cd "build/$(git rev-parse HEAD)/$(cat .node)/Code"'
 # 
 ```
 
-
-Использование папки build при применении configure приводит к уваеличению вложенности (рекурсии) этой папки после каждого конфигурирования
-```
-export PG_BUILD=$PG_GIT/build
-alias pgbld="(test -d ${PG_BUILD} || mkdir ${PG_BUILD}) && cd ${PG_BUILD}"
-```
-
-
-
 ## Bug
 
 ```text
+# Использование папки build при применении configure приводит к увеличению вложенности (рекурсии) этой папки после каждого конфигурирования
 
 На любой ветке, включая 
 $ git log origin/REL_18_STABLE -n 1
@@ -425,18 +330,14 @@ $ find . -name "master*" -type d
 ```
 
 
-Стакан чтобы сделать дату создания текущей
-```bash
-cat configure > configure.buffre && rm -f configure && mv configure.buffre configure && chmod +x configure
 
+```bash
+# Скрипт - стакан, делает дату создания текущей
+cat configure > configure.buffre && rm -f configure && mv configure.buffre configure && chmod +x configure
 cat config.status > config.status.buffre && rm -f config.status && mv config.status.buffre config.status && chmod +x config.status
 
-
 make -q Makefile && echo 'Nothing to be done for - Makefile' || echo 'need re-configure'
-
 ```
-alias pgbld="(test -d ${PG_BLD} || mkdir ${PG_BLD}) && cd ${PG_BLD}"
-
 
 ```text
 Разницы доступности макросов asm и __asm__ регулируется настройками компилятора и стандартами
@@ -445,13 +346,12 @@ alias pgbld="(test -d ${PG_BLD} || mkdir ${PG_BLD}) && cd ${PG_BLD}"
 -std=c99        # Строгий C99 - asm недоступен, доступен __asm__
 -std=gnu99      # GNU расширения - asm доступен
 -fno-asm        # Явно отключить asm
-
 ```
 
 
 ```text
+$ ls -la /usr/bin | grep gcc
 
-jomikk@fedora:~$ ls -la /usr/bin | grep gcc
 lrwxrwxrwx   1 root root            3 Aug  8 03:00 cc -> gcc
 lrwxrwxrwx   1 root root           21 Sep 23 13:54 gcc -> /etc/alternatives/gcc
 -rwxr-xr-x   2 root root      1188728 Feb 10  2025 gcc-14
