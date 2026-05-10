@@ -123,10 +123,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-17384 - [background_freezer] Реализовать два варианта поведения при проблемах с UDP-сокетом
-[PGPRO-17384](https://jira.postgrespro.ru/browse/PGPRO-17384)
-> 
-
 #### PGPRO-15002 - [ЦОКР (Казначейство)] SVAP. Ситуация с подменой данных через FDW
 [PGPRO-15002](https://jira.postgrespro.ru/browse/PGPRO-15002)
 >
@@ -156,6 +152,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-17384 - [background_freezer] Реализовать два варианта поведения при проблемах с UDP-сокетом
+[PGPRO-17384](https://jira.postgrespro.ru/browse/PGPRO-17384)
+> Ok, 2026-05-04
 
 #### PGPRO-18189 - [gbtree] Большое потребление памяти на операции update на секционированной таблице с глобальным индексом.
 [PGPRO-18189](https://jira.postgrespro.ru/browse/PGPRO-18189)

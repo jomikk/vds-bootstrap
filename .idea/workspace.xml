@@ -19,40 +19,12 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-time-zone.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg_log_backend_memory_contexts.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/data_source_mapping.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/data_source_mapping.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/sqldialects.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/sqldialects.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/gdb/gdb.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg_settings-gucs.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15002.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15002.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_build-of-farm.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-build-farm.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_build-of-postgres.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-build.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_hypothesis_check.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/hypothesis-check.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_interdb_jp.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/interdb-jp.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_onboarding-qa.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/onboarding-qa.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_pg_settings.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg_settings.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_pg_syntax-diagrams.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-syntax-diagrams.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_qemu.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qemu/qemu.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_repo.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/repo.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/break_udp.stp" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/gdb/break_udp.stp" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/close_fd9.bt" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/gdb/close_fd9.bt" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/pgsql-hackers.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgsql-hackers.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/guc_tables-ent-17.c" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/guc_tables.c" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.d2.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.init.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.readme" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.sh" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/pgpro-13400.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13400/task-pgpro-13400.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/Task-PGPRO-13785.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/oracle23i-free.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/pg-examples-lang.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/pg_vanilla-17.2_localhost.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-13785/task-pgpro-13785-jomikk--altlinux-11-20639.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgpro-16263/std-data.sql" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/~PPEM_README.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/ppem-readme.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-build.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-build.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg_settings.md" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -497,7 +469,7 @@
       <workItem from="1778094512281" duration="7693000" />
       <workItem from="1778131864551" duration="20704000" />
       <workItem from="1778217524826" duration="10530000" />
-      <workItem from="1778398865365" duration="12673000" />
+      <workItem from="1778398865365" duration="16637000" />
     </task>
     <servers />
   </component>
