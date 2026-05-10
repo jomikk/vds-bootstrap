@@ -49,10 +49,7 @@ if ! [[ "$PATH" =~ "$HOME/$CL:$HOME/$PY:$HOME" ]]; then
 fi
 export PATH
 
-
-export PPG_NOTES=$HOME/Development/Repo/github.com/jomikk/notes-by/postgres/postgrespro.ru
-
-export PG_SRV=$HOME/Development/Postgres
+export notes=$HOME/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru
 
 # Alias
 # ---------------------------------------------------------------------------------------------------------------------
@@ -60,8 +57,6 @@ alias c='clear'
 
 alias cl='nohup clion.sh &'
 alias py='nohup pycharm.sh &'
-
-alias frm='ssh tstfrm5'
 
 # notes-by to git it is - add and commit all, push
 alias ntg='cd && cd repo/github.com/jomikk/notes-by && git add -A && git commit -am  "add notes by onboarding qa" &&  git push'
@@ -77,3 +72,5 @@ export PATH=$ORACLE_HOME/bin:$PATH
 export TNS_ADMIN=$ORACLE_HOME/lib/network/admin
 
 source .bashrc_postgres
+export GOROOT=/usr/local/go
+export PATH=$PATH:$GOROOT/bin
