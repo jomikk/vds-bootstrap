@@ -36,15 +36,15 @@ sudo apt install systemd-coredump build-essential gcc libreadline-dev zlib1g-dev
 ```
 
 ```bash
-# Копирование с хоста на ВМ
+# Копирование файла pgpro-build.sh с хоста на ВМ
 sshpass -p 'packer' scp ${notes}/bash/pgpro-build.sh packer@10.5.56.57:~/upload
 
-# Изменяем 
+# Делаем файл pgpro-build.sh на ВМ исполняемым 
 sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/pgpro-build.sh; ls -la ~/upload;"
 ```
 
 ```bash
-# Из ВМ можно запустить скрипт сборки БД:
+# На ВМ можно запустить скрипт сборки БД:
 ~/upload/pgpro-build.sh
 ```
 
@@ -61,7 +61,7 @@ watch -n 1 "ls -hla upload/$(ls -a -1 upload/ | grep r2_cred)"
 ```
 
 ```text
-Ошибка на ВМ:
+Ошибка на ВМ (недостаточно места на носителе ВМ.):
 
 r2_cred_debt.dmp.gz
 3.52G  46%    7.54MB/s    0:08:40  rsync: [receiver] write failed on "/home/packer/upload/r2_cred_debt.dmp.gz": No space left on device (28)
@@ -141,6 +141,108 @@ sed -n '1,20p' ~/upload/r2_cred_debt.dmp
 #     c_vid_debt numeric(38,0),
 #     c_summa numeric(17,2),
 #     c_currency numeric(38,0),
+```
+
+
+
+### tmux.
+
+Внутри ВМ на ферме необходимо работа только в **tmux**
+
+[man tmux](https://manpages.ubuntu.com/manpages/focal/man1/tmux.1.html)
+
+[Шпаргалка по работе с Tmux (терминальный мультиплексор)](https://habr.com/ru/articles/327630/)
+
+```bash
+# Ubuntu
+sudo apt-get install tmux -y
+# Fedora/RED OS
+sudo dnf install tmux -y
+```
+
+```bash
+# Создать новую сессию:
+tmux new-session -s <имя>
+```
+
+```bash
+# Отключиться  от сессии ( [ctrl] + [b],[d] ):
+tmux detach
+```
+
+```bash
+# Подключится к сессии:
+tmux attach -t <имя>
+tmux a -t <имя>
+```
+
+Не делать ```exit ``` для выхода из сессии, это закроет сессию все запущенные под ней процессы будут завершены.
+
+
+```bash
+# Внутри сессии
+
+# Просмотр всех настроек:
+tmux show-options -g
+# Установить лимит в 50000 строк 
+tmux set-option history-limit 50000
+# Включить мышь для скроллинга
+tmux set-option mouse on 
+# Войти в режим копирования (прокрутки) ( [ctrl] + [b], [, затем используя PageUp/PageDown или стрелки
+# Выйти из режима копирования [q] или [Esc]
+```
+
+```bash
+# Настройки tmux через файл конфигурации
+cat > ~/.tmux.conf << EOF
+set -g history-limit 50000      # 50 тысяч строк истории
+set -g mouse on                 # Включить мышь для скроллинга
+EOF
+
+tmux source-file ~/.tmux.conf
+```
+
+
+```bash
+#!/bin/bash
+
+# Создаем сессию
+tmux new-session -d -s multi_session
+
+# Делим окно на 4 панели
+tmux split-window -v
+tmux split-window -h
+tmux select-pane -t 0
+tmux split-window -h
+
+# Запускаем команды в каждой панели
+commands=$(cat << 'EOF'
+echo "hello 1"
+read
+EOF
+)
+
+tmux send-keys -t 0 "$commands" C-m
+
+tmux send-keys -t 1 'echo "hello 2"; read;'  
+tmux send-keys -t 2 'echo "hello 3"; read;'
+tmux send-keys -t 3 'echo "hello 4"; read;'
+
+# Подключаемся к сессии
+# tmux attach-session -t multi_session
+
+Основные команды для перехода: 
+Ctrl+b + ← (стрелка влево) — перейти в левую панель.
+Ctrl+b + → (стрелка вправо) — перейти в правую панель.
+Ctrl+b + ↑ (стрелка вверх) — перейти в верхнюю панель.
+Ctrl+b + ↓ (стрелка вниз) — перейти в нижнюю панель.
+Для чего нужны эти команды: 
+Перемещение фокуса: После нажатия префиксной клавиши Ctrl+b, tmux ожидает дальнейшую команду. Клавиша со стрелкой указывает tmux, в какую именно из смежных панелей нужно переместить курсор (активный фокус).
+Порядок действий: Сначала нажмите и отпустите префиксную клавишу (например, Ctrl+b), а затем сразу же нажмите клавишу со стрелкой, чтобы выбрать нужную панель.
+	&& cp -far src  $${DIR}/ \
+	&& cp -far config  $${DIR} /\
+	&& cp -far contrib  $${DIR}/ \
+	&& cp -far doc  $${DIR}/ \
 ```
 
 
