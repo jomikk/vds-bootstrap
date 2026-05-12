@@ -12,18 +12,19 @@
 '
 {
   export hub='v'
-  export repo=~/task/0/vanilla/;
+  export repo=~/task/0/vanilla;
   # Вариант, когда директория сборки отделена от директории депозитария.
-  # export build=${repo}/build;
+  export build=${repo}/build;
   # Вариант, когда сборка применима и для применения .ci c Valgrind
-  export build=${repo};
+  # export build=${repo};
 
   export install=${build}/install;
   export data=${install}/data;
 
   export branch=origin/master;
 
-  export patch=${notes}/patch/task/empty.patch;
+  export patch=${notes}/patch/jmk/v1-itself.patch;
+  # export patch=${notes}/patch/task/empty.patch;
   # export patch=~/upload/empty.patch;
   export port=54321;
 
@@ -134,8 +135,8 @@ cd ${build} && (
 
   # Примеры тестов для запуска после сборки.
 
-  echo "installcheck : contrib/postgres_fdw ... "
-  make -sj$(nproc) -C contrib/postgres_fdw installcheck
+#  echo "installcheck : contrib/postgres_fdw ... "
+#  make -sj$(nproc) -C contrib/postgres_fdw installcheck
 
 #  echo "installcheck : src/test/regress ... "
 #  make -sj$(nproc) -C src/test/regress installcheck
