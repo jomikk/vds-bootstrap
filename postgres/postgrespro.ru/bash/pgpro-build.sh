@@ -70,7 +70,7 @@ cd ${build} && (
     --quiet
   # ----------------------------------------------------------------------------------------------------------------
   # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
-  # CC='gcc -m32' CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" LDFLAGS="-m32" ${repo}/configure \
+  # CC='gcc -m32' CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" LDFLAGS="-m32" CPPFLAGS="-DUSE_VALGRIND" ${repo}/configure \
   #   --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
   #   --without-readline --without-zlib --without-icu \
   #   --prefix=${install} --with-pgport=${port} \
@@ -92,7 +92,7 @@ cd ${install} && (
 
   log=${data}/postgresql.log
   conf=${data}/postgresql.conf
-  hba=./data/pg_hba.conf
+  hba=${data}/pg_hba.conf
 
   echo 'postgresql.conf ...'
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
