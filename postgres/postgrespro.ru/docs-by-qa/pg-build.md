@@ -133,7 +133,11 @@ sudo find / -name '.s.PGSQL.*'
 '
 {
   export repo=~/task/0/ent-master;
-  export build=${repo}/build;
+  # Вариант, когда директория сборки отделена от директории депозитария.
+  # export build=${repo}/build;
+  # Вариант, когда сборка применима и для применения .ci c Valgrind
+  export build=${repo};
+  
   export install=${build}/install;
   export data=${install}/data;
   
@@ -175,18 +179,22 @@ cd ${repo} && (
 cd ${build} && (
   echo "build : $(pwd)"
   echo "configure ..."
+  : '
+      -Og -- Отладка с умеренной оптимизацией (рекомендуется для GDB)
+      -O0 -- Полное отключение оптимизации (медленнее, но точнее отладка)
+  ' 
   # -------------------------------------------------------------------------------------------------------------------
-  CFLAGS="-std=gnu17 -ggdb -Og -Wall" ${repo}/configure \
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" ${repo}/configure \
     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
     --prefix=${install} --with-pgport=${port} \
     --quiet
   # ----------------------------------------------------------------------------------------------------------------
   # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
-  # CC='gcc -m32' CFLAGS="-std=gnu17 -m32  -ggdb -Og -O0 -Wall" LDFLAGS="-m32" ${repo}/configure \
+  # CC='gcc -m32' CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" LDFLAGS="-m32" ${repo}/configure \
   #   --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
   #   --without-readline --without-zlib --without-icu \
   #   --prefix=${install} --with-pgport=${port} \
-  #   --quiet   
+  #   --quiet
 
   echo "install ..."
   make -sj$(nproc) install-world-bin
@@ -222,6 +230,8 @@ cd ${install} && (
 cd ${build} && (
   echo "build : $(pwd)"
   
+  # Примеры тестов для запуска после сборки.
+  
 #  echo "installcheck : contrib/postgres_fdw ... "  
 #  make -sj$(nproc) -C contrib/postgres_fdw installcheck
 #  
@@ -235,8 +245,10 @@ cd ${build} && (
 #  echo "installcheck : src/test/* ... "
 #  make -sj$(nproc) -C src/test/ installcheck
   
-  echo "installcheck : src/test/* ... "
-  make -s -C src/test/ installcheck
+# Получаем выполнение тестов в один потоко
+#  echo "installcheck : src/test/* ... "
+#  make -s -C src/test/ installcheck
+
 )
 
 cd ${home}

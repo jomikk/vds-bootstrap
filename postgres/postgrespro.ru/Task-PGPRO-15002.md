@@ -39,7 +39,12 @@ gcc --version
 '
 {
   export repo=~/task/15002/ent-master;
-  export build=${repo}/build;
+  
+  # Вариант, когда директория сборки отделена от директории депозитария.
+  # export build=${repo}/build;
+  # Вариант, когда сборка применима и для применения .ci c Valgrind
+  export build=${repo};
+  
   export install=${build}/install;
   export data=${install}/data;
   
@@ -62,7 +67,7 @@ cd ${repo} && (
   (ls -A . 1>/dev/null 2>&1) && \
     (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
   
-  # git fetch --all
+  git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f ${branch}
@@ -77,7 +82,7 @@ cd ${build} && (
   echo "build : $(pwd)"
   echo "configure ..."
   # CC='/usr/bin/gcc-15' 
-  CFLAGS="-std=gnu17 -ggdb -Og -Wall" ${repo}/configure \
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" ${repo}/configure \
     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
     --prefix=${install} --with-pgport=${port} \
     --quiet
@@ -116,21 +121,32 @@ cd ${install} && (
 cd ${build} && (
   echo "build : $(pwd)"
   
-#  echo "installcheck : contrib/postgres_fdw ... "  
-#  make -sj$(nproc) -C contrib/postgres_fdw installcheck
-#  
+  # Примеры тестов для запуска после сборки.
+  
+  echo "installcheck : contrib/postgres_fdw ... "  
+  make -sj$(nproc) -C contrib/postgres_fdw installcheck
+
 #  echo "installcheck : src/test/regress ... "
 #  make -sj$(nproc) -C src/test/regress installcheck
-#  
+ 
 #  echo "installcheck : src/test/recovery ... "
 #  make -sj$(nproc) -C src/test/recovery installcheck
-#  
-# Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+  
+   # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
 #  echo "installcheck : src/test/* ... "
 #  make -sj$(nproc) -C src/test/ installcheck
   
+   # Получаем выполнение тестов в один потоко
   echo "installcheck : src/test/* ... "
   make -s -C src/test/ installcheck
+
+  # Тесты под Valgrind
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+  grep VALGRINDERROR ci_base/postmaster.log
+
 )
 
 cd ${home}
@@ -182,7 +198,7 @@ cd ${repo} && (
   
 cd ${build} && (
   echo "configure ..."
-  CFLAGS="-std=gnu17 -ggdb -Og -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ${repo}/configure \
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" ${repo}/configure \
     --enable-debug --enable-tap-tests --enable-cassert \
     --prefix=${install} --with-pgport=${port} \
     --quiet
