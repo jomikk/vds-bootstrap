@@ -1,86 +1,149 @@
 #!/bin/bash
 
-# Собираем БД
-# ----------------------------------------------------------------------------------------------------------------------
-export repo=~/ent-master  up=origin/ent-master  port=5432
+# Build
+# ---------------------------------------------------------
+: '
+ Многострочный комментарий в bash.
+ Bash не выполняет код внутри кавычек после оператора пустышки - получается комментарий.
+ : — это встроенная команда-пустышка (аналог true), после неё - аргументы, которые не выполняются.
+ : выполняет пустую операцию, а '...' передаёт всё как один строковый аргумент.
+ Важно: перед первым апострофом и после второго нужен пробел.
+ Символ обратного апострофа (grave accent / backtick или «бэктик») выглядит как апостроф (наклонен влево).
+'
+{
+  export repo=~/task/0/ent-master;
+  # Вариант, когда директория сборки отделена от директории депозитария.
+  # export build=${repo}/build;
+  # Вариант, когда сборка применима и для применения .ci c Valgrind
+  export build=${repo};
 
-mkdir -p ${repo}
+  export install=${build}/install;
+  export data=${install}/data;
+
+  export branch=origin/ent-master;
+
+  export patch=${notes}/patch/task/empty.patch;
+  export port=5432;
+
+  export home=$(pwd);
+  mkdir -p ${repo};
+}
+
 cd ${repo} && (
+  echo "repo : $(pwd)"
 
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-  [[ -n "$pid" && "$pid" =~ ^[0-9]+$ ]] && (
-    kill -9 $pid \
-    && echo "[Kill] <${pid}> by socket .s.PGSQL.${port}"
-  ) || echo "[None] <pid> by socket .s.PGSQL.${port}"
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
+    (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
 
-  echo "PWD : $(pwd)"
-  (ls -A . 1>/dev/null 2>&1) && \
-    (test -z "$(ls -A . )" && (git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . ))
+  (ls -A . 1>/dev/null 2>&1) && (
+    test -z "$(ls -A . )" && \
+      (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . || git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . )
+    )
+  # Если не задан ssh ключ доступа то по https  -вариант для ВМ
+  # (ls -A . 1>/dev/null 2>&1) && \
+  #   (test -z "$(ls -A . )" && (git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . ))
 
-  # git fetch --all
+  git fetch --all
   git clean -dfxq
   git reset --hard
-  git checkout -f ${up} && echo -e "[Ok] git checkout -f ${up}"
-  git --no-pager log -n 5 --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n" --date=iso
+  git checkout -f ${branch}
+  git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
 
-  mkdir -p build
-  cd build && (
-    echo "configure ..."
-    # ----------------------------------------------------------------------------------------------------------------
-    # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-    CC='/usr/bin/gcc' CFLAGS="-std=gnu17 -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND -Og" ./../configure \
-      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
-      --prefix=$(pwd)/install --with-pgport=${port} \
-      --quiet
-    # ----------------------------------------------------------------------------------------------------------------
-    # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
-    # CC='/usr/bin/gcc -m32' CFLAGS="-std=gnu17 -m32 -O0 -Wall" LDFLAGS="-m32" ./../configure \
-    #   --enable-debug --enable-tap-tests --enable-cassert \
-    #   --without-readline --without-zlib --without-icu \
-    #   --prefix=$(pwd)/install --with-pgport=${port} \
-    #   --quiet
+  git apply --check --allow-empty ${patch} && (git apply --allow-empty ${patch} && echo "git apply ${patch}") || exit 0
 
-    echo "install ..."
-    make -sj$(nproc) install-world-bin
-    make -sj$(nproc) -C src/test/modules/injection_points install
-    # make -sj$(nproc) -C contrib/partition_key_as_fraction install
-
-    cd install && (
-      test -d ./data || ./bin/initdb -D ./data -k
-
-      export log=./data/postgresql.logfile
-      export conf=./data/postgresql.conf
-      export hba=./data/pg_hba.conf
-
-      echo 'postgresql.conf ...'
-      sed -i "s/^#\?listen_addresses = .*$/listen_addresses = '*'/" ${conf}
-      sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug2/" ${conf}
-      sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug2/" ${conf}
-      sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" ${conf}
-      sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" ${conf}
-      sed -n '/^#\?listen_addresses/{=;p}' ${conf}
-      sed -n '/^log_min_messages/{=;p}' ${conf}
-      sed -n '/^log_min_error_statement/{=;p}' ${conf}
-      sed -n '/^log_min_duration_statement/{=;p}' ${conf}
-      sed -n '/^log_min_duration_sample/{=;p}' ${conf}
-
-      echo 'pg_hba.conf ...'
-
-      sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
-      sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
-
-      ./bin/pg_ctl start -D ./data -l ${log}
-      ./bin/psql --pset=pager=off \
-                 -d "postgres" \
-                 -c "select pg_backend_pid(), version(); create database r2_cred_debt; "
-      # Не останавливаем для проведения installcheck
-      # ./bin/pg_ctl stop -D ./data
-    )
-    # cd ..
-    # echo "installcheck .. "
-    # make -s -C contrib/pgpro_gbtree installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-  )
+  mkdir -p ${build}
 )
-cd -
+
+cd ${build} && (
+  echo "build : $(pwd)"
+  echo "configure ..."
+  : '
+      -Og -- Отладка с умеренной оптимизацией (рекомендуется для GDB)
+      -O0 -- Полное отключение оптимизации (медленнее, но точнее отладка)
+  '
+  # -------------------------------------------------------------------------------------------------------------------
+  # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" ${repo}/configure \
+    --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+    --prefix=${install} --with-pgport=${port} \
+    --quiet
+  # ----------------------------------------------------------------------------------------------------------------
+  # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
+  # CC='gcc -m32' CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" LDFLAGS="-m32" ${repo}/configure \
+  #   --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+  #   --without-readline --without-zlib --without-icu \
+  #   --prefix=${install} --with-pgport=${port} \
+  #   --quiet
+
+  echo "install ..."
+  make -sj$(nproc) install-world-bin
+  make -sj$(nproc) -C src/test/modules/injection_points install
+  make -sj$(nproc) -C contrib/postgres_fdw install
+
+  # make -sj$(nproc) -C contrib/postgres_fdw check
+
+  mkdir -p ${install}
+)
+
+cd ${install} && (
+  echo "install : $(pwd)"
+  test -d ${data} || ./bin/initdb -D ${data} -k
+
+  log=${data}/postgresql.log
+  conf=${data}/postgresql.conf
+  hba=./data/pg_hba.conf
+
+  echo 'postgresql.conf ...'
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
+
+  sed -n '/^log_min_messages/{=;p}' ${conf}
+  sed -n '/^log_min_error_statement/{=;p}' ${conf}
+
+  echo 'pg_hba.conf ...'
+  sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
+  sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
+
+  ./bin/pg_ctl start -D ${data} -l ${log}
+  ./bin/psql --pset=pager=off \
+              -d "postgres" \
+              -c "select pg_backend_pid(), version();"
+  # Не останавливаем для проведения installcheck
+  # ./bin/pg_ctl stop -D ${data}
+)
+
+cd ${build} && (
+  echo "build : $(pwd)"
+
+  # Примеры тестов для запуска после сборки.
+
+  echo "installcheck : contrib/postgres_fdw ... "
+  make -sj$(nproc) -C contrib/postgres_fdw installcheck
+
+#  echo "installcheck : src/test/regress ... "
+#  make -sj$(nproc) -C src/test/regress installcheck
+
+#  echo "installcheck : src/test/recovery ... "
+#  make -sj$(nproc) -C src/test/recovery installcheck
+
+   # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+#  echo "installcheck : src/test/* ... "
+#  make -sj$(nproc) -C src/test/ installcheck
+
+  # Получаем выполнение тестов в один потоко
+  echo "installcheck : src/test/* ... "
+  make -s -C src/test/ installcheck
+
+  # Тесты под Valgrind
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+  grep VALGRINDERROR ci_base/postmaster.log
+
+)
+
+cd ${home}
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)

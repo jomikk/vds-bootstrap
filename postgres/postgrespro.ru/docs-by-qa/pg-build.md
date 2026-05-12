@@ -184,6 +184,7 @@ cd ${build} && (
       -O0 -- Полное отключение оптимизации (медленнее, но точнее отладка)
   ' 
   # -------------------------------------------------------------------------------------------------------------------
+  # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
   CFLAGS="-std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" ${repo}/configure \
     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
     --prefix=${install} --with-pgport=${port} \
@@ -212,13 +213,19 @@ cd ${install} && (
       
   log=${data}/postgresql.log
   conf=${data}/postgresql.conf
-      
+  hba=./data/pg_hba.conf
+
+  echo 'postgresql.conf ...'      
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
   sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
      
   sed -n '/^log_min_messages/{=;p}' ${conf}
   sed -n '/^log_min_error_statement/{=;p}' ${conf}
                   
+  echo 'pg_hba.conf ...'
+  sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
+  sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
+  
   ./bin/pg_ctl start -D ${data} -l ${log}
   ./bin/psql --pset=pager=off \
               -d "postgres" \
@@ -232,22 +239,29 @@ cd ${build} && (
   
   # Примеры тестов для запуска после сборки.
   
-#  echo "installcheck : contrib/postgres_fdw ... "  
-#  make -sj$(nproc) -C contrib/postgres_fdw installcheck
-#  
+  echo "installcheck : contrib/postgres_fdw ... "  
+  make -sj$(nproc) -C contrib/postgres_fdw installcheck
+ 
 #  echo "installcheck : src/test/regress ... "
 #  make -sj$(nproc) -C src/test/regress installcheck
-#  
+  
 #  echo "installcheck : src/test/recovery ... "
 #  make -sj$(nproc) -C src/test/recovery installcheck
-#  
-# Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+  
+   # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
 #  echo "installcheck : src/test/* ... "
 #  make -sj$(nproc) -C src/test/ installcheck
   
-# Получаем выполнение тестов в один потоко
-#  echo "installcheck : src/test/* ... "
-#  make -s -C src/test/ installcheck
+  # Получаем выполнение тестов в один потоко
+  echo "installcheck : src/test/* ... "
+  make -s -C src/test/ installcheck
+
+  # Тесты под Valgrind
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+
+  grep VALGRINDERROR ci_base/postmaster.log
 
 )
 
