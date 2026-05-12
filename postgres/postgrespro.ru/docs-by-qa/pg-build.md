@@ -2,6 +2,17 @@
 # Notes by build of postgres.
 
 
+
+```bash
+watch -n 1 "ps aux | grep [p]ostgres:"
+```
+
+```bash
+# Дата и время запуска по pid
+date -d @$(stat -c %Y /proc/74766/cmdline) +%Y-%m-%d\T%T.%6N
+```
+
+
 ## Clone.
 
 [GitHub](https://github.com/postgres/postgres)

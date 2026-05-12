@@ -18,6 +18,16 @@ ip a
 sshpass -p 'packer' ssh packer@10.5.56.57
 ```
 
+```bash
+# Создать новую сессию:
+tmux new-session -d -s jmk
+tmux new-session -s jmk
+
+# Подключится к сессии:
+tmux attach -t <имя>
+tmux a -t <имя>
+```
+
 
 ```bash
 # Выполнение одиночных команд без интерактивности.
@@ -33,6 +43,8 @@ sudo apt update -y; sudo apt upgrade -y;
 
 # on VM (ubuntu) add packages
 sudo apt install systemd-coredump build-essential gcc libreadline-dev zlib1g-dev flex bison gdb libxml2-dev libxslt-dev libssl-dev libxml2-utils xsltproc ccache pkg-config icu-devtools libicu-dev liblz4-dev libipc-run-perl git tmux mc micro libtool pandoc automake autotools-dev libevent-dev libunwind-dev libzstd-dev libldap2-dev tcl-dev libperl-dev python3-dev libfuse-perl valgrind gettext systemtap-sdt-dev lcov -y;
+# Пакет чтобы после установки python3 работала и команда python
+sudo apt install python-is-python3 -y
 ```
 
 ```bash
@@ -195,8 +207,8 @@ tmux set-option mouse on
 ```bash
 # Настройки tmux через файл конфигурации
 cat > ~/.tmux.conf << EOF
-set -g history-limit 50000      # 50 тысяч строк истории
-set -g mouse on                 # Включить мышь для скроллинга
+set -g history-limit 5000000      # Сохранить строк истории
+set -g mouse on                   # Включить мышь для скроллинга
 EOF
 
 tmux source-file ~/.tmux.conf

@@ -11,7 +11,8 @@
  Символ обратного апострофа (grave accent / backtick или «бэктик») выглядит как апостроф (наклонен влево).
 '
 {
-  export repo=~/task/0/ent-master;
+  export hub='e'
+  export repo=~/task/0/ent-master/;
   # Вариант, когда директория сборки отделена от директории депозитария.
   # export build=${repo}/build;
   # Вариант, когда сборка применима и для применения .ci c Valgrind
@@ -20,13 +21,25 @@
   export install=${build}/install;
   export data=${install}/data;
 
-  export branch=origin/ent-master;
+  export branch=origin/master;
 
   export patch=${notes}/patch/task/empty.patch;
+  # export patch=~/upload/empty.patch;
   export port=5432;
 
   export home=$(pwd);
   mkdir -p ${repo};
+}
+
+{
+  case ${hub} in
+    v) export hub1='git@github.com:postgres/postgres.git'
+       export hub2='https://github.com/postgres/postgres.git'
+       ;;
+    e) export hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+       export hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+       ;;
+  esac
 }
 
 cd ${repo} && (
@@ -132,15 +145,15 @@ cd ${build} && (
 #  make -sj$(nproc) -C src/test/ installcheck
 
   # Получаем выполнение тестов в один потоко
-  echo "installcheck : src/test/* ... "
-  make -s -C src/test/ installcheck
+#  echo "installcheck : src/test/* ... "
+#  make -s -C src/test/ installcheck
 
   # Тесты под Valgrind
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
-
-  grep VALGRINDERROR ci_base/postmaster.log
+#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
+#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+#
+#  grep VALGRINDERROR ci_base/postmaster.log
 
 )
 

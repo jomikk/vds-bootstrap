@@ -126,7 +126,7 @@ https://jira.postgrespro.ru/browse/IDEA-288
 #### PGPRO-15002 - [ЦОКР (Казначейство)] SVAP. Ситуация с подменой данных через FDW
 [PGPRO-15002](https://jira.postgrespro.ru/browse/PGPRO-15002)
 > Даниил [2025-12-11]: До НГ (2026) мы гарантированно ничего с ней не сделаем
-
+> 
 
 #### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
 [PGPRO-18241](https://jira.postgrespro.ru/browse/PGPRO-18241)

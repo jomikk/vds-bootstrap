@@ -26,6 +26,9 @@ gcc --version
 
 ### Pro
 
+postgres_fdw — PostgreS Foreign Data Wrapper. 
+Расширение PostgreSQL для доступа к таблицам в другой базе PostgreSQL как к локальным.
+
 ```bash
 # Build
 # ---------------------------------------------------------
@@ -48,7 +51,8 @@ gcc --version
   export install=${build}/install;
   export data=${install}/data;
   
-  export branch=origin/15002-ent-master-rebase;
+#  export branch=origin/15002-ent-master-rebase;
+  export branch=1217af32ad3e02620d3b7685f729f645b8cb031a;
   
   export patch=~/task/patch/15002-v0.patch;  
   export port=5432;
@@ -123,8 +127,8 @@ cd ${build} && (
   
   # Примеры тестов для запуска после сборки.
   
-  echo "installcheck : contrib/postgres_fdw ... "  
-  make -sj$(nproc) -C contrib/postgres_fdw installcheck
+#  echo "installcheck : contrib/postgres_fdw ... "  
+#  make -sj$(nproc) -C contrib/postgres_fdw installcheck
 
 #  echo "installcheck : src/test/regress ... "
 #  make -sj$(nproc) -C src/test/regress installcheck
@@ -137,15 +141,15 @@ cd ${build} && (
 #  make -sj$(nproc) -C src/test/ installcheck
   
   # Получаем выполнение тестов в один потоко
-  echo "installcheck : src/test/* ... "
-  make -s -C src/test/ installcheck
+#  echo "installcheck : src/test/* ... "
+#  make -s -C src/test/ installcheck
 
   # Тесты под Valgrind
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
-
-  grep VALGRINDERROR ci_base/postmaster.log
+#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
+#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
+#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+#
+#  grep VALGRINDERROR ci_base/postmaster.log
 
 )
 
@@ -153,6 +157,9 @@ cd ${home}
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
+
+
+
 
 
 ### Valgrind
