@@ -11,8 +11,8 @@
  Символ обратного апострофа (grave accent / backtick или «бэктик») выглядит как апостроф (наклонен влево).
 '
 {
-  export hub='e'
-  export repo=~/task/0/ent-master/;
+  export hub='v'
+  export repo=~/task/0/vanilla/;
   # Вариант, когда директория сборки отделена от директории депозитария.
   # export build=${repo}/build;
   # Вариант, когда сборка применима и для применения .ci c Valgrind
@@ -25,7 +25,7 @@
 
   export patch=${notes}/patch/task/empty.patch;
   # export patch=~/upload/empty.patch;
-  export port=5432;
+  export port=54321;
 
   export home=$(pwd);
   mkdir -p ${repo};
@@ -51,7 +51,7 @@ cd ${repo} && (
 
   (ls -A . 1>/dev/null 2>&1) && (
     test -z "$(ls -A . )" && \
-      (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . || git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . )
+      (git clone ${hub1} . || git clone ${hub2} . )
     )
   # Если не задан ssh ключ доступа то по https  -вариант для ВМ
   # (ls -A . 1>/dev/null 2>&1) && \
@@ -115,7 +115,10 @@ cd ${install} && (
   sed -n '/^log_min_error_statement/{=;p}' ${conf}
 
   echo 'pg_hba.conf ...'
-  sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
+  # Так и локальные и удаленные подключения с паролем, если он не задан будет ошибка.
+  # sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
+  # Добавить строку ПОСЛЕ найденной, не заменяя её
+  sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/ a\host  all  all  0.0.0.0\/0   md5" ${hba}
   sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
 
   ./bin/pg_ctl start -D ${data} -l ${log}
