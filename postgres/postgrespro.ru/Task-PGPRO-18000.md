@@ -31,10 +31,8 @@ gcc --version
 # Build
 # ---------------------------------------------------------
 : '
- Сначала тестируется PGPRO-18000 на ветках 18000-08-std-xx-add-kcache-subtree-qa. 
+ Тестируется PGPRO-18000 на ветках 18000-08-std-xx-add-kcache-subtree-qa. 
  В ветки с окончанием -qa уже влиты нужные задачи.
- Затем вливаются PGPRO-18349 (нужна только для 15й версии) и PGPRO-18205 в любом порядке (они отдельно не тестируются). 
- PGPRO-18020 влито в pg_stat_kcache. После этого вливается PGPRO-18000 
 ' 
 {
   export repo=~/task/18000/std;
@@ -48,11 +46,10 @@ gcc --version
   export data=${install}/data;
   
   export branch=origin/18000-08-std-18-add-kcache-subtree-qa;
-#  export branch=origin/18000-08-std-17-add-kcache-subtree-qa;
-#  export branch=origin/18000-08-std-16-add-kcache-subtree-qa;
-#  export branch=origin/18000-08-std-15-add-kcache-subtree-qa;
+  # export branch=origin/18000-08-std-17-add-kcache-subtree-qa;
+  # export branch=origin/18000-08-std-16-add-kcache-subtree-qa;
+  # export branch=origin/18000-08-std-15-add-kcache-subtree-qa;
   
-  export patch=${notes}/patch/task/empty.patch;  
   export port=5432;
   
   export home=$(pwd);
@@ -75,8 +72,6 @@ cd ${repo} && (
   git checkout -f ${branch}
   git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
     
-  git apply --check --allow-empty ${patch} && (git apply --allow-empty ${patch} && echo "git apply ${patch}") || exit 0
-  
   mkdir -p ${build}
 )
   
@@ -105,34 +100,21 @@ cd ${install} && (
       
   log=${data}/postgresql.log
   conf=${data}/postgresql.conf
-  hba=${data}/pg_hba.conf
       
   echo 'postgresql.conf ...'
+  sed -i "s/^#\?max_prepared_transactions = .*$/max_prepared_transactions = 5/" ${conf} 
+  sed -i "s/^#\?compute_query_id = .*$/compute_query_id = 'regress'/" ${conf}               
+  sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pg_stat_statements,pg_stat_kcache'/" ${conf}
   {
     echo "pgpro_stats.max = 10000"
     echo "pgpro_stats.track = all"
-    echo "shared_preload_libraries = 'pg_stat_statements,pg_stat_kcache'"
-  } >> ${conf}
-#  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
-#  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
-  sed -i "s/^#\?max_prepared_transactions = .*$/max_prepared_transactions = 5/" ${conf} 
-  sed -i "s/^#\?compute_query_id = .*$/compute_query_id = 'regress'/" ${conf}               
-#  sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pgpro_stats'/" ${conf}
+  } >> ${conf}  
 
   sed -n '/^max_prepared_transactions/{=;p}' ${conf}
   sed -n '/^compute_query_id/{=;p}' ${conf}
   sed -n '/^shared_preload_libraries/{=;p}' ${conf}
   sed -n '/^pgpro_stats.max/{=;p}' ${conf}
   sed -n '/^pgpro_stats.trac/{=;p}' ${conf}  
-#  sed -n '/^log_min_messages/{=;p}' ${conf}
-#  sed -n '/^log_min_error_statement/{=;p}' ${conf}
-
-  echo 'pg_hba.conf ...'
-  # Так и локальные и удаленные подключения с паролем, если он не задан будет ошибка.
-  # sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
-  # Добавить строку ПОСЛЕ найденной, не заменяя её
-  sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/ a\host  all  all  0.0.0.0\/0   md5" ${hba}
-  sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
                     
   ./bin/pg_ctl start -D ${data} -l ${log}
   ./bin/psql --pset=pager=off \
@@ -144,12 +126,6 @@ cd ${install} && (
   
 cd ${build} && (
   echo "build : $(pwd)"
-  
-  # Примеры тестов для запуска после сборки.
-  # PROVE_TESTS=t/001_basic.pl PG_TEST_NOCLEAN=1
-  
-#  echo "installcheck : contrib/postgres_fdw ... "  
-#  make -sj$(nproc) -C contrib/postgres_fdw installcheck
 
   echo "installcheck : contrib/pg_stat_kcache ... "
   make -sj$(nproc) -C contrib/pg_stat_kcache installcheck PG_TEST_NOCLEAN=1
@@ -160,21 +136,10 @@ cd ${build} && (
   echo "installcheck : src/test/recovery ... "
   make -sj$(nproc) -C src/test/recovery installcheck
   
-  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
-#  echo "installcheck : src/test/* ... "
-#  make -sj$(nproc) -C src/test/ installcheck
-  
-  # Получаем выполнение тестов в один поток
-#  echo "installcheck : src/test/* ... "
-#  make -s -C src/test/ installcheck
-
   # Тесты под Valgrind
   PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/pg_stat_kcache
-#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
-#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
-#
-#  grep VALGRINDERROR ci_base/postmaster.log
 
+  grep VALGRINDERROR ci_base/postmaster.log
 )
 
 cd ${home}

@@ -249,6 +249,7 @@ cd ${build} && (
   echo "build : $(pwd)"
   
   # Примеры тестов для запуска после сборки.
+  #  PG_TEST_NOCLEAN=1
   
   echo "installcheck : contrib/postgres_fdw ... "  
   make -sj$(nproc) -C contrib/postgres_fdw installcheck
