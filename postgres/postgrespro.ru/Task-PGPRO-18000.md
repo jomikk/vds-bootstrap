@@ -40,15 +40,17 @@ gcc --version
   export repo=~/task/18000/std;
   
   # Вариант, когда директория сборки отделена от директории депозитария.
-  export build=${repo}/build;
+  # export build=${repo}/build;
   # Вариант, когда сборка применима и для применения .ci c Valgrind
-  # export build=${repo};
+  export build=${repo};
   
   export install=${build}/install;
   export data=${install}/data;
   
   export branch=origin/18000-08-std-18-add-kcache-subtree-qa;
-  # export branch=1217af32ad3e02620d3b7685f729f645b8cb031a;
+#  export branch=origin/18000-08-std-17-add-kcache-subtree-qa;
+#  export branch=origin/18000-08-std-16-add-kcache-subtree-qa;
+#  export branch=origin/18000-08-std-15-add-kcache-subtree-qa;
   
   export patch=${notes}/patch/task/empty.patch;  
   export port=5432;
@@ -63,7 +65,7 @@ cd ${repo} && (
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
   [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
     (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
-    
+
   (ls -A . 1>/dev/null 2>&1) && \
     (test -z "$(ls -A . )" && (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . ))
   
@@ -81,7 +83,6 @@ cd ${repo} && (
 cd ${build} && (
   echo "build : $(pwd)"
   echo "configure ..."
-  # CC='/usr/bin/gcc-15' 
   CFLAGS="-std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" ${repo}/configure \
     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points --enable-pg-stat-kcache \
     --prefix=${install} --with-pgport=${port} \
@@ -91,9 +92,9 @@ cd ${build} && (
   make -sj$(nproc) install-world-bin
   make -sj$(nproc) -C src/test/modules/injection_points install
   make -sj$(nproc) -C contrib/pg_stat_kcache install
-  # make -sj$(nproc) -C contrib/postgres_fdw install
 
-  # make -sj$(nproc) -C contrib/postgres_fdw check
+  echo "check : contrib/pg_stat_kcache ... "
+  make -sj$(nproc) -C contrib/pg_stat_kcache check
   
   mkdir -p ${install}
 )
@@ -108,13 +109,23 @@ cd ${install} && (
       
   echo 'postgresql.conf ...'
   {
+    echo "pgpro_stats.max = 10000"
+    echo "pgpro_stats.track = all"
     echo "shared_preload_libraries = 'pg_stat_statements,pg_stat_kcache'"
   } >> ${conf}
-  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
-  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
-     
-  sed -n '/^log_min_messages/{=;p}' ${conf}
-  sed -n '/^log_min_error_statement/{=;p}' ${conf}
+#  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
+#  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
+  sed -i "s/^#\?max_prepared_transactions = .*$/max_prepared_transactions = 5/" ${conf} 
+  sed -i "s/^#\?compute_query_id = .*$/compute_query_id = 'regress'/" ${conf}               
+#  sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pgpro_stats'/" ${conf}
+
+  sed -n '/^max_prepared_transactions/{=;p}' ${conf}
+  sed -n '/^compute_query_id/{=;p}' ${conf}
+  sed -n '/^shared_preload_libraries/{=;p}' ${conf}
+  sed -n '/^pgpro_stats.max/{=;p}' ${conf}
+  sed -n '/^pgpro_stats.trac/{=;p}' ${conf}  
+#  sed -n '/^log_min_messages/{=;p}' ${conf}
+#  sed -n '/^log_min_error_statement/{=;p}' ${conf}
 
   echo 'pg_hba.conf ...'
   # Так и локальные и удаленные подключения с паролем, если он не задан будет ошибка.
@@ -143,22 +154,22 @@ cd ${build} && (
   echo "installcheck : contrib/pg_stat_kcache ... "
   make -sj$(nproc) -C contrib/pg_stat_kcache installcheck PG_TEST_NOCLEAN=1
 
-#  echo "installcheck : src/test/regress ... "
-#  make -sj$(nproc) -C src/test/regress installcheck
+  echo "installcheck : src/test/regress ... "
+  make -sj$(nproc) -C src/test/regress installcheck
  
-#  echo "installcheck : src/test/recovery ... "
-#  make -sj$(nproc) -C src/test/recovery installcheck
+  echo "installcheck : src/test/recovery ... "
+  make -sj$(nproc) -C src/test/recovery installcheck
   
-   # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
 #  echo "installcheck : src/test/* ... "
 #  make -sj$(nproc) -C src/test/ installcheck
   
-  # Получаем выполнение тестов в один потоко
+  # Получаем выполнение тестов в один поток
 #  echo "installcheck : src/test/* ... "
 #  make -s -C src/test/ installcheck
 
   # Тесты под Valgrind
-#  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
+  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/pg_stat_kcache
 #  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
 #  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
 #
@@ -170,3 +181,19 @@ cd ${home}
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
+
+
+```sql
+
+-- проверяем, установлено ли расширение в системе
+select * from pg_available_extensions where name in ('pg_stat_kcache', 'pg_stat_statements');
+
+
+create extension pg_stat_statements;
+create extension pg_stat_kcache;
+
+```
+
+
+
+
