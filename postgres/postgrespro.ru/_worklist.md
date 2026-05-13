@@ -123,8 +123,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18000 - Создать форк расширения pg_stat_kcache
-[PGPRO-18000](https://jira.postgrespro.ru/browse/PGPRO-18000)
+#### PGPRO-18625 - Фикс проблемы параметризация запросов в pgpro_stats
+[PGPRO-18625](https://jira.postgrespro.ru/browse/PGPRO-18625)
 > 
 
 #### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
@@ -148,6 +148,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18000 - Создать форк расширения pg_stat_kcache
+[PGPRO-18000](https://jira.postgrespro.ru/browse/PGPRO-18000)
+> Ok, 2026-05-13
 
 #### PGPRO-15002 - [ЦОКР (Казначейство)] SVAP. Ситуация с подменой данных через FDW
 [PGPRO-15002](https://jira.postgrespro.ru/browse/PGPRO-15002)
