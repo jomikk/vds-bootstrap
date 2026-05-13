@@ -105,16 +105,10 @@ cd ${install} && (
   sed -i "s/^#\?max_prepared_transactions = .*$/max_prepared_transactions = 5/" ${conf} 
   sed -i "s/^#\?compute_query_id = .*$/compute_query_id = 'regress'/" ${conf}               
   sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pg_stat_statements,pg_stat_kcache'/" ${conf}
-  {
-    echo "pgpro_stats.max = 10000"
-    echo "pgpro_stats.track = all"
-  } >> ${conf}  
 
   sed -n '/^max_prepared_transactions/{=;p}' ${conf}
   sed -n '/^compute_query_id/{=;p}' ${conf}
   sed -n '/^shared_preload_libraries/{=;p}' ${conf}
-  sed -n '/^pgpro_stats.max/{=;p}' ${conf}
-  sed -n '/^pgpro_stats.trac/{=;p}' ${conf}  
                     
   ./bin/pg_ctl start -D ${data} -l ${log}
   ./bin/psql --pset=pager=off \
@@ -128,7 +122,7 @@ cd ${build} && (
   echo "build : $(pwd)"
 
   echo "installcheck : contrib/pg_stat_kcache ... "
-  make -sj$(nproc) -C contrib/pg_stat_kcache installcheck PG_TEST_NOCLEAN=1
+  make -sj$(nproc) -C contrib/pg_stat_kcache installcheck
 
   echo "installcheck : src/test/regress ... "
   make -sj$(nproc) -C src/test/regress installcheck
@@ -149,14 +143,17 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 
 
 ```sql
+-- проверка, доступности расширений в системе
+select * from pg_available_extensions 
+        where name in ('pg_stat_kcache', 'pg_stat_statements');
 
--- проверяем, установлено ли расширение в системе
-select * from pg_available_extensions where name in ('pg_stat_kcache', 'pg_stat_statements');
-
+create extension pg_stat_kcache;
+-- Err, [42704] ERROR: required extension "pg_stat_statements" is not installed
+--  Hint: Use CREATE EXTENSION ... CASCADE to install required extensions too.
 
 create extension pg_stat_statements;
 create extension pg_stat_kcache;
-
+-- Ok
 ```
 
 
