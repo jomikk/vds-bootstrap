@@ -25,11 +25,11 @@ https://git.postgrespro.ru/automation/pg-tests
 
 ## Расписание релизов
 
-https://confluence.postgrespro.ru/x/ZInuEg
+[Релизы PostgresPro 1C, Std и Ent](https://confluence.postgrespro.ru/spaces/DEV/pages/206221461)
 
-[[2026Q2] График выпуска минорных релизов](https://confluence.postgrespro.ru/spaces/DEV/pages/336625939/2026Q2)
-
-[Планы развития продуктов — 2026](https://confluence.postgrespro.ru/spaces/DEV/pages/298783719)
+> [Планы развития продуктов — 2026](https://confluence.postgrespro.ru/spaces/DEV/pages/298783719)
+> [[2026Q2] График выпуска минорных релизов](https://confluence.postgrespro.ru/spaces/DEV/pages/336625939)
+> [[2026Q3] График выпуска минорных релизов](https://confluence.postgrespro.ru/spaces/DEV/pages/350947881)
 
 ## Инструменты QA, по иерархии:
 
@@ -123,9 +123,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-15002 - [ЦОКР (Казначейство)] SVAP. Ситуация с подменой данных через FDW
-[PGPRO-15002](https://jira.postgrespro.ru/browse/PGPRO-15002)
-> Даниил [2025-12-11]: До НГ (2026) мы гарантированно ничего с ней не сделаем
+#### PGPRO-18000 - Создать форк расширения pg_stat_kcache
+[PGPRO-18000](https://jira.postgrespro.ru/browse/PGPRO-18000)
 > 
 
 #### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
@@ -149,6 +148,11 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-15002 - [ЦОКР (Казначейство)] SVAP. Ситуация с подменой данных через FDW
+[PGPRO-15002](https://jira.postgrespro.ru/browse/PGPRO-15002)
+> Даниил [2025-12-11]: До НГ (2026) мы гарантированно ничего с ней не сделаем
+> Ok, 2026-05-12
 
 #### PGPRO-17384 - [background_freezer] Реализовать два варианта поведения при проблемах с UDP-сокетом
 [PGPRO-17384](https://jira.postgrespro.ru/browse/PGPRO-17384)
