@@ -143,42 +143,73 @@ sudo find / -name '.s.PGSQL.*'
  Символ обратного апострофа (grave accent / backtick или «бэктик») выглядит как апостроф (наклонен влево). 
 '
 {
+  export hub='v'
   export repo=~/task/0/ent-master;
+  
+  export branch=origin/ent-master;
+  export patch=;
+  
+  # export contrib=pgpro_stats 
+  # export contrib_upstream=origin/PGPRO-18625
+
+  mkdir -p ${repo};
+}
+
+{
+  # Редко изменяемые значения.
   export build=${repo}/build;
   export install=${build}/install;
   export data=${install}/data;
   
-  export branch=origin/ent-master;
+  export log=${data}/postgresql.log
+  export conf=${data}/postgresql.conf 
   
-  export patch=${notes}/patch/task/empty.patch;
   export port=5432;
   
-  export home=$(pwd);
-  mkdir -p ${repo};
+  case ${hub} in
+    v) export hub1='git@github.com:postgres/postgres.git'
+       export hub2='https://github.com/postgres/postgres.git'
+       ;;
+    e) export hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+       export hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+       ;;
+  esac
+  home=$(pwd);  
 }
 
 cd ${repo} && (
   echo "repo : $(pwd)"
   
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && \
-    (kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}")
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (
+    kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}"
+  )
     
   (ls -A . 1>/dev/null 2>&1) && (
-    test -z "$(ls -A . )" && \
-      (git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git . || git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . )
+    test -z "$(ls -A . )" && ( 
+      git clone ${hub1} . || git clone ${hub2} . 
     )
-  # Если не задан ssh ключ доступа то по https  -вариант для ВМ
-  # (ls -A . 1>/dev/null 2>&1) && \
-  #   (test -z "$(ls -A . )" && (git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . ))
+  )
  
   # git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f ${branch}
   git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
-    
-  git apply --check --allow-empty ${patch} && (git apply --allow-empty ${patch} && echo "git apply ${patch}") || exit 0
+  
+  (test "${patch}" != '') && (
+    git apply --check --allow-empty ${patch} && (
+      git apply --allow-empty ${patch} && echo "git apply ${patch}"
+    ) || exit 0
+  )  
+  
+  # cd contrib && (
+  #   rm -rf ${contrib}
+  #   git clone git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git ${contrib}
+  #   git -C ${contrib} checkout -f ${contrib_upstream}
+  #   git -C ${contrib} --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  # )
+  # cd ..  
   
   mkdir -p ${build}
 )
@@ -228,6 +259,17 @@ cd ${install} && (
      
   sed -n '/^log_min_messages/{=;p}' ${conf}
   sed -n '/^log_min_error_statement/{=;p}' ${conf}
+  
+  # pgpro_stats
+  # sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pgpro_stats'/" ${conf}
+  # sed -i "s/^#\?max_prepared_transactions = .*$/max_prepared_transactions = 5/" ${conf}
+  # sed -i "s/^#\?compute_query_id = .*$/compute_query_id = 'regress'/" ${conf}
+  # sed -n '/^shared_preload_libraries/{=;p}' ${conf}   
+  # sed -n '/^max_prepared_transactions/{=;p}' ${conf}
+  # sed -n '/^compute_query_id/{=;p}' ${conf}
+  # {
+  #   echo "pgpro_stats.max = 100000"
+  # } >> ${conf}
                   
   echo 'pg_hba.conf ...'
   sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
@@ -256,29 +298,48 @@ cd ${build} && (
 #  echo "installcheck : src/test/recovery ... "
 #  make -sj$(nproc) -C src/test/recovery installcheck
   
-   # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
-#  echo "installcheck : src/test/* ... "
-#  make -sj$(nproc) -C src/test/ installcheck
+  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+  # echo "installcheck : src/test/* ... "
+  # make -sj$(nproc) -C src/test/ installcheck
+  #
+  # Получаем выполнение тестов в один поток
+  # echo "installcheck : src/test/* ... "
+  # make -s -C src/test/ installcheck
+)
   
-  # Получаем выполнение тестов в один потоко
-  echo "installcheck : src/test/* ... "
-  make -s -C src/test/ installcheck
+cd ${install} && (
+  # Запуск ПГ под Valgrind
 
-  # Тесты под Valgrind
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind contrib/postgres_fdw
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/regress
-  PYTHONMALLOC=malloc .ci/run_install_check --valgrind src/test/recovery
+  export SRC=${repo}
+  export BIN=${install}/bin
+     
+  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind  
+  ./bin/psql --pset=pager=off \
+              -d "postgres" \
+              -c "select pg_backend_pid(), version(); 
+                  select * from pg_available_extensions
+                          where name in ('pg_stat_kcache', 'pg_stat_statements', 'pgpro_stats');"
+)
 
-  grep VALGRINDERROR ci_base/postmaster.log
-
+cd ${build} && (
+  # Тесты под Valgrind 
+                        
+  echo "installcheck : contrib/pgpro_stats ... "
+  make -sj$(nproc) -C contrib/pgpro_stats installcheck
+  
+  echo "installcheck : src/test/regress ... "
+  make -sj$(nproc) -C src/test/regress installcheck EXTRA_REGRESS_OPTS='--load-extension=pgpro_stats'
+  
+  echo "installcheck : src/test/recovery ... "
+  make -sj$(nproc) -C src/test/recovery installcheck EXTRA_REGRESS_OPTS='--load-extension=pgpro_stats'
+  
+  grep VALGRINDERROR ${data}/postgresql.log
 )
 
 cd ${home}
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
-
-
 
 
 ## GCC.
