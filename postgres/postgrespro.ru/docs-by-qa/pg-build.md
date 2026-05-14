@@ -144,11 +144,7 @@ sudo find / -name '.s.PGSQL.*'
 '
 {
   export repo=~/task/0/ent-master;
-  # Вариант, когда директория сборки отделена от директории депозитария.
-  # export build=${repo}/build;
-  # Вариант, когда сборка применима и для применения .ci c Valgrind
-  export build=${repo};
-  
+  export build=${repo}/build;
   export install=${build}/install;
   export data=${install}/data;
   
