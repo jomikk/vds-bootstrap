@@ -143,14 +143,14 @@ sudo find / -name '.s.PGSQL.*'
  Символ обратного апострофа (grave accent / backtick или «бэктик») выглядит как апостроф (наклонен влево). 
 '
 {
-  export hub='v'
+  export hub='v';
   export repo=~/task/0/ent-master;
   
   export branch=origin/ent-master;
   export patch=;
   
-  # export contrib=pgpro_stats 
-  # export contrib_upstream=origin/PGPRO-18625
+  # export contrib=pgpro_stats;
+  # export contrib_branch=origin/PGPRO-18625;
 
   mkdir -p ${repo};
 }
@@ -161,8 +161,9 @@ sudo find / -name '.s.PGSQL.*'
   export install=${build}/install;
   export data=${install}/data;
   
-  export log=${data}/postgresql.log
-  export conf=${data}/postgresql.conf 
+  export log=${data}/postgresql.log;
+  export conf=${data}/postgresql.conf;
+  export hba=${data}/pg_hba.conf;
   
   export port=5432;
   
@@ -173,8 +174,8 @@ sudo find / -name '.s.PGSQL.*'
     e) export hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
        export hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
        ;;
-  esac
-  home=$(pwd);  
+  esac;
+  home=$(pwd);
 }
 
 cd ${repo} && (
@@ -206,7 +207,7 @@ cd ${repo} && (
   # cd contrib && (
   #   rm -rf ${contrib}
   #   git clone git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git ${contrib}
-  #   git -C ${contrib} checkout -f ${contrib_upstream}
+  #   git -C ${contrib} checkout -f ${contrib_branch}
   #   git -C ${contrib} --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
   # )
   # cd ..  
@@ -239,6 +240,7 @@ cd ${build} && (
   make -sj$(nproc) install-world-bin
   make -sj$(nproc) -C src/test/modules/injection_points install
   make -sj$(nproc) -C contrib/postgres_fdw install
+  # make -sj$(nproc) -C contrib/${contrib} install
 
   # make -sj$(nproc) -C contrib/postgres_fdw check
   
@@ -247,11 +249,8 @@ cd ${build} && (
 
 cd ${install} && (
   echo "install : $(pwd)"
-  test -d ${data} || ./bin/initdb -D ${data} -k
-      
-  log=${data}/postgresql.log
-  conf=${data}/postgresql.conf
-  hba=./data/pg_hba.conf
+  
+  ./bin/initdb -D ${data} -k
 
   echo 'postgresql.conf ...'      
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
@@ -308,8 +307,9 @@ cd ${build} && (
 )
   
 cd ${install} && (
+  echo "install : $(pwd)"
+  
   # Запуск ПГ под Valgrind
-
   export SRC=${repo}
   export BIN=${install}/bin
      

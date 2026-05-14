@@ -54,9 +54,6 @@ cd ${repo} && (
     test -z "$(ls -A . )" && \
       (git clone ${hub1} . || git clone ${hub2} . )
     )
-  # Если не задан ssh ключ доступа то по https  -вариант для ВМ
-  # (ls -A . 1>/dev/null 2>&1) && \
-  #   (test -z "$(ls -A . )" && (git clone https://git.postgrespro.ru/pgpro-dev/postgrespro.git . ))
 
   git fetch --all
   git clean -dfxq
