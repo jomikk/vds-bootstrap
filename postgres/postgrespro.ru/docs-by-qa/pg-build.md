@@ -274,7 +274,11 @@ cd ${install} && (
   # } >> ${conf}
                   
   echo 'pg_hba.conf ...'
-  sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
+  # Так и локальные и удаленные подключения с паролем, если он не задан будет ошибка.
+  # sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/host  all  all  0.0.0.0\/0   md5/" ${hba}
+  # Добавить строку ПОСЛЕ найденной, не заменяя её
+  sed -i "s/^host\s*all\s*all\s*127.0.0.1\/32.*/ a\host  all  all  0.0.0.0\/0   md5" ${hba}
+  # Проверка сделанных настроек - pg_hba.conf
   sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
   
   ./bin/pg_ctl start -D ${data} -l ${log}
