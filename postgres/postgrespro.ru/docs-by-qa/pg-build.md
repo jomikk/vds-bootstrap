@@ -143,7 +143,7 @@ sudo find / -name '.s.PGSQL.*'
  Символ обратного апострофа (grave accent / backtick или «бэктик») выглядит как апостроф (наклонен влево). 
 '
 {
-  export hub='v';
+  export hub='e';
   export repo=~/task/0/ent-master;
   
   export branch=origin/ent-master;
@@ -151,6 +151,7 @@ sudo find / -name '.s.PGSQL.*'
   
   # export contrib=pgpro_stats;
   # export contrib_branch=origin/PGPRO-18625;
+  # export contrib_hub='git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git'
 
   mkdir -p ${repo};
 }
@@ -191,24 +192,26 @@ cd ${repo} && (
       git clone ${hub1} . || git clone ${hub2} . 
     )
   )
+    
+  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
  
   # git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f ${branch}
-  git --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
   
   (test "${patch}" != '') && (
     git apply --check --allow-empty ${patch} && (
       git apply --allow-empty ${patch} && echo "git apply ${patch}"
     ) || exit 0
-  )  
+  )
   
   # cd contrib && (
   #   rm -rf ${contrib}
-  #   git clone git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git ${contrib}
+  #   git clone ${contrib_hub} ${contrib}
   #   git -C ${contrib} checkout -f ${contrib_branch}
-  #   git -C ${contrib} --no-pager log -n 5 --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  #   git -C ${contrib} --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
   # )
   # cd ..  
   

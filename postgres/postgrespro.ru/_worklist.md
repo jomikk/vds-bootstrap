@@ -123,8 +123,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18625 - Фикс проблемы параметризация запросов в pgpro_stats
-[PGPRO-18625](https://jira.postgrespro.ru/browse/PGPRO-18625)
+#### PGPRO-16750 - Переосмыслить архитектуру convert_page после добавления AIO
+[PGPRO-16750](https://jira.postgrespro.ru/browse/PGPRO-16750)
 > 
 
 #### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
@@ -148,6 +148,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18625 - Фикс проблемы параметризация запросов в pgpro_stats
+[PGPRO-18625](https://jira.postgrespro.ru/browse/PGPRO-18625)
+> Ok, 2026-05-14
 
 #### PGPRO-18000 - Создать форк расширения pg_stat_kcache
 [PGPRO-18000](https://jira.postgrespro.ru/browse/PGPRO-18000)
