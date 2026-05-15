@@ -3,6 +3,178 @@
 > https://jira.postgrespro.ru/browse/PGPRO-16263
 > https://jira.postgrespro.ru/browse/PGPRO-16416
 
+Ошибка обновления 32х битных редакций STD до ENT:
+> https://jira.postgrespro.ru/browse/PGPRO-17131
+
+**Достаточно флага `-m32` и 32-битных библиотек.** Отдельная 32-битная система не нужна.
+
+## Что нужно
+
+```bash
+# Установить 32-битные библиотеки (Ubuntu/Debian)
+sudo apt install gcc-multilib libc6-dev-i386
+
+# Fedora/RHEL
+sudo dnf install glibc-devel.i686 libgcc.i686
+
+# Сборка
+CFLAGS="-m32" LDFLAGS="-m32" ./configure
+make
+```
+
+## Что проверяет `-m32`
+
+- Генерирует 32-битные инструкции (x86)
+- 32-битные указатели (4 байта, не 8)
+- 32-битный ABI (передача аргументов, выравнивание)
+
+## Отличия от реальной 32-битной системы
+
+| Аспект | `-m32` | Реальная 32-bit |
+|--------|--------|-----------------|
+| Размер указателя | 4 байта ✅ | 4 байта |
+| Инструкции | 32-bit ✅ | 32-bit |
+| Размер `long` | 4 байта ✅ | 4 байта |
+| Атомарные операции | 64-bit ядро ⚠️ | 32-bit ядро |
+| `mmap` адреса | 64-bit ядро ⚠️ | 32-bit ядро |
+| Производительность | Быстрее | Медленнее |
+
+## Когда нужна реальная ВМ
+
+- Тестирование `mmap` с ограниченным адресным пространством
+- Проверка атомарных 64-битных операций на 32-bit ядре
+- Тестирование `MAX_ARGS` и лимитов стека
+- Воспроизведение багов, зависящих от ядра
+
+**Кратко:** `-m32` достаточно для 99% задач. Реальная 32-bit ВМ нужна только для отладки редких багов ядра/памяти.
+
+
+```text
+$ gcc --target-help
+The following options are target specific:
+  --param=x86-stlf-window-ninsns= Instructions number above which STFL stall penalty can be compensated.
+  --param=x86-stv-max-visits=<1,1000000> The maximum number of use and def visits when discovering a STV chain before the discovery is aborted.
+  -m128bit-long-double        sizeof(long double) is 16.
+  -m16                        Generate 16bit i386 code.
+  -m32                        Generate 32bit i386 code.
+  -m3dnow                     Support 3DNow! built-in functions.
+
+Проверьте поддержку -m32 вашим gcc-15:
+bash
+/usr/bin/gcc-15 -m32 --print-multi-lib
+
+Убедитесь, что у вас установлены 32-битные библиотеки:
+bash
+# Для Ubuntu/Debian:
+sudo apt-get install gcc-multilib libc6-dev-i386
+
+# Для Fedora/RHEL:
+sudo dnf install glibc-devel.i686 libgcc.i686 -y
+
+Проверьте что файл X собран под 32х битную систему
+$ file example.o
+example.o: ELF 32-bit LSB relocatable, Intel 80386, version 1 (SYSV), not stripped
+
+$ readelf -h example.o | grep "Class\|Machine"
+  Class:                             ELF32
+  Machine:                           Intel 80386
+
+Проверить архитектуру ядра
+bash
+# Проверка режима ядра (до запуска linux32)
+uname -m
+
+# После запуска linux32
+linux32 uname -m
+
+Результаты:
+- x86_64        - 64-битный режим
+- i686, i386    - 32-битный режим  
+```
+
+```bash
+# Valgrind под 32-битный бинарник на 64-битной системе
+linux32 valgrind ./myapp
+
+# Или через переменную
+VALGRIND_ARCH=32 valgrind ./myapp
+
+# Если valgrind 32-битный установлен отдельно
+/usr/bin/valgrind32 ./myapp
+```
+
+## Что нужно
+
+```bash
+# Установить 32-битную поддержку valgrind
+sudo apt install valgrind:i386        # Debian/Ubuntu
+sudo dnf install valgrind.i686        # Fedora
+
+# Или собрать самому 32-битный valgrind
+CFLAGS="-m32" CXXFLAGS="-m32" ./configure --prefix=/opt/valgrind32
+make && make install
+```
+
+## Проверить
+
+```bash
+# Какой valgrind используется
+file $(which valgrind)
+valgrind --version
+
+# Запустить 32-битный бинарник
+linux32 valgrind --leak-check=full ./my32bit_app
+```
+
+## Для pg_valgrind скрипта
+
+```bash
+#!/bin/bash
+# .ci/pg_valgrind
+if [ "$USE_32BIT" = "1" ]; then
+    exec linux32 valgrind --leak-check=full "$@"
+else
+    exec valgrind --leak-check=full "$@"
+fi
+```
+
+## Совместимость
+
+| Система | Поддержка |
+|---------|-----------|
+| 64-bit Linux + 32-bit libs | ✅ `linux32 valgrind` |
+| 64-bit Linux без 32-bit libs | ❌ Нужен multilib |
+| 32-bit Linux | ✅ `valgrind` без `linux32` |
+
+**Кратко:** `linux32 valgrind ./app` — запустить valgrind в 32-битном режиме. Нужен 32-битный valgrind (`apt install valgrind:i386`).
+
+
+```markdown
+IMO, чтобы было понятнее, для начала следует изложить суть обновленной архитектуры, 
+которую мы с Максим Мельников обсудили 07.05.2025. Заключается она в следующем:
+
+Ванила прямо говорит, что все коллбэки AIO выполняются в критических секциях. 
+[См.](https://github.com/postgres/postgres/blob/422e54e3092afd09997d27cc7c99598f91075b0d/src/backend/storage/aio/aio_callback.c#L71)
+Следовательно, любая попытка вынести код коллбэка из критической секции будет противоречить текущей архитектуре AIO. 
+
+Поэтому, в коллбэке AIO делаем только следующее: 
+ Определяем, что конвертация для данной страницы нужна и ставим бит, который на это указывает. 
+ Этот бит имеет смысл "запрос конвертации".
+ 
+Реальную конвертацию будет выполнять backend, которому требуется прочитать эту страницу, вне механизма AIO.
+Такой backend можно назвать его "первым читателем". 
+
+Если страницу требуется прочитать сразу нескольким бэкендам, 
+то кто-то один из-них успеет первым захватить роль конвертора этой страницы и взять на нее exclusive lock, 
+а остальные будут ждать (спать) на условной переменной до тех пор, пока он не завершит конвертацию. 
+Для реализации этого механизма добавляем второй бит, имеющий значение - "идет конвертация" и 
+работа с которым, аналогична работе с битом - BM_IO_IN_PROGRESS. 
+    
+После успешного завершения конвертации страницы, бэкенд, которые ее сделал, будит всех остальных читателей, 
+и они читают уже сконвертированную страницу обычным образом, под shared lock.
+```
+
+
 
 
 ```bash

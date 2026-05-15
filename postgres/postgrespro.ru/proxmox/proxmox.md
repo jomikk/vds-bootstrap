@@ -1,4 +1,7 @@
 
+Pronode для новичков - 
+Разворачивание окружения проекта + настройка и подготовка машин (на примере MacOS)
+https://confluence.postgrespro.ru/pages/viewpage.action?pageId=298787510
 
 #### SSH Proxmox
 
@@ -49,10 +52,10 @@ sudo apt install python-is-python3 -y
 
 ```bash
 # Копирование файла pgpro-build.sh с хоста на ВМ
-sshpass -p 'packer' scp ${notes}/bash/pgpro-build.sh packer@10.5.56.57:~/upload
+sshpass -p 'packer' scp ${notes}/bash/pgvm.sh packer@10.5.56.57:~/upload
 
 # Делаем файл pgpro-build.sh на ВМ исполняемым 
-sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/pgpro-build.sh; ls -la ~/upload;"
+sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/pgvm.sh; ls -la ~/upload;"
 ```
 
 ```bash
@@ -155,9 +158,55 @@ sed -n '1,20p' ~/upload/r2_cred_debt.dmp
 #     c_currency numeric(38,0),
 ```
 
+#### SSH Keygen
 
+На ВМ создать ключ для достума к GitLab
 
-### tmux.
+```bash
+mkdir -p ~/.ssh
+cd ~/.ssh && (ssh-keygen -C "gitlab-vm" -f gitlab-vm -t rsa -b 4096)
+```
+
+Скопируем публичный ключ и закрытый для других ВМ на локальный laptop 
+
+```bash
+sshpass -p 'packer' scp packer@10.5.56.57:~/.ssh/gitlab-vm ~
+sshpass -p 'packer' scp packer@10.5.56.57:~/.ssh/gitlab-vm.pub ~
+```
+
+Разместим публичный ключ с ВМ из ~/.ssh/gitlab-vm.pub на 
+https://git.postgrespro.ru/-/user_settings/ssh_keys нажатием [Add new key] и необходимыми действиями.
+
+Проверка на ВМ:
+
+```bash
+ssh -i ~/.ssh/gitlab-vm -T git@git.postgrespro.ru
+# Welcome to GitLab, @i.mikhaylovskiy!
+```
+
+Далее на ВМ создайте файл конфигурации (**~/.ssh/config**):
+
+```bash
+(test -f ~/.ssh/config || touch ~/.ssh/config) && (
+{
+  echo 'Host git.postgrespro.ru';
+  echo '  Hostname git.postgrespro.ru';
+  echo '  IdentityFile ~/.ssh/gitlab-vm';
+  echo '  IdentitiesOnly yes';
+} >>  ~/.ssh/config
+)
+```
+
+Иначе будет ошибка:
+
+```
+$ git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git
+
+loning into 'postgrespro'...
+(git@git.postgrespro.ru) Password: 
+```
+
+#### tmux.
 
 Внутри ВМ на ферме необходимо работа только в **tmux**
 
