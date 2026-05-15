@@ -206,6 +206,26 @@ loning into 'postgrespro'...
 (git@git.postgrespro.ru) Password: 
 ```
 
+Если репозиторий склонирован по HTTPS, а не SSH. SSH-ключ работает, но remote URL указан как HTTPS.
+
+Шаблон исправления:
+```bash
+# Посмотреть текущий URL
+git remote -v
+
+# Если https://git.org/... → заменить на SSH
+git remote set-url origin git@git.org:username/repo.git
+
+# Проверить
+git remote -v
+# origin  git@git.org:username/repo.git (fetch)
+# origin  git@git.org:username/repo.git (push)
+
+# Теперь заработает
+git fetch --all
+```
+
+
 #### tmux.
 
 Внутри ВМ на ферме необходимо работа только в **tmux**
