@@ -374,9 +374,48 @@ case $(uname -n) in
 esac
 ```
 
-Checking compiler macros:
 ```bash
+# Checking compiler macros:
 echo | gcc -dM -E - | grep -i std
+```
+
+```bash
+# Checking the version GCC and default standard:
+echo | gcc -x c -E -dM - | grep __VERSION__ 
+echo | gcc -x c -E -dM - | grep __STDC_VERSION__
+gcc -Q --help=warnings | grep "discarded-qualifiers"
+# output : -Wdiscarded-qualifiers [enabled]
+
+# Время создания компилятора
+stat -c '%y' gcc
+
+
+# Checking the version GCC and default standard:
+echo | /usr/local/bin/gcc -x c -E -dM - | grep __VERSION__ 
+echo | /usr/local/bin/gcc -x c -E -dM - | grep __STDC_VERSION__
+/usr/local/bin/gcc -Q --help=warnings | grep "discarded-qualifiers"
+
+# Время создания компилятора
+stat -c '%y' /usr/local/bin/gcc 
+
+# Экспортировать текущие specs в файл (для GCC 13 из /usr/local/bin)
+/usr/local/bin/gcc -dumpspecs > ~/.gcc13-custom.specs
+#Spec-файл — это файл спецификации для GCC, 
+#который позволяет глобально переопределить поведение компилятора без изменения его исходного кода.
+
+#Что такое spec-файл:
+#Это текстовый файл, который говорит GCC, какие флаги, библиотеки, 
+#пути использовать по умолчанию. Он работает на уровне ниже, чем алиасы или переменные окружения.
+
+echo 'const char *p = "test"; char *q = p;' | gcc  -Wno-discarded-qualifiers -c -x c - -o /dev/null 2>&1
+
+# Только компиляция
+echo 'int a = 0;' | gcc -c -x c - -o /dev/null 2>&1
+
+# Компиляция и исполнение.
+echo 'int main() { int a = 120; return a; }' | gcc -x c - -o /tmp/test && /tmp/test; echo $?;
+# output : 120
+
 ```
 
 
@@ -385,6 +424,24 @@ echo | gcc -dM -E - | grep -i std
 echo | gcc -x c -E -dM - | grep __VERSION__ 
 echo | gcc -x c -E -dM - | grep __STDC_VERSION__
 ```
+
+```bash
+# Построчный вывод PATH
+echo $PATH | sed 's/:/\n/g'
+
+# Указать ccache использовать конкретный компилятор
+# Добавить конфигурацию для ccache (искать компилятор сначала в /usr/bin)
+mkdir -p ~/.config/ccache
+cat > ~/.config/ccache/ccache.conf << EOF
+path = /usr/bin:/usr/local/bin:/usr/sbin
+EOF
+
+# Очистить кеш
+ccache -C
+
+gcc --version
+```
+
 
 Note: gcc 15.* by default -std=c23 with fedora is not compile ([E.3. Release 14.16](https://www.postgresql.org/docs/14/release-14-16.html))
 

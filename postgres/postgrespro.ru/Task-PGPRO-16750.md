@@ -250,11 +250,15 @@ cd ${repo} && (
   
 cd ${build} && (
   echo "build : $(pwd)"
+  echo "gcc : $(gcc --version)"
   echo "configure ..."
-  CFLAGS="-std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" ${repo}/configure \
-    --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
-    --prefix=${install} --with-pgport=${port} \
-    --quiet
+  # gcc-13 : CC="/usr/local/bin/gcc" \
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers" \
+  CPPFLAGS="-DUSE_VALGRIND" \
+    ${repo}/configure \
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
 
   echo "install ..."
   make -sj$(nproc) install-world-bin
@@ -289,11 +293,14 @@ cd ${install} && (
 
 cd ${build} && (
   echo "build : $(pwd)"
-  echo "installcheck : src/test/regress ... "
-  make -sj$(nproc) -C src/test/regress installcheck
+  echo "installcheck : src/test/ ... "
+  make -s -C src/test/ installcheck
   
-  echo "installcheck : src/test/recovery ... "
-  make -sj$(nproc) -C src/test/recovery installcheck
+  # echo "installcheck : src/test/regress ... "
+  # make -sj$(nproc) -C src/test/regress installcheck
+  # 
+  # echo "installcheck : src/test/recovery ... "
+  # make -sj$(nproc) -C src/test/recovery installcheck
 )
 
 cd ${install} && (
@@ -309,11 +316,15 @@ cd ${install} && (
 
 cd ${build} && (
   # Тесты под Valgrind
-  echo "installcheck : src/test/regress ... "
-  make -sj$(nproc) -C src/test/regress installcheck
-  
-  echo "installcheck : src/test/recovery ... "
-  make -sj$(nproc) -C src/test/recovery installcheck
+  echo "build : $(pwd)"
+  echo "installcheck : src/test/ ... "
+  make -sj$(nproc) -C src/test/ installcheck
+    
+  # echo "installcheck : src/test/regress ... "
+  # make -sj$(nproc) -C src/test/regress installcheck
+  # 
+  # echo "installcheck : src/test/recovery ... "
+  # make -sj$(nproc) -C src/test/recovery installcheck
 
   grep VALGRINDERROR ${data}/postgresql.log
 )
