@@ -263,8 +263,11 @@ cd ${build} && (
   #     --prefix=${install} --with-pgport=${port} \
   #     --quiet
   # ----------------------------------------------------------------------------------------------------------------
-  # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
-   CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" LDFLAGS="-m32" \
+  # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
+  # sudo dnf install glibc-devel.i686 libgcc.i686 libatomic.i686 libstdc++-devel.i686 -y   
+   CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" \
+   CPPFLAGS="-DUSE_VALGRIND" \
+   LDFLAGS="-m32" \
      ${repo}/configure \
        --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
        --without-readline --without-zlib --without-icu \
@@ -281,6 +284,7 @@ cd ${build} && (
 
 cd ${install} && (
   echo "install : $(pwd)"
+  file ./bin/initdb
   
   ./bin/initdb -D ${data} -k
       
