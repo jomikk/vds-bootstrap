@@ -416,6 +416,9 @@ echo 'int a = 0;' | gcc -c -x c - -o /dev/null 2>&1
 echo 'int main() { int a = 120; return a; }' | gcc -x c - -o /tmp/test && /tmp/test; echo $?;
 # output : 120
 
+getconf GNU_LIBC_VERSION
+# output : glibc 2.43
+
 ```
 
 

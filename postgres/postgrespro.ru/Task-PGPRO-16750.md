@@ -252,13 +252,24 @@ cd ${build} && (
   echo "build : $(pwd)"
   echo "gcc : $(gcc --version)"
   echo "configure ..."
+  # ----------------------------------------------------------------------------------------------------------------
+  # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+  # -Wno-discarded-qualifiers
   # gcc-13 : CC="/usr/local/bin/gcc" \
-  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers" \
-  CPPFLAGS="-DUSE_VALGRIND" \
-    ${repo}/configure \
-      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
-      --prefix=${install} --with-pgport=${port} \
-      --quiet
+  # CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers" \
+  # CPPFLAGS="-DUSE_VALGRIND" \
+  #   ${repo}/configure \
+  #     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+  #     --prefix=${install} --with-pgport=${port} \
+  #     --quiet
+  # ----------------------------------------------------------------------------------------------------------------
+  # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)   
+   CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" CPPFLAGS="-DUSE_VALGRIND" LDFLAGS="-m32" \
+     ${repo}/configure \
+       --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+       --without-readline --without-zlib --without-icu \
+       --prefix=${install} --with-pgport=${port} \
+       --quiet
 
   echo "install ..."
   make -sj$(nproc) install-world-bin
@@ -294,7 +305,8 @@ cd ${install} && (
 cd ${build} && (
   echo "build : $(pwd)"
   echo "installcheck : src/test/ ... "
-  make -s -C src/test/ installcheck
+  make -s -C src/test/xid-64 installcheck
+  # make -s -C src/test/ installcheck
   
   # echo "installcheck : src/test/regress ... "
   # make -sj$(nproc) -C src/test/regress installcheck
@@ -318,7 +330,8 @@ cd ${build} && (
   # Тесты под Valgrind
   echo "build : $(pwd)"
   echo "installcheck : src/test/ ... "
-  make -sj$(nproc) -C src/test/ installcheck
+  make -s -C src/test/xid-64 installcheck
+  # make -sj$(nproc) -C src/test/ installcheck
     
   # echo "installcheck : src/test/regress ... "
   # make -sj$(nproc) -C src/test/regress installcheck
