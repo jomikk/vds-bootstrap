@@ -102,6 +102,103 @@ git diff --text src/Makefile.global.in
 git diff --no-index --text a/src/Makefile.global.in b/src/Makefile.global.in
 ```
 
+Вот несколько способов определить, что из `origin/master` подлито (вмержено) в `origin/ent-master`:
+
+#### 1. Показать коммиты из master, которые есть в ent-master:
+
+```bash
+# Коммиты, которые есть в ent-master, но нет в master (уникальные для ent-master)
+git log origin/ent-master ^origin/master --oneline
+
+# Или наоборот: что из master ещё НЕ в ent-master
+git log origin/master ^origin/ent-master --oneline
+```
+
+#### 2. Разница между ветками (что подлито):
+
+```bash
+# Коммиты из master, которые уже есть в ent-master (подлитые)
+git log origin/ent-master..origin/master --oneline
+# Если вывод пустой — всё из master уже подлито
+
+# Что из master ещё не подлито
+git log origin/master..origin/ent-master --oneline
+# Покажет уникальные коммиты ent-master
+```
+
+#### 3. Точка слияния (merge base):
+
+```bash
+# Найти общий предок (точку последнего слияния)
+git merge-base origin/master origin/ent-master
+
+# Показать коммиты от точки слияния до master
+git log $(git merge-base origin/master origin/ent-master)..origin/master --oneline
+```
+
+#### 4. Визуализация:
+
+```bash
+# График с ветками
+git log --graph --oneline --decorate origin/master origin/ent-master
+
+# Только расхождение
+git log --graph --oneline origin/master...origin/ent-master --left-right
+# < коммиты из master (подлитые)
+# > коммиты из ent-master (уникальные)
+```
+
+#### 5. Статистика изменений:
+
+```bash
+# Какие файлы изменились в подлитых коммитах
+git diff origin/ent-master...origin/master --stat
+
+# Что изменилось (детально)
+git diff origin/ent-master...origin/master
+```
+
+#### 6. Самый простой способ:
+
+```bash
+# Проверить, всё ли из master подлито
+git log origin/ent-master..origin/master --oneline
+# Если есть вывод — эти коммиты ещё НЕ подлиты
+# Если вывод пуст — всё подлито
+```
+
+#### 7. Через cherry-pick (какие коммиты уже подлиты):
+
+```bash
+# Найти патчи из master, которые применены в ent-master
+git cherry -v origin/master origin/ent-master
+# + = уже подлит
+# - = ещё не подлит
+```
+
+#### Практический пример:
+
+```bash
+# 1. Сначала обновить ссылки
+git fetch origin
+
+# 2. Посмотреть, что подлито
+echo "=== Коммиты из master, подлитые в ent-master ==="
+git log origin/ent-master..origin/master --oneline
+
+echo "=== Уникальные коммиты ent-master ==="
+git log origin/master..origin/ent-master --oneline
+
+# 3. Список изменённых файлов
+echo "=== Изменения из подлитых коммитов ==="
+git diff origin/ent-master...origin/master --name-only
+```
+
+**Ключевой момент:** `A..B` показывает коммиты, которые есть в B, но нет в A. Поэтому:
+- `git log origin/ent-master..origin/master` — коммиты master, которых ещё нет в ent-master (не подлитые)
+- `git log origin/master..origin/ent-master` — коммиты ent-master, которых нет в master (уникальные)
+
+
 [blame](https://git.postgrespro.ru/pgpro-dev/postgrespro/-/blame/8d8935bf63472b70fc200cf8906402c3c56efafe/src/bin/pg_upgrade/t/002_pg_upgrade.pl)
 
 Checking socket connections:
