@@ -256,23 +256,23 @@ cd ${build} && (
   # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
   # -Wno-discarded-qualifiers
   # gcc-13 : CC="/usr/local/bin/gcc" \
-  # CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers" \
-  # CPPFLAGS="-DUSE_VALGRIND" \
-  #   ${repo}/configure \
-  #     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
-  #     --prefix=${install} --with-pgport=${port} \
-  #     --quiet
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers" \
+  CPPFLAGS="-DUSE_VALGRIND" \
+    ${repo}/configure \
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
   # ----------------------------------------------------------------------------------------------------------------
   # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
   # sudo dnf install glibc-devel.i686 libgcc.i686 libatomic.i686 libstdc++-devel.i686 -y   
-   CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" \
-   CPPFLAGS="-DUSE_VALGRIND" \
-   LDFLAGS="-m32" \
-     ${repo}/configure \
-       --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
-       --without-readline --without-zlib --without-icu \
-       --prefix=${install} --with-pgport=${port} \
-       --quiet
+  # CFLAGS="-m32 -std=gnu17 -ggdb -O0 -Wall" \
+  # CPPFLAGS="-DUSE_VALGRIND" \
+  # LDFLAGS="-m32" \
+  #   ${repo}/configure \
+  #     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+  #     --without-readline --without-zlib --without-icu \
+  #     --prefix=${install} --with-pgport=${port} \
+  #     --quiet
 
   echo "install ..."
   make -sj$(nproc) install-world-bin
@@ -352,6 +352,165 @@ cd ${install} && (
 )
 
 cd ${home}
+```
+
+
+```bash
+for ed in 'ent' 'std' ; do
+  echo; echo "Edition : ${ed}"
+{
+  export repo=~/task/16750/${ed};
+  case $ed in
+    std) export branch=origin/std-18 ;;
+    ent) export branch=origin/16750-ent-18 ;;
+      *) echo 'Ed. error : ${ed}' && exit 1 ;;
+  esac;
+  mkdir -p ${repo};  
+  export port=5432;
+  export install=${repo}/../sandbox/${ed};
+  export data=${install}/data;
+  export log=${data}/postgresql.log;
+  export conf=${data}/postgresql.conf;
+  export hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+  export hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+  home=$(pwd);
+}
+
+cd ${repo} && (
+  echo "repo : $(pwd)"
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (
+    kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}"
+  )
+  (ls -A . 1>/dev/null 2>&1) && (
+    test -z "$(ls -A . )" && ( 
+      git clone ${hub1} . || git clone ${hub2} . 
+    )
+  )
+  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f ${branch}
+  git --no-pager log -n 3 --date=iso --pretty=format:"${tpl_msg}"
+  echo "configure ..."
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+  CPPFLAGS="-DUSE_VALGRIND" \
+    ./configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
+  echo "install ..."
+  rm -rf ${install}
+  make -sj$(nproc) install-world-bin
+)
+
+cd ${install} && (
+  ./bin/initdb -D ${data} -k
+  ./bin/pg_ctl start -D ${data} -l ${log}
+#  ./bin/psql --pset=pager=off \
+#              -d "postgres" \
+#              -c "select pg_backend_pid(), version();"
+  
+
+  test ${ed} == 'std' && (          
+    ./bin/psql --pset=pager=off \
+                -d postgres \
+                -f ${notes}/sql-by-tasks/16263-c-std-data.sql
+        
+    fp="$(./bin/psql --pset=pager=off \
+              -d postgres \
+              -c 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');' | sed -n '/base\/5\//s/^[[:space:]]*//p')" 
+
+    ./bin/pg_ctl stop -D ${data}     
+
+    echo "fp : ${data}/${fp}"          
+#    test -f ${data}//${fp} && (
+#      dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
+#    ) || echo 'the file is NOT corrupted' 
+  )
+    
+  test ${ed} == 'ent' && ./bin/pg_ctl stop -D ${data}     
+
+)
+done  
+```
+
+
+```bash
+## Подставить pg_relation_filepath из пред. output
+#export fp= ~/task/16750/sandbox/std/data/base/5/16411
+#
+#test -f ${fp} && (dd if=/dev/urandom of=${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted') \
+#              || echo 'the file is NOT corrupted'
+
+```
+
+```bash
+pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
+
+  ./bin/pg_upgrade -D ./data -d ./../std/data -B ./bin -b ./../std/bin
+
+  echo "Check options - postgresql.conf; $(date)" && \
+  sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_duration_statement = .*$/log_min_duration_statement = 0/" "${pfx}/data/postgresql.conf"
+  sed -i "s/^#\?log_min_duration_sample = .*$/log_min_duration_sample = 0/" "${pfx}/data/postgresql.conf"
+  sed -n '/^log_min_messages/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^log_min_error_statement/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^log_min_duration_statement/{=;p}' "${pfx}/data/postgresql.conf"
+  sed -n '/^log_min_duration_sample/{=;p}' "${pfx}/data/postgresql.conf"  
+   
+  sed -i "s/^#\?fsync = .*$/fsync = on/" "${pfx}/data/postgresql.conf" && \
+  sed -i "s/^#\?s = .*$/synchronous_commit = on/" "${pfx}/data/postgresql.conf" && \
+  
+  sed -i "s/^#\?synchronous_standby_names = .*$/synchronous_standby_names = '*'/" "${pfx}/data/postgresql.conf" && \
+  
+  sed -i "s/^#\?page_repair = .*$/page_repair = on/" "${pfx}/data/postgresql.conf"
+  
+  sed -n '/^fsync/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^synchronous_commit/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^synchronous_standby_names/{=;p}' "${pfx}/data/postgresql.conf" && \
+  sed -n '/^page_repair/{=;p}' "${pfx}/data/postgresql.conf"
+
+  
+)
+cd -
+```
+
+
+```bash
+pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
+
+  ./bin/pg_ctl start -D ./data -l ./data/postgresql.log
+
+cat > .pgsql << EOF
+select version();
+
+SELECT pg_relation_filepath('idx_readings_2025_11_brin');
+
+SET enable_seqscan = off;
+
+SELECT *
+  FROM sensor_readings_2025_11
+ WHERE recorded_at = '2025-11-18'
+   AND device_id = 1;
+
+UPDATE public.sensor_readings_2025_11
+   SET device_id = 2
+ WHERE device_id = 1
+   AND recorded_at = '2025-11-18'
+EOF
+
+  ./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+  echo "REINDEX INDEX ..."
+  ./bin/psql --pset=pager=off \
+              -d postgres \
+              -c "select version();
+                  REINDEX INDEX public.idx_readings_2025_11_brin";
+  #./bin/pg_ctl stop -D ${pfx}/data
+)
+cd -
 ```
 
 
