@@ -331,6 +331,7 @@ cd ${install} && (
 
 cd ${build} && (
   # Тесты под Valgrind 
+  # sudo dnf install valgrind.i686 -y
                         
   echo "installcheck : contrib/pgpro_stats ... "
   make -sj$(nproc) -C contrib/pgpro_stats installcheck

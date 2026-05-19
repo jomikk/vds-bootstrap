@@ -149,6 +149,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 [2026]
 
+#### PGPRO-18711 - поломка ABI после PGPRO-15645
+[PGPRO-18711](https://jira.postgrespro.ru/browse/PGPRO-18711)
+> Ok, 2026-05-19
+
 #### PGPRO-18625 - Фикс проблемы параметризация запросов в pgpro_stats
 [PGPRO-18625](https://jira.postgrespro.ru/browse/PGPRO-18625)
 > Ok, 2026-05-14

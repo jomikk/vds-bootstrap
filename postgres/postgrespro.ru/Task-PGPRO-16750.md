@@ -310,7 +310,7 @@ cd ${build} && (
   echo "build : $(pwd)"
   echo "installcheck : src/test/ ... "
   make -s -C src/test/xid-64 installcheck
-  # make -s -C src/test/ installcheck
+  make -s -C src/test/ installcheck
   
   # echo "installcheck : src/test/regress ... "
   # make -sj$(nproc) -C src/test/regress installcheck
@@ -335,7 +335,7 @@ cd ${build} && (
   echo "build : $(pwd)"
   echo "installcheck : src/test/ ... "
   make -s -C src/test/xid-64 installcheck
-  # make -sj$(nproc) -C src/test/ installcheck
+  make -s -C src/test/ installcheck
     
   # echo "installcheck : src/test/regress ... "
   # make -sj$(nproc) -C src/test/regress installcheck
