@@ -405,6 +405,7 @@ for ed in 'ent' 'std' ; do
 {
   export repo=~/task/16750/${ed};
   export patch=${notes}/patch/task/16750-v-check.patch
+  # export patch=${notes}/patch/task/empty.patch
   case $ed in
     std) export branch=origin/std-18 ;;
     ent) export branch=origin/16750-ent-18 ;;
@@ -512,8 +513,14 @@ cd -
 ```
 
 ```bash
-cd ~/task/16750/sandbox/ent && (
-  ./bin/pg_upgrade -D ./data -d ./../std/data -B ./bin -b ./../std/bin 
+pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
+
+  ./bin/pg_upgrade -D ./data -d ./../std/data -B ./bin -b ./../std/bin
+
+  echo "Check options - postgresql.conf; $(date)"
+  sed -i "s/^#\?io_method = .*$/io_method = sync/" "${pfx}/data/postgresql.conf"
+  sed -n '/^io_method/{=;p}' "${pfx}/data/postgresql.conf"
+      
 )
 cd -
 ```

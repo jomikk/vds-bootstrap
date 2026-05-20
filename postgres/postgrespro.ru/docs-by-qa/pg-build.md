@@ -195,9 +195,36 @@ echo "=== Изменения из подлитых коммитов ==="
 git diff origin/ent-master...origin/master --name-only
 ```
 
+Объяснение:
+
+git cherry показывает +:
+bash
+git cherry -v origin/13962-ent-master origin/PGPRO-16751-ent-master
++ b37b3272ee0 [PGPRO-16751] ...
+  Значит, коммит есть в 13962-ent-master, но это cherry-pick, а не merge. То есть содержимое изменений подлито, но с другим хешем коммита.
+
+git log A..B показывает коммит:
+bash
+git log origin/13962-ent-master..origin/PGPRO-16751-ent-master
+b37b3272ee0 [PGPRO-16751] ...
+Значит, коммит b37b3272ee0 недостижим из 13962-ent-master. То есть сам оригинальный коммит (с этим хешем) не является предком 13962-ent-master.
+
+Как такое может быть:
+Cherry-pick создаёт новый коммит с другим хешем
+
+Оригинальный коммит b37b3272ee0 остался в PGPRO-16751-ent-master
+
+Его копия (с другим хешем) попала в 13962-ent-master
+
 **Ключевой момент:** `A..B` показывает коммиты, которые есть в B, но нет в A. Поэтому:
 - `git log origin/ent-master..origin/master` — коммиты master, которых ещё нет в ent-master (не подлитые)
 - `git log origin/master..origin/ent-master` — коммиты ent-master, которых нет в master (уникальные)
+
+Что еще не подлито из мастера в ентмастер
+$ git cherry -v origin/ent-master origin/master | grep "^-"
+- b5d084c5353f29e2e217dfa86f327e14d02998c1 Fix background worker not restarting after crash-and-restart cycle.
+- 158c48303e8ae0248d7d95b60b56dd67e7033c48 Fix shared memory calculation size of PgAioCtl
+
 
 
 [blame](https://git.postgrespro.ru/pgpro-dev/postgrespro/-/blame/8d8935bf63472b70fc200cf8906402c3c56efafe/src/bin/pg_upgrade/t/002_pg_upgrade.pl)
