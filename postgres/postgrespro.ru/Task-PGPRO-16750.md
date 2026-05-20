@@ -399,6 +399,7 @@ cd -
 
 
 ```bash
+export home=$(pwd);
 for ed in 'ent' 'std' ; do
   echo; echo "Edition : ${ed}"
 {
@@ -417,7 +418,6 @@ for ed in 'ent' 'std' ; do
   export conf=${data}/postgresql.conf;
   export hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
   export hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
-  home=$(pwd);
 }
 
 cd ${repo} && (
@@ -455,12 +455,16 @@ cd ${repo} && (
 )
 
 cd ${install} && (
-  ./bin/initdb -D ${data} -k
+  # initdb запускает постгрес в холостом режиме (--boot или --single)
+  # Патч добавляет код с elog(), который выполняется при инициализации
+  # Лог-коллектор ещё не настроен — нет postgresql.conf, нет директории для pg_log
+  # Вывод идёт в stderr, который initdb показывает на консоли, перенаправим в инитлог
+  ./bin/initdb -D ${data} -k 2> initdb.log
   ./bin/pg_ctl start -D ${data} -l ${log}
+  
 #  ./bin/psql --pset=pager=off \
 #              -d "postgres" \
 #              -c "select pg_backend_pid(), version();"
-  
 
   test ${ed} == 'std' && (
   
@@ -532,10 +536,12 @@ cd ~/task/16750/sandbox/ent && (
   logs=(
     './data/postgresql.log'
   );
+  export SRC=~/task/16750/ent
+  export BIN=./bin
   item=0  
   while true; do 
     item=$((item + 1))
-    ./bin/pg_ctl start -D ./data -l ./data/postgresql.log
+    ./bin/pg_ctl start -D ./data -l ./data/postgresql.log -p ~/task/16750/ent/.ci/pg_valgrind
     ./bin/psql --pset=pager=off -d demo -f "${notes}/sql-by-tasks/16750-c-air.sql" > /dev/null 2>&1
     ./bin/pg_ctl stop -D ./data
     echo "item : ${item}"
