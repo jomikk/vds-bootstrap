@@ -182,9 +182,10 @@ IMO, чтобы было понятнее, для начала следует и
 # ---------------------------------------------------------
 {
   export hub='e';
-  export repo=~/task/16750/ent;
+  export repo=~/task/16750/ent-master;
   export branch=origin/16750-ent-18;
-  
+  export patch=${notes}/patch/task/16750-v-check.patch
+    
 #  export contrib=pgpro_stats;
 #  export contrib_hub='git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git'
 #  export contrib_branch=origin/PGPRO-18625;
@@ -236,7 +237,11 @@ cd ${repo} && (
   git reset --hard
   git checkout -f ${branch}
   git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
-  
+  test ${patch} != '' && (
+    git apply --check --allow-empty ${patch} && (
+      git apply --allow-empty ${patch} && echo "git apply ${patch}"
+    ) || exit 0
+  )
 #  cd contrib && (
 #    rm -rf ${contrib}
 #    git clone ${contrib_hub} ${contrib}
@@ -354,12 +359,51 @@ cd ${install} && (
 cd ${home}
 ```
 
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# elog(LOG, "[<Ctrl+Alt_Shift+C>:InitWalSender]: %d", 0);
+# elog(LOG, "[src//backend//replication//walsender.c:356:InitWalSender]: %d", 0);
+# ----------------------------------------------------------------------------------------------------------------------
+{
+  export repo=~/task/16750/ent-master;
+}
+
+{
+  # Редко изменяемые значения.
+  export build=${repo}/build;
+  export install=${build}/install;
+  export data=${install}/data;
+}
+
+cd ${install} && (
+  tokens=(
+    'src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert'
+    'src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage'
+    'src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages'
+    'VALGRINDERROR'
+  );
+    
+  logs=(
+    './data/postgresql.log'
+  );
+    
+  for log in "${logs[@]}"; do
+    echo "log : ${log}"
+    for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+  done
+)
+cd -
+```
+
+
 
 ```bash
 for ed in 'ent' 'std' ; do
   echo; echo "Edition : ${ed}"
 {
   export repo=~/task/16750/${ed};
+  export patch=${notes}/patch/task/16750-v-check.patch
   case $ed in
     std) export branch=origin/std-18 ;;
     ent) export branch=origin/16750-ent-18 ;;
@@ -393,6 +437,11 @@ cd ${repo} && (
   git reset --hard
   git checkout -f ${branch}
   git --no-pager log -n 3 --date=iso --pretty=format:"${tpl_msg}"
+  test ${ed} == 'ent' && (
+    git apply --check --allow-empty ${patch} && (
+      git apply --allow-empty ${patch} && echo "git apply ${patch}"
+    ) || exit 0
+  )
   echo "configure ..."
   CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
   CPPFLAGS="-DUSE_VALGRIND" \
@@ -413,27 +462,31 @@ cd ${install} && (
 #              -c "select pg_backend_pid(), version();"
   
 
-  test ${ed} == 'std' && (          
-    ./bin/psql --pset=pager=off \
-                -d postgres \
-                -f ${notes}/sql-by-tasks/16263-c-std-data.sql
-        
-    fp="$(./bin/psql --pset=pager=off \
-              -d postgres \
-              -c 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');' | sed -n '/base\/5\//s/^[[:space:]]*//p')" 
+  test ${ed} == 'std' && (
+  
+    gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
+    
+#    ./bin/psql --pset=pager=off \
+#                -d postgres \
+#                -f ${notes}/sql-by-tasks/16263-c-std-data.sql
+#        
+#    fp="$(./bin/psql --pset=pager=off \
+#              -d postgres \
+#              -c 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');' | sed -n '/base\/5\//s/^[[:space:]]*//p')" 
 
     ./bin/pg_ctl stop -D ${data}     
 
-    echo "fp : ${data}/${fp}"          
+#    echo "fp : ${data}/${fp}"          
 #    test -f ${data}//${fp} && (
 #      dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
 #    ) || echo 'the file is NOT corrupted' 
   )
     
-  test ${ed} == 'ent' && ./bin/pg_ctl stop -D ${data}     
+  test ${ed} == 'ent' && ./bin/pg_ctl stop -D ${data}
 
 )
-done  
+done
+cd ${home}
 ```
 
 
@@ -445,6 +498,464 @@ done
 #              || echo 'the file is NOT corrupted'
 
 ```
+
+
+```bash
+cd ~/task/16750/sandbox/ent && (
+  ./bin/pg_upgrade --check -D ./data -d ./../std/data -B ./bin -b ./../std/bin 
+)
+cd -
+```
+
+```bash
+cd ~/task/16750/sandbox/ent && (
+  ./bin/pg_upgrade -D ./data -d ./../std/data -B ./bin -b ./../std/bin 
+)
+cd -
+```
+
+```bash
+# Test 1
+cd ~/task/16750/sandbox/ent && (
+  tokens=(
+    'src/backend/storage/buffer/heap_convert.c:155:convert_page'
+    'src/backend/storage/buffer/heap_convert.c:257:convert_page:true'
+    'src/backend/storage/buffer/heap_convert.c:257:convert_page:false'
+    'src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert'
+    'src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage'
+    'src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages'
+    'VALGRINDERROR'
+  );
+  logs=(
+    './data/postgresql.log'
+  );
+  item=0  
+  while true; do 
+    item=$((item + 1))
+    ./bin/pg_ctl start -D ./data -l ./data/postgresql.log
+    ./bin/psql --pset=pager=off -d demo -f "${notes}/sql-by-tasks/16750-c-air.sql" > /dev/null 2>&1
+    ./bin/pg_ctl stop -D ./data
+    echo "item : ${item}"
+    for log in "${logs[@]}"; do
+      echo "log : ${log}"
+      for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+    done    
+    sleep 5
+    test -f ~/stop1 && exit 0;
+  done    
+)
+cd -
+rm ~/stop1
+```
+
+```bash
+# Test 2
+cd ~/task/16750/sandbox/ent && (
+  tokens=(
+    'src/backend/storage/buffer/heap_convert.c:155:convert_page'
+    'src/backend/storage/buffer/heap_convert.c:257:convert_page:true'
+    'src/backend/storage/buffer/heap_convert.c:257:convert_page:false'
+    'src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert'
+    'src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage'
+    'src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages'
+    'VALGRINDERROR'
+  );
+  logs=(
+    './data/postgresql.log'
+  );
+  item=0  
+  ./bin/pg_ctl start -D ./data -l ./data/postgresql.log
+  while true; do 
+    item=$((item + 1))
+    ./bin/psql --pset=pager=off -d demo -f "${notes}/sql-by-tasks/16750-c-air.sql" > /dev/null 2>&1
+    echo "item : ${item}"
+    for log in "${logs[@]}"; do
+      echo "log : ${log}"
+      for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+    done    
+    sleep 5
+    test -f ~/stop1 && exit 0;
+  done 
+  ./bin/pg_ctl stop -D ./data   
+)
+cd -
+rm ~/stop1
+```
+
+```text
+При обычной сборке, тесты 1 и 2 отличаются в соей работе. 
+Тест 1 не делает перезапись сконвертированных страниц 
+и потому при перезапуске сервера при новом чтении тех же данных из вновь конвертируют
+Обсуждение с программистом:
+
+Максим Мельников (20.05.2026 15:22):
+Смотри, конвертация происходит для каждой страницы отдельно именно в момент обращения к ней, т.е. если ты обращаешься в своих запросах к одной и той же странице, конвертации во второй раз не будет.
+Методы, кторые ты распечатал на самом деле обертка, в которых и провеярется необходимость конвертации, сама же конвертация происходит в heap_convert, и этот метод должен вызываться лишь раз, в момент первого обращения к старинце. ВАЖНО, если страница была конвертирована, потом произощел рестарт, при последующем обращении к ней конвертации быть не должно
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 15:24):
+спасибо, сейчас это затестим.
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 15:50):
+скрипт выполняет одно и тоже только селекты и вот
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+item : 1
+log : ./data/postgresql.log
+src/backend/storage/buffer/heap_convert.c:155:convert_page = 522
+src/backend/storage/buffer/heap_convert.c:257:convert_page:true = 522
+src/backend/storage/buffer/heap_convert.c:257:convert_page:false = 0
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 522
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 155114
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 473
+VALGRINDERROR = 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+item : 2
+log : ./data/postgresql.log
+src/backend/storage/buffer/heap_convert.c:155:convert_page = 953
+src/backend/storage/buffer/heap_convert.c:257:convert_page:true = 953
+src/backend/storage/buffer/heap_convert.c:257:convert_page:false = 0
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 953
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 953
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 953
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 310108
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 945
+VALGRINDERROR = 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+item : 3
+log : ./data/postgresql.log
+src/backend/storage/buffer/heap_convert.c:155:convert_page = 1381
+src/backend/storage/buffer/heap_convert.c:257:convert_page:true = 1381
+src/backend/storage/buffer/heap_convert.c:257:convert_page:false = 0
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 1381
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 1381
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 1381
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 465099
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 1417
+VALGRINDERROR = 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+
+Максим Мельников (20.05.2026 16:04):
+ну вроде все ожидаемо?
+
+Максим Мельников (20.05.2026 16:05):
+мне кажется все ожидаемо
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 16:23):
+вот этот момент проверял, выходит что он каждый раз на одном и том же сценарии при перестарте делает конвертацию в
+heap_convert . если повторять запросы когда сервер не перезапущен то да конвертации нет, т.е. видимо не до конца понимаю, но работает видимо так пока страницу с диска не начитываю она и не конвертиться как только перестарт сервера и буфер начитывается вновь снова происходит конвертация.
+
+Максим Мельников (20.05.2026 16:27):
+т.е. после рестарта происходит конвертация уже конвертированных страниц?
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 16:29):
+похоже на то, по крайне мере в конце мне он говорит true, здесь же конвертит страницу?!
+
+hdr = (PageHeader) page;
+hdr->pd_checksum = pg_checksum_page((char *) page, blkno);
+
+
+if (logit && need_xlog)
+{
+    START_CRIT_SECTION();
+
+
+    MarkBufferDirty(buf);
+    XLogBeginInsert();
+    XLogRegisterBuffer(0, buf, REGBUF_FORCE_IMAGE | REGBUF_STANDARD);
+    /*
+     * Use RM_GENERIC_ID for backward compatibility.
+     * Someday this can be replaced with something own-desiged
+     * in the next major release.
+     */
+    lsn = XLogInsert(RM_GENERIC_ID, 0);
+    PageSetLSN(page, lsn);
+
+
+    END_CRIT_SECTION();
+}
+else
+{
+    /*
+     * For UNLOGGED tables, mark the buffer dirty after conversion
+     * to guarantee it gets written to disk.
+     */
+    if (rd_rel->relpersistence == RELPERSISTENCE_UNLOGGED)
+       MarkBufferDirty(buf);
+
+
+    /*
+     * Otherwise, it will be logged with full-page-write record on first
+     * actual change.
+     */
+    MarkBufferConverted(buf, true);
+}
+elog(LOG, "[src/backend/storage/buffer/heap_convert.c:257:convert_page:%s]", convert_success ? "true" : "false");
+return convert_success;
+
+Максим Мельников (20.05.2026 16:32):
+вставляешь ты в правильное место
+
+Максим Мельников (20.05.2026 16:32):
+но там выше интересный коммент
+
+Максим Мельников (20.05.2026 16:33):
+видимо он считает что если не было изменений то и сбрасывать на диск страницу не нужно
+
+Максим Мельников (20.05.2026 16:33):
+типа ресурсы диска важнее ресурсов проца
+
+Максим Мельников (20.05.2026 16:33):
+вот если бы ты инсерты заслал видимо поведение было другое
+
+Максим Мельников (20.05.2026 16:33):
+ты же селекты шлешь?
+
+Максим Мельников (20.05.2026 16:34):
+в целом это уже скорее выходит за рамки нашей задачи, если что
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 16:37):
+да только чтение фактически, окей попробую с инсертом. но это интересное мнение ПГ о самом себе что мол проц мне не жалко...
+т.е. получается надо страницу сделать грязной?!
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 16:38):
+в тренде надо телать гук и под лицензию его)
+
+Максим Мельников (20.05.2026 16:38):
+да, видимо нужен update записи на странице, пойдет конвертация и дальше нужно будет сохранить изменение, и тут уже придеться страницу сбрасывать на диск
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 16:42):
+получается конвертация это необходимое но не достаточное событие, можно жить и со старыми страницами, постоянно их конвертируя в случае чтения, вот если сессий будет много а мы все время допустим какиую то таблицу только читает (словарь адресов КЛАДР какой -нибудь), то другие же будут ждать так как будет от одного процесса лок на время конвертации будет... вот что то подвох тут чувствуется
+
+Максим Мельников (20.05.2026 16:44):
+ну если страница будет в буфере, то не будет подвоха
+
+Максим Мельников (20.05.2026 16:44):
+а так да
+
+Максим Мельников (20.05.2026 16:44):
+но там выше еще есть одно условие сброса
+
+Максим Мельников (20.05.2026 16:45):
+зависит либо от гука либо от макроса, я не помню
+
+Максим Мельников (20.05.2026 16:46):
+в целом я не знаю почему так сделано))
+
+Максим Мельников (20.05.2026 16:46):
+могу предположить что хотели разгрузить диск
+
+Максим Мельников (20.05.2026 16:47):
+прикинь каеая лавина записей пойдет на диск при страте после миграции
+
+Максим Мельников (20.05.2026 16:48):
+а так когда-нибудь таблица кладр законвертируется в итоге и сбросится на диск по первому условию
+
+Максим Мельников (20.05.2026 16:49):
+не знаю, мне кажется разумно
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 16:49):
+правильно понимаю что в итоге все страницы когда-нибудь должны сконвертиться?
+
+Максим Мельников (20.05.2026 16:50):
+скажем так, в итоге, когда-нибудь все страница должны попасть на диск в сконвертированном виде
+
+Максим Мельников (20.05.2026 16:52):
+#define FORCE_LOG_EVERY 128
+
+Максим Мельников (20.05.2026 16:52):
+можешь поиграться с этим макросом
+
+Максим Мельников (20.05.2026 16:53):
+по идее выставляя его в 1 получишь сброс на диск каждой страницы
+
+Максим Мельников (20.05.2026 16:55):
+/*
+* We occasionally force logging of page conversion, so never-changed
+* pages are converted in the end. FORCE_LOG_EVERY is chosen arbitrarily
+* to log neither too much nor too little.
+*/
+#define FORCE_LOG_EVERY 128
+
+Максим Мельников (20.05.2026 16:55):
+комментарий поясняет
+
+Максим Мельников (20.05.2026 16:57):
+т.е. страница кладр будет конвертирована и сброшена на диск примерно на 128 обращении, до этого она либо будет читаться с диска и зановоконвертиться, либо будет болтаться в кэше в сконвертированном виде
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 16:59):
+сейчас попробуем. слушай не сталкивался еще с таким, накладываешь патч, собираешь и при initdb он печатает в консоль весь postgresql.log, без патча все спокойно, странное что то?!
+
+Максим Мельников (20.05.2026 17:00):
+я не знаю как так, не сталкивался))
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 17:01):
+смотри ка теперь сбрасывает и не ходит за конвертацией
+
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+item : 1
+log : ./data/postgresql.log
+src/backend/storage/buffer/heap_convert.c:155:convert_page = 522
+src/backend/storage/buffer/heap_convert.c:257:convert_page:true = 522
+src/backend/storage/buffer/heap_convert.c:257:convert_page:false = 0
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 522
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 155111
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 473
+VALGRINDERROR = 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+item : 2
+log : ./data/postgresql.log
+src/backend/storage/buffer/heap_convert.c:155:convert_page = 522
+src/backend/storage/buffer/heap_convert.c:257:convert_page:true = 522
+src/backend/storage/buffer/heap_convert.c:257:convert_page:false = 0
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 522
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 309685
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 945
+VALGRINDERROR = 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+item : 3
+log : ./data/postgresql.log
+src/backend/storage/buffer/heap_convert.c:155:convert_page = 522
+src/backend/storage/buffer/heap_convert.c:257:convert_page:true = 522
+src/backend/storage/buffer/heap_convert.c:257:convert_page:false = 0
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 522
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 464248
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 1417
+VALGRINDERROR = 0
+waiting for server to start.... done
+server started
+waiting for server to shut down.... done
+server stopped
+
+Максим Мельников (20.05.2026 17:01):
+ну значит работает
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 17:02):
+да, спс, но этот дефайн извне то не поменять, только пересборка.
+
+Максим Мельников (20.05.2026 17:03):
+ну он не просто так задан, видимо практика показала ьак лучше
+
+i.mikhaylovskiy@postgrespro.ru (20.05.2026 17:05):
+наверняка, опытным путем пришли к такому числу.
+
+Максим Мельников (20.05.2026 17:05):
+надеюсь))
+
+```
+
+
+
+```bash
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# elog(LOG, "[<Ctrl+Alt_Shift+C>:InitWalSender]: %d", 0);
+# elog(LOG, "[src//backend//replication//walsender.c:356:InitWalSender]: %d", 0);
+# ----------------------------------------------------------------------------------------------------------------------
+
+cd ~/task/16750/sandbox/ent && (
+  tokens=(
+    'src/backend/storage/buffer/heap_convert.c:155:convert_page'
+    'src/backend/storage/buffer/heap_convert.c:257:convert_page:true'
+    'src/backend/storage/buffer/heap_convert.c:257:convert_page:false'
+    'src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert'
+    'src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage'
+    'src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages'
+    'VALGRINDERROR'
+  );
+    
+  logs=(
+    './data/postgresql.log'
+  );
+    
+  for log in "${logs[@]}"; do
+    echo "log : ${log}"
+    for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+  done
+)
+cd -
+```
+
+```text
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 522
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 522
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 155116
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 473
+
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 955 (+433)
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 955
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 955
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 310119
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 945
+
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 1387 (+432)
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 1387
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 1387
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 465126
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 1417
+
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 1818 (+431)
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 1818
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 1818
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 620123
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 1889
+
+src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 2247 (+429)
+src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
+src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 2247
+src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 2247
+src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 775118
+src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 2361
+
+```
+
+
 
 ```bash
 pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
@@ -485,6 +996,38 @@ pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
   ./bin/pg_ctl start -D ./data -l ./data/postgresql.log
 
 cat > .pgsql << EOF
+
+select version();
+
+select battery_level, count(*) as n
+  from sensor_readings_2025_11
+ group by battery_level;
+
+update sensor_readings_2025_11
+   set battery_level = 2
+ where battery_level = 83;
+
+EOF
+
+  ./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+  
+  echo "reindex index ..."
+  ./bin/psql --pset=pager=off \
+              -d postgres \
+              -c "select version();
+                  reindex index idx_readings_2025_11_brin";
+  #./bin/pg_ctl stop -D ${pfx}/data
+)
+cd -
+```
+
+
+```bash
+pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
+
+  ./bin/pg_ctl start -D ./data -l ./data/postgresql.log
+
+cat > .pgsql << EOF
 select version();
 
 SELECT pg_relation_filepath('idx_readings_2025_11_brin');
@@ -503,6 +1046,7 @@ UPDATE public.sensor_readings_2025_11
 EOF
 
   ./bin/psql --pset=pager=off -d 'postgres' -f .pgsql
+  
   echo "REINDEX INDEX ..."
   ./bin/psql --pset=pager=off \
               -d postgres \

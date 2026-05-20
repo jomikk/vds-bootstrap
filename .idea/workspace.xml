@@ -19,9 +19,18 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16750-c-air.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/remote.RvhKyA.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/remote.RvhKyA/schema/public.abK9xQ.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/test.kkQ2AA.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/test.kkQ2AA/schema/public.abK9xQ.meta" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/data_source_mapping.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/data_source_mapping.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/sqldialects.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/sqldialects.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16750.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16750.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16263-c-std-data.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16263-c-std-data.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-build.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-build.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -474,6 +483,7 @@
       <workItem from="1778821105573" duration="25138000" />
       <workItem from="1779093353041" duration="16681000" />
       <workItem from="1779169170798" duration="24520000" />
+      <workItem from="1779251356876" duration="19551000" />
     </task>
     <servers />
   </component>

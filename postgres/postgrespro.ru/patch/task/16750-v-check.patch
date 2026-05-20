@@ -1,0 +1,89 @@
+diff --git a/src/backend/storage/buffer/bufmgr.c b/src/backend/storage/buffer/bufmgr.c
+index f001e910798..bdf51401c7c 100644
+--- a/src/backend/storage/buffer/bufmgr.c
++++ b/src/backend/storage/buffer/bufmgr.c
+@@ -7765,7 +7765,7 @@ static bool
+ LockBufferForConvert(Buffer buffer, uint64 *buf_state)
+ {
+ 	BufferDesc *bufHdr;
+-
++	elog(LOG, "[src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert]: %d", 0);
+ 	Assert(BufferIsPinned(buffer));
+ 	Assert(!BufferIsLocal(buffer));
+ 
+@@ -7782,7 +7782,7 @@ LockBufferForConvert(Buffer buffer, uint64 *buf_state)
+ 		*buf_state = LockBufHdr(bufHdr);
+ 
+ 		if (!(*buf_state & BM_CONVERT_PENDING))
+-		{
++		{   elog(LOG, "[src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert]: false, %d", 0);
+ 			UnlockBufHdr(bufHdr, *buf_state);
+ 			return false;
+ 		}
+@@ -7830,7 +7830,7 @@ LockBufferForConvert(Buffer buffer, uint64 *buf_state)
+ 									 BufferDescriptorGetBuffer(bufHdr));
+ 
+ 	LWLockAcquire(BufferDescriptorGetContentLock(bufHdr), LW_EXCLUSIVE);
+-
++	elog(LOG, "[src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert]: true, %d", 0);
+ 	return true;
+ }
+ 
+@@ -7844,7 +7844,7 @@ UnLockBufferAfterConvert(Buffer buffer, uint64 set_flag_bits)
+ {
+ 	BufferDesc *bufHdr;
+ 	uint64		buf_state = 0;
+-
++	elog(LOG, "[src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert]: %d", 0);
+ 	Assert(BufferIsPinned(buffer));
+ 	Assert(!BufferIsLocal(buffer));
+ 
+@@ -7881,7 +7881,7 @@ ProcessConvertPage(ReadBuffersOperation *operation, Buffer buffer)
+ 	uint64		set_flag_bits;
+ 	bool		result = false;
+ 	BufferDesc *bufHdr;
+-
++	elog(LOG, "[src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage]: %d", 0);
+ 	Assert(operation->rel != NULL);
+ 	Assert(!BufferIsLocal(buffer));
+ 
+@@ -7934,7 +7934,7 @@ ProcessConvertPages(ReadBuffersOperation *operation, Buffer *buffers, int start_
+ 				first_off;
+ 
+ 	PgAioResult result = operation->io_return.result;
+-
++	elog(LOG, "[src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages]: 0x%X", (unsigned int)result.status);
+ 	report_is_decoded = false;
+ 	report_should_be_rebuild = false;
+ 	error_count = 0;
+diff --git a/src/backend/storage/buffer/heap_convert.c b/src/backend/storage/buffer/heap_convert.c
+index 90ceed85718..b2716ff7731 100644
+--- a/src/backend/storage/buffer/heap_convert.c
++++ b/src/backend/storage/buffer/heap_convert.c
+@@ -152,7 +152,7 @@ convert_page(Form_pg_class rd_rel, Buffer buf, BlockNumber blkno,
+ 	bool				need_xlog,
+ 						logit,
+ 						convert_success = true;
+-
++	elog(LOG, "[src/backend/storage/buffer/heap_convert.c:155:convert_page]: %d", 0);
+ 	INJECTION_POINT("convert-page-exec-event", NULL);
+ 
+ 	/* Not during XLog replaying */
+@@ -177,7 +177,7 @@ convert_page(Form_pg_class rd_rel, Buffer buf, BlockNumber blkno,
+ 	 * pages are converted in the end. FORCE_LOG_EVERY is chosen arbitrarily
+ 	 * to log neither too much nor too little.
+ 	 */
+-#define FORCE_LOG_EVERY 128
++#define FORCE_LOG_EVERY 1
+ 	need_xlog = (pg_prng_uint32(&pg_global_prng_state) % FORCE_LOG_EVERY) == 0;
+ 	logit = !RecoveryInProgress() && XLogIsNeeded() && rel_needs_wal;
+ 
+@@ -254,7 +254,7 @@ convert_page(Form_pg_class rd_rel, Buffer buf, BlockNumber blkno,
+ 		 */
+ 		MarkBufferConverted(buf, true);
+ 	}
+-
++	elog(LOG, "[src/backend/storage/buffer/heap_convert.c:257:convert_page:%s]", convert_success ? "true" : "false");
+ 	return convert_success;
+ }
+ 

@@ -1,7 +1,8 @@
 
 # Notes by build of postgres.
 
-
+Буква c обозначает - console
+postgres/postgrespro.ru/sql-by-tasks/13400-c-stat.sql
 
 ```bash
 watch -n 1 "ps aux | grep [p]ostgres:"
