@@ -221,6 +221,7 @@ cd ${repo} && (
   
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
   [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (
+    echo "Socket : $(ss -xlp | grep ${pid})"
     kill -9 ${pid} && echo "kill pid [${pid}] by socket .s.PGSQL.${port}"
   )
   
@@ -396,9 +397,11 @@ cd ${install} && (
 cd -
 ```
 
-
+## pg_upgrade
 
 ```bash
+# Action 1
+# ----------------------------------------------------------------------------------------------------------------------
 export home=$(pwd);
 for ed in 'ent' 'std' ; do
   echo; echo "Edition : ${ed}"
@@ -505,6 +508,8 @@ cd ${home}
 ```
 
 
+#### test by script 
+
 ```bash
 cd ~/task/16750/sandbox/ent && (
   ./bin/pg_upgrade --check -D ./data -d ./../std/data -B ./bin -b ./../std/bin 
@@ -513,28 +518,30 @@ cd -
 ```
 
 ```bash
+# Action 2
+# ----------------------------------------------------------------------------------------------------------------------
 pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
 
   ./bin/pg_upgrade -D ./data -d ./../std/data -B ./bin -b ./../std/bin
 
-  echo "Check options - postgresql.conf; $(date)"
-  sed -i "s/^#\?io_method = .*$/io_method = sync/" "${pfx}/data/postgresql.conf"
-  sed -n '/^io_method/{=;p}' "${pfx}/data/postgresql.conf"
-      
+#  echo "Check options - postgresql.conf; $(date)"
+#  sed -i "s/^#\?io_method = .*$/io_method = sync/" "${pfx}/data/postgresql.conf"
+#  sed -n '/^io_method/{=;p}' "${pfx}/data/postgresql.conf"
 )
 cd -
 ```
 
 ```bash
-# Test 1
+# Action 3
+# ----------------------------------------------------------------------------------------------------------------------
 cd ~/task/16750/sandbox/ent && (
   tokens=(
     'src/backend/storage/buffer/heap_convert.c:155:convert_page'
     'src/backend/storage/buffer/heap_convert.c:257:convert_page:true'
     'src/backend/storage/buffer/heap_convert.c:257:convert_page:false'
     'src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert'
-    'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert'
-    'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert:true'
+    'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert:false'
     'src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert'
     'src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage'
     'src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages'
@@ -565,15 +572,16 @@ rm ~/stop1
 ```
 
 ```bash
-# Test 2
+# Action 4
+# ----------------------------------------------------------------------------------------------------------------------
 cd ~/task/16750/sandbox/ent && (
   tokens=(
     'src/backend/storage/buffer/heap_convert.c:155:convert_page'
     'src/backend/storage/buffer/heap_convert.c:257:convert_page:true'
     'src/backend/storage/buffer/heap_convert.c:257:convert_page:false'
     'src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert'
-    'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert'
-    'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert:true'
+    'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert:false'
     'src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert'
     'src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage'
     'src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages'
@@ -896,14 +904,161 @@ i.mikhaylovskiy@postgrespro.ru (20.05.2026 17:05):
 
 ```
 
+```text
+под валгриндом такое полезло
+==384729== VALGRINDERROR-BEGIN
+==384729== Use of uninitialised value of size 8
+==384729==    at 0xCCC76C: fmtint (snprintf.c:1126)
+==384729==    by 0xCCB886: dopr (snprintf.c:661)
+==384729==    by 0xCCAA1C: pg_vsnprintf (snprintf.c:196)
+==384729==    by 0xCB9A7C: pvsnprintf (psprintf.c:107)
+==384729==    by 0xCBBA66: appendStringInfoVA (stringinfo.c:245)
+==384729==    by 0xC3DC10: errmsg_internal (elog.c:1170)
+==384729==    by 0x9D57BA: ProcessConvertPages (bufmgr.c:7937)
+==384729==    by 0x9CAA7A: StartReadBuffers (bufmgr.c:1598)
+==384729==    by 0x9C649A: read_stream_start_pending_read (read_stream.c:356)
+==384729==    by 0x9C691B: read_stream_look_ahead (read_stream.c:514)
+==384729==    by 0x9C712C: read_stream_next_buffer (read_stream.c:889)
+==384729==    by 0x46E2BE: heap_fetch_next_buffer (heapam.c:743)
+==384729==    by 0x46EA3B: heapgettup_pagemode (heapam.c:1112)
+==384729==    by 0x46F37C: heap_getnextslot (heapam.c:1470)
+==384729==    by 0x49F843: table_scan_getnextslot (tableam.h:1085)
+==384729==    by 0x4A03B0: systable_getnext (genam.c:560)
+==384729==    by 0xC13E9E: SearchCatCacheMiss (catcache.c:1746)
+==384729==    by 0xC13CCD: SearchCatCacheInternal (catcache.c:1657)
+==384729==    by 0xC138D2: SearchCatCache1 (catcache.c:1466)
+==384729==    by 0xC334FB: SearchSysCache1 (syscache.c:265)
+==384729==    by 0xC2663B: RelationInitIndexAccessInfo (relcache.c:1601)
+==384729==    by 0xC25E73: RelationBuildDesc (relcache.c:1339)
+==384729==    by 0xC279A1: RelationIdGetRelation (relcache.c:2316)
+==384729==    by 0x41DDAF: relation_open (relation.c:133)
+==384729==    by 0x4A101A: index_open (indexam.c:138)
+==384729==    by 0x49FF0F: systable_beginscan (genam.c:404)
+==384729==    by 0x58680A: ApplySetting (pg_db_role_setting.c:238)
+==384729==    by 0xC54B65: process_settings (postinit.c:1349)
+==384729==    by 0xC54909: InitPostgres (postinit.c:1226)
+==384729==    by 0x920C2C: AutoVacWorkerMain (autovacuum.c:1987)
+==384729==    by 0x92BF90: postmaster_child_launch (launch_backend.c:313)
+==384729==    by 0x932F9F: StartChildProcess (postmaster.c:4245)
+==384729==    by 0x933106: StartAutovacuumWorker (postmaster.c:4309)
+==384729==    by 0x932A4A: process_pm_pmsignal (postmaster.c:4005)
+==384729==    by 0x92FB1A: ServerLoop (postmaster.c:1795)
+==384729==    by 0x92F515: PostmasterMain (postmaster.c:1488)
+==384729==    by 0x7B8FE5: main (main.c:233)
+==384729==  Uninitialised value was created by a heap allocation
+==384729==    at 0xC83D91: palloc (mcxt.c:1368)
+==384729==    by 0x9C6AE8: read_stream_begin_impl (read_stream.c:649)
+==384729==    by 0x9C6DB5: read_stream_begin_relation (read_stream.c:744)
+==384729==    by 0x46EEB9: heap_beginscan (heapam.c:1296)
+==384729==    by 0x49F738: table_beginscan_strat (tableam.h:959)
+==384729==    by 0x4A01D5: systable_beginscan (genam.c:474)
+==384729==    by 0xC13E36: SearchCatCacheMiss (catcache.c:1729)
+==384729==    by 0xC13CCD: SearchCatCacheInternal (catcache.c:1657)
+==384729==    by 0xC138D2: SearchCatCache1 (catcache.c:1466)
+==384729==    by 0xC334FB: SearchSysCache1 (syscache.c:265)
+==384729==    by 0xC2663B: RelationInitIndexAccessInfo (relcache.c:1601)
+==384729==    by 0xC25E73: RelationBuildDesc (relcache.c:1339)
+==384729==    by 0xC279A1: RelationIdGetRelation (relcache.c:2316)
+==384729==    by 0x41DDAF: relation_open (relation.c:133)
+==384729==    by 0x4A101A: index_open (indexam.c:138)
+==384729==    by 0x49FF0F: systable_beginscan (genam.c:404)
+==384729==    by 0x58680A: ApplySetting (pg_db_role_setting.c:238)
+==384729==    by 0xC54B65: process_settings (postinit.c:1349)
+==384729==    by 0xC54909: InitPostgres (postinit.c:1226)
+==384729==    by 0x920C2C: AutoVacWorkerMain (autovacuum.c:1987)
+==384729==    by 0x92BF90: postmaster_child_launch (launch_backend.c:313)
+==384729==    by 0x932F9F: StartChildProcess (postmaster.c:4245)
+==384729==    by 0x933106: StartAutovacuumWorker (postmaster.c:4309)
+==384729==    by 0x932A4A: process_pm_pmsignal (postmaster.c:4005)
+==384729==    by 0x92FB1A: ServerLoop (postmaster.c:1795)
+==384729==    by 0x92F515: PostmasterMain (postmaster.c:1488)
+==384729==    by 0x7B8FE5: main (main.c:233)
+==384729==
+==384729== VALGRINDERROR-END
+но это когда
+#define FORCE_LOG_EVERY 1, еще посмотрю не мои ли логи это аффектят, но не похоже вроде.
 
+Иван Михайловский (20.05.2026 21:39):
+Ругалка валгринда идет от моего логирования, ругается на как понимаю мол на неинициализированное значение
+result.status
+ниже по коду оно используется т.е. предполагает инициализацию через строку выше, может валгринд не может этого отследить . Если не видишь тут криминала, то будем считать за норму.
+static void
+ProcessConvertPages(ReadBuffersOperation *operation, Buffer *buffers, int start_off, int newly_read_blocks, bool report_rebuild_expected)
+{
+    bool      zeroed_any,
+             ignored_any,
+             report_is_decoded,
+             report_should_be_rebuild;
+    uint8     zeroed_or_error_count,
+             error_count,
+             zeroed_count,
+             checkfail_count,
+             convfail_count,
+             first_off;
+
+
+    PgAioResult result = operation->io_return.result;
+    elog(LOG, "[src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages]: 0x%X", (unsigned int)result.status);
+
+Максим Мельников (21.05.2026 14:28):
+давай поизучаю
+
+Максим Мельников (21.05.2026 14:34):
+хорошая находка
+
+Максим Мельников (21.05.2026 14:36):
+но оно бы не стрельнуло кстати никогда
+
+Максим Мельников (21.05.2026 14:41):
+обрати внимание report_rebuild_expected = false, т.е. резалт никогда трогаться не будет
+
+Максим Мельников (21.05.2026 14:42):
+но я отрефакторю код немнго и напишу коммент
+
+Максим Мельников (21.05.2026 14:43):
+PgAioResult result = operation->io_return.result;
+
+Максим Мельников (21.05.2026 14:43):
+боюсь эту строку надо тоже затащить под условие eport_rebuild_expected
+
+Максим Мельников (21.05.2026 14:51):
+короч коммит будет
+
+```
+
+
+
+#### pgbench
 
 ```bash
-# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
-# elog(LOG, "[<Ctrl+Alt_Shift+C>:InitWalSender]: %d", 0);
-# elog(LOG, "[src//backend//replication//walsender.c:356:InitWalSender]: %d", 0);
+# Action 2
 # ----------------------------------------------------------------------------------------------------------------------
+pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
 
+  ./bin/pg_upgrade -D ./data -d ./../std/data -B ./bin -b ./../std/bin
+
+  # echo "Check options - postgresql.conf; $(date)"
+  # sed -i "s/^#\?io_method = .*$/io_method = sync/" "${pfx}/data/postgresql.conf"
+  # sed -n '/^io_method/{=;p}' "${pfx}/data/postgresql.conf"
+)
+cd -
+```
+
+```bash
+# Action 3
+# ----------------------------------------------------------------------------------------------------------------------
+pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
+  export SRC=~/task/16750/ent
+  export BIN=./bin
+  ./bin/pg_ctl start -D ./data -l ./data/postgresql.log -p ~/task/16750/ent/.ci/pg_valgrind
+  ./bin/pgbench -n -j$(nproc) -c 100 -T 3600 -P 60 -f "${notes}/sql-by-tasks/16750-c-air.sql" demo
+)
+cd -
+```
+
+```bash
+# Action 3+
+# ----------------------------------------------------------------------------------------------------------------------
 cd ~/task/16750/sandbox/ent && (
   tokens=(
     'src/backend/storage/buffer/heap_convert.c:155:convert_page'
@@ -912,6 +1067,58 @@ cd ~/task/16750/sandbox/ent && (
     'src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert'
     'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert'
     'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert'
+    'src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage'
+    'src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages'
+    'VALGRINDERROR'
+  );
+  logs=(
+    './data/postgresql.log'
+  );
+  item=0
+  while true; do 
+    item=$((item + 1))
+    echo "item : ${item}"
+    for log in "${logs[@]}"; do
+      echo "log : ${log}"
+      for token in "${tokens[@]}"; do grep ${token} ${log} | echo "${token} = $(wc -l)"; done   
+    done    
+    sleep 30
+    test -f ~/stop1 && exit 0;
+  done    
+)
+cd -
+rm ~/stop1
+```
+
+
+
+
+
+
+
+
+
+
+
+#### Other
+
+```bash
+# Action 2+
+# ----------------------------------------------------------------------------------------------------------------------
+# Если патч был наложен, то всегда можем посмотреть как отрабатывает БД на измененном коде.
+# elog(LOG, "[<Ctrl+Alt_Shift+C>:InitWalSender]: %d", 0);
+# elog(LOG, "[src//backend//replication//walsender.c:356:InitWalSender]: %d", 0);
+# 	elog(LOG, "[src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages]: 0x%X", (unsigned int)result.status);
+# ----------------------------------------------------------------------------------------------------------------------
+cd ~/task/16750/sandbox/ent && (
+  tokens=(
+    'src/backend/storage/buffer/heap_convert.c:155:convert_page'
+    'src/backend/storage/buffer/heap_convert.c:257:convert_page:true'
+    'src/backend/storage/buffer/heap_convert.c:257:convert_page:false'
+    'src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert'
+    'src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert:true'
+    'src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert:false'
     'src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert'
     'src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage'
     'src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages'
@@ -931,42 +1138,30 @@ cd -
 ```
 
 ```text
-src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 522
-src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
-src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 522
-src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 522
-src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 155116
-src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 473
-
-src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 955 (+433)
-src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
-src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 955
-src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 955
-src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 310119
-src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 945
-
-src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 1387 (+432)
-src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
-src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 1387
-src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 1387
-src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 465126
-src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 1417
-
-src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 1818 (+431)
-src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
-src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 1818
-src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 1818
-src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 620123
-src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 1889
-
-src/backend/storage/buffer/bufmgr.c:7768:LockBufferForConvert = 2247 (+429)
-src/backend/storage/buffer/bufmgr.c:7785:LockBufferForConvert = 0
-src/backend/storage/buffer/bufmgr.c:7833:LockBufferForConvert = 2247
-src/backend/storage/buffer/bufmgr.c:7847:UnLockBufferAfterConvert = 2247
-src/backend/storage/buffer/bufmgr.c:7884:ProcessConvertPage = 775118
-src/backend/storage/buffer/bufmgr.c:7937:ProcessConvertPages = 2361
-
+progress: 2280.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 2340.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 2400.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 2460.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 2520.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 2580.1 s, 0.0 tps, lat 2563259.049 ms stddev 0.000, 0 failed
+progress: 2640.1 s, 0.1 tps, lat 2625027.392 ms stddev 1582.059, 0 failed
+progress: 2700.0 s, 0.3 tps, lat 2665836.335 ms stddev 18254.637, 0 failed
+progress: 2760.0 s, 0.5 tps, lat 2726709.688 ms stddev 16836.920, 0 failed
+progress: 2820.0 s, 0.4 tps, lat 2776890.855 ms stddev 15920.521, 0 failed
+progress: 2880.0 s, 0.3 tps, lat 2836366.745 ms stddev 13857.385, 0 failed
+progress: 2940.0 s, 0.0 tps, lat 2882678.525 ms stddev 5314.475, 0 failed
+progress: 3000.0 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 3060.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 3120.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 3180.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 3240.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 3300.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 3360.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 3420.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
+progress: 3480.1 s, 0.0 tps, lat 0.000 ms stddev 0.000, 0 failed
 ```
+
+
 
 
 

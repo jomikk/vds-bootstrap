@@ -1,0 +1,121 @@
+
+
+Поиск будем проводить на ВМ.
+
+```bash
+sshpass -p 'packer' ssh packer@10.5.56.57
+```
+
+```bash
+# Новая сессия:
+tmux new-session -d -s jmk
+tmux new-session -s jmk
+
+# Подключится к сессии:
+tmux attach -t <имя>
+tmux a -t <имя>
+```
+
+
+
+
+
+```bash
+# 
+# ---------------------------------------------------------
+{
+  export hub='e';
+  export repo=~/issue/16485/ent-master;
+  export branch=origin/ent-master;
+  export patch=${notes}/patch/task/16485-v-check.patch
+
+  export build=${repo}/build;
+  export install=${build}/install;
+  export data=${install}/data;
+  
+  export log=${data}/postgresql.log;
+  export conf=${data}/postgresql.conf;
+  export hba=${data}/pg_hba.conf;
+  
+  export port=5432;
+  
+  home=$(pwd);
+  mkdir -p ${repo};
+}
+
+cd ${repo} && (
+  echo "repo : $(pwd)"
+  # Killing 
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (
+    echo "Socket : $(ss -xlp | grep ${pid})"
+    kill -9 ${pid} && echo "Kill -9 ${pid}"
+  )
+  # Clone
+  hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+  hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+  (ls -A . 1>/dev/null 2>&1) && (
+    test -z "$(ls -A . )" && ( 
+      git clone ${hub1} . || git clone ${hub2} . 
+    )
+  )
+  # Git
+  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f ${branch}
+  git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+  test -f ${patch} && (
+    git apply --check --allow-empty ${patch} && (
+      git apply --allow-empty ${patch} && echo "git apply ${patch}"
+    ) || exit 0
+  )
+  mkdir -p ${build}
+)
+  
+cd ${build} && (
+  echo "build : $(pwd)"
+  echo "gcc : $(gcc --version)"
+  echo "configure ..."  
+  echo "--relative-to : $(realpath --relative-to=$(pwd) ${repo})"
+  # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+  CPPFLAGS="-DUSE_VALGRIND" \
+  $(realpath --relative-to=$(pwd) ${repo})/configure \
+    --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+    --prefix=${install} --with-pgport=${port} \
+    --quiet
+
+  echo "install ..."
+  make -sj$(nproc) install-world-bin
+  make -sj$(nproc) install -C src/test/modules/injection_points 
+)
+
+cd ${install} && (
+  echo "install : $(pwd)"
+  ./bin/initdb -D ${data} -k
+  ./bin/pg_ctl start -D ${data} -l ${log}
+  ./bin/psql --pset=pager=off \
+              -d "postgres" \
+              -c "select pg_backend_pid(), version();"
+)
+
+cd ${build} && (
+  echo "build : $(pwd)"
+  make -s -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl 2>&1 ; result=$?
+)
+
+cd ${install} && (
+  echo "install : $(pwd)"
+  ./bin/pg_ctl stop -D ${data}  
+)
+
+cd ${home}
+ss -xlp | grep .s.PGSQL.
+```
+
+
+git cherry -v origin/13962-ent-master origin/PGPRO-16751-ent-master | grep 16751
+
+

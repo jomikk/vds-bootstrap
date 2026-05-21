@@ -1,0 +1,117 @@
+From e4cb9437a75f6f7e2a7a0458c6a25a8aea4b0e9b Mon Sep 17 00:00:00 2001
+From: Maksim Melnikov <m.melnikov@postgrespro.ru>
+Date: Thu, 21 May 2026 15:52:28 +0300
+Subject: [PATCH] PGPRO-16750: Fix prone to bug code.
+
+ - Fix potential errors on IO result access(valgrind check)
+ - pgindent format
+
+Tags: 64xid
+---
+ src/backend/storage/buffer/bufmgr.c | 28 +++++++++++++++++-----------
+ 1 file changed, 17 insertions(+), 11 deletions(-)
+
+diff --git a/src/backend/storage/buffer/bufmgr.c b/src/backend/storage/buffer/bufmgr.c
+index f001e910798..6b200f7e44c 100644
+--- a/src/backend/storage/buffer/bufmgr.c
++++ b/src/backend/storage/buffer/bufmgr.c
+@@ -7789,7 +7789,7 @@ LockBufferForConvert(Buffer buffer, uint64 *buf_state)
+ 		Assert(!(*buf_state & BM_IO_IN_PROGRESS));
+ 		if ((*buf_state & BM_CONVERT_IN_PROGRESS) == 0)
+ 		{
+-			uint64 new_state = *buf_state | BM_CONVERT_IN_PROGRESS;
++			uint64		new_state = *buf_state | BM_CONVERT_IN_PROGRESS;
+ 
+ 			if (pg_atomic_compare_exchange_u64(&bufHdr->state, buf_state, new_state))
+ 			{
+@@ -7797,7 +7797,7 @@ LockBufferForConvert(Buffer buffer, uint64 *buf_state)
+ 				UnlockBufHdr(bufHdr, new_state);
+ 				break;
+ 			}
+-			/* This shouldn't happen, but just in case go back and try again.*/
++			/* This shouldn't happen, but just in case go back and try again. */
+ 			UnlockBufHdr(bufHdr, *buf_state);
+ 			continue;
+ 		}
+@@ -7806,8 +7806,9 @@ LockBufferForConvert(Buffer buffer, uint64 *buf_state)
+ 			ConditionVariable *cv = BufferDescriptorGetConvertCV(bufHdr);
+ 
+ 			/*
+-			 * Another backend is performing conversion. Release the header lock
+-			 * before sleeping to avoid deadlock with the converting backend.
++			 * Another backend is performing conversion. Release the header
++			 * lock before sleeping to avoid deadlock with the converting
++			 * backend.
+ 			 */
+ 			UnlockBufHdr(bufHdr, *buf_state);
+ 
+@@ -7933,7 +7934,7 @@ ProcessConvertPages(ReadBuffersOperation *operation, Buffer *buffers, int start_
+ 				convfail_count,
+ 				first_off;
+ 
+-	PgAioResult result = operation->io_return.result;
++	PgAioResult *result;
+ 
+ 	report_is_decoded = false;
+ 	report_should_be_rebuild = false;
+@@ -7941,6 +7942,7 @@ ProcessConvertPages(ReadBuffersOperation *operation, Buffer *buffers, int start_
+ 	zeroed_count = 0;
+ 	convfail_count = 0;
+ 	first_off = 0;
++	result = NULL;
+ 
+ 	if (operation->persistence != RELPERSISTENCE_PERMANENT || operation->rel == NULL)
+ 		return;
+@@ -7963,15 +7965,16 @@ ProcessConvertPages(ReadBuffersOperation *operation, Buffer *buffers, int start_
+ 
+ 		if (report_rebuild_expected && !report_is_decoded)
+ 		{
++			result = &operation->io_return.result;
+ 			/* Do it only when we really need it. */
+-			buffer_readv_decode_error(result,
++			buffer_readv_decode_error(*result,
+ 									  &zeroed_any, &ignored_any,
+ 									  &zeroed_or_error_count,
+ 									  &checkfail_count,
+ 									  &convfail_count,
+ 									  &first_off);
+ 			report_is_decoded = true;
+-			if (result.status == PGAIO_RS_ERROR)
++			if (result->status == PGAIO_RS_ERROR)
+ 				error_count = zeroed_or_error_count;
+ 			else
+ 				zeroed_count = zeroed_or_error_count;
+@@ -7979,7 +7982,7 @@ ProcessConvertPages(ReadBuffersOperation *operation, Buffer *buffers, int start_
+ 
+ 		if (!ProcessConvertPage(operation, buffer))
+ 		{
+-			if (report_rebuild_expected)
++			if (report_is_decoded)
+ 			{
+ 				report_should_be_rebuild = true;
+ 				convfail_count++;
+@@ -8003,15 +8006,18 @@ ProcessConvertPages(ReadBuffersOperation *operation, Buffer *buffers, int start_
+ 		 * We can't restore correct info about - ignore offset, so set it to 0
+ 		 * - first zero offset, so set it to 0
+ 		 *
+-		 * But it has no sense, because first_offset will be encoded
++		 * But it has no sense, because first_offset will be encoded. result
++		 * should be initialized before in cases when report_rebuild_expected
++		 * = true
+ 		 */
+-		buffer_readv_encode_error(&result, false, zeroed_any, ignored_any,
++		Assert(report_rebuild_expected && report_is_decoded && result != NULL);
++		buffer_readv_encode_error(result, false, zeroed_any, ignored_any,
+ 								  error_count, zeroed_count, checkfail_count, convfail_count,
+ 								  first_off,
+ 								  0,
+ 								  0);
+ 
+-		operation->io_return.result = result;
++		operation->io_return.result = *result;
+ 	}
+ }
+ 
+-- 
+2.43.0
+

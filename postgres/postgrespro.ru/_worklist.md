@@ -120,8 +120,24 @@ https://jira.postgrespro.ru/browse/IDEA-288
 Добавил контекста в https://jira.postgrespro.ru/browse/PGPRO-16485
 
 <!-- =============================================================================================================== -->
-## In process ...
+## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-18174 - GUCификация на фичу part_by_ref
+[PGPRO-18174](https://jira.postgrespro.ru/browse/PGPRO-18174)
+> Попросить комментарий, что проверить, как тестировать
+```bash
+# Из https://jira.postgrespro.ru/browse/PGPRO-18174 предложение Максима.
+
+cat temp.conf
+# enable_part_by_ref = false
+TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
+# initializing database system by copying initdb template
+```
+
+#### PGPRO-16485 - Регрессионный тест prepared_xacts упал в src/test/recovery/t/027_stream_regress.pl в CI
+[PGPRO-16485](https://jira.postgrespro.ru/browse/PGPRO-16485)
+> 
 
 #### PGPRO-16750 - Переосмыслить архитектуру convert_page после добавления AIO
 [PGPRO-16750](https://jira.postgrespro.ru/browse/PGPRO-16750)

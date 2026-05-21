@@ -199,9 +199,14 @@ git diff origin/ent-master...origin/master --name-only
 
 git cherry показывает +:
 bash
-git cherry -v origin/13962-ent-master origin/PGPRO-16751-ent-master
+git cherry -v origin/18558-ent-14.23 origin/PGPRO-16751-ent-master
 + b37b3272ee0 [PGPRO-16751] ...
-  Значит, коммит есть в 13962-ent-master, но это cherry-pick, а не merge. То есть содержимое изменений подлито, но с другим хешем коммита.
+  Знак + означает коммит из PGPRO-16751 не был перенесен в ветку 18558-ent-14.23, что и объясняет провал теста.
+
+git cherry base target
+Символ	Значение	           Коммит в base?	Коммит в target?
++       Нужно добавить в base  НЕТ              ЕСТЬ
+-       Уже есть в base	       ЕСТЬ             ЕСТЬ
 
 git log A..B показывает коммит:
 bash
