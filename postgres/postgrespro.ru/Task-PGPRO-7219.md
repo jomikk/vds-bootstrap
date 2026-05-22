@@ -406,6 +406,146 @@ cd -
 ```
 
 ```text
+Иван Михайловский (26.03.2026 10:24):
+Антон привет. можно вопрос по гукам?!
+Есть такое представление https://postgrespro.ru/docs/enterprise/18/view-pg-file-settings
+но почему то гуки из контекста "постмастер" при проверке говорит на них - не применимо, на любые значения, это совпадает с ванильным поведением но странно
+```
+Get guc (by ./data/postgresql.conf):
+134
+#huge_page_size = 0                     # zero for system default
+
+method      |      name      | value
+-----------------+----------------+-------
+current_setting | huge_page_size | 0
+(1 row)
+
+method | name | value | applied | error
+--------+------+-------+---------+-------
+(0 rows)
+
+Try set guc :
+134
+huge_page_size = 4MB
+
+method      |      name      | value
+-----------------+----------------+-------
+current_setting | huge_page_size | 0
+(1 row)
+
+method      |      name      | value | applied |            error             
+------------------+----------------+-------+---------+------------------------------
+pg_file_settings | huge_page_size | 4MB   | f       | setting could not be applied
+(1 row)
+
+Restart ...
+waiting for server to shut down.... done
+server stopped
+waiting for server to start.... done
+server started
+
+Check guc :
+134
+huge_page_size = 4MB
+
+method      |      name      | value
+-----------------+----------------+-------
+current_setting | huge_page_size | 4MB
+(1 row)
+
+method      |      name      | value | applied | error
+------------------+----------------+-------+---------+-------
+pg_file_settings | huge_page_size | 4MB   | t       |
+(1 row)
+
+
+Иван Михайловский (26.03.2026 10:26):
+для контекста юзер и др, представление работает корректно pg_file_settings, стоит это посмотреть или в сообщество написат, но может это правильное поведение не пойму пока. может тебе известна проблема?!
+
+Антон Мельников (26.03.2026 12:54):
+Привет!
+А как ты ставил huge_page_size = 4MB ? В файле прописал или SQL командой?
+
+и
+
+Каким SQL запросом ты вот это получил:
+      method      |      name      | value | applied |            error             
+------------------+----------------+-------+---------+------------------------------
+pg_file_settings | huge_page_size | 4MB   | f       | setting could not be applied
+(1 row)
+?
+
+Иван Михайловский (26.03.2026 12:54):
+в файле
+
+Иван Михайловский (26.03.2026 12:55):
+вот мой скрипт
+bash
+export pg=ent-16 test=p1
+
+
+declare -A gucs=(
+    [u1]="user:work_mem:16MB"
+    [u2]="user:maintenance_work_mem:8MB"
+    [p1]="postmaster:huge_page_size:4MB"
+    [p2]="postmaster:min_dynamic_shared_memory:160MB"
+    [s1]="sighup:log_rotation_size:160MB"
+    [s2]="sighup:autovacuum_vacuum_threshold:5"
+)
+
+
+cd ~/task/7219/${pg}/build/install/ && (
+  echo "pwd : $(pwd)"
+  
+  if [[ -n "${gucs[$test]}" ]]; then
+    IFS=':' read -r context guc value <<< "${gucs[$test]}"
+    export context guc value
+  else
+    echo "Unknown test : $test"
+    exit 1
+  fi
+  
+  export log=./data/postgresql.logfile
+  export conf=./data/postgresql.conf
+
+
+  export stmt="
+               select 'current_setting' as method, '${guc}' as name, current_setting('${guc}') as value;
+               select 'pg_file_settings' as method, name, setting as value, applied, error  
+                 from pg_file_settings where name = '${guc}';
+             "
+             
+  get-guc() {
+    sed -n "/^#\?${guc}/{=;p}" ${conf}
+    echo
+    ./bin/psql --pset=pager=off -d "postgres" -c "${stmt}"
+  }
+       
+  echo "Get guc (by ${conf}):"
+  get-guc
+ 
+  echo "Try set guc :"
+  sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}  
+  # Для gucs из контекста (pg_file_settings.context) postmaster, 
+  # не проходит проверка применимости значения, совпадает с ванильным поведением,
+  # при установке того же значения проверка проходит успешно.
+  get-guc
+             
+  echo "Restart ... "
+  ./bin/pg_ctl restart -D ./data -l ${log}
+  
+  echo; echo "Check guc :"
+  get-guc
+)
+cd -
+
+
+Антон Мельников (26.03.2026 12:55):
+Понятно. А потом делал SELECT pg_reload_conf();?
+
+Антон Мельников (26.03.2026 12:57):
+Вижу-вижу. Понятно
+
 Антон Мельников (26.03.2026 13:22):
 Нормальное поведение. 
 Вот это:

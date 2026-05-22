@@ -1,6 +1,6 @@
 
 -- =====================================================================================================================
--- 14980
+-- Issue 14980
 -- =====================================================================================================================
 
 
@@ -1568,22 +1568,72 @@ INSERT INTO t_range VALUES (8, 'three', 10) ON CONFLICT (v) DO UPDATE SET t = 'o
 select * from t_range;
 
 
+-- =====================================================================================================================
+-- Issue 16174
+-- =====================================================================================================================
+
+select version();
+
+
+select context, category, count(*),
+       (select string_agg(t.name,',')
+        from pg_settings t
+        where (t.context, t.category) = (tt.context, tt.category)
+          and t.name in ('huge_page_size', 'autovacuum_vacuum_threshold', 'work_mem', 'enable_part_by_ref'))
+from pg_settings tt
+group by context, category
+order by category, context ;
+
+
+select * from pg_file_settings;
 
 
 
 
 
+set test.rows = 7_000;
+
+drop table if exists orders cascade;
+create table orders (oid int, range int, constraint pk primary key(range)) partition by range(range);
+
+create table p1 partition of orders for values from (1) to (1_000_000);
+create table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
+
+insert into orders(oid, range) select g.item, g.item
+from generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+create index orders_gidx on orders using btree (oid);
+
+
+create table items (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
+
+insert into items(iid, oid) select g.item, g.item
+from generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 
 
+select count(*) from items;
+
+create table items6 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
+create table items3 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
+-- [XX000] ERROR: partitioning by reference is not switched on or not available in your license
+
+delete from order_items;
+alter system set enable_part_by_ref = on;
+select pg_reload_conf();
 
 
-
-
-
-
-
-
+do $$
+    begin
+        execute format('create table order_items (
+                             items_id int,
+                             order_id int,
+                             constraint order_items_fk foreign key(order_id) references orders(order_range)
+) partition by reference(order_items_fk);');
+    end;
+$$;
 
 
 

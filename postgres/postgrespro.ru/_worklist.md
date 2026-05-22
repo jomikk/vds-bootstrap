@@ -139,10 +139,6 @@ TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
 [PGPRO-16485](https://jira.postgrespro.ru/browse/PGPRO-16485)
 > 
 
-#### PGPRO-16750 - Переосмыслить архитектуру convert_page после добавления AIO
-[PGPRO-16750](https://jira.postgrespro.ru/browse/PGPRO-16750)
-> 
-
 #### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
 [PGPRO-18241](https://jira.postgrespro.ru/browse/PGPRO-18241)
 > Ошибка восстановления дампа, требуется уточнение у клиента.
@@ -164,6 +160,10 @@ TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-16750 - Переосмыслить архитектуру convert_page после добавления AIO
+[PGPRO-16750](https://jira.postgrespro.ru/browse/PGPRO-16750)
+> Ok, 2026-05-22
 
 #### PGPRO-18711 - поломка ABI после PGPRO-15645
 [PGPRO-18711](https://jira.postgrespro.ru/browse/PGPRO-18711)

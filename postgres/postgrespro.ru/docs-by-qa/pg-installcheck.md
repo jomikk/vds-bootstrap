@@ -36,3 +36,7 @@ TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
 ```
 
 
+```sql
+-- можно упросить sql создания тестовой таблицы. Вместо цикла DO использовать единственный запрос:
+INSERT INTO test_xid64_table(i, t) SELECT random()::int, md5(random()::text) FROM generate_series(1, 20); 
+```

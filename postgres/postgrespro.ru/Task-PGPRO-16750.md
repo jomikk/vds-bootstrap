@@ -397,6 +397,7 @@ cd ${install} && (
 cd -
 ```
 
+
 ## pg_upgrade
 
 ```bash
@@ -410,7 +411,7 @@ for ed in 'ent' 'std' ; do
   export patch=${notes}/patch/task/16750-v-check.patch
   # export patch=${notes}/patch/task/empty.patch
   case $ed in
-    std) export branch=origin/std-18 ;;
+    std) export branch=origin/std-17 ;;
     ent) export branch=origin/16750-ent-18 ;;
       *) echo 'Ed. error : ${ed}' && exit 1 ;;
   esac;
@@ -449,11 +450,11 @@ cd ${repo} && (
   echo "configure ..."
   CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
   CPPFLAGS="-DUSE_VALGRIND" \
-    ./configure \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
       --prefix=${install} --with-pgport=${port} \
       --quiet
-  echo "install ..."
+  echo "install ... "
   rm -rf ${install}
   make -sj$(nproc) install-world-bin
 )
@@ -474,9 +475,9 @@ cd ${install} && (
   
     gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
     
-#    ./bin/psql --pset=pager=off \
-#                -d postgres \
-#                -f ${notes}/sql-by-tasks/16263-c-std-data.sql
+    ./bin/psql --pset=pager=off \
+                -d postgres \
+                -f ${notes}/sql-by-tasks/16750-c-std-data-1.sql
 #        
 #    fp="$(./bin/psql --pset=pager=off \
 #              -d postgres \
@@ -1051,7 +1052,8 @@ pfx=~/task/16750/sandbox/ent && cd ${pfx} && (
   export SRC=~/task/16750/ent
   export BIN=./bin
   ./bin/pg_ctl start -D ./data -l ./data/postgresql.log -p ~/task/16750/ent/.ci/pg_valgrind
-  ./bin/pgbench -n -j$(nproc) -c 100 -T 3600 -P 60 -f "${notes}/sql-by-tasks/16750-c-air.sql" demo
+  # ./bin/pgbench -n -j$(nproc) -c 100 -T 3600 -P 60 -f "${notes}/sql-by-tasks/16750-c-air.sql" demo
+  ./bin/pgbench -n -j$(nproc) -c 100 -T 3600 -P 60 -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql" postgres
 )
 cd -
 ```
