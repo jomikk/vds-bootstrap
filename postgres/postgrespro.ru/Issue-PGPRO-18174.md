@@ -179,7 +179,7 @@ select * from pg_settings where category = 'Preset Options';
 
 ```bash
 {
-  export test=off
+  export test=on
   
   export repo=~/issue/18174/ent-master;
   export build=${repo}/build;

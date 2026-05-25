@@ -1569,22 +1569,32 @@ select * from t_range;
 
 
 -- =====================================================================================================================
--- Issue 16174
+-- Issue 18174
 -- =====================================================================================================================
 
 select version();
 
 
-select context, category, count(*),
-       (select string_agg(t.name,',')
+select name, context, usesuper, rolsuper
+ from pg_settings, pg_user, pg_roles
+where name = 'enable_part_by_ref'
+  and usename = current_user
+  and rolname = current_user;
+
+
+select context, category, count(*) as count_settings,
+       (select string_agg(t.name,',') as included_here
         from pg_settings t
         where (t.context, t.category) = (tt.context, tt.category)
           and t.name in ('huge_page_size', 'autovacuum_vacuum_threshold', 'work_mem', 'enable_part_by_ref'))
 from pg_settings tt
 group by context, category
-order by category, context ;
+-- order by category, context ;
+-- order by context, category;
+order by included_here, context, category;
 
 
+-- Что есть в файле конфигурации ПГ.
 select * from pg_file_settings;
 
 
@@ -1612,11 +1622,37 @@ create table items (iid int, oid int, constraint fk foreign key(oid) references 
 insert into items(iid, oid) select g.item, g.item
 from generate_series(1, current_setting('test.rows', true)::int) g(item);
 
+select count(*) from items;
 
+-- var 1
+alter system set enable_part_by_ref = off;
+select pg_reload_conf();
+-- var 2 -- скриптов в postgresql.conf
+
+
+create table items2 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
+
+insert into items(iid, oid) select g.item, g.item
+from generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 select count(*) from items;
 
-create table items6 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
+
+alter system set enable_part_by_ref = on;
+select pg_reload_conf();
+
+create table items2 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
+
+
+insert into items(iid, oid) select g.item, g.item
+from generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+select count(*) from items;
+
+
+
+
+
 create table items3 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
 -- [XX000] ERROR: partitioning by reference is not switched on or not available in your license
 
