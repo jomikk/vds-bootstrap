@@ -21,6 +21,7 @@
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18174.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18174.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -477,7 +478,7 @@
       <workItem from="1779251356876" duration="28348000" />
       <workItem from="1779340922907" duration="25294000" />
       <workItem from="1779430723552" duration="20896000" />
-      <workItem from="1779687828533" duration="5421000" />
+      <workItem from="1779687828533" duration="13854000" />
     </task>
     <servers />
   </component>

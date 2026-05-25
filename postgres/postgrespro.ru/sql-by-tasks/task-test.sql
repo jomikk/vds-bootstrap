@@ -1599,6 +1599,7 @@ select * from pg_file_settings;
 
 
 
+select pg_backend_pid();
 
 
 set test.rows = 7_000;
@@ -1625,34 +1626,38 @@ from generate_series(1, current_setting('test.rows', true)::int) g(item);
 select count(*) from items;
 
 
-select * from pg_relation_filepath('p1');
 
-select * from pg_class where relname in ( 'items', 'orders', 'p1' );
 
 -- var 1
+
 alter system set enable_part_by_ref = off;
 
 select pg_reload_conf();
+
 -- var 2 -- скриптов в postgresql.conf
+
+set test.rows = 7_000;
+
+create table items2 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
+
+insert into items(iid, oid) select g.item, g.item
+from generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+select count(*) from items;
 
 alter table items add info text;
 
 update items
-  set info = 'info';
+set info = 'info';
 
 
 select * from items;
 
-create table items2 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
-
-insert into items(iid, oid) select g.item, g.item
-from generate_series(1, current_setting('test.rows', true)::int) g(item);
-
-select count(*) from items;
-
 
 alter system set enable_part_by_ref = on;
 select pg_reload_conf();
+-- var 2 -- скриптов в postgresql.conf
+
 
 create table items2 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
 
@@ -1664,6 +1669,9 @@ select count(*) from items;
 
 
 
+select * from pg_relation_filepath('p1');
+
+select * from pg_class where relname in ( 'items', 'orders', 'p1' );
 
 
 create table items3 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
