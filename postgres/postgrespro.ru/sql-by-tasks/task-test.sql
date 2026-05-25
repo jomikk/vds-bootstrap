@@ -1624,11 +1624,24 @@ from generate_series(1, current_setting('test.rows', true)::int) g(item);
 
 select count(*) from items;
 
+
+select * from pg_relation_filepath('p1');
+
+select * from pg_class where relname in ( 'items', 'orders', 'p1' );
+
 -- var 1
 alter system set enable_part_by_ref = off;
+
 select pg_reload_conf();
 -- var 2 -- скриптов в postgresql.conf
 
+alter table items add info text;
+
+update items
+  set info = 'info';
+
+
+select * from items;
 
 create table items2 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
 
