@@ -1,4 +1,72 @@
 
+
+(gdb) info proc mappings
+Start Addr         End Addr           Size               Offset             Perms File
+0x000055a870c9a000 0x000055a8712d0000 0x636000           0x0                r-xp  /home/jomikk/issue/18174/ent-master/build/install/bin/postgres
+0x000055a8712d0000 0x000055a8716f6000 0x426000           0x636000           r--p  /home/jomikk/issue/18174/ent-master/build/install/bin/postgres
+0x000055a8716f6000 0x000055a87171b000 0x25000            0xa5c000           r--p  /home/jomikk/issue/18174/ent-master/build/install/bin/postgres
+0x000055a87171b000 0x000055a87173b000 0x20000            0xa81000           rw-p  /home/jomikk/issue/18174/ent-master/build/install/bin/postgres
+...
+
+
+```text
+Важно! 
+При проведении манипуляций через gdb, блокировать сигнал SIGUSR1 от postmaster, 
+добавив `-ex "handle SIGUSR1 noprint nostop pass"` в цепочку действий.
+
+Иначе будет Segfault из-за того, что -ex "действия" в GDB может быть прерван сигналом SIGUSR1 (ProcSignalBarrier от postmaster), 
+в результате возникает неопределённое состояние. Последующий висячие указатели 
+из shared memory -> SIGSEGV.
+
+В PostgreSQL SIGUSR1 используется для ProcSignalBarrier — синхронизация между процессами, уведомления от других backend-процессов
+
+```
+```bash
+(
+  ppid=$(ps -o ppid= -p $(pgrep -f "[p]ostgres:") | sed -n 's/^[[:space:]]*//p' | sort -u)
+  echo "$(ps -o pid,cmd -p ${ppid})"
+  [[ -n "${ppid}" && "${ppid}" =~ ^[0-9]+$ ]] && (
+    echo "gdb -p ${ppid} -batch -ex ... "
+    gdb -p ${ppid} -batch -ex "print enable_part_by_ref"
+  )
+  for pid in $(ps -o pid= -p $(pgrep -f "[p]ostgres:") | sed -n 's/^[[:space:]]*//p'); do
+    echo "$(ps -o pid,cmd -p ${pid})"
+    [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (
+      echo "gdb -p ${pid} -batch -ex ... "
+      gdb -p ${pid} -batch \
+          -ex "handle SIGUSR1 noprint nostop pass" \
+          -ex "print enable_part_by_ref" \
+          -ex "set enable_part_by_ref=1" \
+          -ex 'detach'
+    )
+  done
+)
+```
+Если собрать без отладочных символов gdb, то стратегия немного поменяется:
+CFLAGS="-std=gnu17 -O2" ./configure --disable-debug
+
+```text
+(gdb) info variables enable_part_by_ref
+All variables matching regular expression "enable_part_by_ref":
+
+Non-debugging symbols:
+0x0000000000e362f4  enable_part_by_ref
+(gdb) x/b 0x0000000000e362f4
+0xe362f4 <enable_part_by_ref>:  0
+(gdb) set {char}0x0000000000e362f4=1
+(gdb) x/b 0x0000000000e362f4
+0xe362f4 <enable_part_by_ref>:  1
+
+
+$ gdb -p 298154
+(gdb) info inferior
+  Num  Description       Connection           Executable        
+* 1    process 298154    1 (native)           /home/jomikk/issue/18174/ent-master/build/install/bin/postgres 
+(gdb) 
+```
+
+
+
 ## Test 1
 
 См. `postgrespro.ru/Task-PGPRO-17384.md`

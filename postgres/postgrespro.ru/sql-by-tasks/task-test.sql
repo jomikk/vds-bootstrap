@@ -1582,6 +1582,10 @@ where name = 'enable_part_by_ref'
   and rolname = current_user;
 
 
+select *
+from pg_settings t
+where t.name in ('enable_part_by_ref');
+
 select context, category, count(*) as count_settings,
        (select string_agg(t.name,',') as included_here
         from pg_settings t
@@ -1674,7 +1678,7 @@ select * from pg_relation_filepath('p1');
 select * from pg_class where relname in ( 'items', 'orders', 'p1' );
 
 
-create table items3 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
+create table items7 (iid int, oid int, constraint fk foreign key(oid) references orders(range)) partition by reference(fk);
 -- [XX000] ERROR: partitioning by reference is not switched on or not available in your license
 
 delete from order_items;
@@ -1693,6 +1697,67 @@ do $$
 $$;
 
 
+-- =====================================================================================================================
+-- Issue 18154
+-- =====================================================================================================================
 
+select version();
+
+
+select name, context, usesuper, rolsuper
+from pg_settings, pg_user, pg_roles
+where name = 'enable_btree_bulk_extension'
+  and usename = current_user
+  and rolname = current_user;
+
+
+
+select *
+from pg_settings t
+where t.name in ('enable_btree_bulk_extension');
+
+set enable_btree_bulk_extension = off;
+
+select context, category, count(*) as count_settings,
+       (select string_agg(t.name,',') as included_here
+        from pg_settings t
+        where (t.context, t.category) = (tt.context, tt.category)
+          and t.name in ('huge_page_size', 'autovacuum_vacuum_threshold', 'work_mem', 'enable_btree_bulk_extension'))
+from pg_settings tt
+group by context, category
+-- order by category, context ;
+-- order by context, category;
+order by included_here, context, category;
+
+
+-- Что есть в файле конфигурации ПГ.
+select * from pg_file_settings;
+
+
+
+select pg_backend_pid();
+
+
+drop table if exists test cascade;
+
+create table if not exists test(t timestamp without time zone, id int, r int );
+
+
+create index idx_test on test using btree (r);
+
+
+insert into test select clock_timestamp(), g.id, (100000 * random())::int from generate_series(1,100000) as g(id);
+
+insert into test select clock_timestamp(), g.id, (10000000 * random())::int from generate_series(1,1000000000) as g(id);
+
+
+
+SET enable_seqscan = off;
+select * from test order by t;
+
+
+
+
+SELECT (1000 * random())::int;
 
 

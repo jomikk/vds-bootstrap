@@ -123,17 +123,17 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18174 - GUCификация на фичу part_by_ref
-[PGPRO-18174](https://jira.postgrespro.ru/browse/PGPRO-18174)
-> Попросить комментарий, что проверить, как тестировать
-```bash
-# Из https://jira.postgrespro.ru/browse/PGPRO-18174 предложение Максима.
+#### PGPRO-18154 - GUCификация на фичу bree_bulk_extension
+[PGPRO-18154](https://jira.postgrespro.ru/browse/PGPRO-18154)
+> 
 
-cat temp.conf
-# enable_part_by_ref = false
-TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
-# initializing database system by copying initdb template
-```
+#### PGPRO-18151 - GUC на фичу append_optimized
+[PGPRO-18151](https://jira.postgrespro.ru/browse/PGPRO-18151)
+> 
+
+#### PGPRO-18152 - GUC на фичу fk_scalability
+[PGPRO-18152](https://jira.postgrespro.ru/browse/PGPRO-18152)
+> 
 
 #### PGPRO-16485 - Регрессионный тест prepared_xacts упал в src/test/recovery/t/027_stream_regress.pl в CI
 [PGPRO-16485](https://jira.postgrespro.ru/browse/PGPRO-16485)
@@ -160,6 +160,19 @@ TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18174 - GUCификация на фичу part_by_ref
+[PGPRO-18174](https://jira.postgrespro.ru/browse/PGPRO-18174)
+> Попросить комментарий, что проверить, как тестировать
+```bash
+# Из https://jira.postgrespro.ru/browse/PGPRO-18174 предложение Максима.
+
+cat temp.conf
+# enable_part_by_ref = false
+TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
+# initializing database system by copying initdb template
+```
+> Ok, 2026-05-25
 
 #### PGPRO-16750 - Переосмыслить архитектуру convert_page после добавления AIO
 [PGPRO-16750](https://jira.postgrespro.ru/browse/PGPRO-16750)
