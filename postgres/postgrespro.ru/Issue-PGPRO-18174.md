@@ -772,44 +772,7 @@ $8 = {data = "idx_test", '\000' <repeats 55 times>}
 
 
 ```bash
-{
-  export repo=~/issue/18154/ent;
-  export branch=origin/18154-ent-master;
-  export patch=${notes}/patch/task/18154-v-test-1.patch
-
-  export build=${repo}/build;
-  export install=${build}/install;
-  export data=${install}/data;
-  
-  export log=${data}/postgresql.log;
-  export conf=${data}/postgresql.conf;
-  export port=5432;
-  
-  home=$(pwd);
-}
-
-cd ${install}  && (
-  echo "install : $(pwd)"
-  
-  ./bin/psql --pset=pager=off \
-             -d postgres \
-             -c "drop table if exists test cascade;;
-                 create table if not exists test(r int);
-                 create index idx_test on test using btree (r);"
-                 
-  echo "Bench ... "
-  ./bin/pgbench -n -j$(nproc) -c 100 -T 60 -P 10 -f "${notes}/sql-by-tasks/18154-c-ent-data-1.sql" postgres
-
-)
-cd ${home}
-```
-
-
-
-
-
-```bash
-# Action 3+
+# [18154] Action 1
 # ----------------------------------------------------------------------------------------------------------------------
 {
   export repo=~/issue/18154/ent;
@@ -850,6 +813,44 @@ cd ${repo} && (
 cd ${home}
 rm ~/stop1
 ```
+
+```bash
+# [18154] Action 2
+{
+  export repo=~/issue/18154/ent;
+  export branch=origin/18154-ent-master;
+  export patch=${notes}/patch/task/18154-v-test-1.patch
+
+  export build=${repo}/build;
+  export install=${build}/install;
+  export data=${install}/data;
+  
+  export log=${data}/postgresql.log;
+  export conf=${data}/postgresql.conf;
+  export port=5432;
+  
+  home=$(pwd);
+}
+
+cd ${install}  && (
+  echo "install : $(pwd)"
+  
+  ./bin/psql --pset=pager=off \
+             -d postgres \
+             -c "drop table if exists test cascade;;
+                 create table if not exists test(r int);
+                 create index idx_test on test using btree (r);"
+                 
+  echo "Bench ... "
+  ./bin/pgbench -n -j$(nproc) -c 100 -T 60 -P 10 -f "${notes}/sql-by-tasks/18154-c-ent-data-1.sql" postgres
+
+)
+cd ${home}
+```
+
+
+
+
 
 
 
