@@ -1752,7 +1752,7 @@ insert into test select clock_timestamp(), g.id, (10000000 * random())::int from
 
 
 
-SET enable_seqscan = off;
+set enable_seqscan = off;
 select * from test order by t;
 
 
