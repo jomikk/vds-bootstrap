@@ -166,3 +166,104 @@ text
 
 Пункты 4) и 5) вариации с размещением кода `#Patch` в функциях BgFreezerReInit, BgFreezerInit.
 
+
+## Help
+
+(gdb) info proc mappings
+Start Addr         End Addr           Size               Offset             Perms File
+0x000055a870c9a000 0x000055a8712d0000 0x636000           0x0                r-xp  /home/jomikk/issue/18174/ent-master/build/install/bin/postgres
+0x000055a8712d0000 0x000055a8716f6000 0x426000           0x636000           r--p  /home/jomikk/issue/18174/ent-master/build/install/bin/postgres
+0x000055a8716f6000 0x000055a87171b000 0x25000            0xa5c000           r--p  /home/jomikk/issue/18174/ent-master/build/install/bin/postgres
+0x000055a87171b000 0x000055a87173b000 0x20000            0xa81000           rw-p  /home/jomikk/issue/18174/ent-master/build/install/bin/postgres
+
+
+# Поиск в исполняемом сегменте (rx)
+(gdb) find 0x000055a870c9a000, 0x000055a8712d0000, "reference"
+
+# Поиск в read-only данных (r--)
+(gdb) find 0x000055a8712d0000, 0x000055a8716f6000, "reference"
+
+# Поиск по всей памяти бинарника
+(gdb) find 0x000055a870c9a000, 0x000055a87173b000, "reference"
+
+
+
+# Вариант 1: Не нажимать Enter без команды
+# Просто ждите приглашения (gdb)
+
+# Вариант 2: Отключить повтор команд
+(gdb) set repeat off
+
+# Вариант 3: Всегда давать явную команду
+(gdb) continue  # или другую команду
+
+
+
+
+
+(gdb) break src/backend/access/nbtree/nbtpage.c:3171
+Breakpoint 1 at 0x4b1476: file /home/jomikk/issue/18154/ent/build/../src/backend/access/nbtree/nbtpage.c, line 3171.
+(gdb)
+
+(gdb) break pg_backend_pid
+Breakpoint 5 at 0xb62eea: file /home/jomikk/issue/18154/ent/build/../src/backend/utils/adt/pgstatfuncs.c, line 676.
+(gdb) с
+
+
+
+(gdb) c
+Continuing.
+
+Breakpoint 1, IndexAddBlocks (relation=0x7f9ed8fa4108)
+at /home/jomikk/issue/18154/ent/build/../src/backend/access/nbtree/nbtpage.c:3171
+3171            if (enable_btree_bulk_extension)
+(gdb) print enable_btree_bulk_extension
+$1 = true
+(gdb) n
+3173                    if (!RELATION_IS_LOCAL(relation))
+(gdb) print relation
+$2 = (Relation) 0x7f9ed8fa4108
+(gdb)
+$3 = (Relation) 0x7f9ed8fa4108
+(gdb) print *relation
+$4 = {rd_locator = {spcOid = 1663, dbOid = 5, relNumber = 16395}, rd_smgr = 0x952f218, rd_refcnt = 1, rd_backend = -1,
+rd_islocaltemp = false, rd_isnailed = false, rd_isvalid = true, rd_indexvalid = false, rd_statvalid = false, rd_createSubid = 0,
+rd_newRelfilelocatorSubid = 0, rd_firstRelfilelocatorSubid = 0, rd_droppedSubid = 0, rd_rel = 0x7f9ed8f9f958,
+rd_att = 0x7f9ed8f93558, rd_id = 16395, rd_lockInfo = {lockRelId = {relId = 16395, dbId = 5}}, rd_rules = 0x0, rd_rulescxt = 0x0,
+trigdesc = 0x0, rd_rsdesc = 0x0, rd_fkeylist = 0x0, rd_fkeyvalid = false, rd_partkey = 0x0, rd_partkeycxt = 0x0,
+rd_partdesc = 0x0, rd_pdcxt = 0x0, rd_partdesc_nodetached = 0x0, rd_pddcxt = 0x0, rd_partdesc_nodetached_xmin = 0,
+rd_partcheck = 0x0, rd_partcheckvalid = false, rd_partcheckcxt = 0x0, rd_indexlist = 0x0, rd_pkindex = 0,
+rd_ispkdeferrable = false, rd_replidindex = 0, rd_statlist = 0x0, rd_attrsvalid = 0 '\000', rd_keyattr = 0x0, rd_pkattr = 0x0,
+rd_idattr = 0x0, rd_hotblockingattr = 0x0, rd_summarizedattr = 0x0, rd_pubdesc = 0x0, rd_options = 0x0, rd_amhandler = 330,
+rd_tableam = 0x0, rd_toastcachecxt = 0x0, rd_toastcache = 0x0, rd_index = 0x7f9ed8fa4970, rd_indextuple = 0x7f9ed8fa4928,
+rd_indexcxt = 0x9560240, rd_indam = 0x9560360, rd_opfamily = 0x9560470, rd_opcintype = 0x9560488, rd_support = 0x95604a0,
+rd_supportinfo = 0x94656a8, rd_indoption = 0x94658d0, rd_indexprs = 0x0, rd_indpred = 0x0, rd_exclops = 0x0, rd_exclprocs = 0x0,
+rd_exclstrats = 0x0, rd_indcollation = 0x94658b8, rd_opcoptions = 0x94658e8, rd_amcache = 0x0, rd_fdwroutine = 0x0,
+rd_toastoid = 0, pgstat_enabled = true, pgstat_info = 0x9563e28}
+(gdb) print *relation.pgstat_info
+$5 = {id = 16395, shared = false, trans = 0x0, counts = {numscans = 0, tuples_returned = 0, tuples_fetched = 0,
+tuples_inserted = 0, tuples_updated = 0, tuples_deleted = 0, tuples_hot_updated = 0, tuples_newpage_updated = 0,
+truncdropped = false, delta_live_tuples = 0, delta_dead_tuples = 0, changed_tuples = 0, blocks_fetched = 2, blocks_hit = 1,
+rev_all_visible_pages = 0, rev_all_frozen_pages = 0, vacuum_ext = {total_blks_read = 0, total_blks_hit = 0,
+total_blks_dirtied = 0, total_blks_written = 0, blks_fetched = 0, blks_hit = 0, wal_records = 0, wal_fpi = 0, wal_bytes = 0,
+blk_read_time = 0, blk_write_time = 0, delay_time = 0, system_time = 0, user_time = 0, total_time = 0, interrupts = 0,
+type = PGSTAT_EXTVAC_INVALID, {heap = {pages_scanned = 0, pages_removed = 0, pages_frozen = 0, pages_all_visible = 0,
+tuples_deleted = 0, tuples_frozen = 0, dead_tuples = 0, index_vacuum_count = 0}, index = {pages_deleted = 0,
+tuples_deleted = 0}}}}, relation = 0x7f9ed8fa4108}
+(gdb) print relation->rd_rel
+$6 = (Form_pg_class) 0x7f9ed8f9f958
+(gdb) print *relation->rd_rel
+$7 = {oid = 16395, relname = {data = "idx_test", '\000' <repeats 55 times>}, relnamespace = 2200, reltype = 0, reloftype = 0,
+relowner = 10, relam = 403, relfilenode = 16395, reltablespace = 0, relpages = 1, reltuples = 0, relallvisible = 0,
+relallfrozen = 0, reltoastrelid = 0, relhasindex = false, relisshared = false, relpersistence = 112 'p', relkind = 105 'i',
+relnatts = 1, relchecks = 0, relhasrules = false, relhastriggers = false, relhassubclass = false, relrowsecurity = false,
+relforcerowsecurity = false, relispopulated = true, relreplident = 110 'n', relispartition = false, relrewrite = 0,
+relfrozenxid = 0, relminmxid = 0}
+(gdb) print *relation->rd_rel->relname
+❌️ Structure has no component named operator*.
+(gdb) print relation->rd_rel->relname
+$8 = {data = "idx_test", '\000' <repeats 55 times>}
+(gdb) 
+
+
+
