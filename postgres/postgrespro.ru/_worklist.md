@@ -33,6 +33,8 @@ https://git.postgrespro.ru/automation/pg-tests
 > [[2026Q2] График выпуска минорных релизов](https://confluence.postgrespro.ru/spaces/DEV/pages/336625939)
 > [[2026Q3] График выпуска минорных релизов](https://confluence.postgrespro.ru/spaces/DEV/pages/350947881)
 
+[Релизный процесс](https://confluence.postgrespro.ru/spaces/RELEASES/pages/228066076/)
+
 ## Инструменты QA, по иерархии:
 
 JIRA — система управления задачами и отслеживания прогресса

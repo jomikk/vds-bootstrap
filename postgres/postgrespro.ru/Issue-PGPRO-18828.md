@@ -1,4 +1,6 @@
 
+## Воспроизведение
+
 ```text
 1) ent-17.3.2-release ./configure --prefix=/tmp/ent-17 && make world-bin -s && make install-world-bin
 2) pg_portal_modify (наверное можно взять последний тэг)
@@ -11,57 +13,80 @@ cd pg_portal_modify && USE_PGXS=1 PG_CONFIG=/tmp/ent-17/bin/pg_config make insta
 ```
 
 ```bash
-tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
 
-hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
-hub2='git@git.postgrespro.ru:pgpro-dev/pg_portal_modify.git'
-
-mkdir -p ~/sandbox/ent-17.3
-cd ~/sandbox/ent-17.3/
-(ls -A . 1>/dev/null 2>&1) && (test -z "$(ls -A . )" && ( git clone ${hub1} . )) 
-git checkout -f origin/15002-ent-master-rebase
-git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
-
-mkdir -p ~/sandbox/ent-17
-cd ~/sandbox/ent-17
-(ls -A . 1>/dev/null 2>&1) && (test -z "$(ls -A . )" && ( git clone ${hub1} . )) 
-git checkout -f origin/ent-17
-git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
-
-mkdir -p ~/sandbox/pg_portal_modify
-cd ~/sandbox/pg_portal_modify
-(ls -A . 1>/dev/null 2>&1) && (test -z "$(ls -A . )" && ( git clone ${hub2} . ))  
-git checkout -f v0.3.6
-git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+set-git() {
+  # $1 - link repo
+  # $2 - branch repo
+  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  
+  mkdir -p /tmp/$2
+  cd /tmp/$2
+  (ls -A . 1>/dev/null 2>&1) && (test -z "$(ls -A . )" && ( git clone $1 . )) 
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f $2
+  git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+}
 
 
-#./configure --prefix=/tmp/ent-17 --quiet 
-#make -sj$(nproc) install-world-bin
+set-git 'git@git.postgrespro.ru:pgpro-dev/postgrespro.git' origin/15002-ent-17
+set-git 'git@git.postgrespro.ru:pgpro-dev/postgrespro.git' origin/ent-17.9
+set-git 'git@git.postgrespro.ru:pgpro-dev/pg_portal_modify.git' origin/v0.3.6 # origin/master # 
+
+# Основное условие выбора второй ветки
+#  + означает коммит из origin/15002-ent-17 еще не был перенесен в ветку origin/ent-17.9.
+# git cherry -v origin/ent-17.9 origin/15002-ent-17 | grep PGPRO-15002
+
 ```
 
 ```bash
-cd ~/sandbox/ent-17.3/
-CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" ./configure --prefix=/tmp/ent-17 --quiet 
-make -sj$(nproc) install-world-bin
+kill-pg() {
+  pid=$(ss -xlp | grep .s.PGSQL.$1 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
+}
 
-cd ~/sandbox/pg_portal_modify
-USE_PGXS=1 PG_CONFIG=/tmp/ent-17/bin/pg_config make install
-md5sum pg_portal_modify.so
-# 284fb6aef3fdaf42a16add6dc2af5fc4  pg_portal_modify.so
+install-pg() {
+  cd /tmp/$2
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" ./configure --prefix=/tmp/$1 --quiet 
+  make -sj$(nproc) install-world-bin 
+}
+
+install-ext() {
+  cd /tmp/$2
+  USE_PGXS=1 PG_CONFIG=/tmp/$1/bin/pg_config make -sj$(nproc) install
+}
+
+check-ext() {
+  cd /tmp/$2
+  USE_PGXS=1 PG_CONFIG=/tmp/$1/bin/pg_config make installcheck
+}
+
+# 1 - Segm, 2 - Ok
+test=1
+
+kill-pg 5432
+rm -rf /tmp/ent-17 /tmp/ent-17.bak /tmp/data
+
+case ${test} in
+  1) install-pg ent-17 origin/ent-17.9 ;;
+  2) install-pg ent-17 origin/15002-ent-17 ;;
+  *) (echo 'Error test' && exit 1) ;;
+esac
+install-ext ent-17 origin/v0.3.6
+
 mv /tmp/ent-17 /tmp/ent-17.bak
 
-cd ~/sandbox/ent-17/
-CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" ./configure --prefix=/tmp/ent-17 --quiet 
-make -sj$(nproc) install-world-bin
-
-cd ~/sandbox/pg_portal_modify
-USE_PGXS=1 PG_CONFIG=/tmp/ent-17/bin/pg_config make install
- md5sum pg_portal_modify.so
-# 284fb6aef3fdaf42a16add6dc2af5fc4  pg_portal_modify.so
+case ${test} in
+  1) install-pg ent-17 origin/15002-ent-17 ;;
+  2) install-pg ent-17 origin/ent-17.9 ;;
+  *) (echo 'Error test' && exit 1) ;;
+esac
+# Сборки уже не будет будет только установка
+install-ext ent-17 origin/v0.3.6
 
 cd /tmp/ent-17
 ./bin/initdb -D /tmp/data -k 2> initdb.log
-  
 ./bin/pg_ctl start -D /tmp/data -l /tmp/data/postgresql.log
 ./bin/psql --pset=pager=off \
            -d postgres \
@@ -71,9 +96,9 @@ cd /tmp/ent-17
                   select * from pg_extension;
                   create extension pg_portal_modify;"
 
+check-ext ent-17 origin/v0.3.6
 
-cd ~/sandbox/pg_portal_modify
-USE_PGXS=1 PG_CONFIG=/tmp/ent-17/bin/pg_config make installcheck
+coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
