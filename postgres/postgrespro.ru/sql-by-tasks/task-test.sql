@@ -1761,3 +1761,9 @@ select * from test order by t;
 SELECT (1000 * random())::int;
 
 
+
+
+select * from pg_available_extensions
+
+select * from pg_extension;
+

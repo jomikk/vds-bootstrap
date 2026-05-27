@@ -18,6 +18,8 @@
 
 [Полезные приёмы и методы запуска регрессионных тестов](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=74123451)
 
+[Актуальный полный список фич](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=53444618)
+
 [Доска текущих задач](https://jira.postgrespro.ru/secure/RapidBoard.jspa?rapidView=14&selectedIssue=PGPRO-12287&quickFilter=90#)
 
 https://git.postgrespro.ru/qa/utils
@@ -123,8 +125,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18154 - GUCификация на фичу bree_bulk_extension
-[PGPRO-18154](https://jira.postgrespro.ru/browse/PGPRO-18154)
+#### PGPRO-18828 - Поломка ABI после PGPRO-15002
+[PGPRO-18828](https://jira.postgrespro.ru/browse/PGPRO-18828)
 > 
 
 #### PGPRO-18151 - GUC на фичу append_optimized
@@ -161,12 +163,15 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 [2026]
 
+#### PGPRO-18154 - GUCификация на фичу bree_bulk_extension
+[PGPRO-18154](https://jira.postgrespro.ru/browse/PGPRO-18154)
+> Ok, 2026-05-26
+
 #### PGPRO-18174 - GUCификация на фичу part_by_ref
 [PGPRO-18174](https://jira.postgrespro.ru/browse/PGPRO-18174)
 > Попросить комментарий, что проверить, как тестировать
 ```bash
 # Из https://jira.postgrespro.ru/browse/PGPRO-18174 предложение Максима.
-
 cat temp.conf
 # enable_part_by_ref = false
 TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
