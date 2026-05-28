@@ -1767,3 +1767,23 @@ select * from pg_available_extensions
 
 select * from pg_extension;
 
+-- Что есть в файле конфигурации ПГ.
+select * from pg_file_settings;
+
+select name, context, usesuper, rolsuper
+from pg_settings, pg_user, pg_roles
+where name = 'enable_append_optimized'
+  and usename = current_user
+  and rolname = current_user;
+
+set enable_append_optimized to on;
+
+CREATE TABLE optimized_tbl (
+    int_data INT
+    ) WITH (append_optimized = true);
+CREATE TABLE rows_source (int_data INT);
+INSERT INTO rows_source SELECT generate_series(1, 1000);
+ANALYZE rows_source;
+EXPLAIN (COSTS OFF, TIMING OFF, SUMMARY OFF)
+    INSERT INTO optimized_tbl
+             SELECT int_data FROM rows_source;

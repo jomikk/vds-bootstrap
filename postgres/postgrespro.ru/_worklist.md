@@ -34,6 +34,7 @@ https://git.postgrespro.ru/automation/pg-tests
 > [[2026Q3] График выпуска минорных релизов](https://confluence.postgrespro.ru/spaces/DEV/pages/350947881)
 
 [Релизный процесс](https://confluence.postgrespro.ru/spaces/RELEASES/pages/228066076/)
+[Внутренний репозиторий с пакетами, исходниками, инструментами и литературой.](https://localrepo.l.postgrespro.ru)
 
 ## Инструменты QA, по иерархии:
 
@@ -127,10 +128,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18828 - Поломка ABI после PGPRO-15002
-[PGPRO-18828](https://jira.postgrespro.ru/browse/PGPRO-18828)
-> 
-
 #### PGPRO-18151 - GUC на фичу append_optimized
 [PGPRO-18151](https://jira.postgrespro.ru/browse/PGPRO-18151)
 > 
@@ -164,6 +161,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18828 - Поломка ABI после PGPRO-15002
+[PGPRO-18828](https://jira.postgrespro.ru/browse/PGPRO-18828)
+> Ok, 2026-05-28
 
 #### PGPRO-18154 - GUCификация на фичу bree_bulk_extension
 [PGPRO-18154](https://jira.postgrespro.ru/browse/PGPRO-18154)

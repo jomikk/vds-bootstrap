@@ -708,3 +708,107 @@ lrwxrwxrwx   1 root root           21 Sep 23 13:54 gcc -> /etc/alternatives/gcc
 -rwxr-xr-x   3 root root      1333552 Aug  8 03:00 x86_64-redhat-linux-gcc-15
 
 ```
+
+
+
+```bash
+# Functions
+# ----------------------------------------------------------------------------------------------------------------------
+set-git() {
+  # $1 - Clone with SSH
+  # $2 - Branch and Tmp Directory
+  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  
+  mkdir -p /tmp/$2
+  cd /tmp/$2
+  (ls -A . 1>/dev/null 2>&1) && (test -z "$(ls -A . )" && ( git clone $1 . )) 
+  git fetch --all
+  git clean -dfxq
+  git reset --hard
+  git checkout -f $2
+  git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+}
+
+kill-pg() {
+  pid=$(ss -xlp | grep .s.PGSQL.$1 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
+}
+
+install-pg() {
+  cd /tmp/$2
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" ./configure --prefix=/tmp/$1 --quiet 
+  make -sj$(nproc) install-world-bin 
+}
+
+install-ext() {
+  cd /tmp/$2
+  USE_PGXS=1 PG_CONFIG=/tmp/$1/bin/pg_config make -sj$(nproc) install
+}
+
+check-ext() {
+  cd /tmp/$2
+  USE_PGXS=1 PG_CONFIG=/tmp/$1/bin/pg_config make installcheck
+}
+
+# Environment
+# ----------------------------------------------------------------------------------------------------------------------
+{
+  # 1 - Segm, 2 - Ok
+  test=2;
+
+  # old=origin/ent-17.9;
+  old=origin/ent-14.19;
+  # old=origin/ent-17.10;
+  # new=origin/15002-ent-17;
+  # new=origin/18828-ent-17;
+  new=origin/18828-ent-14;
+  ext=origin/v0.3.6;
+  inst=ent-17;
+  dat=data;
+}
+
+# Actions
+# ----------------------------------------------------------------------------------------------------------------------
+set-git 'git@git.postgrespro.ru:pgpro-dev/postgrespro.git' ${new}
+set-git 'git@git.postgrespro.ru:pgpro-dev/postgrespro.git' ${old}
+set-git 'git@git.postgrespro.ru:pgpro-dev/pg_portal_modify.git' ${ext} # origin/master # 
+
+# Основное условие выбора второй ветки
+#  + означает коммит из origin/15002-ent-17 еще не был перенесен в ветку origin/ent-17.9.
+# git cherry -v origin/ent-17.9 origin/15002-ent-17 | grep PGPRO-15002
+
+kill-pg 5432
+rm -rf /tmp/${inst} /tmp/${inst}.bak /tmp/${dat}
+
+case ${test} in
+  1) install-pg ${inst} ${old} ;;
+  2) install-pg ${inst} ${new} ;;
+  *) (echo 'Error test' && exit 1) ;;
+esac
+install-ext ${inst} ${ext}
+
+mv /tmp/${inst} /tmp/${inst}.bak
+
+case ${test} in
+  1) install-pg ${inst} ${new} ;;
+  2) install-pg ${inst} ${old} ;;
+  *) (echo 'Error test' && exit 1) ;;
+esac
+# Сборки уже не будет будет только установка ранее собранной версии.
+install-ext ${inst} ${ext}
+
+cd /tmp/${inst}
+./bin/initdb -D /tmp/${dat} -k 2> initdb.log
+./bin/pg_ctl start -D /tmp/${dat} -l /tmp/${dat}/postgresql.log
+./bin/psql --pset=pager=off \
+           -d postgres \
+           -c "select pg_backend_pid(), version();
+               select * from pg_available_extensions
+                       where name in ('pg_portal_modify', 'postgres_fdw');
+               select * from pg_extension;
+               create extension pg_portal_modify;"
+
+check-ext ${inst} ${ext}
+
+coredumpctl --no-pager --since="2 minutes ago"
+```
