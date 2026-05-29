@@ -20,8 +20,7 @@
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18174,18154.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18174,18154.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -482,7 +481,7 @@
       <workItem from="1779819343530" duration="4020000" />
       <workItem from="1779861549319" duration="27512000" />
       <workItem from="1779947076098" duration="17072000" />
-      <workItem from="1780031178912" duration="15789000" />
+      <workItem from="1780031178912" duration="15918000" />
     </task>
     <servers />
   </component>

@@ -128,9 +128,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18151 - GUC на фичу append_optimized
-[PGPRO-18151](https://jira.postgrespro.ru/browse/PGPRO-18151)
-> 
 
 #### PGPRO-18152 - GUC на фичу fk_scalability
 [PGPRO-18152](https://jira.postgrespro.ru/browse/PGPRO-18152)
@@ -161,6 +158,15 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18813 - GUC на ATX (autonomous transactions)
+[PGPRO-18813](https://jira.postgrespro.ru/browse/PGPRO-18813)
+> Ok, 2026-05-28
+
+#### PGPRO-18151 - GUC на фичу append_optimized
+[PGPRO-18151](https://jira.postgrespro.ru/browse/PGPRO-18151)
+> Ok, 2026-05-28
+
 
 #### PGPRO-18828 - Поломка ABI после PGPRO-15002
 [PGPRO-18828](https://jira.postgrespro.ru/browse/PGPRO-18828)
