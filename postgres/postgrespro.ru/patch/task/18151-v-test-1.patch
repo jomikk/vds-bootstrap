@@ -1,0 +1,19 @@
+diff --git a/src/test/regress/sql/append_optimized.sql b/src/test/regress/sql/append_optimized.sql
+index 39aa83ba89e..f70eb19bc03 100644
+--- a/src/test/regress/sql/append_optimized.sql
++++ b/src/test/regress/sql/append_optimized.sql
+@@ -2,10 +2,10 @@
+ -- bulk insert.
+ 
+ -- Skip test if append optimized is disabled
+-SELECT current_setting('enable_append_optimized') <> 'on' AS skip_test \gset
+-\if :skip_test
+-\quit
+-\endif
++-- SELECT current_setting('enable_append_optimized') <> 'on' AS skip_test \gset
++-- \if :skip_test
++-- \quit
++-- \endif
+ 
+ CREATE TABLE optimized_tbl (
+ 	int_data INT

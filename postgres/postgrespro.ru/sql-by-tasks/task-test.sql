@@ -1787,3 +1787,7 @@ ANALYZE rows_source;
 EXPLAIN (COSTS OFF, TIMING OFF, SUMMARY OFF)
     INSERT INTO optimized_tbl
              SELECT int_data FROM rows_source;
+
+
+
+select pg_current_atx_has_ancestor();
