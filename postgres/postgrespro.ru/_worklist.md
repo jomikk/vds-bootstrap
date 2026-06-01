@@ -128,9 +128,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-
-#### PGPRO-18152 - GUC на фичу fk_scalability
-[PGPRO-18152](https://jira.postgrespro.ru/browse/PGPRO-18152)
+#### PGPRO-18556 - citus: влить upstream (апрель 2026)
+[PGPRO-18556](https://jira.postgrespro.ru/browse/PGPRO-18556)
 > 
 
 #### PGPRO-16485 - Регрессионный тест prepared_xacts упал в src/test/recovery/t/027_stream_regress.pl в CI
@@ -146,8 +145,12 @@ https://jira.postgrespro.ru/browse/IDEA-288
 > 
 
 <!-- =============================================================================================================== -->
-## In waiting ...
+## In waiting and me ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->
+
+#### PGPRO-18942 - Падение теста plpython_test при запуске под Valgrind
+[PGPRO-18942](https://jira.postgrespro.ru/browse/PGPRO-18942)
+> 
 
 #### SPPT-10268 - Помощь в освоении кластера DevCI
 [SPPT-10268](https://jira.postgrespro.ru/browse/SPPT-10268)
@@ -158,6 +161,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18152 - GUC на фичу fk_scalability
+[PGPRO-18152](https://jira.postgrespro.ru/browse/PGPRO-18152)
+> Ok, 2026-06-01
 
 #### PGPRO-18813 - GUC на ATX (autonomous transactions)
 [PGPRO-18813](https://jira.postgrespro.ru/browse/PGPRO-18813)

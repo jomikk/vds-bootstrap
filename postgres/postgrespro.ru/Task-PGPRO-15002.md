@@ -51,11 +51,12 @@ postgres_fdw — PostgreS Foreign Data Wrapper.
   export install=${build}/install;
   export data=${install}/data;
   
-#  export branch=origin/15002-ent-master-rebase;
-  export branch=1217af32ad3e02620d3b7685f729f645b8cb031a;
+  # export branch=origin/15002-ent-master-rebase;
+  export branch=origin/ent-16;
+  # export branch=1217af32ad3e02620d3b7685f729f645b8cb031a;
   
   export patch=~/task/patch/15002-v0.patch;  
-  export port=5432;
+  export port=54321;
   
   export home=$(pwd);
   mkdir -p ${repo};
@@ -120,6 +121,8 @@ cd ${install} && (
               -c "select pg_backend_pid(), version();"
   # Не останавливаем для проведения installcheck
   # ./bin/pg_ctl stop -D ${data}
+  
+  ./bin/psql --pset=pager=off -d postgres -c "\dt"
 )
   
 cd ${build} && (

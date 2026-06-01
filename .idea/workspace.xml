@@ -19,8 +19,14 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18065.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18065-c-by-16608.sql" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18174,18154.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18174,18154.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15002.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15002.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-installcheck.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-installcheck.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -112,9 +118,9 @@
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/patches/valgrind" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/gdb" />
-      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/qemu" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/patch/jmk" />
     </key>
@@ -482,6 +488,7 @@
       <workItem from="1779861549319" duration="27512000" />
       <workItem from="1779947076098" duration="17072000" />
       <workItem from="1780031178912" duration="15918000" />
+      <workItem from="1780293965113" duration="20310000" />
     </task>
     <servers />
   </component>

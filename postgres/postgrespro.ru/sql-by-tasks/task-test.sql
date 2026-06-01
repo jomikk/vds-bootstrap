@@ -1791,3 +1791,24 @@ EXPLAIN (COSTS OFF, TIMING OFF, SUMMARY OFF)
 
 
 select pg_current_atx_has_ancestor();
+
+
+select name, context, usesuper, rolsuper
+from pg_settings, pg_user, pg_roles
+where name in ('bgfreezer_max_msg_size', 'bgfreezer_log', 'bgfreezer_pages_per_rel_to_clean')
+  and usename = current_user
+  and rolname = current_user;
+
+
+
+
+select *
+from pg_settings t
+where t.name in ('bgfreezer_log');
+
+
+
+
+
+
+
