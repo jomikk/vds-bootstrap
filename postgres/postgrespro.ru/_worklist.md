@@ -128,8 +128,12 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18556 - citus: влить upstream (апрель 2026)
-[PGPRO-18556](https://jira.postgrespro.ru/browse/PGPRO-18556)
+#### PGPRO-18065 - [background_freezer] Добавить GUC-переменную, задающую максимальный размер пакета
+[PGPRO-18065](https://jira.postgrespro.ru/browse/PGPRO-18065)
+> 
+
+#### PGPRO-18463 - [background_freezer] BGFreezer на тестах 1с висит на CPU в методе GetOldestMultXactId
+[PGPRO-18463](https://jira.postgrespro.ru/browse/PGPRO-18463)
 > 
 
 #### PGPRO-16485 - Регрессионный тест prepared_xacts упал в src/test/recovery/t/027_stream_regress.pl в CI
@@ -173,7 +177,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 #### PGPRO-18151 - GUC на фичу append_optimized
 [PGPRO-18151](https://jira.postgrespro.ru/browse/PGPRO-18151)
 > Ok, 2026-05-28
-
 
 #### PGPRO-18828 - Поломка ABI после PGPRO-15002
 [PGPRO-18828](https://jira.postgrespro.ru/browse/PGPRO-18828)

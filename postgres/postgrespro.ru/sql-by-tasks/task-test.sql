@@ -1806,8 +1806,25 @@ select *
 from pg_settings t
 where t.name in ('bgfreezer_log');
 
+select version();
 
-
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    null;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+select pg_size_pretty(sum(total_bytes)) from pg_backend_memory_contexts;
 
 
 
