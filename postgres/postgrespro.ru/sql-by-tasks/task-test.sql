@@ -1806,7 +1806,9 @@ select *
 from pg_settings t
 where t.name in ('bgfreezer_log');
 
-select version();
+-- PGPRO-18976
+select pg_backend_pid(), version();
+
 
 do $$
     declare
@@ -1814,10 +1816,15 @@ do $$
     begin
         for i in 1 .. 2000000
             loop
+--                 if true then
+--                     begin  -- ← создает подтранзакцию (даже без exception?)
+--                         -- код
+--                     end;
+--                 end if;
                 begin
                     null;
                 exception
-                    when others then null;
+                  when others then null;
                 end;
             end loop;
         select sum(total_bytes) into p_total_bytes
@@ -1826,6 +1833,38 @@ do $$
     end $$;
 select pg_size_pretty(sum(total_bytes)) from pg_backend_memory_contexts;
 
+SELECT count(*) FROM pg_backend_memory_contexts
+WHERE name LIKE '%SubTransaction%';
+/*
+2026-06-03 10:06:34.094 MSK [37741] LOG:  client backend (PID 37809) was terminated by signal 9: Killed
+2026-06-03 10:06:34.094 MSK [37741] DETAIL:  Failed process was running: do $$
+	    declare
+	        p_total_bytes bigint;
+	    begin
+	        for i in 1 .. 20000000
+	            loop
+	                begin
+	                    null;
+	                exception
+	                    when others then null;
+	                end;
+	            end loop;
+	        select sum(total_bytes) into p_total_bytes
+	        from pg_backend_memory_contexts;
+	        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+	    end $$
+2026-06-03 10:06:34.094 MSK [37741] LOG:  terminating any other active server processes
+2026-06-03 10:06:34.095 MSK [37741] DEBUG:  updating PMState from PM_RUN to PM_WAIT_BACKENDS
+2026-06-03 10:06:34.097 MSK [37741] DEBUG:  updating PMState from PM_WAIT_BACKENDS to PM_WAIT_DEAD_END
+2026-06-03 10:06:34.097 MSK [37741] DEBUG:  updating PMState from PM_WAIT_DEAD_END to PM_NO_CHILDREN
+2026-06-03 10:06:34.097 MSK [37741] LOG:  all server processes terminated; reinitializing
+2026-06-03 10:06:34.099 MSK [37741] DEBUG:  mmap(180355072) with MAP_HUGETLB failed, huge pages disabled: Cannot allocate memory
 
+*/
+
+-- b pg_get_backend_memory_contexts
+
+
+set bgfreezer_min_send_size=3453454;
 
 

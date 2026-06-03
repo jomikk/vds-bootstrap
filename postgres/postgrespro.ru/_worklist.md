@@ -111,6 +111,10 @@ can't create interface fwln701i0 - command '/sbin/ip link add name fwln701i0 mtu
 kvm: -netdev type=tap,id=net0,ifname=tap701i0,script=/var/lib/qemu-server/pve-bridge,downscript=/var/lib/qemu-server/pve-bridgedown: network script /var/lib/qemu-server/pve-bridge failed with status 512
 TASK ERROR: start failed: QEMU exited with code 1
 
+## Предотвращение поломок ABI
+
+https://jira.postgrespro.ru/browse/PGPRO-19049
+
 <!-- =============================================================================================================== -->
 ## In planned ...
 <!-- --------------------------------------------------------------------------------------------------------------- -->

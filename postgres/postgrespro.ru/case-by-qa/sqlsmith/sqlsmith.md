@@ -207,6 +207,7 @@ libpqxx-devel --version 2>/dev/null || sudo dnf -y install libpqxx-devel
 {
   export repo=/tmp/sqlsmith;
   export branch=origin/ent-master;
+  export patch=${notes}/patch/task/empty.patch
   
   export build=${repo}/build;
   export install=${build}/install;
@@ -235,6 +236,11 @@ set-git() {
   git reset --hard
   git checkout -f $1
   git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+  test -f ${patch} && (
+    git apply --check --allow-empty ${patch} && (
+      git apply --allow-empty ${patch} && echo "git apply ${patch}"
+    ) || exit 0
+  )
 }
 
 kill-pg() {
@@ -263,10 +269,10 @@ cd ${install} && (
   echo 'postgresql.conf ...'      
   sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'in_memory'/" ${conf}
   sed -n '/^shared_preload_libraries/{=;p}' ${conf} 
-  {
-    echo "in_memory.max_size = '1GB'"
-    echo "in_memory.max_tables = 10"
-  } >> ${conf}
+#  {
+#    echo "in_memory.max_size = '1GB'"
+#    echo "in_memory.max_tables = 10"
+#  } >> ${conf}
     
   sed -i "s/^#\?log_min_messages = .*$/log_min_messages = debug1/" ${conf}
   sed -i "s/^#\?log_min_error_statement = .*$/log_min_error_statement = debug1/" ${conf}
