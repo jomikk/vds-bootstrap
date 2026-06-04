@@ -1,4 +1,9 @@
 
+```bash
+# cl [1] 5921
+kill -9 5921
+```
+
 ## Link
 
 комната : https://jitsi.postgrespro.ru/jomikk

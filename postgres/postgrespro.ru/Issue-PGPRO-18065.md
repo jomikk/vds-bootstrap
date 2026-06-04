@@ -4,8 +4,6 @@
 
 ```bash
 {
-  export test=bg1
-  
   # Issue : 18065
   export repo=/tmp/ent;
   export branch=origin/18065-ent-master;
