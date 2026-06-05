@@ -1831,6 +1831,7 @@ do $$
         from pg_backend_memory_contexts;
         raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
     end $$;
+
 select pg_size_pretty(sum(total_bytes)) from pg_backend_memory_contexts;
 
 SELECT count(*) FROM pg_backend_memory_contexts
@@ -1867,4 +1868,537 @@ WHERE name LIKE '%SubTransaction%';
 
 set bgfreezer_min_send_size=3453454;
 
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    -- разные подтранзакции с разными parentSubid
+                    perform 1;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
 
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    begin
+                        null;
+                    exception
+                        when others then null;
+                    end;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    -- Каждая итерация создает разные данные
+                    perform set_config('my.var', i::text, false);
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    begin
+                        null;
+                    exception
+                        when others then null;
+                    end;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    -- Каждый раз новая подтранзакция с новым ID
+                    savepoint sp;
+                    release savepoint sp;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+do $$
+    declare
+        p_total_bytes bigint;
+        arr int[];
+    begin
+        for i in 1 .. 2000000
+            loop
+                arr := array_append(arr, i);  -- растет массив
+                begin
+                    perform array_length(arr, 1);
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+        dummy text;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    -- Каждый раз новый "уникальный" контекст
+                    perform pg_backend_pid();  -- просто запрос
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        create temp table test_undo (id int primary key);
+        for i in 1 .. 20000
+            loop
+                begin
+                    insert into test_undo values (i);
+                    update test_undo set id = id + 100000;
+                    delete from test_undo;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+drop  table test_undo;
+
+-- Должен показать утечку (TopTransactionContext накапливает)
+do $$
+    declare
+        p_total_bytes bigint;
+        temp_tables text[];
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    temp_tables := array_append(temp_tables, 't_' || i);
+                    perform 1;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+-- TopTransactionContext: массив temp_tables живет весь цикл
+-- CurTransactionContext: массив очищается после каждой итерации
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+        arr bigint[];
+    begin
+        for i in 1 .. 20000000
+            loop
+                begin
+                    arr := array_append(arr, i);
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+        arr bigint[];
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    -- Создаем массив внутри EXCEPTION
+
+                exception
+
+                    when others then arr := array_append(arr, i); null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+/*
+до лечения
+[2026-06-04 17:04:37] postgres.public> do $$
+                                           declare
+                                               p_total_bytes bigint;
+                                           begin
+                                               for i in 1 .. 2000000
+                                                   loop
+                                       --                 if true then
+                                       --                     begin  -- ← создает подтранзакцию (даже без exception?)
+                                       --                         -- код
+                                       --                     end;
+                                       --                 end if;
+                                                       begin
+                                                           null;
+                                                       exception
+                                                         when others then null;
+                                                       end;
+                                                   end loop;
+                                               select sum(total_bytes) into p_total_bytes
+                                               from pg_backend_memory_contexts;
+                                               raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+                                           end $$
+total_bytes = 16 GB
+[2026-06-04 17:04:43] completed in 6 s 217 ms
+[2026-06-04 17:04:53] postgres.public> do $$
+                                           declare
+                                               p_total_bytes bigint;
+                                           begin
+                                               for i in 1 .. 2000000
+                                                   loop
+                                                       begin
+                                                           -- разные подтранзакции с разными parentSubid
+                                                           perform 1;
+                                                       exception
+                                                           when others then null;
+                                                       end;
+                                                   end loop;
+                                               select sum(total_bytes) into p_total_bytes
+                                               from pg_backend_memory_contexts;
+                                               raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+                                           end $$
+total_bytes = 16 GB
+
+после лечения
+
+[2026-06-04 17:06:26] postgres.public> do $$
+                                           declare
+                                               p_total_bytes bigint;
+                                           begin
+                                               for i in 1 .. 2000000
+                                                   loop
+                                       --                 if true then
+                                       --                     begin  -- ← создает подтранзакцию (даже без exception?)
+                                       --                         -- код
+                                       --                     end;
+                                       --                 end if;
+                                                       begin
+                                                           null;
+                                                       exception
+                                                         when others then null;
+                                                       end;
+                                                   end loop;
+                                               select sum(total_bytes) into p_total_bytes
+                                               from pg_backend_memory_contexts;
+                                               raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+                                           end $$
+total_bytes = 2280 kB
+[2026-06-04 17:06:27] completed in 895 ms
+[2026-06-04 17:06:40] postgres.public> do $$
+                                           declare
+                                               p_total_bytes bigint;
+                                           begin
+                                               for i in 1 .. 2000000
+                                                   loop
+                                                       begin
+                                                           -- разные подтранзакции с разными parentSubid
+                                                           perform 1;
+                                                       exception
+                                                           when others then null;
+                                                       end;
+                                                   end loop;
+                                               select sum(total_bytes) into p_total_bytes
+                                               from pg_backend_memory_contexts;
+                                               raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+                                           end $$
+total_bytes = 2284 kB
+
+
+*/
+
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 20000
+            loop
+                begin
+                    -- Операции, создающие UNDO записи
+                    create temp table if not exists test_undo (id int);
+                    insert into test_undo values (i);
+                    delete from test_undo;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+
+
+/*
+Пример, где CurTransactionContext чистит память, а TopTransactionContext нет:
+Тест с накоплением UNDO:
+sql
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 200000
+            loop
+                begin
+                    -- Операции, создающие UNDO записи
+                    create temp table if not exists test_undo (id int);
+                    insert into test_undo values (i);
+                    delete from test_undo;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+Ожидаемый результат:
+
+CurTransactionContext: Память ~2-5 MB (очищается после каждой итерации)
+
+TopTransactionContext: Память ~50-100 MB (накапливается)
+
+Более чистый пример (без таблиц):
+sql
+do $$
+    declare
+        p_total_bytes bigint;
+        arr int[];
+    begin
+        for i in 1 .. 200000
+            loop
+                begin
+                    -- Создаем большой массив
+                    arr := array_append(arr, i);
+                    -- Используем, потом "забываем"
+                    perform array_length(arr, 1);
+                exception
+                    when others then null;
+                end;
+                arr := NULL;  -- Попытка очистить
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+Ключевое различие:
+Аспект	CurTransactionContext	TopTransactionContext
+Очистка	После каждой подтранзакции	Только в конце сессии
+Накопление	Минимальное	Максимальное
+UNDO данные	Удаляются	Накапливаются
+Temp таблицы	Очищаются	Остаются
+*/
+
+
+
+помоему скрипты одинаковые и что то напутанно
+-- Тест 1: TopTransactionContext (накопление)
+do $$
+    declare
+        p_total_bytes bigint;
+        arr bigint[];
+    begin
+        for i in 1 .. 200000
+            loop
+                begin
+                    arr := array_append(arr, i);
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'TopTransactionContext: %', pg_size_pretty(p_total_bytes);
+    end $$;
+-- Ожидаем: 160 MB
+
+-- Тест 2: CurTransactionContext (очистка)
+-- (нужно переключить контекст в коде C)
+do $$
+    declare
+        p_total_bytes bigint;
+        arr bigint[];
+    begin
+        for i in 1 .. 200000
+            loop
+                begin
+                    arr := array_append(arr, i);
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'CurTransactionContext: %', pg_size_pretty(p_total_bytes);
+    end $$;
+-- Ожидаем: 2 MB
+
+
+-- 19063
+
+
+
+create extension postgres_fdw;
+
+-- create server testserver1 foreign data wrapper postgres_fdw;
+
+do $d$
+    begin
+        execute $$create server loopback foreign data wrapper postgres_fdw
+                        options (dbname '$$||current_database()||$$', port '$$||current_setting('port')||$$'
+            )$$;
+    end;
+$d$;
+
+-- CREATE USER MAPPING FOR public SERVER testserver1
+--     OPTIONS (user 'value', password 'value');
+create user mapping for current_user server loopback;
+-- create user mapping for current_user server loopback2;
+-- create user mapping for public server loopback3;
+drop table acc_entry cascade ;
+
+CREATE TABLE acc_entry
+(
+    id bigint,
+    doc_date date,
+    impact int,
+    amount numeric
+) PARTITION BY RANGE (doc_date);
+
+CREATE TABLE acc_entry_p1
+    PARTITION OF acc_entry
+        FOR VALUES FROM ('2025-01-01') TO ('2025-07-01');
+
+CREATE TABLE acc_entry_p2
+    PARTITION OF acc_entry
+        FOR VALUES FROM ('2025-07-01') TO ('2026-01-01');
+drop FOREIGN TABLE measurement_fdw;
+CREATE FOREIGN TABLE measurement_fdw
+    (
+        id bigint,
+        doc_date date,
+        impact int,
+        amount numeric
+        )
+    SERVER loopback
+    OPTIONS (table_name 'acc_entry');
+
+TRUNCATE acc_entry;
+
+INSERT INTO acc_entry
+SELECT
+    CASE
+        WHEN g IN (4,15,26,35,46,55,66,75,86,95)
+            THEN 2501020100000124
+        ELSE g
+        END AS id,
+    CASE WHEN g % 2 = 0 THEN timestamp '2025-02-02' ELSE timestamp '2025-08-08' END,
+    1,
+    g
+FROM generate_series(1,100) g;
+
+SELECT tableoid::regclass, count(*)
+FROM acc_entry
+WHERE id = 2501020100000124
+GROUP BY 1;
+
+DELETE FROM measurement_fdw
+    USING (
+        SELECT id
+        FROM measurement_fdw
+        WHERE id = 2501020100000124
+        LIMIT 1
+    ) s
+WHERE measurement_fdw.id = s.id
+RETURNING
+    measurement_fdw.id,
+    measurement_fdw.doc_date,
+    measurement_fdw.impact,
+    measurement_fdw.amount;
+
+-- строка  16 | 2025-02-02 |      1 |     16 лишняя.
+
+
+DROP TABLESPACE IF EXISTS regress_tblspace;
+DROP TABLESPACE IF EXISTS regress_temp_tblspace;
+SET allow_in_place_tablespaces = true;
+CREATE TABLESPACE regress_tblspace LOCATION '';
+CREATE TEMP TABLESPACE regress_temp_tblspace LOCATION '';

@@ -205,7 +205,8 @@ libpqxx-devel --version 2>/dev/null || sudo dnf -y install libpqxx-devel
 # PostgresPro
 # ----------------------------------------------------------------------------------------------------------------------
 {
-  export repo=/tmp/sqlsmith;
+  export repo=/tmp/ent; #sqlsmith;
+  # export branch=origin/18976-ent-master; #ent-master;
   export branch=origin/ent-master;
   export patch=${notes}/patch/task/empty.patch
   

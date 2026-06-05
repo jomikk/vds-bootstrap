@@ -1,12 +1,13 @@
 #!/bin/bash
 
 uname -a
+sha256sum "$0"
 
 {
   # Issue : 19063
-  export repo=~/ent;
-  export branch=origin/19063-ent-master;
-  export patch=~/upload/empty.patch
+  export repo=~/ent-old;
+  export branch=origin/ent-master; # origin/19063-ent-master;
+  export patch=~/upload/test_setup.patch
 
   export build=${repo}/build;
   export install=${build}/install;
@@ -19,7 +20,7 @@ uname -a
   mkdir -p ${repo};
 }
 
-set-git() {
+git-pg() {
   # $1 - Create a branch by cloning over SSH with the location set to .
   tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
 
@@ -49,7 +50,7 @@ kill-pg() {
 
 cd ${repo} && (
   kill-pg 5432
-  set-git ${branch}
+  git-pg ${branch}
   mkdir -p ${build}
 )
 
@@ -68,7 +69,8 @@ cd ${build} && (
 
   echo "install ..."
   make -sj$(nproc) install-world-bin
-  make -sj$(nproc) -C src/test/modules/injection_points install
+  make -sj$(nproc) install -C contrib/postgres_fdw
+  make -sj$(nproc) install -C src/test/modules/injection_points
 )
 
 cd ${install} && (
@@ -82,10 +84,10 @@ cd ${install} && (
                   select * from pg_extension;"
 )
 
-cd ${build} && (
-  echo "build : $(pwd)"
-  make -s -C src/test installcheck
-)
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#  make -s -C src/test installcheck
+#)
 
 cd ${install} && (
   # Запуск ПГ под Valgrind
@@ -94,10 +96,47 @@ cd ${install} && (
   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
 )
 
-cd ${build} && (
-  echo "build : $(pwd)"
-  make -C src/test installcheck
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#  make -C src/test/regress installcheck
+#)
+
+#cd ${build}/src/test/regress && (
+#  echo "Check err again"
+#  ./pg_regress \
+#    --inputdir=${repo}/src/test/regress \
+#    --dlpath=${build}/src/test/regress \
+#    --bindir=${install}/bin \
+#    --max-concurrent-tests=20 \
+#    test_setup;
+#)
+
+cd ${build}/src/test/regress && (
+  item=0
+  while true; do
+    item=$((item + 1))
+    ./pg_regress \
+      --inputdir=${repo}/src/test/regress \
+      --dlpath=${build}/src/test/regress \
+      --bindir=${install}/bin \
+      --max-concurrent-tests=20 \
+        test_setup create_view create_index | tee /dev/tty | grep -q "not ok 3" && (
+          cp ${build}/src/test/regress/regression.diffs ~/upload/diff/${item}.diffs
+        )
+  done
 )
 
+#cd ${build}/src/test/regress && (
+#  echo "Check err again"
+#  ./pg_regress \
+#    --inputdir=${repo}/src/test/regress \
+#    --dlpath=${build}/src/test/regress \
+#    --bindir=${install}/bin \
+#    --max-concurrent-tests=20 \
+#    test_setup create_view create_index | tee /dev/tty | grep -q "not ok 3" && exit 0;
+#)
+
 cd ${home}
+
+
 

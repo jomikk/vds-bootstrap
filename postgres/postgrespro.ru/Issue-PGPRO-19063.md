@@ -17,17 +17,24 @@ sshpass -p 'packer' ssh packer@10.5.56.57
 # Копирование файла с хоста на ВМ
 sshpass -p 'packer' scp ${notes}/bash/issue-19063.sh packer@10.5.56.57:~/upload
 ```
+```bash
+# Копирование файла с хоста на ВМ
+sshpass -p 'packer' scp ${notes}/patch/task/test_setup.patch packer@10.5.56.57:~/upload
+```
 
 ```bash
 # Делаем файл pgpro-build.sh на ВМ исполняемым 
 sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/issue-19063.sh; ls -la ~/upload;"
 ```
 
-Скопируем публичный ключ и закрытый для других ВМ на локальный laptop
 
 ```bash
 # Копирование файла с ВМ на хост
 sshpass -p 'packer' scp packer@10.5.56.57:/tmp/ent/build/install/data/postgresql.log ~
+```
+```bash
+# Копирование файла с ВМ на хост
+sshpass -p 'packer' scp packer@10.5.56.57:/home/packer/ent-old/build/src/test/regress/regression.diffs ~
 ```
 
 
@@ -69,8 +76,8 @@ grep VALGRINDERROR
 ```bash
 {
   # Issue : 19063
-  export repo=/tmp/ent;
-  export branch=origin/ent-master; # f701550fa6a444d83fb8c0b7313391f68b9d3bee # origin/19063-ent-master;
+  export repo=~/task/19063/ent;
+  export branch=origin/19063-ent-master; # f701550fa6a444d83fb8c0b7313391f68b9d3bee # origin/19063-ent-master;
   export patch=~/upload/empty.patch
   
   export build=${repo}/build;
@@ -133,7 +140,8 @@ cd ${build} && (
  
   echo "install ..."
   make -sj$(nproc) install-world-bin
-  make -sj$(nproc) -C src/test/modules/injection_points install
+  make -sj$(nproc) install -C contrib/postgres_fdw
+  make -sj$(nproc) install -C src/test/modules/injection_points 
 )
 
 cd ${install} && (
@@ -147,23 +155,37 @@ cd ${install} && (
                   select * from pg_extension;"
 )
   
-cd ${build} && (
-  echo "build : $(pwd)"
-  make -s -C src/test/cfs installcheck
-)  
-  
-#cd ${install} && (
-#  # Запуск ПГ под Valgrind
-#  export SRC=${repo}
-#  export BIN=${install}/bin
-#  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-#)
-#  
 #cd ${build} && (
 #  echo "build : $(pwd)"
-#  make -C src/test installcheck
-#)
+#  make -s -C src/test/cfs installcheck
+#)  
   
+cd ${install} && (
+  # Запуск ПГ под Valgrind
+  export SRC=${repo}
+  export BIN=${install}/bin
+  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+)
+#  
+cd ${build} && (
+  echo "build : $(pwd)"
+  make -C src/test/regress installcheck 
+  
+   make -sj$(nproc) install -C contrib/postgres_fdw installcheck
+ 
+)
+  
+cd ${build}/src/test/regress && (
+  while true; do
+  ./pg_regress \
+    --inputdir=${repo}/src/test/regress \
+    --dlpath=${build}/src/test/regress \
+    --bindir=${install}/bin \
+    --max-concurrent-tests=20 \
+    test_setup create_view create_index | tee /dev/tty | grep -q "not ok 3" && exit 0;
+  done 
+)
+
 cd ${home}
 
 ```

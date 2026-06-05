@@ -302,6 +302,55 @@ tmpfs            16G   16G   16K 100% /tmp
 ```
 
 
+##
+
+```bash
+export PATH=/path/to/postgres/bin:$PATH
+
+  PORT=55542
+  DATA=/tmp/pgws_repro_data
+  LOG=/tmp/pgws_repro.log
+
+  rm -rf "$DATA" "$LOG"
+
+  initdb -D "$DATA" --no-locale -A trust
+
+  cat >> "$DATA/postgresql.conf" <<EOF
+  port = $PORT
+  listen_addresses = '127.0.0.1'
+  shared_preload_libraries = 'pg_wait_sampling'
+  pg_wait_sampling.profile_period = 10
+  pg_wait_sampling.history_period = 10
+  log_min_messages = debug1
+  log_error_verbosity = verbose
+  EOF
+
+  pg_ctl -D "$DATA" -l "$LOG" start
+
+  psql -p "$PORT" -d postgres -v ON_ERROR_STOP=1 \
+    -c 'CREATE EXTENSION pg_wait_sampling;'
+
+  for w in 1 2 3 4; do
+    (
+      for i in $(seq 1 3000); do
+        psql -XAt -p "$PORT" -d postgres \
+          -c 'SELECT count(*) FROM pg_wait_sampling_profile;' \
+          >/dev/null 2>&1 || true
+      done
+    ) &
+  done
+
+  wait
+  sleep 1
+
+  grep -n 'failed Assert\|terminated by signal' "$LOG"
+
+  pg_ctl -D "$DATA" stop -m fast
+```
+
+
+by-ref- интересное падение, еще одна мысль за то, чтобы проверять конструкции 
+https://jira.postgrespro.ru/browse/PGPRO-19108
 
 
 
