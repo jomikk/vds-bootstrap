@@ -6,7 +6,7 @@ sha256sum "$0"
 {
   # Issue : 19063
   export repo=~/ent-old;
-  export branch=origin/ent-master; # origin/19063-ent-master;
+  export branch=39b3284ae2246cc36d7d847f8b74fb646130a00e; # origin/ent-master; # origin/19063-ent-master;
   export patch=~/upload/test_setup.patch
 
   export build=${repo}/build;
@@ -31,7 +31,7 @@ git-pg() {
       git clone ${hub1} . || git clone ${hub2} .
     )
   )
-  git fetch --all
+  -- git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f $1
@@ -89,12 +89,12 @@ cd ${install} && (
 #  make -s -C src/test installcheck
 #)
 
-cd ${install} && (
-  # Запуск ПГ под Valgrind
-  export SRC=${repo}
-  export BIN=${install}/bin
-  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-)
+#cd ${install} && (
+#  # Запуск ПГ под Valgrind
+#  export SRC=${repo}
+#  export BIN=${install}/bin
+#  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+#)
 
 #cd ${build} && (
 #  echo "build : $(pwd)"
@@ -121,7 +121,7 @@ cd ${build}/src/test/regress && (
       --bindir=${install}/bin \
       --max-concurrent-tests=20 \
         test_setup create_view create_index | tee /dev/tty | grep -q "not ok 3" && (
-          cp ${build}/src/test/regress/regression.diffs ~/upload/diff/${item}.diffs
+          cp ${build}/src/test/regress/regression.diffs ~/upload/diff_without_valg/${item}.diffs
         )
   done
 )

@@ -1810,6 +1810,36 @@ where t.name in ('bgfreezer_log');
 select pg_backend_pid(), version();
 
 
+CREATE TABLE test (a int, b int, CONSTRAINT test_pk PRIMARY KEY (a, b))
+    PARTITION BY RANGE (a, b);
+
+CREATE TABLE test_ref (a int, b int,
+                       CONSTRAINT test_ref_fk FOREIGN KEY (enable_bitmapscan, b) REFERENCES test(a, b)
+) PARTITION BY REFERENCE(test_ref_fk);
+
+
+CREATE EXTENSION IF NOT EXISTS pgpro_gbtree;
+
+CREATE TABLE orders (
+                        order_id int,
+                        order_date date,
+                        CONSTRAINT orders_pk PRIMARY KEY (order_date)
+) PARTITION BY RANGE (order_date);
+
+CREATE TABLE q1 PARTITION OF orders FOR VALUES FROM ('2026-01-01') TO ('2026-07-01');
+
+CREATE UNIQUE INDEX orders_gidx ON orders USING gbtree (order_id);
+
+CREATE TABLE order_items (
+                             order_id bigint,
+                             product_id int,
+                             CONSTRAINT order_items_fk FOREIGN KEY (order_id) REFERENCES orders (order_id)
+) PARTITION BY REFERENCE (order_items_fk);
+
+SELECT * FROM order_items WHERE order_id = 103;
+
+select pg_backend_pid(), version();
+
 do $$
     declare
         p_total_bytes bigint;
@@ -1831,6 +1861,25 @@ do $$
         from pg_backend_memory_contexts;
         raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
     end $$;
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    null;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
 
 select pg_size_pretty(sum(total_bytes)) from pg_backend_memory_contexts;
 
@@ -2276,7 +2325,7 @@ do $$
         p_total_bytes bigint;
         arr bigint[];
     begin
-        for i in 1 .. 200000
+        for i in 1 .. 2000000
             loop
                 begin
                     arr := array_append(arr, i);
@@ -2310,6 +2359,45 @@ do $$
         raise notice 'CurTransactionContext: %', pg_size_pretty(p_total_bytes);
     end $$;
 -- Ожидаем: 2 MB
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    -- create temp table t%d (id int);  -- ← остается в памяти
+                    execute format('create temp table t%d (id int)', i);
+                    execute format('insert into t%d select generate_series(1,10000)', i);
+                exception when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'TopTransactionContext: %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    -- create temp table t%d (id int);  -- ← остается в памяти
+                    execute format('create temp table t%d (id int)', i);
+                    execute format('insert into t%d select generate_series(1,10000)', i);
+                exception when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'CurTransactionContext: %', pg_size_pretty(p_total_bytes);
+    end $$;
 
 
 -- 19063

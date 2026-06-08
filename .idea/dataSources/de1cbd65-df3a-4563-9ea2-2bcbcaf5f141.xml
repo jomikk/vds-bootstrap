@@ -3,9 +3,8 @@
   <database-model serializer="dbm" dbms="POSTGRES" family-id="POSTGRES" format-version="4.53">
     <root id="1">
       <DateStyle>mdy</DateStyle>
-      <IntrospectionStateNumber>21156</IntrospectionStateNumber>
-      <ServerVersion>19 devel</ServerVersion>
-      <StartupTime>1780642472</StartupTime>
+      <ServerVersion>18.4</ServerVersion>
+      <StartupTime>1780911437</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -814,7 +813,6 @@ false Zulu
 14356||10|C|G
 14356||-9223372036854775808|U|G
 14356||10|U|G</Grants>
-      <IntrospectionStateNumber>19438</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>jomikk</OwnerName>
     </database>
@@ -827,62 +825,62 @@ false Zulu
       <Replication>1</Replication>
       <SuperRole>1</SuperRole>
     </role>
-    <role id="5" parent="1" name="pg_checkpoint">
-      <ObjectId>4544</ObjectId>
-    </role>
-    <role id="6" parent="1" name="pg_create_subscription">
-      <ObjectId>6304</ObjectId>
-    </role>
-    <role id="7" parent="1" name="pg_create_tablespace">
-      <ObjectId>8786</ObjectId>
-    </role>
-    <role id="8" parent="1" name="pg_database_owner">
+    <role id="5" parent="1" name="pg_database_owner">
       <ObjectId>6171</ObjectId>
     </role>
-    <role id="9" parent="1" name="pg_execute_server_program">
-      <ObjectId>4571</ObjectId>
+    <role id="6" parent="1" name="pg_read_all_data">
+      <ObjectId>6181</ObjectId>
     </role>
-    <role id="10" parent="1" name="pg_maintain">
-      <ObjectId>6337</ObjectId>
+    <role id="7" parent="1" name="pg_write_all_data">
+      <ObjectId>6182</ObjectId>
     </role>
-    <role id="11" parent="1" name="pg_manage_profiles">
-      <ObjectId>8787</ObjectId>
-    </role>
-    <role id="12" parent="1" name="pg_monitor">
+    <role id="8" parent="1" name="pg_monitor">
       <ObjectId>3373</ObjectId>
       <RoleGrants>3374
 3375
 3377</RoleGrants>
     </role>
-    <role id="13" parent="1" name="pg_read_all_data">
-      <ObjectId>6181</ObjectId>
-    </role>
-    <role id="14" parent="1" name="pg_read_all_settings">
+    <role id="9" parent="1" name="pg_read_all_settings">
       <ObjectId>3374</ObjectId>
     </role>
-    <role id="15" parent="1" name="pg_read_all_stats">
+    <role id="10" parent="1" name="pg_read_all_stats">
       <ObjectId>3375</ObjectId>
     </role>
-    <role id="16" parent="1" name="pg_read_server_files">
-      <ObjectId>4569</ObjectId>
-    </role>
-    <role id="17" parent="1" name="pg_signal_autovacuum_worker">
-      <ObjectId>6392</ObjectId>
-    </role>
-    <role id="18" parent="1" name="pg_signal_backend">
-      <ObjectId>4200</ObjectId>
-    </role>
-    <role id="19" parent="1" name="pg_stat_scan_tables">
+    <role id="11" parent="1" name="pg_stat_scan_tables">
       <ObjectId>3377</ObjectId>
     </role>
-    <role id="20" parent="1" name="pg_use_reserved_connections">
+    <role id="12" parent="1" name="pg_read_server_files">
+      <ObjectId>4569</ObjectId>
+    </role>
+    <role id="13" parent="1" name="pg_write_server_files">
+      <ObjectId>4570</ObjectId>
+    </role>
+    <role id="14" parent="1" name="pg_execute_server_program">
+      <ObjectId>4571</ObjectId>
+    </role>
+    <role id="15" parent="1" name="pg_signal_backend">
+      <ObjectId>4200</ObjectId>
+    </role>
+    <role id="16" parent="1" name="pg_checkpoint">
+      <ObjectId>4544</ObjectId>
+    </role>
+    <role id="17" parent="1" name="pg_maintain">
+      <ObjectId>6337</ObjectId>
+    </role>
+    <role id="18" parent="1" name="pg_use_reserved_connections">
       <ObjectId>4550</ObjectId>
     </role>
-    <role id="21" parent="1" name="pg_write_all_data">
-      <ObjectId>6182</ObjectId>
+    <role id="19" parent="1" name="pg_create_subscription">
+      <ObjectId>6304</ObjectId>
     </role>
-    <role id="22" parent="1" name="pg_write_server_files">
-      <ObjectId>4570</ObjectId>
+    <role id="20" parent="1" name="pg_create_tablespace">
+      <ObjectId>8786</ObjectId>
+    </role>
+    <role id="21" parent="1" name="pg_manage_profiles">
+      <ObjectId>8787</ObjectId>
+    </role>
+    <role id="22" parent="1" name="pg_signal_autovacuum_worker">
+      <ObjectId>6392</ObjectId>
     </role>
     <tablespace id="23" parent="1" name="pg_default">
       <ObjectId>1663</ObjectId>
@@ -39308,9 +39306,9 @@ dbname=postgres</Options>
     </table>
     <table id="7866" parent="549" name="test">
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>16396</ObjectId>
-      <StateNumber>803</StateNumber>
-      <AccessMethodId>2</AccessMethodId>
+      <ObjectId>16384</ObjectId>
+      <PartitionKey>RANGE (a, b)</PartitionKey>
+      <StateNumber>775</StateNumber>
       <OwnerName>jomikk</OwnerName>
     </table>
     <user-mapping id="7867" parent="550" name="public">
@@ -97162,29 +97160,34 @@ pg_catalog</CollationParentNames>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="22619" parent="7866" name="t">
+    <column id="22619" parent="7866" name="a">
+      <NotNull>1</NotNull>
       <Position>1</Position>
-      <StateNumber>803</StateNumber>
-      <StoredType>timestamp|0s</StoredType>
-      <TypeId>1114</TypeId>
+      <StateNumber>775</StateNumber>
+      <StoredType>integer|0s</StoredType>
+      <TypeId>23</TypeId>
     </column>
-    <column id="22620" parent="7866" name="id">
+    <column id="22620" parent="7866" name="b">
+      <NotNull>1</NotNull>
       <Position>2</Position>
-      <StateNumber>803</StateNumber>
+      <StateNumber>775</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="22621" parent="7866" name="r">
-      <Position>3</Position>
-      <StateNumber>803</StateNumber>
-      <StoredType>integer|0s</StoredType>
-      <TypeId>23</TypeId>
-    </column>
-    <index id="22622" parent="7866" name="idx_test">
-      <ColNames>r</ColNames>
-      <ObjectId>16399</ObjectId>
-      <StateNumber>804</StateNumber>
+    <index id="22621" parent="7866" name="test_pk">
+      <ColNames>a
+b</ColNames>
+      <ObjectId>16389</ObjectId>
+      <Primary>1</Primary>
+      <StateNumber>775</StateNumber>
+      <Unique>1</Unique>
       <AccessMethodId>403</AccessMethodId>
     </index>
+    <key id="22622" parent="7866" name="test_pk">
+      <ObjectId>16392</ObjectId>
+      <Primary>1</Primary>
+      <StateNumber>775</StateNumber>
+      <UnderlyingIndexId>16389</UnderlyingIndexId>
+    </key>
   </database-model>
 </dataSource>
