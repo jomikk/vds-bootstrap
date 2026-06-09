@@ -139,7 +139,7 @@ cd ${install} && (
 )
 
 cd ${home}
-ss -xlp | grep .s.PGSQL.
+
 coredumpctl --no-pager --since="2 minutes ago"
 ```
 

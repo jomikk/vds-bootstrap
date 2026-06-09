@@ -429,9 +429,6 @@ ins-pg(){
   )  
 }
 
-run-pg() {
-  
-}
 
 kill-pg() {
   pid=$(ss -xlp | grep ".s.PGSQL.$1" | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
@@ -447,28 +444,32 @@ kill-pg() {
 env-pg ${repo1}
 git-pg origin/ent-13;
 ins-pg
-export p1=${install}/bin d1=${data} l1=${log}
+export p1=${install}/bin d1=${data}
  
 env-pg ${repo2}
+kill-pg 5432
 git-pg origin/std-18;
 ins-pg
 export p2=${install}/bin d2=${data} l2=${log}
 echo $p1
 echo $p2
 
-$p2/initdb -D $d2 -k 2> initdb.log
-$p2/pg_upgrade -D $d2 -B $p2 -d d1 -b $p1
-$p2/pg_ctl start -D $d2 -l ${log} 
-
+{
+  ${p1}/initdb -D $d1 -k 2> initdb.log;
+  ${p2}/initdb -D $d2 -k 2> initdb.log;
+  ${p2}/pg_upgrade -D $d2 -B $p2 -d $d1 -b $p1;
+  ${p2}/pg_ctl start -D $d2 -l $l2;
+}
 cd ~/task/19148/upload/ && (
   for f in ./reindex*.sql;do $p2/psql -f $f > /dev/null; done
   $p2/psql -f update_extensions.sql postgres
 )
   
 for i in $(seq 5); do 
-$p2/vacuumdb --all --analyze-in-stages || true; done
-coredumpctl --no-pager --since="20 minutes ago"
+ ${p2}/vacuumdb --all --analyze-in-stages || true; 
+done
 
+coredumpctl --no-pager --since="20 minutes ago"
 ```
 
 
