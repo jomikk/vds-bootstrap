@@ -55,7 +55,7 @@ cd ${build} && (
   echo "configure ..."  
   echo "realpath --relative-to=\$(pwd) \${repo} : $(realpath --relative-to=$(pwd) ${repo})"
   # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -DTRACE_BGFREEZER" \
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
   CPPFLAGS="-DUSE_VALGRIND" \
   $(realpath --relative-to=$(pwd) ${repo})/configure \
     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \

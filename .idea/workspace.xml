@@ -19,14 +19,18 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18976.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19063.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/dataSources.local.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.local.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/data_source_mapping.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/data_source_mapping.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19063.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19063.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18065.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18065.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18976.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18976.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19063.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-New-0001.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/issue-19063.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/issue-19063.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/issue-19063.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/issue-new-0001.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19063.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-new-0001.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-installcheck.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs-by-qa/pg-installcheck.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -61,56 +65,56 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "Makefile Target.checkout (1).executor": "Run",
-    "Makefile Target.checkout.executor": "Run",
-    "Makefile Target.clone.executor": "Run",
-    "Makefile Target.config.executor": "Run",
-    "Makefile Target.git-pg-version.executor": "Run",
-    "Makefile Target.gitstatus.executor": "Run",
-    "Makefile Target.init.executor": "Run",
-    "Makefile Target.log.executor": "Run",
-    "Makefile Target.print-cc.executor": "Run",
-    "Makefile Target.print-cxx.executor": "Run",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "Python.Task-PGPRO-14980.executor": "Run",
-    "Python.issue-19063.executor": "Run",
-    "Python.python ${notes}/Task-PGPRO-14980.py.executor": "Run",
-    "Python.python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py.executor": "Run",
-    "RunOnceActivity.RadMigrateCodeStyle": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "SHELLCHECK.PATH": "I do mind",
-    "cf.first.check.clang-format": "false",
-    "cidr.known.project.marker": "true",
-    "git-widget-placeholder": "main",
-    "last_opened_file_path": "/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/sql-by-tasks",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm",
-    "settings.editor.selected.configurable": "preferences.keymap",
-    "vue.rearranger.settings.migration": "true"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;Makefile Target.checkout (1).executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.checkout.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.clone.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.config.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.git-pg-version.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.gitstatus.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.init.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.log.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.print-cc.executor&quot;: &quot;Run&quot;,
+    &quot;Makefile Target.print-cxx.executor&quot;: &quot;Run&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;Python.Task-PGPRO-14980.executor&quot;: &quot;Run&quot;,
+    &quot;Python.issue-19063.executor&quot;: &quot;Run&quot;,
+    &quot;Python.python ${notes}/Task-PGPRO-14980.py.executor&quot;: &quot;Run&quot;,
+    &quot;Python.python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.RadMigrateCodeStyle&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;SHELLCHECK.PATH&quot;: &quot;I do mind&quot;,
+    &quot;cf.first.check.clang-format&quot;: &quot;false&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;last_opened_file_path&quot;: &quot;/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/sql-by-tasks&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.keymap&quot;,
+    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
   },
-  "keyToStringList": {
-    "DatabaseDriversLRU": [
-      "postgresql",
-      "oracle"
+  &quot;keyToStringList&quot;: {
+    &quot;DatabaseDriversLRU&quot;: [
+      &quot;postgresql&quot;,
+      &quot;oracle&quot;
     ],
-    "com.intellij.ide.scratch.LRUPopupBuilder$1/Edit As Language": [
-      "JSON Lines",
-      "JSON"
+    &quot;com.intellij.ide.scratch.LRUPopupBuilder$1/Edit As Language&quot;: [
+      &quot;JSON Lines&quot;,
+      &quot;JSON&quot;
     ],
-    "com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File": [
-      "Requirements"
+    &quot;com.intellij.ide.scratch.ScratchImplUtil$2/New Scratch File&quot;: [
+      &quot;Requirements&quot;
     ]
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks" />
@@ -127,7 +131,7 @@
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/qemu" />
     </key>
   </component>
-  <component name="RunManager" selected="Python.issue-19063">
+  <component name="RunManager" selected="Python.issue-new-0001">
     <configuration name="clone" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
       <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/Makefile" target="clone" workingDirectory="" arguments="">
         <envs />
@@ -190,7 +194,7 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="issue-19063" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+    <configuration name="issue-new-0001" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="notes-by" />
       <option name="ENV_FILES" value="" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -203,7 +207,7 @@
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19063.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-new-0001.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -302,7 +306,7 @@
     </configuration>
     <recent_temporary>
       <list>
-        <item itemvalue="Python.issue-19063" />
+        <item itemvalue="Python.issue-new-0001" />
         <item itemvalue="Python.python ${notes}/Task-PGPRO-14980.py" />
         <item itemvalue="Python.python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py" />
         <item itemvalue="Python.Task-PGPRO-14980" />
@@ -590,7 +594,8 @@
       <workItem from="1780552632506" duration="25005000" />
       <workItem from="1780587507733" duration="41000" />
       <workItem from="1780641721016" duration="17032000" />
-      <workItem from="1780898894407" duration="14842000" />
+      <workItem from="1780898894407" duration="15336000" />
+      <workItem from="1780984869591" duration="31695000" />
     </task>
     <servers />
   </component>

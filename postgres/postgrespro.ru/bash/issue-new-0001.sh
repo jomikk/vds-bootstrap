@@ -31,7 +31,7 @@ git-pg() {
       git clone ${hub1} . || git clone ${hub2} .
     )
   )
-  -- git fetch --all
+  # git fetch --all
   git clean -dfxq
   git reset --hard
   git checkout -f $1
@@ -60,8 +60,13 @@ cd ${build} && (
   echo "configure ..."
   echo "realpath --relative-to=\$(pwd) \${repo} : $(realpath --relative-to=$(pwd) ${repo})"
   # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -DTRACE_BGFREEZER" \
-  CPPFLAGS="-DUSE_VALGRIND" \
+#  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -DTRACE_BGFREEZER" \
+#  CPPFLAGS="-DUSE_VALGRIND" \
+#  $(realpath --relative-to=$(pwd) ${repo})/configure \
+#    --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+#    --prefix=${install} \
+#    --quiet
+  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
   $(realpath --relative-to=$(pwd) ${repo})/configure \
     --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
     --prefix=${install} \
@@ -121,7 +126,7 @@ cd ${build}/src/test/regress && (
       --bindir=${install}/bin \
       --max-concurrent-tests=20 \
         test_setup create_view create_index | tee /dev/tty | grep -q "not ok 3" && (
-          cp ${build}/src/test/regress/regression.diffs ~/upload/diff_without_valg/${item}.diffs
+          cp ${build}/src/test/regress/regression.diffs ~/upload/diff_without_valg_2/${item}.diffs
         )
   done
 )

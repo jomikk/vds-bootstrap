@@ -353,4 +353,146 @@ by-ref- интересное падение, еще одна мысль за т�
 https://jira.postgrespro.ru/browse/PGPRO-19108
 
 
+```bash
+#!/bin/bash
+
+# https://jira.postgrespro.ru/browse/PGPRO-19148
+
+set -ex
+export PGUSER=postgres
+export PGPRO_TUNE=false
+p2=/pgpro/builds/ent-18/inst/bin
+p1=/pgpro/builds/std-13/inst/bin
+
+$p2/initdb -U postgres -D data_new
+$p2/pg_upgrade -D ./data_new -B $p2 -d ./data_old -b $p1
+$p2/pg_ctl -D data_new -l logfile start
+
+for f in ./reindex*.sql;do $p2/psql -f $f > /dev/null; done
+$p2/psql -f update_extensions.sql postgres
+
+for i in $(seq 5); do 
+$p2/vacuumdb --all --analyze-in-stages || true; done
+coredumpctl --no-pager
+```
+
+
+```bash
+
+env-pg() {
+  export repo=$1;
+  export build=${repo}/build;
+  export install=${build}/install;
+  export data=${install}/data;
+  export log=${data}/postgresql.log;
+  export conf=${data}/postgresql.conf;
+  
+  export home=$(pwd);
+  mkdir -p ${repo};
+}
+
+git-pg() {
+  cd ${repo} && (
+
+    # $1 - Create a branch by cloning over SSH with the location set to .
+    tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    echo "repo : $(pwd)"
+    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    (ls -A . 1>/dev/null 2>&1) && (
+      test -z "$(ls -A . )" && ( 
+        git clone ${hub1} . || git clone ${hub2} . 
+      )
+    )
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f $1
+    git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+    mkdir -p ${build}
+  )
+}
+
+ins-pg(){
+  cd ${build} && (
+    echo "build : $(pwd)"
+    echo "configure ..."  
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CPPFLAGS="-DUSE_VALGRIND" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --prefix=${install} \
+      --quiet
+     
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )  
+}
+
+run-pg() {
+  
+}
+
+kill-pg() {
+  pid=$(ss -xlp | grep ".s.PGSQL.$1" | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
+}
+
+
+{
+  export repo1=~/task/19148/std-13;
+  export repo2=~/task/19148/ent-18;
+}
+
+env-pg ${repo1}
+git-pg origin/ent-13;
+ins-pg
+export p1=${install}/bin d1=${data} l1=${log}
+ 
+env-pg ${repo2}
+git-pg origin/std-18;
+ins-pg
+export p2=${install}/bin d2=${data} l2=${log}
+echo $p1
+echo $p2
+
+$p2/initdb -D $d2 -k 2> initdb.log
+$p2/pg_upgrade -D $d2 -B $p2 -d d1 -b $p1
+$p2/pg_ctl start -D $d2 -l ${log} 
+
+cd ~/task/19148/upload/ && (
+  for f in ./reindex*.sql;do $p2/psql -f $f > /dev/null; done
+  $p2/psql -f update_extensions.sql postgres
+)
+  
+for i in $(seq 5); do 
+$p2/vacuumdb --all --analyze-in-stages || true; done
+coredumpctl --no-pager --since="20 minutes ago"
+
+```
+
+
+```bash
+
+  
+
+# https://jira.postgrespro.ru/browse/PGPRO-19148
+
+set -ex
+export PGUSER=postgres
+export PGPRO_TUNE=false
+p2=~/pgpro/builds/ent-18/inst/bin
+p1=~/pgpro/builds/std-13/inst/bin
+
+$p2/initdb -U postgres -D data_new
+$p2/pg_upgrade -D ./data_new -B $p2 -d ./data_old -b $p1
+$p2/pg_ctl -D data_new -l logfile start
+
+for f in ./reindex*.sql;do $p2/psql -f $f > /dev/null; done
+$p2/psql -f update_extensions.sql postgres
+
+for i in $(seq 5); do 
+$p2/vacuumdb --all --analyze-in-stages || true; done
+coredumpctl --no-pager
+```
 

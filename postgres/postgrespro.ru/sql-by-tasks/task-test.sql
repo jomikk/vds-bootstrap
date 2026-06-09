@@ -1838,7 +1838,155 @@ CREATE TABLE order_items (
 
 SELECT * FROM order_items WHERE order_id = 103;
 
+-- =====================================================================================================================
+-- Issue 18976
+-- =====================================================================================================================
+-- Запросить дамп памяти для этого процесса
+
+
+select pg_log_backend_memory_contexts(229200);
+
+create or replace function check_memory_growth(pid int)
+    returns void
+as $$
+declare
+    r record;
+begin
+    while true
+        loop
+            raise notice 'pg_log_backend_memory_contexts : ';
+            perform pg_log_backend_memory_contexts(pid);
+            perform pg_sleep(5);
+        end loop;
+end;
+$$ language plpgsql;
+
+
+
+
+select check_memory_growth(22170);
+
+
+
 select pg_backend_pid(), version();
+
+-- TopTransactionContext
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000000
+            loop
+                begin
+                    null;
+                    RAISE EXCEPTION 'create an exception';
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 2000
+            loop
+                begin
+                    null;
+                    -- create temp table t%d (id int);  -- ← остается в памяти
+                    -- execute format('create temp table t%d (id int)', i);
+                    -- execute format('insert into t%d select generate_series(1,1000000)', i);
+                    raise exception 'Create an exception';
+                exception when others then
+                    execute format('drop table if exists  t%s;',i);
+                --execute format('insert into t%d select generate_series(1,1000000)', i);
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'TopTransactionContext: %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+        for i in 1 .. 20000
+            loop
+              begin
+                begin
+                    null;
+                    -- create temp table t%d (id int);  -- ← остается в памяти
+                    -- execute format('create temp table t%d (id int)', i);
+                    -- execute format('insert into t%d select generate_series(1,1000000)', i);
+                    raise exception 'Create an exception';
+                exception when others then
+                    execute format('create temp table t%s (id int)',i);
+                    --execute format('insert into t%d select generate_series(1,1000000)', i);
+                end;
+              exception when others then null;
+              end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'TopTransactionContext: %', pg_size_pretty(p_total_bytes);
+    end $$;
+-- TopTransactionContext: 104 MB
+
+
+do $$
+    declare
+        p_total_bytes_top bigint;
+    begin
+        for i in 1 .. 1000000
+            loop
+                begin
+                    -- Начинаем новую транзакцию
+                    execute format('create temp table t%s (id int)', i);
+                    -- execute format('insert into t%d select generate_series(1,100_000_000)', i);
+                    commit; -- Очищает CurTransactionContext
+                exception when others then
+                    rollback;
+                end;
+            end loop;
+
+        select sum(total_bytes) into p_total_bytes_top
+        from pg_backend_memory_contexts;
+        raise notice 'TopTransactionContext: %', pg_size_pretty(p_total_bytes_top);
+    end $$;
+-- for i in 1 .. 400000 : TopTransactionContext: 103 MB
+-- completed in 19 m 23 s 199 ms
+
+-- for i in 1 .. 1000000 : TopTransactionContext: 169 MB
+-- completed in 1 h 22 m 28 s 125 ms
+
+
+
+
+do $$
+    declare
+        p_total_bytes bigint;
+    begin
+                begin
+                    null;
+                    RAISE EXCEPTION 'Искусственная ошибка';
+                    raise notice 'Message 1: %', pg_size_pretty(p_total_bytes);
+                exception when others then
+                    raise notice 'Message 2: %', pg_size_pretty(p_total_bytes);
+                end;
+        select sum(total_bytes) into p_total_bytes
+        from pg_backend_memory_contexts;
+        raise notice 'TopTransactionContext: %', pg_size_pretty(p_total_bytes);
+    end $$;
+
+
+
 
 do $$
     declare
@@ -1862,22 +2010,7 @@ do $$
         raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
     end $$;
 
-do $$
-    declare
-        p_total_bytes bigint;
-    begin
-        for i in 1 .. 2000000
-            loop
-                begin
-                    null;
-                exception
-                    when others then null;
-                end;
-            end loop;
-        select sum(total_bytes) into p_total_bytes
-        from pg_backend_memory_contexts;
-        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
-    end $$;
+
 
 
 
