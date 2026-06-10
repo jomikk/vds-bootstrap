@@ -374,11 +374,34 @@ $p2/psql -f update_extensions.sql postgres
 for i in $(seq 5); do 
 $p2/vacuumdb --all --analyze-in-stages || true; done
 coredumpctl --no-pager
+
+
 ```
 
+```text
+Сделал стенд
+ssh -p22001 test@tstfrm5.l.postgrespro.ru
+TestPass1
+полное воспроизведение, повторение полного сценария из pg-tests
+cd /home/test/pg-tests.local_test && ./run_local.sh
+```
 
 ```bash
+# Первый раз войти, принять ключ , потом можно копировать данные.
+ssh -p22001 test@tstfrm5.l.postgrespro.ru
+# Копирование файла с ВМ на хост
+sshpass -p 'TestPass1' scp -P 22001 test@tstfrm5.l.postgrespro.ru:/home/test/pg-tests.local_test/run_local.sh ${notes}/bash
+```
 
+```bash
+# Делаем файл pgpro-build.sh на ВМ исполняемым 
+sshpass -p 'TestPass1' ssh -T -p22001 test@tstfrm5.l.postgrespro.ru "ls -la /home/test/pg-tests.local_test;"
+```
+```bash
+sshpass -p 'TestPass1' scp -P 22001 test@tstfrm5.l.postgrespro.ru:/home/test/pg-tests.local_test/local_pg_upgrade.py ${notes}/bash
+```
+
+```bash
 env-pg() {
   export repo=$1;
   export build=${repo}/build;
@@ -386,7 +409,7 @@ env-pg() {
   export data=${install}/data;
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
-  
+  export patch=~/upload/empty.patch
   export home=$(pwd);
   mkdir -p ${repo};
 }
@@ -404,7 +427,7 @@ git-pg() {
         git clone ${hub1} . || git clone ${hub2} . 
       )
     )
-    git fetch --all
+    # git fetch --all
     git clean -dfxq
     git reset --hard
     git checkout -f $1
@@ -414,68 +437,130 @@ git-pg() {
 }
 
 ins-pg(){
+  export port="${1:-5432}"
+  # export port=$([[ -z "$1" ]] && 5432 || $1)
   cd ${build} && (
-    echo "build : $(pwd)"
-    echo "configure ..."  
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
     CPPFLAGS="-DUSE_VALGRIND" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
-      --enable-debug --enable-tap-tests --enable-cassert \
-      --prefix=${install} \
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+      --prefix=${install} --with-icu --with-pgport=${port} \
       --quiet
-     
+    #        
     echo "install ..."
     make -sj$(nproc) install-world-bin
+    make -sj$(nproc) install -C contrib/postgres_fdw
+    # make -sj$(nproc) install -C src/test/modules/injection_points
   )  
 }
-
 
 kill-pg() {
   pid=$(ss -xlp | grep ".s.PGSQL.$1" | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
   [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
 }
 
+{
+  # Issue : 18976
+  export repo=~/task/18976/ent;
+}
+
+killall postgres
 
 {
+  # Issue : 19148
   export repo1=~/task/19148/std-13;
   export repo2=~/task/19148/ent-18;
 }
 
 env-pg ${repo1}
-git-pg origin/ent-13;
-ins-pg
-export p1=${install}/bin d1=${data}
+git-pg origin/std-13;
+ins-pg 50432
+export b1=${install}/bin d1=${data} l1=${log}
  
 env-pg ${repo2}
-kill-pg 5432
-git-pg origin/std-18;
+git-pg origin/ent-18;
 ins-pg
-export p2=${install}/bin d2=${data} l2=${log}
-echo $p1
-echo $p2
+export b2=${install}/bin d2=${data} l2=${log}
+echo $b1
+echo $b2
 
 {
-  ${p1}/initdb -D $d1 -k 2> initdb.log;
-  ${p2}/initdb -D $d2 -k 2> initdb.log;
-  ${p2}/pg_upgrade -D $d2 -B $p2 -d $d1 -b $p1;
-  ${p2}/pg_ctl start -D $d2 -l $l2;
-}
-cd ~/task/19148/upload/ && (
-  for f in ./reindex*.sql;do $p2/psql -f $f > /dev/null; done
-  $p2/psql -f update_extensions.sql postgres
-)
-  
-for i in $(seq 5); do 
- ${p2}/vacuumdb --all --analyze-in-stages || true; 
-done
+  ${b1}/initdb -D $d1 -k 2> initdb.log;
+  ${b1}/pg_ctl start -D $d1 -l $l1;
+  ${b1}/psql --pset=pager=off -d postgres -c "CREATE ROLE postgres WITH SUPERUSER LOGIN CREATEDB CREATEROLE;"
+  ${b1}/psql -d postgres -f ~/task/19148/upload/dump-postgrespro-std-13.sql -v ON_ERROR_STOP=0
+  # ${b1}/psql -d postgres -f ~/task/19148/upload/clean_dump.sql -v ON_ERROR_STOP=0
+  ${b1}/pg_ctl stop -D $d1;
+  ${b2}/initdb -D $d2 -k 2> initdb.log;
+  ${b2}/pg_upgrade -B $b2 -b $b1 -D $d2 -d $d1;
+# Checking data type usage            failed check: Checking for incompatible "aclitem" data type
+# 
+# Data type checks failed: 
+# Your installation contains the "aclitem" data type in user tables.
+# The internal format of "aclitem" changed in PostgreSQL version 16
+# so this cluster cannot currently be upgraded.  You can drop the
+# problem columns and restart the upgrade.
 
-coredumpctl --no-pager --since="20 minutes ago"
+ 
+  
+#  mkdir -p ${d1}
+#  tar -xzf ~/task/19148/upload/data_old.tar.gz -C ${d1}/ --strip-components=1;
+#  chmod 0700 ${d1}
+#  chown -R jomikk:jomikk $d1
+#  # можно проверить что дамп стартует
+#   ${b1}/pg_ctl start -D $d1 -l $l1; 
+#   ${b1}/psql --pset=pager=off -U postgres -d postgres -c "CREATE ROLE jomikk WITH SUPERUSER LOGIN CREATEDB CREATEROLE;"
+#   ${b1}/pg_ctl stop -D $d1;
+#  
+#  # ALTER COLLATION pg_catalog."default" REFRESH VERSION
+# 
+#  
+##  ${b1}/psql --pset=pager=off -d postgres -U postgres -c "
+#
+##  SELECT collname, collversion, collencoding, nspname
+##FROM pg_collation c
+##JOIN pg_namespace n ON n.oid = c.collnamespace
+##WHERE collname = 'default' AND nspname = 'pg_catalog';"
+#
+##   
+#  ${b2}/initdb -D $d2 -k 2> initdb.log;
+##  ${b2}/pg_ctl start -D $d2 -l $l2;
+##  # от имени $(whome)
+## ${b2}/psql --pset=pager=off -d postgres -c "CREATE ROLE postgres WITH SUPERUSER LOGIN CREATEDB CREATEROLE;"
+##  ${b2}/pg_ctl stop -D $d2;
+#
+#  ${b2}/pg_upgrade -U postgres -B $b2 -b $b1 -D $d2 -d $d1;
+##  ${b2}/pg_ctl start -D $d2 -l $l2;
+  ss -xlp | grep ".s.PGSQL.";
+}
+
+#cd ~/task/19148/upload/ && (
+#  for f in ./reindex*.sql;do ${b2}/psql --pset=pager=off -d postgres -f $f > /dev/null; done
+#  ${b2}/psql --pset=pager=off -d postgres -f update_extensions.sql postgres
+#)
+#  
+#for i in $(seq 5); do 
+# ${b2}/vacuumdb --all --analyze-in-stages || true; 
+#done
+#
+#coredumpctl --no-pager --since="20 minutes ago"
 ```
 
 
 ```bash
 
-  
+  sudo useradd -r -s /bin/bash -m postgres
+
+# Или для Ubuntu/Debian
+sudo adduser --system --group postgres
+
+# Затем сменить владельца
+sudo chown -R postgres:postgres $d2
+
+# Запустить upgrade
+sudo -u postgres ${b2}/pg_upgrade -U postgres -B $b2 -b $b1 -D $d2 -d $d1
 
 # https://jira.postgrespro.ru/browse/PGPRO-19148
 
@@ -496,4 +581,7 @@ for i in $(seq 5); do
 $p2/vacuumdb --all --analyze-in-stages || true; done
 coredumpctl --no-pager
 ```
-
+FSM страниц (Page Free Space Map) — это механизм в СУБД PostgreSQL, который отслеживает свободное место на страницах данных (обычно размером 8 КБ), чтобы эффективно находить место для вставки новых стро
+В PostgreSQL эта информация доступна через расширение pg_freespacemap:
+CREATE EXTENSION pg_freespacemap;
+SELECT * FROM pg_freespacemap_relations('ваша_таблица');

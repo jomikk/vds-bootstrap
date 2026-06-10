@@ -174,9 +174,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18976 - [Cвязьтранснефть] Чрезмерное использование памяти запросами при работе с расширением in_memory
-[PGPRO-18976](https://jira.postgrespro.ru/browse/PGPRO-18976)
->
 
 #### PGPRO-18065 - [background_freezer] Добавить GUC-переменную, задающую максимальный размер пакета
 [PGPRO-18065](https://jira.postgrespro.ru/browse/PGPRO-18065)
@@ -219,6 +216,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18976 - [Cвязьтранснефть] Чрезмерное использование памяти запросами при работе с расширением in_memory
+[PGPRO-18976](https://jira.postgrespro.ru/browse/PGPRO-18976)
+> Ok, 2026-06-10
 
 #### PGPRO-18152 - GUC на фичу fk_scalability
 [PGPRO-18152](https://jira.postgrespro.ru/browse/PGPRO-18152)

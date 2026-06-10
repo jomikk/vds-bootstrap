@@ -1944,7 +1944,7 @@ do $$
     declare
         p_total_bytes_top bigint;
     begin
-        for i in 1 .. 1000000
+        for i in 1 .. 400000
             loop
                 begin
                     -- Начинаем новую транзакцию
@@ -1965,6 +1965,32 @@ do $$
 
 -- for i in 1 .. 1000000 : TopTransactionContext: 169 MB
 -- completed in 1 h 22 m 28 s 125 ms
+
+do $$
+    declare
+        p_total_bytes_top bigint;
+    begin
+        for i in 1 .. 400000
+            loop
+                begin
+                    -- Начинаем новую транзакцию
+                    execute format('create temp table t%s (id int)', i);
+                    execute format('insert into t%d select generate_series(1,100_000_000)', i);
+                    commit; -- Очищает CurTransactionContext
+                exception when others then
+                    rollback;
+                end;
+            end loop;
+
+        select sum(total_bytes) into p_total_bytes_top
+        from pg_backend_memory_contexts;
+        raise notice 'CurTransactionContext: %', pg_size_pretty(p_total_bytes_top);
+    end $$;
+-- for i in 1 .. 400000 : CurTransactionContext: 103 MB
+-- completed in 13 m 20 s 969 ms
+
+-- for i in 1 .. 1000000 : CurTransactionContext: 169 MB
+-- completed in 39 m 0 s 155 ms
 
 
 

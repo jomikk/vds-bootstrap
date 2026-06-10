@@ -1,50 +1,58 @@
 
 
 ```bash
-{
-  # Issue : 18976
-  export repo=~/task/18976/ent;
-  
-  # TopTransactionContext
-  export branch=origin/18976-ent-14;
 
-  # CurTransactionContext 
-  #  export branch=9091437cb17bfd5fedb4df340098f2e922b54d11;
- 
-  export patch=~/upload/empty.patch
-  
+env-pg() {
+  export repo=$1;
   export build=${repo}/build;
   export install=${build}/install;
   export data=${install}/data;
-  
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
-  
-  home=$(pwd);
+  export patch=~/upload/empty.patch
+  export home=$(pwd);
   mkdir -p ${repo};
 }
 
-set-git() {
-  # $1 - Create a branch by cloning over SSH with the location set to .
-  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+git-pg() {
+  cd ${repo} && (
 
-  hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
-  hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
-  (ls -A . 1>/dev/null 2>&1) && (
-    test -z "$(ls -A . )" && ( 
-      git clone ${hub1} . || git clone ${hub2} . 
+    # $1 - Create a branch by cloning over SSH with the location set to .
+    tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    echo "repo : $(pwd)"
+    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    (ls -A . 1>/dev/null 2>&1) && (
+      test -z "$(ls -A . )" && ( 
+        git clone ${hub1} . || git clone ${hub2} . 
+      )
     )
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f $1
+    git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+    mkdir -p ${build}
   )
-  git fetch --all
-  git clean -dfxq
-  git reset --hard
-  git checkout -f $1
-  git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
-  test -f ${patch} && (
-    git apply --check --allow-empty ${patch} && (
-      git apply --allow-empty ${patch} && echo "git apply ${patch}"
-    ) || exit 0
-  )
+}
+
+ins-pg(){
+  export port="${1:-5432}"
+  # export port=$([[ -z "$1" ]] && 5432 || $1)
+  cd ${build} && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."  
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
+#     CPPFLAGS="-DUSE_VALGRIND" \    
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+    make -sj$(nproc) install -C contrib/postgres_fdw
+    make -sj$(nproc) install -C src/test/modules/injection_points
+  )  
 }
 
 kill-pg() {
@@ -52,30 +60,17 @@ kill-pg() {
   [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
 }
 
-cd ${repo} && (
-  kill-pg 5432
-  set-git ${branch}
-  mkdir -p ${build}
-)
+{
+  # Issue : 18976
+  export repo=~/task/18976/ent;
+}
 
-cd ${build} && (
-  echo "build : $(pwd)"
-  echo "gcc : $(gcc --version)"
-  echo "configure ..."  
-  echo "realpath --relative-to=\$(pwd) \${repo} : $(realpath --relative-to=$(pwd) ${repo})"
-  # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
-  CPPFLAGS="-DUSE_VALGRIND" \
-  $(realpath --relative-to=$(pwd) ${repo})/configure \
-    --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
-    --prefix=${install} \
-    --quiet
-#   
-  echo "install ..."
-  make -sj$(nproc) install-world-bin
-  make -sj$(nproc) install -C contrib/postgres_fdw
-  make -sj$(nproc) install -C src/test/modules/injection_points 
-)
+killall postgres
+
+# TopTransactionContext
+env-pg ${repo}
+git-pg origin/18976-ent-master
+ins-pg
 
 cd ${install} && (
   echo "install : $(pwd)"
@@ -103,25 +98,24 @@ cd ${install} && (
                   select * from pg_extension;"
 )
   
-cd ${build} && (
-  echo "build : $(pwd)"
-  make -s -C src/test installcheck
-)  
-  
-cd ${install} && (
-  # Запуск ПГ под Valgrind
-  export SRC=${repo}
-  export BIN=${install}/bin
-  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-)
-
-cd ${build} && (
-  echo "build : $(pwd)"
-  make -C src/test installcheck 
-  
-  # make -sj$(nproc) install -C contrib/postgres_fdw installcheck
- 
-)
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#  make -s -C src/test installcheck
+#)  
+#  
+#cd ${install} && (
+#  # Запуск ПГ под Valgrind
+#  export SRC=${repo}
+#  export BIN=${install}/bin
+#  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+#)
+#
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#  make -C src/test installcheck 
+#  
+#  # make -sj$(nproc) install -C contrib/postgres_fdw installcheck
+#)
   
 #cd ${build}/src/test/regress && (
 #  while true; do
@@ -134,9 +128,9 @@ cd ${build} && (
 #  done 
 #)
 
-cd ${install} && ( 
-      grep VALGRINDERROR ${log}
-)
+#cd ${install} && ( 
+#      grep VALGRINDERROR ${log}
+#)
 
 cd ${home}
 
@@ -144,86 +138,73 @@ coredumpctl --no-pager --since="2 minutes ago"
 ```
 
 
-
-
 ```bash
-{
-  # Issue : 18976
-  export repo=~/task/18976/ent2;
-  
-  # TopTransactionContext
-  # export branch=origin/18976-ent-master;
 
-  # CurTransactionContext 
-  export branch=9091437cb17bfd5fedb4df340098f2e922b54d11;
-  
-  export patch=~/upload/empty.patch
-  
+env-pg() {
+  export repo=$1;
   export build=${repo}/build;
   export install=${build}/install;
   export data=${install}/data;
-  
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
-  
-  export port=54321
-  
-  home=$(pwd);
+  export patch=~/upload/empty.patch
+  export home=$(pwd);
   mkdir -p ${repo};
 }
 
-set-git() {
-  # $1 - Create a branch by cloning over SSH with the location set to .
-  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+git-pg() {
+  cd ${repo} && (
 
-  hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
-  hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
-  (ls -A . 1>/dev/null 2>&1) && (
-    test -z "$(ls -A . )" && ( 
-      git clone ${hub1} . || git clone ${hub2} . 
+    # $1 - Create a branch by cloning over SSH with the location set to .
+    tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    echo "repo : $(pwd)"
+    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    (ls -A . 1>/dev/null 2>&1) && (
+      test -z "$(ls -A . )" && ( 
+        git clone ${hub1} . || git clone ${hub2} . 
+      )
     )
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f $1
+    git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+    mkdir -p ${build}
   )
-  git fetch --all
-  git clean -dfxq
-  git reset --hard
-  git checkout -f $1
-  git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
-  test -f ${patch} && (
-    git apply --check --allow-empty ${patch} && (
-      git apply --allow-empty ${patch} && echo "git apply ${patch}"
-    ) || exit 0
-  )
+}
+
+ins-pg(){
+  export port="${1:-5432}"
+  # export port=$([[ -z "$1" ]] && 5432 || $1)
+  cd ${build} && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."  
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
+#    CPPFLAGS="-DUSE_VALGRIND" \     
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )  
 }
 
 kill-pg() {
   pid=$(ss -xlp | grep ".s.PGSQL.$1" | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
-  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}($1)")
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
 }
 
-cd ${repo} && (
-  kill-pg ${port}
-  set-git ${branch}
-  mkdir -p ${build}
-)
+{
+  # Issue : 18976
+  export repo=~/task/18976/ent2;
+}
 
-cd ${build} && (
-  echo "build : $(pwd)"
-  echo "gcc : $(gcc --version)"
-  echo "configure ..."  
-  echo "realpath --relative-to=\$(pwd) \${repo} : $(realpath --relative-to=$(pwd) ${repo})"
-  # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
-  CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
-  CPPFLAGS="-DUSE_VALGRIND" \
-  $(realpath --relative-to=$(pwd) ${repo})/configure \
-    --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
-    --prefix=${install} --with-pgport=${port} \
-    --quiet
-#   
-  echo "install ..."
-  make -sj$(nproc) install-world-bin
-  make -sj$(nproc) install -C contrib/postgres_fdw
-  make -sj$(nproc) install -C src/test/modules/injection_points 
-)
+# CurTransactionContext
+env-pg ${repo}
+git-pg 9091437cb17bfd5fedb4df340098f2e922b54d11
+ins-pg 54321
 
 cd ${install} && (
   echo "install : $(pwd)"
@@ -282,9 +263,9 @@ cd ${install} && (
 #  done 
 #)
 
-cd ${install} && ( 
-      grep VALGRINDERROR ${log}
-)
+#cd ${install} && ( 
+#      grep VALGRINDERROR ${log}
+#)
 
 cd ${home}
 ss -xlp | grep .s.PGSQL.
