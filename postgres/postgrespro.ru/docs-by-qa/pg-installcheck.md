@@ -401,6 +401,147 @@ sshpass -p 'TestPass1' ssh -T -p22001 test@tstfrm5.l.postgrespro.ru "ls -la /hom
 sshpass -p 'TestPass1' scp -P 22001 test@tstfrm5.l.postgrespro.ru:/home/test/pg-tests.local_test/local_pg_upgrade.py ${notes}/bash
 ```
 
+
+```bash
+env-pg() {
+  export repo=$1;
+  export build=${repo}/build;
+  export install=${build}/install;
+  export data=${install}/data;
+  export log=${data}/postgresql.log;
+  export conf=${data}/postgresql.conf;
+  export patch=~/upload/empty.patch
+  export home=$(pwd);
+  mkdir -p ${repo};
+}
+
+git-pg() {
+  cd ${repo} && (
+
+    # $1 - Create a branch by cloning over SSH with the location set to .
+    tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    echo "repo : $(pwd)"
+    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    (ls -A . 1>/dev/null 2>&1) && (
+      test -z "$(ls -A . )" && ( 
+        git clone ${hub1} . || git clone ${hub2} . 
+      )
+    )
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f $1
+    git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+    mkdir -p ${build}
+  )
+}
+
+ins-pg(){
+  export port="${1:-5432}"
+  cd ${build} && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
+    # CPPFLAGS="-DUSE_VALGRIND" \
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )  
+}
+
+killall postgres
+
+{
+  # User options by issue : 19148
+  export repo1=~/task/19148/std;
+  export repo2=~/task/19148/ent;
+  export branch1=origin/std-13;
+  export branch2=origin/ent-18; # 19148-ent-18;
+  export dump=~/task/19148/upload/dump-postgrespro-std-13-by19148.sql
+}
+
+env-pg ${repo1}
+git-pg ${branch1}
+ins-pg 50432
+export b1=${install}/bin d1=${data} l1=${log}
+ 
+env-pg ${repo2}
+git-pg ${branch2}  
+ins-pg
+export b2=${install}/bin d2=${data} l2=${log}
+
+{
+  ${b1}/initdb -D ${d1} -k 2> initdb.log;
+  ${b1}/pg_ctl start -D ${d1} -l ${l1};
+  ${b1}/psql --pset=pager=off -d postgres -c "CREATE ROLE postgres WITH SUPERUSER LOGIN CREATEDB CREATEROLE;"
+  ${b1}/psql -d postgres -f ${dump} -v ON_ERROR_STOP=0
+  ${b1}/pg_ctl stop -D ${d1};
+  ${b2}/initdb -D ${d2} -k 2> initdb.log;
+  ${b2}/pg_upgrade -B ${b2} -b ${b1} -D ${d2} -d ${d1};
+  # Run with Valgrind
+  # export SRC=${repo2}
+  # export BIN=${b2}
+  # ${b2}/pg_ctl start -D ${d2} -l ${l2} -p ${repo2}/.ci/pg_valgrind
+  # Run without Valgrind
+  ${b2}/pg_ctl start -D ${d2} -l ${l2};
+  ss -xlp | grep ".s.PGSQL.";
+}
+
+for i in $(seq 250); do 
+ ${b2}/vacuumdb --all --analyze-in-stages || true; 
+done
+
+# grep VALGRINDERROR $l2
+coredumpctl --no-pager --since="2 minutes ago"
+```
+
+
+
+```text
+на origin/ent-18
+==1333589== VALGRINDERROR-BEGIN
+==1333589== Invalid write of size 2
+==1333589==    at 0x484F1B3: memmove (vg_replace_strmem.c:1429)
+==1333589==    by 0x9E2F36: repack_heap_tuples (heap_convert.c:652)
+==1333589==    by 0x200C60001FFFF: ???
+==1333589==    by 0x180901: ???
+==1333589==    by 0x33E00003804: ???
+==1333589==  Address 0x1fff001000 is not stack'd, malloc'd or (recently) free'd
+==1333589== 
+==1333589== VALGRINDERROR-END
+{
+   <insert_a_suppression_name_here>
+   Memcheck:Addr2
+   fun:memmove
+   fun:repack_heap_tuples
+   obj:*
+   obj:*
+   obj:*
+}
+==1333589== 
+==1333589== Process terminating with default action of signal 11 (SIGSEGV): dumping core
+==1333589==  Access not within mapped region at address 0x1FFF001000
+==1333589==    at 0x484F1B3: memmove (vg_replace_strmem.c:1429)
+==1333589==    by 0x9E2F36: repack_heap_tuples (heap_convert.c:652)
+==1333589==    by 0x200C60001FFFF: ???
+==1333589==    by 0x180901: ???
+==1333589==    by 0x33E00003804: ???
+==1333589==  If you believe this happened as a result of a stack
+==1333589==  overflow in your program's main thread (unlikely but
+==1333589==  possible), you can try to increase the size of the
+==1333589==  main thread stack using the --main-stacksize= flag.
+==1333589==  The main thread stack size used in this run was 8388608.
+2026-06-10 21:42:03.604 MSK [1332276] LOG:  client backend (PID 1333589) was terminated by signal 11: Segmentation fault
+2026-06-10 21:42:03.604 MSK [1332276] DETAIL:  Failed process was running: ANALYZE pg_catalog.pg_collation;
+2026-06-10 21:42:03.606 MSK [1332276] LOG:  terminating any other active server processes
+```
+
+
+
 ```bash
 env-pg() {
   export repo=$1;
@@ -446,7 +587,7 @@ ins-pg(){
     CPPFLAGS="-DUSE_VALGRIND" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert --enable-injection-points \
-      --prefix=${install} --with-icu --with-pgport=${port} \
+      --prefix=${install} --with-icu --with-openssl --with-pgport=${port} \
       --quiet
     #        
     echo "install ..."
@@ -490,20 +631,11 @@ echo $b2
   ${b1}/initdb -D $d1 -k 2> initdb.log;
   ${b1}/pg_ctl start -D $d1 -l $l1;
   ${b1}/psql --pset=pager=off -d postgres -c "CREATE ROLE postgres WITH SUPERUSER LOGIN CREATEDB CREATEROLE;"
-  ${b1}/psql -d postgres -f ~/task/19148/upload/dump-postgrespro-std-13.sql -v ON_ERROR_STOP=0
-  # ${b1}/psql -d postgres -f ~/task/19148/upload/clean_dump.sql -v ON_ERROR_STOP=0
+  ${b1}/psql -d postgres -f ~/task/19148/upload/dump-postgrespro-std-13-v1.sql -v ON_ERROR_STOP=0
   ${b1}/pg_ctl stop -D $d1;
   ${b2}/initdb -D $d2 -k 2> initdb.log;
   ${b2}/pg_upgrade -B $b2 -b $b1 -D $d2 -d $d1;
-# Checking data type usage            failed check: Checking for incompatible "aclitem" data type
-# 
-# Data type checks failed: 
-# Your installation contains the "aclitem" data type in user tables.
-# The internal format of "aclitem" changed in PostgreSQL version 16
-# so this cluster cannot currently be upgraded.  You can drop the
-# problem columns and restart the upgrade.
-
- 
+  ${b2}/pg_ctl start -D $d2 -l $l2;
   
 #  mkdir -p ${d1}
 #  tar -xzf ~/task/19148/upload/data_old.tar.gz -C ${d1}/ --strip-components=1;
@@ -538,14 +670,14 @@ echo $b2
 
 #cd ~/task/19148/upload/ && (
 #  for f in ./reindex*.sql;do ${b2}/psql --pset=pager=off -d postgres -f $f > /dev/null; done
-#  ${b2}/psql --pset=pager=off -d postgres -f update_extensions.sql postgres
+#  #${b2}/psql --pset=pager=off -d postgres -f update_extensions.sql postgres
 #)
 #  
-#for i in $(seq 5); do 
-# ${b2}/vacuumdb --all --analyze-in-stages || true; 
-#done
+for i in $(seq 5); do 
+ ${b2}/vacuumdb --all --analyze-in-stages || true; 
+done
 #
-#coredumpctl --no-pager --since="20 minutes ago"
+coredumpctl --no-pager --since="2 minutes ago"
 ```
 
 

@@ -1,0 +1,121 @@
+#!/bin/bash
+
+env-pg() {
+  export repo=$1;
+  export build=${repo}/build;
+  export install=${build}/install;
+  export data=${install}/data;
+  export log=${data}/postgresql.log;
+  export conf=${data}/postgresql.conf;
+  export home=$(pwd);
+  mkdir -p ${repo};
+}
+
+git-pg() {
+  cd ${repo} && (
+
+    # $1 - Create a branch by cloning over SSH with the location set to .
+    # $2 - Patch on current branch
+    export patch="${2:-empty.patch}"
+    tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    echo "repo : $(pwd)"
+    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    (ls -A . 1>/dev/null 2>&1) && (
+      test -z "$(ls -A . )" && (
+        git clone ${hub1} . || git clone ${hub2} .
+      )
+    )
+    git fetch --all
+    git clean -dfxq
+    git reset --hard
+    git checkout -f $1
+    git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+    test -f ${patch} && (
+      git apply --check --allow-empty ${patch} && (
+        git apply --allow-empty ${patch} && echo "git apply ${patch}"
+      ) || exit 0
+    )
+    mkdir -p ${build}
+  )
+}
+
+ins-pg(){
+  export port="${1:-5432}"
+  cd ${build} && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CPPFLAGS="-DTRACE_BGFREEZER=1" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )
+}
+
+ins-v-pg(){
+  export port="${1:-5432}"
+  cd ${build} && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CPPFLAGS="-DUSE_VALGRIND" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )
+}
+
+kill-pg() {
+  pid=$(ss -xlp | grep .s.PGSQL.$1 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
+}
+
+get-guc() {
+  if [[ -n "${gucs[$1]}" ]]; then
+    IFS=':' read -r context guc value <<< "${gucs[$1]}"
+    export context guc value
+  else
+    echo "Unknown GUC : $1"
+    exit 1
+  fi
+
+  export stmt="
+    select 'current_setting' as method, '${guc}' as name, current_setting('${guc}') as value;
+    select 'pg_file_settings' as method, name, setting as value, applied, error
+      from pg_file_settings where name = '${guc}';
+              "
+
+  echo "Get guc (by ${conf})"
+  sed -n "/^#\?${guc}/{=;p}" ${conf}
+  echo "stmt :"
+  ${install}/bin/psql --pset=pager=off -d postgres -c "${stmt}"
+}
+
+set-guc() {
+  if [[ -n "${gucs[$1]}" ]]; then
+    IFS=':' read -r context guc value <<< "${gucs[$1]}"
+    export context guc value
+  else
+    echo "Unknown GUC : $1"
+    exit 1
+  fi
+
+  echo "Try set guc : ${guc} with value : ${value}"
+  if [[ "$(sed -n "/^#\?${guc}/{=;p}" ${conf})" == "" ]]
+  then
+    echo "${guc} = ${value}" >> ${conf}
+  else
+    sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}
+  fi
+}
+
+git-contrib(){
+  echo "none git-contrib"
+}

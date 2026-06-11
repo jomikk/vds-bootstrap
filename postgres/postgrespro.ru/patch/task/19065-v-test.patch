@@ -1,0 +1,16 @@
+diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
+index 34c01979ca4..3fc58d0a55f 100644
+--- a/src/backend/postmaster/bgfreezer.c
++++ b/src/backend/postmaster/bgfreezer.c
+@@ -461,6 +461,11 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
+ 	MyBackendType = B_BG_FREEZER;
+ 	AuxiliaryProcessMainCommon();
+ 
++#ifdef TRACE_BGFREEZER
++	elog(LOG,
++		 "background freezer, BgFreezerMain");
++#endif
++
+ 	elog(LOG, "starting background freezer (worker: %s, backends: %s, "
+ 		 "message size: %d; packets: %d; min send size: %d; min packets: %d)",
+ 		 enable_background_freezer_worker ? "enabled" : "disabled",
