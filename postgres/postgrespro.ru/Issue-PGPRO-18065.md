@@ -26,42 +26,10 @@ cd ${install} && (
                   select * from pg_extension;"
 )
   
-# Set GUC
-# -----------------------------------------------------------------------
-cd ${install}  && (
-
-  echo "install : $(pwd)"
-  exit 0;
-  declare -A gucs=(
-    [u1]="user:work_mem:16MB"
-    [0]="postmaster:enable_background_freezer:on"
-    [1]="postmaster:bgfreezer_max_msg_size:65536"
-    [2]="postmaster:bgfreezer_min_send_size:65040"
-    [3]="sighup:bgfreezer_pages_per_rel_to_clean:0"
-    [4]="sighup:bgfreezer_log:0"
-  )
-    
-  set-guc 0
-  set-guc 1
-  set-guc 2
-  set-guc 3
-  set-guc 4
-             
-  echo "Restart ... "
-  ./bin/pg_ctl restart -D ./data -l ${log}
-  
-  echo; echo "Check guc :"
-  get-guc 0
-  get-guc 1
-  get-guc 2
-  get-guc 3
-  get-guc 4
-)  
-  
-cd ${build} && (
-  echo "build : $(pwd)"
-  make -s -C src/test installcheck
-)  
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#  make -s -C src/test installcheck
+#)  
   
 #cd ${install} && (
 #  # Запуск ПГ под Valgrind
@@ -95,7 +63,7 @@ cd ${install}  && (
   declare -A gucs=(
     [u1]="user:work_mem:16MB"
     [0]="postmaster:enable_background_freezer:on"
-    [1]="postmaster:bgfreezer_max_msg_size:8192"
+    [1]="postmaster:bgfreezer_max_msg_size:65536"
     [2]="postmaster:bgfreezer_min_send_size:65040"
     [3]="sighup:bgfreezer_pages_per_rel_to_clean:0"
     [4]="sighup:bgfreezer_log:0"
