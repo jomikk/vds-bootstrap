@@ -22,8 +22,6 @@
 
   echo "installcheck : src/test/regress ... "
   make -sj$(nproc) -C src/test/regress installcheck EXTRA_REGRESS_OPTS='--load-extension=pgpro_stats'
-
-
 ```
 
 ```bash
@@ -33,6 +31,36 @@ cat temp.conf
 # enable_part_by_ref = false
 TEMP_CONFIG=/home/orlov/proj/18174/build/temp.conf make check
 # initializing database system by copying initdb template
+```
+
+```bash
+make -s installcheck PGUSER=test
+
+for i in $(seq 100);do
+  echo; echo; echo "-- ${i}"; echo '------------------------------------------------------------------------------'
+  make -s installcheck -C src/bin/pg_upgrade/ PROVE_TESTS=t/002_pg_upgrade.pl
+  diff -U3 ../src/test/regress/expected/temp.out src/bin/pg_upgrade/tmp_check/results/temp.out
+done;
+```
+
+```bash
+# Check
+export repo=~/task/17384/ent-master
+
+cd ${repo}/build/ && (
+
+  while true; do
+    make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    make -s -C src/test/recovery installcheck PROVE_TESTS=t/007_sync_rep.pl PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    echo "sleep 10s ... "
+    sleep 10
+    test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && exit 0;
+    test -f ~/stop1 && exit 0;
+  done   
+)
+cd -
+rm ~/stop1
+coredumpctl --no-pager --since="2 minutes ago"
 ```
 
 
@@ -403,55 +431,7 @@ sshpass -p 'TestPass1' scp -P 22001 test@tstfrm5.l.postgrespro.ru:/home/test/pg-
 
 
 ```bash
-env-pg() {
-  export repo=$1;
-  export build=${repo}/build;
-  export install=${build}/install;
-  export data=${install}/data;
-  export log=${data}/postgresql.log;
-  export conf=${data}/postgresql.conf;
-  export patch=~/upload/empty.patch
-  export home=$(pwd);
-  mkdir -p ${repo};
-}
-
-git-pg() {
-  cd ${repo} && (
-
-    # $1 - Create a branch by cloning over SSH with the location set to .
-    tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
-    echo "repo : $(pwd)"
-    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
-    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
-    (ls -A . 1>/dev/null 2>&1) && (
-      test -z "$(ls -A . )" && ( 
-        git clone ${hub1} . || git clone ${hub2} . 
-      )
-    )
-    git fetch --all
-    git clean -dfxq
-    git reset --hard
-    git checkout -f $1
-    git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
-    mkdir -p ${build}
-  )
-}
-
-ins-pg(){
-  export port="${1:-5432}"
-  cd ${build} && (
-    echo "build : $(pwd), port : ${port}"
-    echo "configure ..."
-    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
-    $(realpath --relative-to=$(pwd) ${repo})/configure \
-      --enable-debug --enable-tap-tests --enable-cassert \
-      --prefix=${install} --with-pgport=${port} \
-      --quiet
-    # CPPFLAGS="-DUSE_VALGRIND" \
-    echo "install ..."
-    make -sj$(nproc) install-world-bin
-  )  
-}
+source ${notes}/bash/func-pg.sh
 
 killall postgres
 
@@ -459,8 +439,8 @@ killall postgres
   # User options by issue : 19148
   export repo1=~/task/19148/std;
   export repo2=~/task/19148/ent;
-  export branch1=origin/std-13;
-  export branch2=origin/ent-18; # 19148-ent-18;
+  export branch1=origin/1c-17.10;
+  export branch2=origin/19148-ent-18; # ent-18.4; # 
   export dump=~/task/19148/upload/dump-postgrespro-std-13-by19148.sql
 }
 
@@ -477,8 +457,17 @@ export b2=${install}/bin d2=${data} l2=${log}
 {
   ${b1}/initdb -D ${d1} -k 2> initdb.log;
   ${b1}/pg_ctl start -D ${d1} -l ${l1};
-  ${b1}/psql --pset=pager=off -d postgres -c "CREATE ROLE postgres WITH SUPERUSER LOGIN CREATEDB CREATEROLE;"
-  ${b1}/psql -d postgres -f ${dump} -v ON_ERROR_STOP=0
+  ${b1}/psql --pset=pager=off -d postgres -c "
+  CREATE UNLOGGED TABLE public.test_gist (
+          p point,
+          t text,
+ i integer
+  );
+  insert into test_gist select point(i,i), i::text, i from generate_series(1, 1000) as i;
+  CREATE INDEX test_gist_btree ON public.test_gist USING btree (t);
+  "
+  #${b1}/psql --pset=pager=off -d postgres -c "CREATE ROLE postgres WITH SUPERUSER LOGIN CREATEDB CREATEROLE;"
+  # ${b1}/psql -d postgres -f ${dump} -v ON_ERROR_STOP=0
   ${b1}/pg_ctl stop -D ${d1};
   ${b2}/initdb -D ${d2} -k 2> initdb.log;
   ${b2}/pg_upgrade -B ${b2} -b ${b1} -D ${d2} -d ${d1};
@@ -488,18 +477,73 @@ export b2=${install}/bin d2=${data} l2=${log}
   # ${b2}/pg_ctl start -D ${d2} -l ${l2} -p ${repo2}/.ci/pg_valgrind
   # Run without Valgrind
   ${b2}/pg_ctl start -D ${d2} -l ${l2};
+  ${b2}/pg_amcheck --all --install-missing
   ss -xlp | grep ".s.PGSQL.";
 }
 
-for i in $(seq 250); do 
- ${b2}/vacuumdb --all --analyze-in-stages || true; 
-done
+# for i in $(seq 250); do 
+#  ${b2}/vacuumdb --all --analyze-in-stages || true; 
+# done
 
 # grep VALGRINDERROR $l2
 coredumpctl --no-pager --since="2 minutes ago"
 ```
 
 
+
+```bash
+source ${notes}/bash/func-pg.sh
+# source ~/func-pg.sh
+
+killall postgres
+
+{
+  export repo1=~/upd/pg-old;
+  export repo2=~/upd/pg-new;
+  export branch1=origin/1c-17.10;
+  export branch2=origin/19190-ent-18; 
+}
+
+env-pg ${repo1}
+git-pg ${branch1}
+ins-pg 50432
+export b1=${install}/bin d1=${data} l1=${log} m1=${build}
+
+env-pg ${repo2}
+git-pg ${branch2}  
+ins-pg
+export b2=${install}/bin d2=${data} l2=${log}
+
+{
+  ${b1}/initdb -D ${d1} -k 2> initdb.log;
+  ${b1}/pg_ctl start -D ${d1} -l ${l1};
+  # cd ${m1} && make -s -C src/test/recovery installcheck PG_TEST_NOCLEAN=1
+  gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ${b1}/psql -d postgres
+    
+#  ${b1}/psql --pset=pager=off -d postgres -c "
+#    create unlogged table test_gist (p point, t text, i integer);
+#    insert into test_gist select point(i,i), i::text, i from generate_series(1, 1000) as i;
+#    create index test_gist_btree on test_gist using btree (t);
+#  "  
+  ${b1}/psql --pset=pager=off -d postgres -c "
+    create unlogged table p as select 123::int t;
+    create index idx on p using btree (t);
+  "
+  ${b1}/pg_ctl stop -D ${d1};
+  ${b2}/initdb -D ${d2} -k 2> initdb.log;
+  ${b2}/pg_upgrade -B ${b2} -b ${b1} -D ${d2} -d ${d1};
+  ${b2}/pg_ctl start -D ${d2} -l ${l2};
+  ${b2}/pg_amcheck --all --install-missing
+}
+cd ${home}
+coredumpctl --no-pager --since="2 minutes ago"
+
+```
+```text
+# std-18.0;
+# 19148-ent-18; # origin/16750-ent-18; # 4210c50194b54dabc8f35bc00ba582fa42810414; # ent-18.4; # 19148-ent-18; # 
+
+```
 
 ```text
 на origin/ent-18

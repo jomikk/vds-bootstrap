@@ -2649,3 +2649,155 @@ DROP TABLESPACE IF EXISTS regress_temp_tblspace;
 SET allow_in_place_tablespaces = true;
 CREATE TABLESPACE regress_tblspace LOCATION '';
 CREATE TEMP TABLESPACE regress_temp_tblspace LOCATION '';
+
+
+
+create unlogged table public.test_gist (p point, t text, i integer);
+insert into test_gist select point(i,i), i::text, i from generate_series(1, 1000) as i;
+create index test_gist_btree on public.test_gist using btree (t);
+
+
+
+
+create unlogged table test_gist as select point(i,i) p, i::text t, i from generate_series(1,1000) i;
+create index test_gist_btree on test_gist using gist (p);
+
+
+-- Установите расширение если не установлено
+CREATE EXTENSION IF NOT EXISTS pageinspect;
+
+-- Посмотреть XID на уровне страницы
+select
+    lp as tuple_number,
+    t_xmin as creating_xid,
+    t_xmax as deleting_xid,
+    t_ctid as current_ctid,
+    -- Флаги
+    t_infomask,
+    (t_infomask & 256) != 0 as xmin_frozen,    -- HEAP_XMIN_FROZEN
+    (t_infomask & 512) != 0 as xmin_committed, -- HEAP_XMIN_COMMITTED
+    (t_infomask & 1024) != 0 as xmax_committed -- HEAP_XMAX_COMMITTED
+from heap_page_items(get_raw_page('test', 0))  -- страница 0
+;
+
+
+
+SELECT
+    'Таблицы' as object_type,
+    COUNT(*) as count
+FROM pg_tables
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+
+UNION ALL
+
+SELECT
+    'Представления',
+    COUNT(*)
+FROM pg_views
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+
+UNION ALL
+
+SELECT
+    'Материализованные представления',
+    COUNT(*)
+FROM pg_matviews
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+
+UNION ALL
+
+SELECT
+    'Индексы',
+    COUNT(*)
+FROM pg_indexes
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+
+UNION ALL
+
+SELECT
+    'Функции',
+    COUNT(*)
+FROM pg_proc p
+         JOIN pg_namespace n ON n.oid = p.pronamespace
+WHERE n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+
+UNION ALL
+
+SELECT
+    'Триггеры',
+    COUNT(*)
+FROM pg_trigger t
+         JOIN pg_class c ON c.oid = t.tgrelid
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+
+UNION ALL
+
+SELECT
+    'Последовательности',
+    COUNT(*)
+FROM pg_sequences
+WHERE schemaname NOT IN ('pg_catalog', 'information_schema')
+
+UNION ALL
+
+SELECT
+    'Схемы',
+    COUNT(*)
+FROM pg_namespace
+WHERE nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+
+UNION ALL
+
+SELECT
+    'Типы данных (пользовательские)',
+    COUNT(*)
+FROM pg_type t
+         JOIN pg_namespace n ON n.oid = t.typnamespace
+WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+  AND t.typtype IN ('c', 'd', 'e')  -- composite, domain, enum
+
+UNION ALL
+
+SELECT
+    'Операторы',
+    COUNT(*)
+FROM pg_operator o
+         JOIN pg_namespace n ON n.oid = o.oprnamespace
+WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+
+UNION ALL
+
+SELECT
+    'Правила (rules)',
+    COUNT(*)
+FROM pg_rewrite r
+         JOIN pg_class c ON c.oid = r.ev_class
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+  AND r.rulename != '_RETURN'
+
+UNION ALL
+
+SELECT
+    'Ограничения (constraints)',
+    COUNT(*)
+FROM pg_constraint c
+         JOIN pg_namespace n ON n.oid = c.connamespace
+WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+
+UNION ALL
+
+SELECT
+    'Политики RLS',
+    COUNT(*)
+FROM pg_policy p
+         JOIN pg_class c ON c.oid = p.polrelid
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
+
+ORDER BY object_type;
+
+
+
+

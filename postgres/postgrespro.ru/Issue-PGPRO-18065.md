@@ -7,7 +7,7 @@ killall postgres
 {
   # User options by issue : 18065
   export repo=~/task/18065/ent;
-  export branch=origin/18065-ent-17;
+  export branch=origin/18463-ent-master;#  18065-ent-17;
 }
 
 env-pg ${repo}
@@ -26,10 +26,10 @@ cd ${install} && (
                   select * from pg_extension;"
 )
   
-#cd ${build} && (
-#  echo "build : $(pwd)"
-#  make -s -C src/test installcheck
-#)  
+cd ${build} && (
+  echo "build : $(pwd)"
+  make -s -C src/test installcheck
+)  
   
 #cd ${install} && (
 #  # Запуск ПГ под Valgrind

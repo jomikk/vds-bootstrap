@@ -11,6 +11,12 @@ env-pg() {
   mkdir -p ${repo};
 }
 
+git-info(){
+  gitlog_count="${1:-5}"
+  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  git --no-pager log -n ${gitlog_count} --date=iso --pretty=format:"${tpl_msg}"
+}
+
 git-pg() {
   cd ${repo} && (
 
@@ -73,7 +79,8 @@ ins-v-pg(){
 }
 
 kill-pg() {
-  pid=$(ss -xlp | grep .s.PGSQL.$1 | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+  export port="${1:-5432}"
+  pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
   [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
 }
 
