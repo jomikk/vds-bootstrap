@@ -174,7 +174,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-
 #### PGPRO-18463 - [background_freezer] BGFreezer на тестах 1с висит на CPU в методе GetOldestMultXactId
 [PGPRO-18463](https://jira.postgrespro.ru/browse/PGPRO-18463)
 > 
@@ -213,6 +212,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 [2026]
 
+#### PGPRO-19190 - После PGPRO-16750, при std/1c -> ent, на unlogged table - ERROR: invalid line pointer storage
+[PGPRO-19190](https://jira.postgrespro.ru/browse/PGPRO-19190)
+> Ok, 2026-06-16
+
 #### PGPRO-18065 - [background_freezer] Добавить GUC-переменную, задающую максимальный размер пакета
 [PGPRO-18065](https://jira.postgrespro.ru/browse/PGPRO-18065)
 > Ok, 2026-06-11
@@ -220,7 +223,6 @@ https://jira.postgrespro.ru/browse/IDEA-288
 #### PGPRO-19148 - Segmentation fault после upgrade из-за PGPRO-16750
 [PGPRO-19148](https://jira.postgrespro.ru/browse/PGPRO-19148)
 > Ok, 2026-06-11
-
 
 #### PGPRO-18976 - [Cвязьтранснефть] Чрезмерное использование памяти запросами при работе с расширением in_memory
 [PGPRO-18976](https://jira.postgrespro.ru/browse/PGPRO-18976)

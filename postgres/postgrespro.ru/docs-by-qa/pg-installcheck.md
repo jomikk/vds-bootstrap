@@ -500,7 +500,7 @@ killall postgres
 {
   export repo1=~/upd/pg-old;
   export repo2=~/upd/pg-new;
-  export branch1=origin/1c-17.10;
+  export branch1=origin/std-14; #1c-17.10;
   export branch2=origin/19190-ent-18; 
 }
 
@@ -517,18 +517,25 @@ export b2=${install}/bin d2=${data} l2=${log}
 {
   ${b1}/initdb -D ${d1} -k 2> initdb.log;
   ${b1}/pg_ctl start -D ${d1} -l ${l1};
+  # T1
   # cd ${m1} && make -s -C src/test/recovery installcheck PG_TEST_NOCLEAN=1
-  gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ${b1}/psql -d postgres
-    
-#  ${b1}/psql --pset=pager=off -d postgres -c "
-#    create unlogged table test_gist (p point, t text, i integer);
-#    insert into test_gist select point(i,i), i::text, i from generate_series(1, 1000) as i;
-#    create index test_gist_btree on test_gist using btree (t);
-#  "  
-  ${b1}/psql --pset=pager=off -d postgres -c "
-    create unlogged table p as select 123::int t;
-    create index idx on p using btree (t);
-  "
+  # T2
+  # gunzip -c "~/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ${b1}/psql -d postgres
+  # T3  
+  # ${b1}/psql --pset=pager=off -d postgres -c "
+  #   create unlogged table test_gist (p point, t text, i integer);
+  #   insert into test_gist select point(i,i), i::text, i from generate_series(1, 1000) as i;
+  #   create index test_gist_btree on test_gist using btree (t);
+  # "  
+  # T4
+  # ${b1}/psql --pset=pager=off -d postgres -c "
+  #   create unlogged table p as select 123::int t;
+  #   create index idx on p using btree (t);
+  # "
+  # T5
+  # ${b1}/psql --pset=pager=off -d postgres -f ${notes}/case-by-qa/python/create_table_all.sql
+  ${b1}/psql --pset=pager=off -d postgres -f ${notes}/case-by-qa/python/create_table_random.sql
+  # ${b1}/psql --pset=pager=off -d postgres -f ${notes}/case-by-qa/python/test.sql
   ${b1}/pg_ctl stop -D ${d1};
   ${b2}/initdb -D ${d2} -k 2> initdb.log;
   ${b2}/pg_upgrade -B ${b2} -b ${b1} -D ${d2} -d ${d1};
@@ -539,11 +546,42 @@ cd ${home}
 coredumpctl --no-pager --since="2 minutes ago"
 
 ```
+
 ```text
 # std-18.0;
 # 19148-ent-18; # origin/16750-ent-18; # 4210c50194b54dabc8f35bc00ba582fa42810414; # ent-18.4; # 19148-ent-18; # 
 
 ```
+
+
+```bash
+source ${notes}/bash/func-pg.sh
+# source ~/func-pg.sh
+
+killall postgres
+
+{
+  export repo1=~/upd/pg-old;
+  export repo2=~/upd/pg-new;
+  export branch1=origin/std-14; #1c-17.10;
+  export branch2=origin/19190-ent-18; 
+}
+
+env-pg ${repo1}
+git-pg ${branch1}
+ins-pg
+export b1=${install}/bin d1=${data} l1=${log} m1=${build}
+
+{
+  ${b1}/initdb -D ${d1} -k 2> initdb.log;
+  ${b1}/pg_ctl start -D ${d1} -l ${l1};
+  ${b1}/psql --pset=pager=off -d postgres -f ${notes}/case-by-qa/python/test.sql
+}
+cd ${home}
+coredumpctl --no-pager --since="2 minutes ago"
+
+```
+
 
 ```text
 на origin/ent-18

@@ -2799,5 +2799,51 @@ WHERE n.nspname NOT IN ('pg_catalog', 'information_schema')
 ORDER BY object_type;
 
 
+-- PGPRO-19190
+create table report (stmt text, is_valid bool);
+
+create or replace function is_valid(create_sql text, insert_sql test)
+    returns boolean as $$
+begin
+    -- пытаемся выполнить explain
+    execute 'explain ' || create_sql;
+    execute 'insert into report select ''' || create_sql || ' '', true';
+    execute create_sql;
+    execute insert_sql;
+    return true;
+exception
+    when others then
+        execute 'insert into report select ''' || create_sql || ' '', false';
+        return false;
+end;
+$$ language plpgsql;
+
+CREATE TEMP TABLE p_AA18 (     a float  CHECK (a > 0) ) ON COMMIT DROP ;
+
+INSERT INTO p_18 (a) VALUES (999);
 
 
+
+select is_valid('SELECT * FROM p_aa1;','');
+
+
+select * from report where is_valid = false;
+
+
+select is_valid, count(*) as n from report group by is_valid;
+
+
+
+-- Если запрос валиден, можно выполнить
+EXECUTE test_stmt(1);
+
+-- Очистка
+DEALLOCATE test_stmt;
+
+
+
+SELECT
+    proname,
+    pg_get_functiondef(oid) AS definition
+FROM pg_proc
+WHERE proname = 'is_valid';  -- ваше имя функции
