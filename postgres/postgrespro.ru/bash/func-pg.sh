@@ -72,7 +72,7 @@ ins-v-pg(){
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
-    CPPFLAGS="-DUSE_VALGRIND" \
+    CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
       --prefix=${install} --with-pgport=${port} \
@@ -88,6 +88,12 @@ init-pg(){
 
 start-pg(){
   ${install}/bin/pg_ctl start -D ${data} -l ${log}
+}
+
+valg-pg(){
+  export SRC=${repo}
+  export BIN=${install}/bin
+  ${install}/bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
 }
 
 stop-pg(){
@@ -159,3 +165,25 @@ set-guc() {
   get-guc $1
 }
 
+log-pg(){
+  tokens=(
+    'background freezer'
+    'background freezer, BgFreezerMain'
+    'background freezer, skip'
+    'background freezer, send'
+    '_bf_cleanupPage reloid'
+    '_bf_cleanupPage(finish)'
+    '_bf_processCollectionsOfRelations'
+    'background freezer, process page'
+    'VALGRINDERROR'
+  );
+
+  logs=(
+    ${log}
+  );
+
+  for log_item in "${logs[@]}"; do
+    echo "log : ${log_item}"
+    for token in "${tokens[@]}"; do grep "${token}" ${log_item} | echo "${token} = $(wc -l)"; done
+  done
+}

@@ -3,7 +3,7 @@ SELECT pg_reload_conf();
 
 SET enable_background_freezer = 'on';
 
-SET test.rows = 2_000_000;
+SET test.rows = 20_000;
 
 DROP TABLE if exists test;
 CREATE TABLE test (
@@ -51,6 +51,7 @@ CREATE TABLE test (
   attr40 text
 );
 ALTER TABLE test SET (autovacuum_enabled = false);
+
 INSERT INTO test SELECT FROM generate_series(1, current_setting('test.rows', true)::int);
 
 DO $code$
