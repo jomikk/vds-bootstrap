@@ -46,6 +46,10 @@ git-pg() {
   )
 }
 
+git-contrib(){
+  echo "none git-contrib"
+}
+
 ins-pg(){
   export port="${1:-5432}"
   cd ${build} && (
@@ -78,6 +82,28 @@ ins-v-pg(){
   )
 }
 
+init-pg(){
+  ${install}/bin/initdb -D ${data} -k 2> ${install}/initdb.log
+}
+
+start-pg(){
+  ${install}/bin/pg_ctl start -D ${data} -l ${log}
+}
+
+stop-pg(){
+  ${install}/bin/pg_ctl stop -D ${data}
+}
+
+psql-c(){
+  export port="${1:-"select 1;"}"
+  ${install}/bin/psql --pset=pager=off -d postgres -c "$1"
+}
+
+psql-f(){
+  export port="${1:-""}"
+  ${install}/bin/psql --pset=pager=off -d postgres -f "$1"
+}
+
 kill-pg() {
   export port="${1:-5432}"
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
@@ -94,9 +120,16 @@ get-guc() {
   fi
 
   export stmt="
-    select 'current_setting' as method, '${guc}' as name, current_setting('${guc}') as value;
-    select 'pg_file_settings' as method, name, setting as value, applied, error
-      from pg_file_settings where name = '${guc}';
+    select 'current_setting' as method,
+           '${guc}' as name,
+           current_setting('${guc}') as value;
+    select 'pg_file_settings' as method,
+            name,
+            setting as value,
+            applied,
+            error
+      from pg_file_settings
+     where name = '${guc}';
               "
 
   echo "Get guc (by ${conf})"
@@ -106,6 +139,7 @@ get-guc() {
 }
 
 set-guc() {
+  export port="${2:-0}"
   if [[ -n "${gucs[$1]}" ]]; then
     IFS=':' read -r context guc value <<< "${gucs[$1]}"
     export context guc value
@@ -121,8 +155,7 @@ set-guc() {
   else
     sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}
   fi
+  [[ $2 == 1 ]] && ${install}/bin/pg_ctl restart -D ${data} -l ${log}
+  get-guc $1
 }
 
-git-contrib(){
-  echo "none git-contrib"
-}

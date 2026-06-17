@@ -53,35 +53,36 @@ coredumpctl --no-pager --since="2 minutes ago"
 
 ```bash
 source ${notes}/bash/func-pg.sh
-
 killall postgres
 
 {
   # User options by issue : 18463
   export repo=~/task/18463/ent;
   export branch=origin/18463-ent-master;
+  declare -A gucs=(
+    [0]="postmaster:enable_background_freezer:on"
+    [1]="postmaster:bgfreezer_max_msg_size:65536"
+    [2]="postmaster:bgfreezer_min_send_size:65040"
+    [3]="sighup:bgfreezer_pages_per_rel_to_clean:0"
+    [4]="sighup:bgfreezer_log:0"
+  )
 }
-
+#  ${notes}/patch/task/19065-v-test.patch
 env-pg ${repo}
-git-pg ${branch} ${notes}/patch/task/19065-v-test.patch
+git-pg ${branch}
 ins-pg
-#export b1=${install}/bin d1=${data} l1=${log}
- 
-cd ${install} && (
-  echo "install : $(pwd)"
-  ./bin/initdb -D ${data} -k 2> initdb.log
- 
-  ./bin/pg_ctl start -D ${data} -l ${log}
-  ./bin/psql --pset=pager=off \
-              -d postgres \
-              -c "select pg_backend_pid(), version();
-                  select * from pg_extension;"
-)
-  
-cd ${build} && (
-  echo "build : $(pwd)"
-  make -s -C src/test installcheck
-)  
+
+echo "install : ${install}"
+init-pg
+set-guc 0 1
+start-pg
+psql-c "select pg_backend_pid(), version(); select * from pg_extension;"
+psql-f ${notes}/sql-by-tasks/18463-c-CFT.sql
+
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#  make -s -C src/test installcheck
+#)
   
 #cd ${install} && (
 #  # Запуск ПГ под Valgrind
@@ -113,7 +114,6 @@ cd ${install}  && (
 
   echo "install : $(pwd)"
   declare -A gucs=(
-    [u1]="user:work_mem:16MB"
     [0]="postmaster:enable_background_freezer:on"
     [1]="postmaster:bgfreezer_max_msg_size:65536"
     [2]="postmaster:bgfreezer_min_send_size:65040"
@@ -121,8 +121,7 @@ cd ${install}  && (
     [4]="sighup:bgfreezer_log:0"
   )
     
-  get-guc 0
-  set-guc 0
+  set-guc 0 1
   echo "Restart ... "
   ./bin/pg_ctl restart -D ./data -l ${log}    
   get-guc 0
