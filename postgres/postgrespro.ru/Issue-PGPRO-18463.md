@@ -69,7 +69,7 @@ killall postgres
 }
 #  ${notes}/patch/task/19065-v-test.patch
 env-pg ${repo}
-git-pg ${branch}
+git-pg ${branch} ${notes}/patch/task/18463.patch
 ins-v-pg
 
 echo "install : ${install}"
@@ -80,13 +80,13 @@ valg-pg
 psql-c "select pg_backend_pid(), version(); select * from pg_extension;"
 log-pg
 #psql-c "ALTER SYSTEM SET bgfreezer_log = 1;SELECT pg_reload_conf();SET enable_background_freezer = 'on';SET test.rows = 20_000; DROP TABLE if exists test;"
-psql-f ${notes}/sql-by-tasks/18463-c-CFT-v2.sql
-log-pg
+#psql-f ${notes}/sql-by-tasks/18463-c-CFT-v2.sql
 
-#cd ${build} && (
-#  echo "build : $(pwd)"
-#  make -s -C src/test installcheck
-#)
+cd ${build} && (
+  echo "build : $(pwd)"
+  make -s -C src/test installcheck
+)
+log-pg
   
 #cd ${install} && (
 #  # Запуск ПГ под Valgrind
@@ -140,23 +140,21 @@ stop-pg
 export b1=${install}/bin d1=${data} l1=${log} m1=${build}
 
 env-pg ${repo2}
-git-pg ${branch2}  
+git-pg ${branch2} ${notes}/patch/task/18463.patch
 ins-pg
 init-pg
-log-pg
-
-(
-  set-guc 0 1
-)
 export b2=${install}/bin d2=${data} l2=${log}
 
 {
   ${b2}/pg_upgrade -B ${b2} -b ${b1} -D ${d2} -d ${d1};
-  log-pg
   ${b2}/pg_ctl start -D ${d2} -l ${l2};
+  log-pg
+  (
+    set-guc 0 1
+  )
   echo "-----------------------------------------------"
   ${b2}/pg_amcheck --all --install-missing
-}  
+}
 
 cd ${home}
 coredumpctl --no-pager --since="2 minutes ago"
@@ -169,8 +167,9 @@ coredumpctl --no-pager --since="2 minutes ago"
 {
   source ${notes}/bash/func-pg.sh
   env-pg ~/task/18463/ent
-  psql-f ${notes}/sql-by-tasks/18463-c-CFT.sql
+  # psql-f ${notes}/sql-by-tasks/18463-c-CFT.sql
   # ${install}/bin/pg_amcheck --all --install-missing
+  log-pg
 }
 ```
 

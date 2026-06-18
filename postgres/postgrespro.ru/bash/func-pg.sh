@@ -102,18 +102,22 @@ stop-pg(){
 
 psql-c(){
   export port="${1:-"select 1;"}"
-  ${install}/bin/psql --pset=pager=off -d postgres -c "$1"
+  ${install}/bin/psql --pset=pager=off -d postgres -q -c "$1"
 }
 
 psql-f(){
   export port="${1:-""}"
-  ${install}/bin/psql --pset=pager=off -d postgres -f "$1"
+  ${install}/bin/psql --pset=pager=off -d postgres -q -f "$1"
 }
 
 kill-pg() {
   export port="${1:-5432}"
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
   [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
+}
+
+port-pg(){
+  ss -xlp | grep .s.PGSQL.${port}
 }
 
 get-guc() {
@@ -175,6 +179,9 @@ log-pg(){
     '_bf_cleanupPage(finish)'
     '_bf_processCollectionsOfRelations'
     'background freezer, process page'
+    '_bf_fill_cutoffs: update_multi_xact = '
+    '_bf_fill_cutoffs: update_multi_xact = 0'
+    '_bf_fill_cutoffs: update_multi_xact = 1'
     'VALGRINDERROR'
   );
 

@@ -3,7 +3,7 @@ SELECT pg_reload_conf();
 
 SET enable_background_freezer = 'on';
 
-SET test.rows = 20000;
+SET test.rows = 2000;
 
 DROP TABLE if exists test;
 CREATE TABLE test (
@@ -70,7 +70,7 @@ DO $code$
                         EXECUTE format('UPDATE test SET attr%s=$1 WHERE id=$1', to_char(c,'FM00')) USING n;
                     END LOOP;
                 COMMIT;
-                IF (i % 10) = 0 THEN
+                IF (i % 100) = 0 THEN
                     RAISE NOTICE 'Processed % rows', i;
                 END IF;
             END LOOP;
