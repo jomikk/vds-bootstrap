@@ -121,27 +121,20 @@ port-pg(){
 }
 
 get-guc() {
-  if [[ -n "${gucs[$1]}" ]]; then
-    IFS=':' read -r context guc value <<< "${gucs[$1]}"
-    export context guc value
-  else
-    echo "Unknown GUC : $1"
-    exit 1
-  fi
-
-  export stmt="
-    select 'current_setting' as method,
-           '${guc}' as name,
-           current_setting('${guc}') as value;
-    select 'pg_file_settings' as method,
-            name,
-            setting as value,
-            applied,
-            error
-      from pg_file_settings
-     where name = '${guc}';
-              "
-
+  input="${1:-"error:error:off"}"
+  IFS=':' read -r context guc value <<< ${input}
+  stmt="
+      select 'current_setting' as method,
+             '${guc}' as name,
+             current_setting('${guc}') as value;
+      select 'pg_file_settings' as method,
+              name,
+              setting as value,
+              applied,
+              error
+        from pg_file_settings
+       where name = '${guc}';
+       "
   echo "Get guc (by ${conf})"
   sed -n "/^#\?${guc}/{=;p}" ${conf}
   echo "stmt :"
@@ -149,15 +142,9 @@ get-guc() {
 }
 
 set-guc() {
-  export port="${2:-0}"
-  if [[ -n "${gucs[$1]}" ]]; then
-    IFS=':' read -r context guc value <<< "${gucs[$1]}"
-    export context guc value
-  else
-    echo "Unknown GUC : $1"
-    exit 1
-  fi
-
+  input="${1:-"error:error:off"}"
+  action="${2:-0}"
+  IFS=':' read -r context guc value <<< ${input}
   echo "Try set guc : ${guc} with value : ${value}"
   if [[ "$(sed -n "/^#\?${guc}/{=;p}" ${conf})" == "" ]]
   then
@@ -165,8 +152,18 @@ set-guc() {
   else
     sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}
   fi
-  [[ $2 == 1 ]] && ${install}/bin/pg_ctl restart -D ${data} -l ${log}
-  get-guc $1
+  [[ ${action} > 0 ]] && (
+                           ${install}/bin/pg_ctl restart -D ${data} -l ${log} &
+                           pg_ctl_pid=$!;
+                           while [ true ]; do
+                             pg_pid=$(ps --ppid $pg_ctl_pid -o pid=);
+                             [[ -n "$pg_pid" ]] && break
+                           done;
+                           wait $pg_ctl_pid;
+                           echo "return: $?";
+                           echo "pg_ctl, postmaster: $pg_ctl_pid, $pg_pid"
+                         )
+  [[ ${action} > 1 ]] && get-guc ${input}
 }
 
 log-pg(){

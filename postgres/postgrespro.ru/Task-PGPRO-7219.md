@@ -16,6 +16,43 @@
 
 
 ```bash
+source ${notes}/bash/func-pg.sh
+killall postgres
+
+{
+  # User options by issue : 18463
+  export repo=~/task/7219/ent;
+  export branch=origin/7219-ent-16-test;
+  declare -A gucs=()
+}
+
+env-pg ${repo}
+git-pg ${branch}
+ins-v-pg
+
+echo "install : ${install}"
+init-pg
+start-pg
+
+for val in $(seq 10 15); do
+  set-guc "sighup:autovacuum_vacuum_threshold:${val}" 1 && echo "Ok : ${val}" || echo "Err : ${val}"
+done;
+
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#  make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+#)
+
+cd ${home}
+ps aux | grep [p]ostgres:
+
+# grep VALGRINDERROR $l2
+coredumpctl --no-pager --since="2 minutes ago"
+```
+
+
+
+```bash
 # Собираем БД 
 # ----------------------------------------------------------------------------------------------------------------------
 export task=~/task/7219
