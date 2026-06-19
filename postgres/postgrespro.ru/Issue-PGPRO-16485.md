@@ -1,10 +1,34 @@
 
 
+```bash
+git cherry -v origin/13962-ent-master origin/PGPRO-16751-ent-master | grep 16751
+# + b37b3272ee024860aef64820bca6cc72fefe25c2 [PGPRO-16751] Recalculate lHashIndex after rehash in SearchCatCacheList.
+# можно утверждать, нет предполагаемого решения из PGPRO-16751 лечения в ветке origin/13962-ent-master,
+# потому PGPRO-16751 может быть таблеткой от плохого самочувствия теста.
+```
+
+```bash
+git format-patch origin/13962-ent-master origin/PGPRO-16751-ent-master
+```
+
+
 Поиск будем проводить на ВМ.
 
 ```bash
 sshpass -p 'packer' ssh packer@10.5.56.57
 ```
+
+```bash
+# Копирование файла pgpro-build.sh с хоста на ВМ
+sshpass -p 'packer' scp ${notes}/bash/pgvm.sh packer@10.5.56.57:~/upload
+sshpass -p 'packer' scp ${notes}/bash/func-pg.sh packer@10.5.56.57:~/upload
+sshpass -p 'packer' scp ${notes}/patch/task/16751-v-force_rehash.patch packer@10.5.56.57:~/upload
+sshpass -p 'packer' scp ${notes}/patch/task/16751-v-fix.patch packer@10.5.56.57:~/upload
+
+# Делаем файл pgpro-build.sh на ВМ исполняемым 
+sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/pgvm.sh; chmod +x ~/upload/func-pg.sh; ls -la ~/upload;"
+```
+
 
 ```bash
 # Новая сессия:
@@ -17,17 +41,33 @@ tmux a -t <имя>
 ```
 
 
-
+```bash
+cd ~/pgpro/
+export patch=${notes}/patch/task/16751-v-force_rehash.patch
+export branch=origin/13962-ent-master;
+source ${notes}/bash/func-pg.sh
+env-pg .
+git-pg ${branch} ${patch} 0
+```
 
 
 ```bash
-# 
+# Переходим на ветку с которой будем делать патч
+git checkout -f origin/PGPRO-16751-ent-master
+
+# Забираем патч от последнего коммита, если надо от двух последних -2
+git format-patch -1 --stdout > ${notes}/patch/task/16751-v-fix.patch
+```
+
+
+```bash
+# старый подход. 
 # ---------------------------------------------------------
 {
   export hub='e';
   export repo=~/issue/16485/ent-master;
   export branch=origin/ent-master;
-  export patch=${notes}/patch/task/16485-v-check.patch
+  export patch=${notes}/patch/task/16750-v-check.patch
 
   export build=${repo}/build;
   export install=${build}/install;

@@ -18,6 +18,7 @@ git-info(){
 }
 
 git-pg() {
+  export action="${3:-2}"
   cd ${repo} && (
 
     # $1 - Create a branch by cloning over SSH with the location set to .
@@ -33,8 +34,8 @@ git-pg() {
       )
     )
     git fetch --all
-    git clean -dfxq
-    git reset --hard
+    [[ ${action} > 0 ]] && git clean -dfxq
+    [[ ${action} > 1 ]] && git reset --hard
     git checkout -f $1
     git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
     test -f ${patch} && (
@@ -48,6 +49,18 @@ git-pg() {
 
 git-contrib(){
   echo "none git-contrib"
+}
+
+patch-pg() {
+  cd ${repo} && (
+    # $1 - Patch on current branch
+    export patch="${1:-empty.patch}"
+    test -f ${patch} && (
+      git apply --check --allow-empty ${patch} && (
+        git apply --allow-empty ${patch} && echo "git apply ${patch}"
+      ) || exit 0
+    )
+  )
 }
 
 ins-pg(){

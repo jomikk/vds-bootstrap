@@ -1,0 +1,37 @@
+From b37b3272ee024860aef64820bca6cc72fefe25c2 Mon Sep 17 00:00:00 2001
+From: Maksim Melnikov <m.melnikov@postgrespro.ru>
+Date: Thu, 22 Jan 2026 18:52:10 +0300
+Subject: [PATCH] [PGPRO-16751] Recalculate lHashIndex after rehash in
+ SearchCatCacheList.
+
+Tags: reduce_catalog_locks
+---
+ src/backend/utils/cache/catcache.c | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/src/backend/utils/cache/catcache.c b/src/backend/utils/cache/catcache.c
+index dabe657da7a..efb4f1c7131 100644
+--- a/src/backend/utils/cache/catcache.c
++++ b/src/backend/utils/cache/catcache.c
+@@ -2238,6 +2238,18 @@ SearchCatCacheList(CatCache *cache,
+ 	}
+ 	Assert(i == nmembers);
+ 
++	if (lbucket != &cache->cc_lbucket[lHashIndex])
++	{
++		/*
++		 * Recalculate lHashIndex, because cache->cc_lbucket has been rehashed
++		 * before.
++		 */
++		CACHE_elog(DEBUG2, "SearchCatCacheList(%s): recalculate lhashIndex, because rehash occurred",
++				   cache->cc_relname);
++		lHashIndex = HASH_INDEX(lHashValue, cache->cc_nlbuckets);
++		lbucket = &cache->cc_lbucket[lHashIndex];
++	}
++
+ 	/*
+ 	 * Add the CatCList to the appropriate bucket, and count it.
+ 	 */
+-- 
+2.54.0
+
