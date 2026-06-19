@@ -66,6 +66,25 @@ ins-pg(){
   )
 }
 
+ins-m32-pg(){
+  export port="${1:-5432}"
+  cd ${build} && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
+    CFLAGS="-std=gnu17 -m32 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    LDFLAGS="-m32" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --without-readline --without-zlib --without-icu \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+    file ${install}/bin/initdb
+  )
+}
+
 ins-v-pg(){
   export port="${1:-5432}"
   cd ${build} && (
@@ -191,3 +210,7 @@ log-pg(){
     for token in "${tokens[@]}"; do grep "${token}" ${log_item} | echo "${token} = $(wc -l)"; done
   done
 }
+
+
+
+

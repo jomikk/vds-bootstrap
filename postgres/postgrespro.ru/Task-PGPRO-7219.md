@@ -28,29 +28,59 @@ killall postgres
 
 env-pg ${repo}
 git-pg ${branch}
-ins-v-pg
+ins-m32-pg
 
 echo "install : ${install}"
 init-pg
 start-pg
 
-for val in $(seq 10 15); do
-  set-guc "sighup:autovacuum_vacuum_threshold:${val}" 1 && echo "Ok : ${val}" || echo "Err : ${val}"
-done;
+# for val in $(seq 10 15); do
+#   set-guc "sighup:autovacuum_vacuum_threshold:${val}" 1 && echo "Ok : ${val}" || echo "Err : ${val}"
+# done;
 
-#cd ${build} && (
-#  echo "build : $(pwd)"
-#  make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-#)
+cd ${build} && (
+  echo "build : $(pwd)"
+  # Ok
+  make -s -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+  # coredumpctl
+  make -s -C src/test/gucs installcheck PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+  # coredumpctl
+  # make -s -C src/test/gucs check PG_TEST_EXTRA=gucs PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+)
 
 cd ${home}
-ps aux | grep [p]ostgres:
+# ps aux | grep [p]ostgres:
 
 # grep VALGRINDERROR $l2
 coredumpctl --no-pager --since="2 minutes ago"
 ```
 
+```text
+# +++ regress install-check in src/test/regress +++
+# using postmaster on Unix socket, default port
 
+--snip--
+
+1..243
+# All 243 tests passed.
+# +++ tap install-check in src/test/gucs +++
+t/001_test_set_gucs.pl .. 26/? Bailout called.  Further testing stopped:  pg_ctl start failed
+t/001_test_set_gucs.pl .. Dubious, test returned 255 (wstat 65280, 0xff00)
+All 27 subtests passed 
+
+Test run interrupted!
+
+Test Summary Report
+-------------------
+t/001_test_set_gucs.pl (Wstat: 65280 (exited 255) Tests: 27 Failed: 0)
+  Non-zero exit status: 255
+  Parse errors: No plan found in TAP output
+Files=1, Tests=27,  6 wallclock secs ( 0.02 usr  0.00 sys +  0.84 cusr  0.30 csys =  1.16 CPU)
+Result: FAIL
+
+
+
+```
 
 ```bash
 # Собираем БД 
