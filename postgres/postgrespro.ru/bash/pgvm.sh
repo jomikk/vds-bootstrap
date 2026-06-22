@@ -6,23 +6,21 @@ killall postgres
 {
   # User options by issue : 16485
   export repo=~/ent-master;
-  export branch=origin/13962-ent-master;
-  export patch1=~/upload/16751-v-force_rehash.patch
-  export patch2=~/upload/16751-v-fix.patch
+  export branch=origin/18335-std-18;
+  export patch1=~/upload/16751-v-force_rehash.patch;
 }
 
 env-pg ${repo}
 git-pg ${branch} ${patch1}
-patch-pg ${patch2}
 ins-pg
 
 init-pg
 start-pg
 
-export test_log=~/upload/027_stream_regress_primary_err_2.log
+export test_log=~/upload/027_stream_regress_primary_std_err.log
 
 cd ${build} && (
-  echo "Info - patch : ${patch1}, ${patch2}, not add conf, not cp shed" >> ${test_log}
+  echo "Info - patch : ${patch1}, not add conf, not cp shed" >> ${test_log}
   counter=1
   while true; do
     echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
@@ -44,5 +42,3 @@ cd ${build} && (
 )
 
 cd ${home}
-
-

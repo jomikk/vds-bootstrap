@@ -79,6 +79,22 @@ ins-pg(){
   )
 }
 
+ins-old-pg(){
+  # ver 9.6.8
+  export port="${1:-5432}"
+  cd ${build} && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -Wno-error=implicit-function-declaration -Wno-error=implicit-int" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --prefix=${install} --with-pgport=${port} \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install
+  )
+}
+
 ins-m32-pg(){
   export port="${1:-5432}"
   cd ${build} && (
@@ -86,7 +102,7 @@ ins-m32-pg(){
     echo "configure ..."
     # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
     CFLAGS="-std=gnu17 -m32 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
-    LDFLAGS="-m32" \
+    LDFLAGS="-m32 -D_FILE_OFFSET_BITS=32" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
       --without-readline --without-zlib --without-icu \
@@ -120,6 +136,10 @@ init-pg(){
 
 start-pg(){
   ${install}/bin/pg_ctl start -D ${data} -l ${log}
+#  pg_ctl_pid=$!;
+#  wait $pg_ctl_pid;
+#  echo "return: $?";
+#  echo "pg_ctl, postmaster: $pg_ctl_pid"
 }
 
 valg-pg(){

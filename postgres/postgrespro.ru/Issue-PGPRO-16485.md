@@ -40,6 +40,15 @@ tmux attach -t <имя>
 tmux a -t <имя>
 ```
 
+https://git.postgresql.org/gitweb/?p=postgresql.git;a=commitdiff;h=cd87b6f8a5084c070c3e56b07794be8fea33647d
+https://git.postgresql.org/gitweb/?p=postgresql.git;a=commitdiff;h=ab355e3a88de745607f6dd4c21f0119b5c68f2ad
+
+
+
+--
+regards
+Yura Sokolov aka funny-falcon
+
 
 ```bash
 cd ~/pgpro/

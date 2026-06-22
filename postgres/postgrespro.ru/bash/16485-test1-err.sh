@@ -6,7 +6,7 @@ killall postgres
 {
   # User options by issue : 16485
   export repo=~/ent-master;
-  export branch=origin/13962-ent-master;
+  export branch=origin/18335-std-18;
   export patch1=~/16751-v-force_rehash.patch
 }
 
