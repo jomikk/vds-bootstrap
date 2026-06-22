@@ -153,7 +153,7 @@ port-pg(){
 }
 
 get-guc() {
-  input="${1:-"error:error:off"}"
+  input="${1:-"none:none:off"}"
   IFS=':' read -r context guc value <<< ${input}
   stmt="
       select 'current_setting' as method,
