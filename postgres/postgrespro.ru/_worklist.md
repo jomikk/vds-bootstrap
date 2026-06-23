@@ -263,8 +263,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-#### PGPRO-18463 - [background_freezer] BGFreezer на тестах 1с висит на CPU в методе GetOldestMultXactId
-[PGPRO-18463](https://jira.postgrespro.ru/browse/PGPRO-18463)
+#### PGPRO-19108 - [gbtree] падение на select из таблицы при part_by_ref
+[PGPRO-19108](https://jira.postgrespro.ru/browse/PGPRO-19108)
 > 
 
 #### PGPRO-16485 - Регрессионный тест prepared_xacts упал в src/test/recovery/t/027_stream_regress.pl в CI
@@ -300,6 +300,14 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-19291 - [part_by_ref] Проблема с pg_dump для EE18 при миграции данных c EE9.6.8
+[PGPRO-19291](https://jira.postgrespro.ru/browse/PGPRO-19291)
+> Ok, 2026-06-23
+
+#### PGPRO-18463 - [background_freezer] BGFreezer на тестах 1с висит на CPU в методе GetOldestMultXactId
+[PGPRO-18463](https://jira.postgrespro.ru/browse/PGPRO-18463)
+>
 
 #### PGPRO-19190 - После PGPRO-16750, при std/1c -> ent, на unlogged table - ERROR: invalid line pointer storage
 [PGPRO-19190](https://jira.postgrespro.ru/browse/PGPRO-19190)

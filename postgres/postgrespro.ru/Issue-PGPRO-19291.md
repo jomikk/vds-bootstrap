@@ -48,7 +48,33 @@ kill-pg 5432
   export repo1=~/upd/pg-old;
   export repo2=~/upd/pg-new;
   # export branch1= origin/REL_10_STABLE;
-  export branch1= origin/REL9_6_STABLE;
+  # export branch1= origin/REL9_6_STABLE;
+  # export branch1= origin/1c-9.6;
+  # export branch1=origin/std-9.6.8;
+  export branch1=origin/ent-9.6.8;
+  
+  # export branch2=5d301a9959c4916de9be2eb3a6622e6a0c7d95ef;
+  # export branch2=origin/19291-ent-master;
+  export branch2=origin/19291-ent-18;
+}
+
+env-pg ${repo1}
+git-pg ${branch1}
+ins-old-pg 54321
+cd ${home}
+```
+
+```bash
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 54321
+kill-pg 5432
+
+{
+  export repo1=~/upd/pg-old;
+  export repo2=~/upd/pg-new;
+  # export branch1= origin/REL_10_STABLE;
+  # export branch1= origin/REL9_6_STABLE;
   # export branch1= origin/1c-9.6;
   # export branch1=origin/std-9.6.8;
   export branch1=origin/ent-9.6.8;
@@ -64,10 +90,11 @@ ins-old-pg 54321
 init-pg
 start-pg
 sleep 10
-#psql-c "set test.rows = 200;
-#        create table test(id int);
-#        insert into test select q from generate_series(1, current_setting('test.rows', true)::int) q;
-#       "
+# T1
+# psql-c "set test.rows = 200;
+#         create table test(id int);
+#         insert into test select q from generate_series(1, current_setting('test.rows', true)::int) q;
+#        "
 # T2
 psql-f ${notes}/case-by-qa/python/create_table_all.sql
 # psql-f ${notes}/case-by-qa/python/create_table_random.sql

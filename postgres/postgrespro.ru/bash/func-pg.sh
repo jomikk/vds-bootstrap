@@ -85,12 +85,28 @@ ins-old-pg(){
   cd ${build} && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
-    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -Wno-error=implicit-function-declaration -Wno-error=implicit-int" \
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall \
+            -Wno-error=implicit-function-declaration \
+            -Wno-error=implicit-int \
+            -Wno-discarded-qualifiers \
+            -Wno-attributes \
+            -Wno-format-truncation \
+            -Wno-stringop-truncation \
+            -Wno-unused-but-set-variable \
+            -Wno-maybe-uninitialized \
+            -Wno-unused-variable \
+            -Wno-unused-function \
+            -Wno-dangling-pointer \
+            -Wno-array-parameter \
+            -Wno-format-overflow \
+            -Wno-format-truncation" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
       --prefix=${install} --with-pgport=${port} \
       --quiet
     echo "install ..."
+    # В старых версиях (на ent-9.6.8, для pgpro-upgrade), что то требует сначала all и только потом install
+    make -sj$(nproc)
     make -sj$(nproc) install
   )
 }
