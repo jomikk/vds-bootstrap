@@ -33,7 +33,7 @@ git-pg() {
         git clone ${hub1} . || git clone ${hub2} .
       )
     )
-    git fetch --all
+    # git fetch --all
     [[ ${action} > 0 ]] && git clean -dfxq
     [[ ${action} > 1 ]] && git reset --hard
     git checkout -f $1

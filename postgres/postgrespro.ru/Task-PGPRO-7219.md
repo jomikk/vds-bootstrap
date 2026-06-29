@@ -27,7 +27,7 @@ killall postgres
 }
 
 env-pg ${repo}
-git-pg ${branch}
+git-pg ${branch} ${notes}/patch/task/7219-v-test1.patch
 ins-m32-pg
 
 echo "install : ${install}"

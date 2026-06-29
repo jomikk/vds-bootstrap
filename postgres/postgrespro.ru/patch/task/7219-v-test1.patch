@@ -1,0 +1,17 @@
+diff --git a/src/backend/utils/misc/guc.c b/src/backend/utils/misc/guc.c
+index 5e3c1cce88f..6e7b2be2833 100644
+--- a/src/backend/utils/misc/guc.c
++++ b/src/backend/utils/misc/guc.c
+@@ -69,6 +69,12 @@
+  */
+ #define REALTYPE_PRECISION 17
+ 
++#if SIZEOF_SIZE_T > 4
++#define MAX_KILOBYTES	INT_MAX
++#else
++#define MAX_KILOBYTES	(INT_MAX / 1024)
++#endif
++
+ struct SessionGUC
+ {
+ 	struct SessionGUC *next;

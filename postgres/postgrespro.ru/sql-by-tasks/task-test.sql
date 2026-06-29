@@ -2879,24 +2879,26 @@ select context, category, count(*) as count,
                          )
        ) as settings
 from pg_settings tt
--- where (select string_agg(t.name,',')
---        from pg_settings t
---        where (t.context, t.category) = (tt.context, tt.category)
---          and t.name in (
---                         'enable_atx',
---                         'enable_fk_scalability',
---                         'enable_append_optimized',
---                         'enable_part_by_ref',
---                         'enable_parallel_temptables'
---            )
---       ) is not null
+where (select string_agg(t.name,',')
+       from pg_settings t
+       where (t.context, t.category) = (tt.context, tt.category)
+         and t.name in (
+                        'enable_atx',
+                        'enable_fk_scalability',
+                        'enable_append_optimized',
+                        'enable_part_by_ref',
+                        'enable_parallel_temptables'
+           )
+      ) is not null
 group by context, category
 order by context, category;
 
 
 
 select context, name, category, boot_val
-from pg_settings t
-where t.context = 'superuser'
+  from pg_settings
+ where context = 'superuser'
+   and boot_val in ('on', 'off')
+ order by boot_val, name;
 
 

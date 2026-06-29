@@ -92,12 +92,28 @@ start-pg
 
     [val11]="superuser:enable_atx:on"
     [val12]="superuser:enable_atx:off"
+    
+    [val13]="superuser:log_lock_waits:on"
+    [val14]="superuser:log_lock_waits:off"
 
-    [val13]="user:enable_fk_scalability:on"
-    [val14]="user:enable_fk_scalability:off"
+    [val15]="user:enable_fk_scalability:on"
+    [val16]="user:enable_fk_scalability:off"
+    
+    [val17]="superuser:wal_recycle:on"
+    [val18]="superuser:wal_recycle:off"
+    
+    [val20]="superuser:update_process_title:on"
+    [val19]="superuser:update_process_title:off"
+    [val21]="superuser:update_process_title:-4424"
+    
+    [val22]="superuser:ignore_checksum_failure:on"
+    [val23]="superuser:ignore_checksum_failure:off"
+    [val24]="superuser:ignore_checksum_failure:-4424"
+
+
   )
 
-for test in $(seq 1 14); do
+for test in $(seq 1 24); do
 {
   # echo "Default value.";
   # get-guc "${gucs[val${test}]}";
