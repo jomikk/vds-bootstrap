@@ -2847,3 +2847,56 @@ SELECT
     pg_get_functiondef(oid) AS definition
 FROM pg_proc
 WHERE proname = 'is_valid';  -- ваше имя функции
+
+
+
+select 'current_setting' as method, '${guc}' as name, current_setting('${guc}') as value ;
+select 'pg_file_settings' as method, name, setting as value, applied, error
+from pg_file_settings where name = '${guc}';
+
+select 'current_setting' as method,
+       q as name,
+      current_setting(q) as value
+  from (values('enable_atx'), ('enable_append_optimized'), ('enable_part_by_ref')) q;
+
+select 'pg_file_settings' as method, name, setting as value, applied, error
+from pg_file_settings where name in (
+    'enable_atx', 'enable_append_optimized', 'enable_part_by_ref');
+
+select current_setting('enable_append_optimized');
+
+
+select context, category, count(*) as count,
+       (select string_agg(t.name,',')
+          from pg_settings t
+         where (t.context, t.category) = (tt.context, tt.category)
+           and t.name in (
+                          'enable_atx',
+                          'enable_fk_scalability',
+                          'enable_append_optimized',
+                          'enable_part_by_ref',
+                          'enable_parallel_temptables'
+                         )
+       ) as settings
+from pg_settings tt
+-- where (select string_agg(t.name,',')
+--        from pg_settings t
+--        where (t.context, t.category) = (tt.context, tt.category)
+--          and t.name in (
+--                         'enable_atx',
+--                         'enable_fk_scalability',
+--                         'enable_append_optimized',
+--                         'enable_part_by_ref',
+--                         'enable_parallel_temptables'
+--            )
+--       ) is not null
+group by context, category
+order by context, category;
+
+
+
+select context, name, category, boot_val
+from pg_settings t
+where t.context = 'superuser'
+
+

@@ -19,11 +19,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19108.md" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19108.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/19108-c.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/data_source_mapping.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/data_source_mapping.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/sqldialects.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/sqldialects.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19291.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19291.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/pgvm.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/pgvm.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -75,6 +80,7 @@
     &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
     &quot;Python.Task-PGPRO-14980.executor&quot;: &quot;Run&quot;,
     &quot;Python.issue-19063.executor&quot;: &quot;Run&quot;,
+    &quot;Python.issue-19108.executor&quot;: &quot;Run&quot;,
     &quot;Python.issue-19190.executor&quot;: &quot;Run&quot;,
     &quot;Python.issue-new-0002c.executor&quot;: &quot;Run&quot;,
     &quot;Python.python ${notes}/Task-PGPRO-14980.py.executor&quot;: &quot;Run&quot;,
@@ -128,13 +134,7 @@
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/qemu" />
     </key>
   </component>
-  <component name="RunManager" selected="Python.issue-19190">
-    <configuration name="clone" type="MAKEFILE_TARGET_RUN_CONFIGURATION" factoryName="Makefile" temporary="true">
-      <makefile filename="$PROJECT_DIR$/postgres/postgrespro.ru/Makefile" target="clone" workingDirectory="" arguments="">
-        <envs />
-      </makefile>
-      <method v="2" />
-    </configuration>
+  <component name="RunManager" selected="Python.issue-19108">
     <configuration name="Task-PGPRO-14980" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="notes-by" />
       <option name="ENV_FILES" value="" />
@@ -157,7 +157,7 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="Task-PGPRO-14980" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+    <configuration name="issue-19108" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="notes-by" />
       <option name="ENV_FILES" value="" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -166,11 +166,11 @@
         <env name="PYTHONUNBUFFERED" value="1" />
       </envs>
       <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/postgres/postgrespro.ru" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python" />
       <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19108.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -313,11 +313,11 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="Python.issue-19108" />
         <item itemvalue="Python.issue-19190" />
         <item itemvalue="Python.issue-new-0001" />
         <item itemvalue="Python.python ${notes}/Task-PGPRO-14980.py" />
         <item itemvalue="Python.python /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/Task-PGPRO-14980.py" />
-        <item itemvalue="Python.Task-PGPRO-14980" />
       </list>
     </recent_temporary>
   </component>
@@ -613,7 +613,8 @@
       <workItem from="1781773539832" duration="19838000" />
       <workItem from="1781841439832" duration="19840000" />
       <workItem from="1782105592390" duration="23867000" />
-      <workItem from="1782191661095" duration="6559000" />
+      <workItem from="1782191661095" duration="21937000" />
+      <workItem from="1782712457666" duration="13026000" />
     </task>
     <servers />
   </component>

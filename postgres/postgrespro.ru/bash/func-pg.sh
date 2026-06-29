@@ -230,7 +230,7 @@ set-guc() {
                            wait $pg_ctl_pid;
                            echo "return: $?";
                            echo "pg_ctl, postmaster: $pg_ctl_pid, $pg_pid"
-                         )
+                         ) || echo "The value set without restart PG."
   [[ ${action} > 1 ]] && get-guc ${input}
 }
 
