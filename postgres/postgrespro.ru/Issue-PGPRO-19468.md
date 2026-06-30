@@ -4,13 +4,13 @@
 source ${notes}/bash/func-pg.sh
 {
   export repo=~/issue/19468/ent;
-  export branch=origin/ent-14;
+  export branch=origin/ent-master;
 }
 env-pg ${repo}
 stop-pg
 git-pg ${branch}
 cd ${repo}
-git-info 819
+git-info 445
 cd ${home}
 ```
 
@@ -22,8 +22,9 @@ source ${notes}/bash/func-pg.sh
 
 {
   export repo=~/issue/19468/ent;
-  # export branch=origin/ent-14;  # err -n 10 20 500 815 
-  export branch=4a009c084ce56c2d359ef4fed343155d6b01a440; # -n 900
+  # export branch=origin/ent-master;
+  # export branch=origin/ent-14;  # err -n 816 ... ERROR:  syntax error at or near "autonomous" LINE 3: begin autonomous 
+  export branch=97f606d326c4a5c9f95457e50a3aab6e5e74e0ea;
   export script=${notes}/bash/19468-v3-test2_pkey.sh;
 }
 
