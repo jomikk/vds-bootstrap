@@ -2902,3 +2902,26 @@ select context, name, category, boot_val
  order by boot_val, name;
 
 
+
+
+SELECT bt_index_check('atx_reindex_probe_pkey'::regclass, true);
+
+
+BEGIN;
+SELECT public.atx_probe_insert();
+SELECT pg_sleep(5/1000.0);
+ROLLBACK;
+
+
+SELECT
+    now() AS ts,
+    pid,
+    application_name,
+    state,
+    wait_event_type,
+    wait_event,
+    left(query, 200) AS query,
+    pg_cancel_backend(pid) AS canceled
+FROM pg_stat_activity
+WHERE application_name = :'appname'
+  AND pid <> pg_backend_pid();

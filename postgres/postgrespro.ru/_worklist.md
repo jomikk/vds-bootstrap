@@ -287,13 +287,29 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+#### PGPRO-19468 - [ЦОКР (Казначейство)] Параллельное использование ATX с REINDEX CONCURRENTLY может привести к порче нового индекса
+[PGPRO-19468](https://jira.postgrespro.ru/browse/PGPRO-19468)
+> 
+
 #### PGPRO-19108 - [gbtree] падение на select из таблицы при part_by_ref
 [PGPRO-19108](https://jira.postgrespro.ru/browse/PGPRO-19108)
+> 
+
+#### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
+[PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)
 > 
 
 #### PGPRO-16485 - Регрессионный тест prepared_xacts упал в src/test/recovery/t/027_stream_regress.pl в CI
 [PGPRO-16485](https://jira.postgrespro.ru/browse/PGPRO-16485)
 > 
+> git cherry -v origin/18335-std-18 origin/REL_18_STABLE | grep OldestMemberMXactId
+> ничего не показывает значит + подливать из ваниллы его не надо, ищем коммит:
+> $ git log origin/18335-std-18 --oneline --grep="OldestMemberMXactId"
+> 0a50ef09438 Fix OldestMemberMXactId and OldestVisibleMXactId array usage
+> $ git log origin/std-18 --oneline --grep="OldestMemberMXactId"
+> 0a50ef09438 Fix OldestMemberMXactId and OldestVisibleMXactId array usage
+> коммит ванилы есть https://github.com/postgres/postgres/commit/0a50ef0943824d9eca83a5dd454cb18349069814 из 
+> https://jira.postgrespro.ru/browse/PGPRO-17346
 
 #### PGPRO-18241 - [ЦФТ] Долгая вставка в таблицу с глобальным индексом
 [PGPRO-18241](https://jira.postgrespro.ru/browse/PGPRO-18241)
@@ -324,6 +340,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-18666 - Добавление новой (специальной) группы для GUCификации
+[PGPRO-18666](https://jira.postgrespro.ru/browse/PGPRO-18666)
+> Ok, 2026-06-29
 
 #### PGPRO-19291 - [part_by_ref] Проблема с pg_dump для EE18 при миграции данных c EE9.6.8
 [PGPRO-19291](https://jira.postgrespro.ru/browse/PGPRO-19291)

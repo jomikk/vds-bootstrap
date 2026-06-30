@@ -22,6 +22,7 @@ sshpass -p 'packer' ssh packer@10.5.56.57
 # Копирование файла pgpro-build.sh с хоста на ВМ
 sshpass -p 'packer' scp ${notes}/bash/pgvm.sh packer@10.5.56.57:~/upload
 sshpass -p 'packer' scp ${notes}/bash/func-pg.sh packer@10.5.56.57:~/upload
+
 sshpass -p 'packer' scp ${notes}/patch/task/16751-v-force_rehash.patch packer@10.5.56.57:~/upload
 sshpass -p 'packer' scp ${notes}/patch/task/16751-v-fix.patch packer@10.5.56.57:~/upload
 
@@ -166,5 +167,54 @@ ss -xlp | grep .s.PGSQL.
 
 
 git cherry -v origin/13962-ent-master origin/PGPRO-16751-ent-master | grep 16751
+
+> git cherry -v origin/18335-std-18 origin/REL_18_STABLE | grep OldestMemberMXactId
+> ничего не показывает значит + подливать из ваниллы его не надо, ищем коммит:
+> $ git log origin/18335-std-18 --oneline --grep="OldestMemberMXactId"
+> 0a50ef09438 Fix OldestMemberMXactId and OldestVisibleMXactId array usage
+> $ git log origin/std-18 --oneline --grep="OldestMemberMXactId"
+> 0a50ef09438 Fix OldestMemberMXactId and OldestVisibleMXactId array usage
+> коммит ванилы есть https://github.com/postgres/postgres/commit/0a50ef0943824d9eca83a5dd454cb18349069814 из
+> https://jira.postgrespro.ru/browse/PGPRO-17346
+
+Будем искать падение prepared_xacts на ent-18
+
+```bash
+# Копирование файла pgpro-build.sh с хоста на ВМ
+sshpass -p 'packer' scp ${notes}/bash/pgvm.sh packer@10.5.56.57:~/upload
+sshpass -p 'packer' scp ${notes}/bash/func-pg.sh packer@10.5.56.57:~/upload
+
+# Делаем файл pgpro-build.sh на ВМ исполняемым 
+sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/pgvm.sh; chmod +x ~/upload/func-pg.sh; ls -la ~/upload;"
+```
+
+
+```bash
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/issue/16485/std;
+  export branch=origin/18335-std-18;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+ins-pg 5432
+
+init-pg
+start-pg
+
+# T1
+# psql-f ${notes}/sql-by-tasks/19108-c.sql
+
+
+cd ${home}
+
+sed -n '/not ok/p' 027_stream_regress_primary_std.log
+
+```
+
 
 

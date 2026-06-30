@@ -5,22 +5,21 @@ killall postgres
 
 {
   # User options by issue : 16485
-  export repo=~/ent-master;
-  export branch=origin/13962-ent-master;
-  export patch1=~/upload/16751-v-force_rehash.patch;
+  export repo=~/std;
+  export branch=origin/18335-std-18;
 }
 
 env-pg ${repo}
-git-pg ${branch} ${patch1}
+git-pg ${branch}
 ins-pg
-
 init-pg
 start-pg
 
-export test_log=~/upload/027_stream_regress_primary_ent_err.log
+export test_log=~/upload/027_stream_regress_primary_std.log
+export test_diff=~/upload/027_stream_regress_primary_diff.log
 
 cd ${build} && (
-  echo "Info - patch : ${patch1}, not add conf, not cp shed" >> ${test_log}
+  echo "Info - patch : ${patch1}, ${patch2}, not add conf, not cp shed" >> ${test_log}
   counter=1
   while true; do
     echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}"
@@ -36,9 +35,16 @@ cd ${build} && (
         sed -n '/^not ok [0-9][0-9]*/{p;q;}' src/test/recovery/tmp_check/regression.out;
         echo "----- : ---------------------------------------";
       } >> ${test_log}
+      {
+        echo "$(date '+[%Y-%m-%d %H:%M:%S]') Test, item: ${counter}";
+        echo "-----------------------------------------------"
+        cat src/test/regress/regression.diffs;
+      } >> ${test_diff}
     )
     ((counter++))
   done
 )
 
 cd ${home}
+
+
