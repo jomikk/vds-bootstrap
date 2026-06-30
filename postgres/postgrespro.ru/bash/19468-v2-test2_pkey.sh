@@ -114,23 +114,23 @@ FROM public.atx_reindex_probe;
 SQL
 
 
-cat > /tmp/insert_sql <<SQL
-BEGIN;
-SELECT public.atx_probe_insert();
-SELECT pg_sleep(5/1000.0);
-ROLLBACK;
-SQL
-
-#cat > /tmp/update_sql <<SQL
+#cat > /tmp/insert_sql <<SQL
 #BEGIN;
-#SELECT public.atx_probe_hot_update(10000);
+#SELECT public.atx_probe_insert();
 #SELECT pg_sleep(5/1000.0);
 #ROLLBACK;
 #SQL
 
+cat > /tmp/update_sql <<SQL
+BEGIN;
+SELECT public.atx_probe_hot_update(10000);
+SELECT pg_sleep(5/1000.0);
+ROLLBACK;
+SQL
+
 echo "Starting writer workload only. Writers do NOT run REINDEX or amcheck."
 PGOPTIONS="-c application_name=atx_preserve_writers -c statement_timeout=0 -c lock_timeout=0" \
-  "${PGBENCH[@]}" -c 20 -T 86400 -f /tmp/insert_sql & # -f /tmp/update_sql & #
+  "${PGBENCH[@]}" -c 20 -T 86400 -f /tmp/update_sql & # -f /tmp/insert_sql & #
 PGBENCH_PID=$!
 
 sleep 1
