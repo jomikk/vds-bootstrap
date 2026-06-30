@@ -247,6 +247,32 @@ set-guc "sighup:autovacuum_vacuum_threshold:-410" 2
 **Теперь всё работает стабильно и предсказуемо!** 🚀
 
 Ваше решение — классический пример правильной обработки асинхронных процессов в bash. Отличная работа!
+
+```bash
+# Как это работает
+PSQL=("${install}/bin/psql" -X -v ON_ERROR_STOP=1 -d postgres)
+
+${PSQL[@]} <<'SQL'
+CREATE EXTENSION IF NOT EXISTS amcheck;
+SQL
+
+# Этот код создаёт массив с параметрами подключения к psql, а затем выполняет SQL-запрос через heredoc.
+# "${PSQL[@]}"  # разворачивается в: /path/to/bin/psql -X -v ON_ERROR_STOP=1 -d postgres
+```
+
+```bash
+# Что выведет команда
+(echo "subshell: $$") & echo "shell: $!, $$"
+ 
+# shell: <PID_фона>, <PID_главного_shell>
+# subshell: <PID_главного_shell>
+# - `$$` в **subshell** показывает PID **главного** shell (не меняется).
+# - `$!` показывает PID **последнего фонового** процесса (в данном случае PID subshell).
+# - Порядок вывода может быть разным (параллельное выполнение).
+# Почему $$ в subshell показывает PID главного shell?
+# Краткий ответ: $$ — это особая переменная Bash, которая подставляется до создания subshell 
+# и всегда содержит PID исходного (главного) процесса, а не дочернего.
+# ( echo "BASHPID: $BASHPID" )   # Покажет PID subshell
 ```
 
 

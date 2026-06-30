@@ -2913,15 +2913,44 @@ SELECT pg_sleep(5/1000.0);
 ROLLBACK;
 
 
-SELECT
-    now() AS ts,
-    pid,
-    application_name,
-    state,
-    wait_event_type,
-    wait_event,
-    left(query, 200) AS query,
-    pg_cancel_backend(pid) AS canceled
-FROM pg_stat_activity
-WHERE application_name = :'appname'
-  AND pid <> pg_backend_pid();
+create extension if not exists amcheck;
+
+do $$
+    begin
+        begin autonomous
+        perform 1;
+        end;
+    end;
+$$ language plpgsql;
+
+drop table if exists public.atx_reindex_probe cascade;
+
+create table public.atx_reindex_probe (
+                                          i serial primary key,
+                                          k integer not null default 0
+) with (fillfactor = 70);
+
+insert into public.atx_reindex_probe(k)
+select (gs % 1000)::int
+from generate_series(1, 200000) as gs;
+
+create index atx_reindex_probe_k_idx on public.atx_reindex_probe(k);
+
+vacuum analyze public.atx_reindex_probe;
+
+create or replace function public.atx_probe_insert()
+    returns void
+    language plpgsql
+as $$
+begin
+    begin autonomous
+      insert into public.atx_reindex_probe(k)
+      values ((random() * 1000)::int);
+    end;
+end;
+$$;
+
+
+begin; select atx_probe_insert(); select pg_sleep(5/1000.0); rollback;
+
+reindex index concurrently
