@@ -39,7 +39,6 @@ run_amcheck_or_stop() {
 
   echo "Backend PID: $BACKEND_PID"
 
-
   timeout --foreground --kill-after=5 15 \
     gdb -p "$BACKEND_PID" \
         -ex "set confirm off" \

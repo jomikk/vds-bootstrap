@@ -2871,6 +2871,7 @@ select context, category, count(*) as count,
           from pg_settings t
          where (t.context, t.category) = (tt.context, tt.category)
            and t.name in (
+                          'bgfreezer_log',
                           'enable_atx',
                           'enable_fk_scalability',
                           'enable_append_optimized',
@@ -2883,6 +2884,7 @@ where (select string_agg(t.name,',')
        from pg_settings t
        where (t.context, t.category) = (tt.context, tt.category)
          and t.name in (
+                        'bgfreezer_log',
                         'enable_atx',
                         'enable_fk_scalability',
                         'enable_append_optimized',
@@ -2901,8 +2903,37 @@ select context, name, category, boot_val
    and boot_val in ('on', 'off')
  order by boot_val, name;
 
+select name, short_desc from pg_settings where name in ('bgfreezer_log','num_xloginsert_locks');
 
 
+SELECT sf_initialize();
+
+create extension pgpro_sfile;
+drop extension pgpro_sfile;
+
+SELECT
+    proname AS function_name,
+    pg_get_function_arguments(oid) AS arguments,
+    pg_get_function_result(oid) AS return_type
+FROM pg_proc
+WHERE proname LIKE 'sf_%'
+ORDER BY proname;
+
+select proname, oid, pronargs from pg_catalog.pg_proc
+where ((proname = 'sf_write' and pronargs = 2)
+or (proname = 'sf_read' and pronargs = 3)
+or proname = 'sf_delete'
+or proname = 'sf_create')
+and pronamespace = (select extnamespace from pg_catalog.pg_extension
+where extname = 'pgpro_sfile');
+
+SELECT sf_md5(23424);
+
+SELECT extname, extversion FROM pg_extension WHERE extname = 'pgpro_sfile';
+
+
+select sf_read('sdfsf');
+SELECT sf_write(12345, 'содержимое');
 
 SELECT bt_index_check('atx_reindex_probe_pkey'::regclass, true);
 

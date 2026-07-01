@@ -216,4 +216,24 @@ stmt :
 ```
 
 
+```bash
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
 
+{
+  export repo=~/issue/18666/ent;
+  export branch=origin/19293-ent-master;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+ins-pg 5432
+
+init-pg
+start-pg
+
+psql-c "SELECT sf_write(...);" 2>&1
+
+cd ${home}
+```
