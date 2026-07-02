@@ -1,5 +1,102 @@
 
 
+```bash
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/issue/19108/ent;
+  # export branch=origin/19108-ent-18;
+  export branch=d7629b25e7ade33545bc158ca9e6eda9bba52cd7;
+  export patch=${notes}/patch/task/19108-v-syntax-check.patch
+}
+
+env-pg ${repo}
+git-pg ${branch} ${patch}
+ins-pg 5432
+
+init-pg
+start-pg
+
+# T1
+# psql-f ${notes}/sql-by-tasks/19108-c.sql
+
+
+cd ${home}
+```
+
+```bash
+${install}/bin/postgres --syntax <<SQL
+create table orders (
+                        order_id int2s22,
+                        order_date date,
+                        constraint orders_pk primary key (order_date)
+) partition by range (order_date);
+SQL
+
+export p19108=/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/case-by-qa/python/issue-19108.py
+echo "$(python ${p19108})" | ${install}/bin/postgres --syntax
+
+# Создаём канал
+mkfifo /tmp/query_pipe
+
+# Запускаем postgres --syntax, читающий из канала
+${install}/bin/postgres --syntax < /tmp/query_pipe &
+# Запускаем postgres в фоне с игнорированием ошибок
+(${install}/bin/postgres --syntax < /tmp/query_pipe || true) &
+
+# Пишем из Python в канал
+python3 script.py > /tmp/query_pipe
+
+
+# v.2
+python ${p19108} | while read -r line; do
+    echo "--- Проверка: $line"
+    echo "$line" | ${install}/bin/postgres --syntax 2>&1
+done
+
+# v.3
+sudo find / -type p 2>/dev/null
+
+[[ -p /tmp/query_pipe ]] && echo "exists" || echo "not exists"
+# 1. Создаём именованный канал
+mkfifo /tmp/query_pipe
+
+# 2. Запускаем читающую сторону в фоне
+(
+    # Читаем построчно из FIFO
+    while IFS= read -r line; do
+        # Пропускаем пустые строки, если нужно
+        [[ -z "$line" ]] && continue
+        echo "--- Проверка: $line"
+        # Передаём строку в postgres --syntax
+        echo "$line" | ${install}/bin/postgres --syntax 2>&1
+    done < /tmp/query_pipe
+) &
+
+# 3. Запускаем пишущую сторону (перенаправляем stdout в FIFO)
+python ${p19108} > /tmp/query_pipe
+
+# 4. Ждём завершения фонового процесса
+wait
+
+# 5. Удаляем канал
+rm -f /tmp/query_pipe
+
+
+```
+
+```bash
+echo -e '#include <fcntl.h>\n#include <unistd.h>\n int main(){int fd=open("/tmp/query_pipe",O_WRONLY);close(fd);return 0;}' | gcc -x c - -o /tmp/write_pipe && ls -l /tmp/write_pipe
+
+```
+
+n
+
+
+
+
 
 ```sql
 CREATE EXTENSION IF NOT EXISTS pgpro_gbtree;
@@ -24,34 +121,10 @@ SELECT * FROM order_items WHERE order_id = 103;
 ```
 
 
-```bash
-source ${notes}/bash/func-pg.sh
-killall postgres
-kill-pg 5432
-
-{
-  export repo=~/issue/19108/ent;
-  # export branch=origin/19108-ent-18;
-  export branch=d7629b25e7ade33545bc158ca9e6eda9bba52cd7;
-}
-
-env-pg ${repo}
-git-pg ${branch}
-ins-pg 5432
-
-init-pg
-start-pg
-
-# T1
-psql-f ${notes}/sql-by-tasks/19108-c.sql
 
 
-cd ${home}
-```
 
-
-18666-ent-master
-
+## 18666
 
 ```bash
 source ${notes}/bash/func-pg.sh

@@ -286,6 +286,10 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+
+https://jira.postgrespro.ru/browse/PGPRO-19293
+
+
 #### PGPRO-19468 - [ЦОКР (Казначейство)] Параллельное использование ATX с REINDEX CONCURRENTLY может привести к порче нового индекса
 [PGPRO-19468](https://jira.postgrespro.ru/browse/PGPRO-19468)
 > На 2026-07-01, найдено самое короткое воспроизведение - 19468-v4-test2_pkey.sh и получен кордамп.

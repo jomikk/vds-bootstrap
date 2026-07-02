@@ -8,7 +8,7 @@ create table orders (
 
 create table q1 partition of orders for values from ('2026-01-01') to ('2026-07-01');
 
-create unique index orders_gidx on orders using gbtree (order_id);
+create unique index orders_gidx on orders using btree (order_id);
 
 create table order_items (
                              order_id bigint,

@@ -45,9 +45,12 @@ def gen():
                                             if tablespace:
                                                 parts.append(tablespace)
                                             parts.append(";")
-                                            print(parts)
+                                            sql = ' '.join(parts)
+                                            print(sql)
 
 
 def main():
-    print("!")
     gen()
+
+if __name__ == "__main__":
+    main()

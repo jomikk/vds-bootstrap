@@ -1,0 +1,79 @@
+diff --git a/src/backend/main/main.c b/src/backend/main/main.c
+index e2cc5540669..2b573ece65c 100644
+--- a/src/backend/main/main.c
++++ b/src/backend/main/main.c
+@@ -39,10 +39,12 @@
+ #include "utils/memutils.h"
+ #include "utils/pg_locale.h"
+ #include "utils/ps_status.h"
++#include "parser/parser.h"
+ 
+ 
+ const char *progname;
+ static bool reached_main = false;
++static void check_syntax(void);
+ 
+ /* names of special must-be-first options for dispatching to subprograms */
+ static const char *const DispatchOptionNames[] =
+@@ -176,7 +178,10 @@ main(int argc, char *argv[])
+ 			fputs(PG_BACKEND_VERSIONSTR, stdout);
+ 			exit(0);
+ 		}
+-
++		if (strcmp(argv[1], "--syntax") == 0)
++		{
++			check_syntax();
++		}
+ 		/*
+ 		 * In addition to the above, we allow "--describe-config" and "-C var"
+ 		 * to be called by root.  This is reasonably safe since these are
+@@ -413,6 +418,7 @@ help(const char *progname)
+ 	printf(_("  -s                 show statistics after each query\n"));
+ 	printf(_("  -S WORK-MEM        set amount of memory for sorts (in kB)\n"));
+ 	printf(_("  -V, --version      output version information, then exit\n"));
++	printf(_("  --syntax           checks SQL on STDIN is valid, then exit\n"));
+ 	printf(_("  --NAME=VALUE       set run-time parameter\n"));
+ 	printf(_("  --describe-config  describe configuration parameters, then exit\n"));
+ 	printf(_("  -?, --help         show this help, then exit\n"));
+@@ -494,6 +500,41 @@ check_root(const char *progname)
+ #endif							/* WIN32 */
+ }
+ 
++static void
++check_syntax() {
++	List *parsetree_list;
++	bool valid = false;
++	char buffer[1024 * 1024];
++	char ch;
++	int i = 0;
++	// TODO: check for buffer overflow
++	while ((ch = getchar()) != EOF)
++	{
++		buffer[i] = ch;
++		i++;
++	}
++	PG_TRY();
++	{
++		parsetree_list = raw_parser(buffer, RAW_PARSE_DEFAULT);
++		valid = true;
++	}
++	PG_CATCH();
++	{
++		EmitErrorReport();
++		FlushErrorState();
++		valid = false;
++	}
++	PG_END_TRY();
++	// TODO: translate output
++	if (valid && parsetree_list) {
++		printf("Valid SQL\n");
++		exit(0);
++	} else {
++		printf("Invalid SQL\n");
++		exit(1);
++	}
++}
++
+ /*
+  * At least on linux, set_ps_display() breaks /proc/$pid/environ. The
+  * sanitizer library uses /proc/$pid/environ to implement getenv() as it wants
