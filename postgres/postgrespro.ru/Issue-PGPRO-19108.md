@@ -26,6 +26,64 @@ start-pg
 cd ${home}
 ```
 
+
+```bash
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/issue/19108/ent;
+  export branch=origin/19108-ent-18;
+  # export branch=d7629b25e7ade33545bc158ca9e6eda9bba52cd7;
+  # export patch=${notes}/patch/task/19108-v-syntax-check.patch
+}
+
+env-pg ${repo}
+git-pg ${branch}
+ins-v-pg 5432
+
+init-pg
+start-pg
+valg-pg
+#
+## T1
+psql-f ${notes}/sql-by-tasks/19108-c.sql
+log-pg
+
+cd ${build} && (
+  make -sj$(nproc) installcheck -C contrib/pgpro_gbtree
+)
+
+
+cd ${build} && (
+  make -sj$(nproc) installcheck -C src/test/regress
+)
+  
+cd ${home}
+```
+
+
+
+
+cd ${build}/src/test/regress && (
+item=0
+while true; do
+item=$((item + 1))
+./pg_regress \
+--inputdir=${repo}/src/test/regress \
+--dlpath=${build}/src/test/regress \
+--bindir=${install}/bin \
+--max-concurrent-tests=20 \
+test_setup create_view create_index | tee /dev/tty | grep -q "not ok 3" && (
+cp ${build}/src/test/regress/regression.diffs ~/upload/diff_without_valg_2/${item}.diffs
+)
+done
+)
+
+
+
+
 ```bash
 ${install}/bin/postgres --syntax <<SQL
 create table orders (
