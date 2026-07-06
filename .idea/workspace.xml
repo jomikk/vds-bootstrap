@@ -19,7 +19,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/grammar_ddl.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19108.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19108.py" afterDir="false" />
     </list>
@@ -612,7 +611,7 @@
       <workItem from="1782881645376" duration="17360000" />
       <workItem from="1782972712615" duration="15383000" />
       <workItem from="1783062663941" duration="7610000" />
-      <workItem from="1783325238378" duration="16463000" />
+      <workItem from="1783325238378" duration="16705000" />
     </task>
     <servers />
   </component>

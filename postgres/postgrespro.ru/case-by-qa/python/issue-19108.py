@@ -1,55 +1,4 @@
 
-def gen():
-    variants = []
-    counter = 1
-
-    for temp in ['', 'TEMPORARY', 'TEMP']:
-        for persistence in ['', 'UNLOGGED']:
-            for constant in ['', 'CONSTANT']:
-                for if_not_exists in ['', 'IF NOT EXISTS']:
-                    for storage in ['', ' STORAGE PLAIN', ' STORAGE EXTERNAL', ' STORAGE EXTENDED', ' STORAGE MAIN']:
-                        for default in ['', ' DEFAULT 0', ' DEFAULT 1']:
-                            for constraint in ['', ' NOT NULL', ' UNIQUE', ' PRIMARY KEY']:
-                                for with_clause in ['', ' WITH OIDS', ' WITHOUT OIDS']:
-                                    for on_commit in ['', ' ON COMMIT PRESERVE ROWS', ' ON COMMIT DELETE ROWS']:
-                                        for tablespace in ['', ' TABLESPACE pg_default']:
-                                            if temp and persistence:
-                                                continue
-                                            if temp and constant:
-                                                continue
-                                            if persistence and constant:
-                                                continue
-                                            if not temp and on_commit:
-                                                continue
-
-                                            table_name = "test"
-
-                                            parts = ["CREATE"]
-                                            if temp:
-                                                parts.append(temp)
-                                            if persistence:
-                                                parts.append(persistence)
-                                            if constant:
-                                                parts.append(constant)
-                                            parts.append("TABLE")
-                                            if if_not_exists:
-                                                parts.append(if_not_exists)
-                                            parts.append(table_name)
-                                            parts.append("(")
-                                            parts.append(f"    a int{storage}{default}{constraint}")
-                                            parts.append(")")
-                                            if with_clause:
-                                                parts.append(with_clause)
-                                            if on_commit:
-                                                parts.append(on_commit)
-                                            if tablespace:
-                                                parts.append(tablespace)
-                                            parts.append(";")
-                                            sql = ' '.join(parts)
-                                            print(sql)
-
-
-from itertools import product
 import grammar_ddl
 
 from itertools import product
@@ -84,58 +33,58 @@ from itertools import product
 #
 #     return results
 
-def generate_all_iterative(grammar, start_symbol, max_depth):
-    """
-    Генерирует все возможные строки из грамматики до заданной глубины.
-    Без рекурсии — используется стек.
-    """
-    # Стек: (символ, оставшаяся_глубина, текущий_путь)
-    # Вместо рекурсии используем явный стек для обхода
-    results = []
+# def generate_all_iterative(grammar, start_symbol, max_depth):
+#     """
+#     Генерирует все возможные строки из грамматики до заданной глубины.
+#     Без рекурсии — используется стек.
+#     """
+#     # Стек: (символ, оставшаяся_глубина, текущий_путь)
+#     # Вместо рекурсии используем явный стек для обхода
+#     results = []
+#
+#     # Начальное состояние: строка состоит из одного стартового символа
+#     # Каждый элемент стека: (список_символов_для_обработки, глубина)
+#     stack = [([start_symbol], max_depth)]
+#
+#     while stack:
+#         symbols, depth = stack.pop()
+#
+#         # Если глубина 0 — ничего не генерируем
+#         if depth == 0:
+#             continue
+#
+#         # Проверяем, все ли символы — терминалы
+#         all_terminal = True
+#         for sym in symbols:
+#             if sym in grammar:
+#                 all_terminal = False
+#                 break
+#
+#         if all_terminal:
+#             # Все символы — терминалы, сохраняем результат
+#             results.append([str(s) for s in symbols])
+#             continue
+#
+#         # Ищем первый нетерминал в списке
+#         for i, sym in enumerate(symbols):
+#             if sym in grammar:
+#                 # Заменяем этот нетерминал на все его альтернативы
+#                 new_symbols_list = []
+#                 for rule in grammar[sym]:
+#                     # Создаём новую последовательность: левая часть + правило + правая часть
+#                     new_seq = symbols[:i] + rule + symbols[i+1:]
+#                     new_symbols_list.append(new_seq)
+#
+#                 # Кладём все варианты в стек для дальнейшей обработки
+#                 for new_seq in new_symbols_list:
+#                     stack.append((new_seq, depth - 1))
+#
+#                 # Прерываем цикл, т.к. мы уже развернули один нетерминал
+#                 break
+#
+#     return results
 
-    # Начальное состояние: строка состоит из одного стартового символа
-    # Каждый элемент стека: (список_символов_для_обработки, глубина)
-    stack = [([start_symbol], max_depth)]
-
-    while stack:
-        symbols, depth = stack.pop()
-
-        # Если глубина 0 — ничего не генерируем
-        if depth == 0:
-            continue
-
-        # Проверяем, все ли символы — терминалы
-        all_terminal = True
-        for sym in symbols:
-            if sym in grammar:
-                all_terminal = False
-                break
-
-        if all_terminal:
-            # Все символы — терминалы, сохраняем результат
-            results.append([str(s) for s in symbols])
-            continue
-
-        # Ищем первый нетерминал в списке
-        for i, sym in enumerate(symbols):
-            if sym in grammar:
-                # Заменяем этот нетерминал на все его альтернативы
-                new_symbols_list = []
-                for rule in grammar[sym]:
-                    # Создаём новую последовательность: левая часть + правило + правая часть
-                    new_seq = symbols[:i] + rule + symbols[i+1:]
-                    new_symbols_list.append(new_seq)
-
-                # Кладём все варианты в стек для дальнейшей обработки
-                for new_seq in new_symbols_list:
-                    stack.append((new_seq, depth - 1))
-
-                # Прерываем цикл, т.к. мы уже развернули один нетерминал
-                break
-
-    return results
-
-def generate_all_iterative2 (grammar, start_symbol, max_depth):
+def generate_all_iterative (grammar, start_symbol, max_depth):
     """
     Генератор всех возможных строк из грамматики до заданной глубины.
     Без рекурсии — используется стек.
@@ -185,7 +134,7 @@ def main():
     print('gen ... ')
     # gen()
     # Использование
-    gen = generate_all_iterative2(grammar_ddl.create_index, "stmt", 20)
+    gen = generate_all_iterative(grammar_ddl.create_index, "stmt", 20)
     for expr in gen:
        print(" ".join(expr))
     # all_expr = generate_all_iterative(grammar2, "stmt", 12)
