@@ -19,12 +19,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/grammar_ddl.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19108.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19108.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/_worklist.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19108.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19108.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/19108-c.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/19108-c.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -615,7 +612,7 @@
       <workItem from="1782881645376" duration="17360000" />
       <workItem from="1782972712615" duration="15383000" />
       <workItem from="1783062663941" duration="7610000" />
-      <workItem from="1783325238378" duration="13170000" />
+      <workItem from="1783325238378" duration="16463000" />
     </task>
     <servers />
   </component>

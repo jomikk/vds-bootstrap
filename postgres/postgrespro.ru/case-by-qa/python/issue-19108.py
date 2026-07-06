@@ -50,96 +50,8 @@ def gen():
 
 
 from itertools import product
+import grammar_ddl
 
-# Пример простой грамматики для SQL-подобных выражений
-grammar = {
-    "stmt": [["SELECT", "expr", "FROM", "table"]],
-    "expr": [["*"], ["column"], ["column", ",", "expr"]],
-    "column": [["id"], ["name"], ["age"]],
-    "table": [["users"], ["orders"], ["products"]]
-}
-
-
-grammar2 = {
-    # Корневое правило
-    "stmt": [
-        ["CREATE TABLE", "existing", "sharded_table"]
-    ],
-
-    "existing" : [
-        [""], ["IF NOT EXISTS"]
-    ],
-
-    # Сегментированная таблица
-    "sharded_table": [
-        ["table_name", "table_elements", "table_options"]
-    ],
-
-    "table_name": [
-        ["identifier"]
-    ],
-
-    "identifier": [
-        ["table_1"],
-        ["table_2"],
-    ],
-
-    # Элементы таблицы: столбцы, ограничения, LIKE
-    "table_elements": [
-        ["(", "table_element_list", ")"],
-        ["(", ")"]
-    ],
-
-    "table_element_list": [
-        ["table_element"],
-        ["table_element", ",", "table_element_list"]
-    ],
-
-    "table_element": [
-        ["column_definition"], ["column_definition"],["column_definition"],["column_definition"],["column_definition"],["column_definition"],
-        ["sharded_table_constraint"],
-        ["like_clause"]
-    ],
-
-    # Определение столбца
-    "column_definition": [
-        ["column_name", "data_type"],
-        ["column_name", "data_type", "collate_clause"],
-        ["column_name", "data_type", "column_constraint"],
-        ["column_name", "data_type", "collate_clause", "column_constraint"]
-    ],
-
-    "column_name": [
-        ["id"],
-        ["name"],
-        ["created_at"],
-        ["updated_at"],
-        ["data"],
-        ["amount"]
-    ],
-
-    "data_type": [
-        ["INTEGER"],
-        ["BIGINT"],
-        ["TEXT"],
-        ["VARCHAR", "(", "255", ")"],
-        ["DATE"],
-        ["TIMESTAMP"],
-        ["BOOLEAN"],
-        ["NUMERIC", "(", "10", ",", "2", ")"],
-        ["JSONB"]
-    ],
-
-    "collate_clause": [
-        ["COLLATE", "collation_name"]
-    ],
-
-    "collation_name": [
-        ["C"],
-        ["POSIX"],
-        ["UTF8"]
-    ],
-}
 from itertools import product
 
 # def generate_all(grammar, symbol, max_depth):
@@ -273,7 +185,7 @@ def main():
     print('gen ... ')
     # gen()
     # Использование
-    gen = generate_all_iterative2(grammar2, "stmt", 8)
+    gen = generate_all_iterative2(grammar_ddl.create_index, "stmt", 20)
     for expr in gen:
        print(" ".join(expr))
     # all_expr = generate_all_iterative(grammar2, "stmt", 12)
