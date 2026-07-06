@@ -132,14 +132,9 @@ def generate_all_iterative (grammar, start_symbol, max_depth):
 
 def main():
     print('gen ... ')
-    # gen()
-    # Использование
     gen = generate_all_iterative(grammar_ddl.create_index, "stmt", 20)
     for expr in gen:
        print(" ".join(expr))
-    # all_expr = generate_all_iterative(grammar2, "stmt", 12)
-    # for expr in all_expr:
-    #     print(" ".join(expr))
 
 if __name__ == "__main__":
     main()
