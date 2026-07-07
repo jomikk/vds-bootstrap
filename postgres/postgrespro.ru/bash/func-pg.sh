@@ -18,7 +18,7 @@ git-info(){
 }
 
 git-pg() {
-  export action="${3:-2}"
+  export action="${3:-4}"
   cd ${repo} && (
 
     # $1 - Create a branch by cloning over SSH with the location set to .
@@ -33,9 +33,9 @@ git-pg() {
         git clone ${hub1} . || git clone ${hub2} .
       )
     )
-    # git fetch --all
     [[ ${action} > 0 ]] && git clean -dfxq
     [[ ${action} > 1 ]] && git reset --hard
+    [[ ${action} > 2 ]] && git fetch --all
     git checkout -f $1
     git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
     test -f ${patch} && (

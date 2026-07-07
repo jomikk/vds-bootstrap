@@ -7,9 +7,10 @@ kill-pg 5432
 
 {
   export repo=~/issue/19108/ent;
-  # export branch=origin/19108-ent-18;
-  export branch=d7629b25e7ade33545bc158ca9e6eda9bba52cd7;
-  export patch=${notes}/patch/task/19108-v-syntax-check.patch
+  export branch=origin/19108-ent-18;
+  # export branch=d7629b25e7ade33545bc158ca9e6eda9bba52cd7;
+  export patch=${notes}/patch/task/19108-v-syntax-check.patch;
+  export script=${notes}/bash/19108-v1-test.sh
 }
 
 env-pg ${repo}
@@ -22,6 +23,11 @@ start-pg
 # T1
 # psql-f ${notes}/sql-by-tasks/19108-c.sql
 
+# T2
+{
+  chmod +x ${script}
+  ${script}
+}
 
 cd ${home}
 ```

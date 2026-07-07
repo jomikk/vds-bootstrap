@@ -11,56 +11,57 @@ run_amcheck_or_stop() {
   set +e
 
   # Test 1
-  #  ${psql[@]} -c "select pg_sleep(10); select bt_index_check('${target}'::regclass, true);"
-  #  local rc=$?
-  #  set -e
-  #  if [[ "$rc" -ne 0 ]]; then
-  #    echo "AMCHECK FAILED during $1."
-  #    touch /tmp/stop
-  #    sleep 1
-  #    rm /tmp/stop /tmp/err
-  #    exit 1
-  #  fi
-
-  # Test 2
-  PGAPPNAME="test1234" \
-  ${psql[@]} -c "select pg_sleep(10); select bt_index_check('${target}'::regclass, true);" &
-
-  PSQL_PID=$!
-  echo "psql PID: $PSQL_PID"
-
-  # Ждём, пока бэкенд создастся
-  sleep 2
-
-  # Находим PID бэкенда по application_name
-  BACKEND_PID=$(${psql[@]} -t -c "
-    SELECT pid FROM pg_stat_activity WHERE application_name = 'test1234' AND pid <> pg_backend_pid();
-  " | xargs)
-
-  echo "Backend PID: $BACKEND_PID"
-
-  timeout --foreground --kill-after=5 15 \
-    gdb -p "$BACKEND_PID" \
-        -ex "set confirm off" \
-        -ex "add-symbol-file ${install}/lib/postgresql/amcheck.so" \
-        -ex "directory ${repo}/contrib/amcheck" \
-        -ex "break verify_nbtree.c:2809" \
-        -ex "continue" \
-        -ex "gcore ${repo}/../amcheck_core.dump" \
-        -ex "thread apply all bt full" \
-        -ex "quit || echo 'GDB exit by timeout...'"
-
-  wait $PSQL_PID
-  PSQL_EXIT_CODE=$?
-
+  # ${psql[@]} -c "select pg_sleep(10); select bt_index_check('${target}'::regclass, true);"
+  ${psql[@]} -c "select bt_index_check('${target}'::regclass, true);"
+  local rc=$?
   set -e
-  if [[ $PSQL_EXIT_CODE -ne 0 ]]; then
+  if [[ "$rc" -ne 0 ]]; then
     echo "AMCHECK FAILED during $1."
     touch /tmp/stop
     sleep 1
     rm /tmp/stop
     exit 1
   fi
+
+  # Test 2
+  # PGAPPNAME="test1234" \
+  # ${psql[@]} -c "select pg_sleep(10); select bt_index_check('${target}'::regclass, true);" &
+  #
+  # PSQL_PID=$!
+  # echo "psql PID: $PSQL_PID"
+  #
+  # # Ждём, пока бэкенд создастся
+  # sleep 2
+  #
+  # # Находим PID бэкенда по application_name
+  # BACKEND_PID=$(${psql[@]} -t -c "
+  #   SELECT pid FROM pg_stat_activity WHERE application_name = 'test1234' AND pid <> pg_backend_pid();
+  # " | xargs)
+  #
+  # echo "Backend PID: $BACKEND_PID"
+  #
+  # timeout --foreground --kill-after=5 15 \
+  #   gdb -p "$BACKEND_PID" \
+  #       -ex "set confirm off" \
+  #       -ex "add-symbol-file ${install}/lib/postgresql/amcheck.so" \
+  #       -ex "directory ${repo}/contrib/amcheck" \
+  #       -ex "break verify_nbtree.c:2809" \
+  #       -ex "continue" \
+  #       -ex "gcore ${repo}/../amcheck_core.dump" \
+  #       -ex "thread apply all bt full" \
+  #       -ex "quit || echo 'GDB exit by timeout...'"
+  #
+  # wait $PSQL_PID
+  # PSQL_EXIT_CODE=$?
+  #
+  # set -e
+  # if [[ $PSQL_EXIT_CODE -ne 0 ]]; then
+  #   echo "AMCHECK FAILED during $1."
+  #   touch /tmp/stop
+  #   sleep 1
+  #   rm /tmp/stop
+  #   exit 1
+  # fi
 }
 
 echo "Preparing schema."
@@ -78,6 +79,9 @@ as $$
 begin
     begin autonomous
       insert into atx_reindex_probe(k) values (1);
+      begin autonomous
+            insert into atx_reindex_probe(k) values (2);
+      end;
     end;
 end;
 $$;

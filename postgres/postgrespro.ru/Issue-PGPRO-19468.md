@@ -22,9 +22,10 @@ source ${notes}/bash/func-pg.sh
 
 {
   export repo=~/issue/19468/ent;
-  export branch=origin/ent-master;
-  # export branch=origin/ent-14;  # err -n 816 ... ERROR:  syntax error at or near "autonomous" LINE 3: begin autonomous 
-  # export branch=97f606d326c4a5c9f95457e50a3aab6e5e74e0ea;
+  # export branch=origin/ent-master;
+  # export branch=97f606d326c4a5c9f95457e50a3aab6e5e74e0ea;  
+
+  export branch=origin/19468-ent-master;
   export script=${notes}/bash/19468-v4-test2_pkey.sh;
 }
 

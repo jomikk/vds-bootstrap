@@ -11,7 +11,7 @@ CREATE [ UNIQUE ] INDEX [ CONCURRENTLY ] [ [ IF NOT EXISTS ] name ] ON [ ONLY ] 
 create_index = {
     # Корневое правило
     "stmt": [
-        ["CREATE", "unique", "INDEX", "concurrently", "naming", "ON", "only", "using", "(","brackets",")"]
+        ["CREATE", "unique", "INDEX", "concurrently", "naming", "ON", "only", "table_name", "using", "(", "column_element_list", ")",";","test_type", ";", "test_type", ";" ]
     ],
 
     "unique" : [
@@ -27,8 +27,7 @@ create_index = {
     ],
 
     "name" : [
-        ["index_1"],
-        ["index_2"],
+        ["orders_gidx"],
     ],
 
     "naming" :  [
@@ -40,8 +39,7 @@ create_index = {
     ],
 
     "table_name" : [
-        ["table_1"],
-        ["table_2"],
+        ["orders"],
     ],
 
     "method" : [
@@ -53,32 +51,33 @@ create_index = {
         [""], ["USING", "method"],
     ],
 
-    "brackets" : [
-        ["column_name", "collate_clause"],
+    "column_element_list": [
+        ["column_element"],
+        ["column_element", ",", "column_element_list"]
     ],
 
-    "column_name": [
-        ["id"],
-        ["name"],
-        ["created_at"],
-        ["updated_at"],
-        ["data"],
-        ["amount"]
+    "column_element" : [
+        ["column_name", "collate_clause", "opclass", "order", "nulls"],
     ],
 
-    "data_type": [
-        ["INTEGER"],
-        ["BIGINT"],
-        ["TEXT"],
-        ["VARCHAR", "(", "255", ")"],
-        ["DATE"],
-        ["TIMESTAMP"],
-        ["BOOLEAN"],
-        ["NUMERIC", "(", "10", ",", "2", ")"],
-        ["JSONB"]
+    "column_name" : [
+        ["order_id"],
     ],
 
-    "collate_clause": [
+    "test_type" : [
+        ["integer"],
+        ["bigint"],
+        ["text"],
+        ["varchar", "(", "255", ")"],
+        ["varchar", "(", "2", ")"],
+        ["date"],
+        ["timestamp"],
+        ["boolean"],
+        ["numeric", "(", "10", ",", "2", ")"],
+        ["jsonb"]
+    ],
+
+    "collate_clause" : [
         [""], ["COLLATE", "collation_name"]
     ],
 
@@ -86,6 +85,23 @@ create_index = {
         ["C"],
         ["POSIX"],
         ["UTF8"]
+    ],
+
+    "opclass" : [
+        [""]
+    ],
+
+    "order" : [
+        [""], ["ASC"], ["DESC"],
+    ],
+
+    "arg" : [
+        ["FIRST"],
+        ["LAST"],
+    ],
+
+    "nulls" : [
+        [""], ["NULLS", "arg"],
     ],
 }
 
