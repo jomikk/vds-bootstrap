@@ -81,10 +81,29 @@ cd ${repo}
 
 
 ```bash
+source ${notes}/bash/func-pg.sh
 
+{
+  export repo=~/merge;
+  export branch=origin/ent-master; 
+}
+env-pg ${repo}
 
+commit=$(git -C ${repo} rev-parse ${branch}~100);
+git-pg ${commit} 0
+# Количество коммитов, которые надо добавить из origin/master в HEAD или ${branch}
+git cherry -v HEAD origin/master | grep + | wc -l
 
+commit=$(git -C ${repo} rev-parse ${branch}~0);
+git-pg ${commit} 0
+# 
+git cherry -v ${branch}~100 origin/master | grep + | wc -l
 
+# Количество всех коммитов на ветке
+commit_count=$(git -C "${repo}" rev-list --count "${branch}")
+echo -e "\U1F5F8 commit_count : ${commit_count}"
+
+cd ${home}
 ```
 
 

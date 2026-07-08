@@ -22,12 +22,10 @@ git-info(){
 }
 
 git-pg() {
-  export action="${3:-4}"
-  cd ${repo} && (
-
     # $1 - Create a branch by cloning over SSH with the location set to .
     # $2 - Patch on current branch
-    export patch="${2:-empty.patch}"
+
+  cd ${repo} && (
     echo "repo : $(pwd)"
     hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
     hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
@@ -36,16 +34,12 @@ git-pg() {
         git clone ${hub1} . || git clone ${hub2} .
       )
     )
+    export action="${2:-3}"
     [[ ${action} > 0 ]] && git clean -dfxq
     [[ ${action} > 1 ]] && git reset --hard
     [[ ${action} > 2 ]] && git fetch --all
     git checkout -f $1
     git --no-pager log -n 5 --date=iso --pretty=format:"${log_msg}"
-    test -f ${patch} && (
-      git apply --check --allow-empty ${patch} && (
-        git apply --allow-empty ${patch} && echo "git apply ${patch}"
-      ) || exit 0
-    )
     mkdir -p ${build}
   )
 }
