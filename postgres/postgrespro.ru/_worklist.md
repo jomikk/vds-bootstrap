@@ -359,6 +359,14 @@ https://jira.postgrespro.ru/browse/PGPRO-19293
 
 [2026]
 
+#### PGPRO-19555 - GUC: поправить значения vacuum_failsafe_age и autovacuum_freeze_max_age после переноса в guc_parameters.dat
+[PGPRO-19555](https://jira.postgrespro.ru/browse/PGPRO-19555)
+> Ok, 2026-07-08, Issues-Other.md
+
+#### PGPRO-19370 - ent-master - после переконфигурирования получается дубликат PGLICDIR
+[PGPRO-19370](https://jira.postgrespro.ru/browse/PGPRO-19370)
+> Ok, 2026-07-08, Issues-Other.md
+
 #### PGPRO-18666 - Добавление новой (специальной) группы для GUCификации
 [PGPRO-18666](https://jira.postgrespro.ru/browse/PGPRO-18666)
 > Ok, 2026-06-29

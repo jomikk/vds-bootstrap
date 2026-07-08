@@ -1,20 +1,24 @@
 #!/bin/bash
 
 env-pg() {
+  # Корень ... ? ...
   export repo=$1;
   export build=${repo}/build;
   export install=${build}/install;
   export data=${install}/data;
+
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
+
+  export log_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+
   export home=$(pwd);
   mkdir -p ${repo};
 }
 
 git-info(){
   gitlog_count="${1:-5}"
-  tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
-  git --no-pager log -n ${gitlog_count} --date=iso --pretty=format:"${tpl_msg}"
+  git --no-pager log -n ${gitlog_count} --date=iso --pretty=format:"${log_msg}"
 }
 
 git-pg() {
@@ -24,7 +28,6 @@ git-pg() {
     # $1 - Create a branch by cloning over SSH with the location set to .
     # $2 - Patch on current branch
     export patch="${2:-empty.patch}"
-    tpl_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
     echo "repo : $(pwd)"
     hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
     hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
@@ -37,7 +40,7 @@ git-pg() {
     [[ ${action} > 1 ]] && git reset --hard
     [[ ${action} > 2 ]] && git fetch --all
     git checkout -f $1
-    git --no-pager log -n 5 --date=iso --pretty=format:"${tpl_msg}"
+    git --no-pager log -n 5 --date=iso --pretty=format:"${log_msg}"
     test -f ${patch} && (
       git apply --check --allow-empty ${patch} && (
         git apply --allow-empty ${patch} && echo "git apply ${patch}"
@@ -201,6 +204,22 @@ get-guc() {
               applied,
               error
         from pg_file_settings
+       where name = '${guc}';
+       "
+  echo "Get guc (by ${conf})"
+  sed -n "/^#\?${guc}/{=;p}" ${conf}
+  echo "stmt :"
+  ${install}/bin/psql --pset=pager=off -d postgres -c "${stmt}"
+}
+
+get-guc2() {
+  guc="${1:-"none"}"
+  stmt="
+      select 'current_setting' as method,
+             '${guc}' as name,
+             current_setting('${guc}') as value;
+      select *
+        from pg_settings
        where name = '${guc}';
        "
   echo "Get guc (by ${conf})"

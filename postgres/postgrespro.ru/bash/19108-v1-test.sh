@@ -14,7 +14,7 @@ echo "Valid index : $(wc -l < /tmp/test)"
 psql=("${install}/bin/psql" -X -v ON_ERROR_STOP=1 -d postgres)
 
 item=0
-head /tmp/test | while IFS=';' read -r index type1 type2; do
+cat /tmp/test | while IFS=';' read -r index type1 type2; do
   item=$((item + 1))
   echo -ne "\r  item : ${item}"
   ${psql[@]} <<SQL >/dev/null 2>&1
@@ -40,11 +40,13 @@ create table order_items (
 select * from order_items where order_id = 103::${type2};
 select * from orders where order_id = 103::${type1};
 SQL
-
+  result=$?
+  test ${result} -eq 0 && echo "${item} : ${index};${type1};${type2}" >> /tmp/ok
   test -n "$(coredumpctl --no-pager --since="2 minutes ago" 2>/dev/null)" && break;
 done
 
 echo
 echo
+echo "Stmt ok : $(wc -l < /tmp/ok)"
 coredumpctl --no-pager --since="2 minutes ago"
 

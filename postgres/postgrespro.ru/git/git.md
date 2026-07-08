@@ -1,4 +1,13 @@
 
+## Info
+
+```bash
+# Предыдущий коммит на ветке origin/19370-ent-master
+git rev-parse origin/19370-ent-master~1; 
+```
+
+
+
 Ветка ванилы в pgpro - origin/master
 
 ```bash
@@ -41,6 +50,67 @@ getconf GNU_LIBC_VERSION
 ```text
 A...B  =  разница между merge-base(A,B) и B
 ```
+
+
+## Metric space of source code (метрическое пространство исходного кода)
+
+```bash
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/merge;
+  export branch=origin/ent-master;
+  
+  export commit=$(git -C ${repo} rev-parse ${branch}~0);
+}
+
+env-pg ${repo}
+git-pg ${commit}
+ins-pg 5432
+
+init-pg
+start-pg
+
+psql-c "select * from pg_config;"
+
+cd ${repo}
+
+```
+
+
+```bash
+
+
+
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
