@@ -54,12 +54,22 @@ git-contrib(){
 }
 
 patch-pg() {
-  cd ${repo} && (
-    # $1 - Patch on current branch
-    export patch="${1:-empty.patch}"
+  # $1 - Patch on current branch
+#  cd ${repo} && (
+#    : >/tmp/empty.patch
+#    local patch="${1:-/tmp/empty.patch}"
+#    test -f ${patch} && (
+#      git apply --check --allow-empty ${patch} && (
+#        git apply --allow-empty ${patch} && echo "git apply ${patch}"
+#      ) || exit 0
+#    )
+#  )
+  local patch="${1:-/tmp/empty.patch}"
+  test -d ${repo} && (
+    : >/tmp/empty.patch
     test -f ${patch} && (
-      git apply --check --allow-empty ${patch} && (
-        git apply --allow-empty ${patch} && echo "git apply ${patch}"
+      git -C ${repo} apply --check --allow-empty ${patch} && (
+        git -C ${repo} apply --allow-empty ${patch} && echo "git apply ${patch}"
       ) || exit 0
     )
   )
