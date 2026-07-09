@@ -45,6 +45,7 @@ git-pg() {
       mkdir -p ${build}
     ) || echo "${checkout} is not verify"
   )
+    echo "home : ${home}"
   cd ${home}
 }
 
