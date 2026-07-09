@@ -36,6 +36,14 @@ cd-home(){
   test -d "${home}" && cd "${home}"
 }
 
+to(){
+    local directory="${!1:-$1}"
+    [[ -d "${directory}" ]] && cd "${directory}" && true || {
+        echo -e "Failed navigate to \U1F4C1 by : ${directory}" >&2
+        false
+    }
+}
+
 git-info(){
   gitlog_count=${1:-5}
   git --no-pager -C "${repo}" log -n ${gitlog_count} --date=iso --pretty=format:"${gitmsg}"
