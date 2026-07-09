@@ -1,5 +1,7 @@
 
 
+## PGPRO-19370
+
 ```bash
 echo "PGPRO-19370"
 
@@ -31,6 +33,8 @@ cat ${build}/src/common/license_int.h
 cd ${home}
 ```
 
+
+## PGPRO-19555
 
 ```bash
 echo "PGPRO-19555"
@@ -125,15 +129,6 @@ INT64CONST() как раз гарантирует, что получится к�
 ```
 
 
-
-
-
-
-
-
-
-
-
 GCC поддерживает компиляцию с несколькими стандартами языка -std=c99, -std=c17 ... 
 По умолчанию GCC использует не чистый стандарт, а его версию с расширениями (GNU extensions). 
 Для большинства версий GCC (кроме 15) это -std=gnu11, 
@@ -144,10 +139,75 @@ GCC поддерживает компиляцию с несколькими ст
 ключевое слово asm может быть недоступно, и компилятор выдаст ошибку.
 
 
+## PGPRO-19584
+
+```bash
+echo "PGPRO-19584"
+
+# Список правил UDP
+sudo nft -a list ruleset | grep "udp"
+
+# Запрет UDP
+sudo nft add table inet block_udp &
+wait
+sudo nft "add chain inet block_udp input { type filter hook input priority 0; policy accept; }" &
+wait
+sudo nft "add chain inet block_udp output { type filter hook output priority 0; policy accept; }" &
+wait
+sudo nft add rule inet block_udp input meta l4proto udp drop &
+wait
+sudo nft add rule inet block_udp output meta l4proto udp drop &
+wait
+
+# Посмотреть все правила таблицы inet block_udp с handles
+sudo nft -a list table inet block_udp
+```
+
+```bash
+echo "PGPRO-19584"
+
+sudo nft -a list table inet block_udp & 
+wait 
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/ent;
+  export branch=origin/19584-ent-17;
+  export commit=$(git -C ${repo} rev-parse ${branch}~0);
+  # Предыдущий коммит - дает воспроизведение проблемы. 
+  # export commit=$(git -C ${repo} rev-parse ${branch}~1); 
+}
+
+env-pg ${repo}
+git-pg ${commit} -
+ins-pg 5432
+init-pg
+start-pg
+set-guc "postmaster:enable_background_freezer:on" 2
+
+export tokens=(
+               'background freezer'
+               'trying another address for background freezer'
+               'could not send test message on socket for background freezer'
+              );
+log-pg2
+
+stop-pg
+cd ${home}
+```
+
+```bash
+echo "PGPRO-19584"
+
+# удалить всю таблицу со всеми созданными правилами целиком
+sudo nft delete table inet block_udp &
+wait
+```
 
 
-
-
+## ...
 
 
 

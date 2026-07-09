@@ -88,14 +88,15 @@ source ${notes}/bash/func-pg.sh
   export branch=origin/ent-master; 
 }
 env-pg ${repo}
+git-pg ${branch}
 
 commit=$(git -C ${repo} rev-parse ${branch}~100);
-git-pg ${commit} 0
+git-pg ${commit} -
 # Количество коммитов, которые надо добавить из origin/master в HEAD или ${branch}
 git cherry -v HEAD origin/master | grep + | wc -l
 
 commit=$(git -C ${repo} rev-parse ${branch}~0);
-git-pg ${commit} 0
+git-pg ${commit} -
 # 
 git cherry -v ${branch}~100 origin/master | grep + | wc -l
 

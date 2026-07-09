@@ -10,20 +10,20 @@ env-pg() {
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
 
-  export log_msg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
 
   export home=$(pwd);
   mkdir -p ${repo};
 }
 
 git-info(){
-  gitlog_count="${1:-5}"
-  git --no-pager log -n ${gitlog_count} --date=iso --pretty=format:"${log_msg}"
+  gitlog_count=${1:-5}
+  git --no-pager log -n ${gitlog_count} --date=iso --pretty=format:"${gitmsg}"
 }
 
 git-pg() {
-    # $1 - Create a branch by cloning over SSH with the location set to .
-    # $2 - Patch on current branch
+  # $1 - Switch branches or commits.
+  # $2 - Options of the additional action
 
   cd ${repo} && (
     echo "repo : $(pwd)"
@@ -34,14 +34,18 @@ git-pg() {
         git clone ${hub1} . || git clone ${hub2} .
       )
     )
-    export action="${2:-3}"
-    [[ ${action} > 0 ]] && git clean -dfxq
-    [[ ${action} > 1 ]] && git reset --hard
-    [[ ${action} > 2 ]] && git fetch --all
-    git checkout -f $1
-    git --no-pager log -n 5 --date=iso --pretty=format:"${log_msg}"
-    mkdir -p ${build}
+    local opts=${2:-'-crf'}
+    [[ "${opts}" =~ [cC] ]] && git clean -dfxq
+    [[ "${opts}" =~ [rR] ]] && git reset --hard
+    [[ "${opts}" =~ [fF] ]] && git fetch --all
+    local checkout=${1:-"origin/master"}
+    git rev-parse --verify "${checkout}" >/dev/null 2>&1 && (
+      git checkout -f "${checkout}"
+      git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+      mkdir -p ${build}
+    ) || echo "${checkout} is not verify"
   )
+  cd ${home}
 }
 
 git-contrib(){
@@ -273,6 +277,15 @@ log-pg(){
   done
 }
 
+log-pg2(){
+  logs=(
+    ${log}
+  );
 
+  for log_item in "${logs[@]}"; do
+    echo "log : ${log_item}"
+    for token in "${tokens[@]}"; do grep "${token}" ${log_item} | echo "${token} = $(wc -l)"; done
+  done
+}
 
 

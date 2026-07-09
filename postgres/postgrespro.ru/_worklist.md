@@ -135,6 +135,21 @@ ls -l /dev/null
 
 Вывод просто перенаправляется в /dev/null
 
+[4] 
+Что такое функция в Bash? И изходя из этого чего от них нельзя ожидать?
+Ответ: Функции в Bash - это то способ группировки команд для многократного использования,
+       позволяют структурировать скрипты, делать их читаемыми и уменьшать дублирование кода.
+       Нет явного определения аргументов.
+       Проверка существования/просмотр функции `declare -f my_func`
+       Удаление функции `unset -f my_func`
+
+[5]
+Что делает команда `git checkout <commit> <filename>`?
+Ответ `git checkout` имеет два основных режима работы:
+1. Switch branches, with git checkout <branch>
+2. Restore a different version of a file, for example with git checkout <commit> <filename> or git checkout <filename>
+
+
 Каляев Георгий Константинович
 Инженер по нагрузочному тестированию, Июль 2019 — апрель 2020 (10 месяцев)
 ? Анализировал Oracle через execution plan (был ли опыт ДБА?)
@@ -301,17 +316,12 @@ https://jira.postgrespro.ru/browse/IDEA-288
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
-
 https://jira.postgrespro.ru/browse/PGPRO-19293
 
 
 #### PGPRO-19468 - [ЦОКР (Казначейство)] Параллельное использование ATX с REINDEX CONCURRENTLY может привести к порче нового индекса
 [PGPRO-19468](https://jira.postgrespro.ru/browse/PGPRO-19468)
 > На 2026-07-01, найдено самое короткое воспроизведение - 19468-v4-test2_pkey.sh и получен кордамп.
-
-#### PGPRO-19108 - [gbtree] падение на select из таблицы при part_by_ref
-[PGPRO-19108](https://jira.postgrespro.ru/browse/PGPRO-19108)
-> 
 
 #### PGPRO-7219 - Снять ограничение 2^53 на максимальный размер 64-битного GUC.
 [PGPRO-7219](https://jira.postgrespro.ru/browse/PGPRO-7219)
@@ -358,6 +368,14 @@ https://jira.postgrespro.ru/browse/PGPRO-19293
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-19108 - [gbtree] падение на select из таблицы при part_by_ref
+[PGPRO-19108](https://jira.postgrespro.ru/browse/PGPRO-19108)
+> Ok, 2026-07-09
+
+#### PGPRO-19584 - Проверить сообщения в коде background freezer и поправить оформление
+[PGPRO-19584](https://jira.postgrespro.ru/browse/PGPRO-19584)
+> Ok, 2026-07-09, Issues-Other.md
 
 #### PGPRO-19555 - GUC: поправить значения vacuum_failsafe_age и autovacuum_freeze_max_age после переноса в guc_parameters.dat
 [PGPRO-19555](https://jira.postgrespro.ru/browse/PGPRO-19555)
