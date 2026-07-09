@@ -149,6 +149,10 @@ ls -l /dev/null
 1. Switch branches, with git checkout <branch>
 2. Restore a different version of a file, for example with git checkout <commit> <filename> or git checkout <filename>
 
+[6]
+Почему не нужен export и переменная x будет напечатана в : local x="value"; (echo "$x")
+Переменная видна в subshell и не нужен export local x="value"; (echo "$x")	✅ Да (через подстановку)
+
 
 Каляев Георгий Константинович
 Инженер по нагрузочному тестированию, Июль 2019 — апрель 2020 (10 месяцев)
