@@ -16,33 +16,18 @@ env-pg() {
   mkdir -p ${repo};
 }
 
-cd-repo(){
-  test -d "${repo}" && cd "${repo}"
-}
-
-cd-build(){
-  test -d "${build}" && cd "${build}"
-}
-
-cd-install(){
-  test -d "${install}" && cd "${install}"
-}
-
-cd-data(){
-  test -d "${data}" && cd "${data}"
-}
-
-cd-home(){
-  test -d "${home}" && cd "${home}"
-}
-
-to(){
+goto(){
     local directory="${!1:-$1}"
     [[ -d "${directory}" ]] && cd "${directory}" && true || {
         echo -e "Failed navigate to \U1F4C1 by : ${directory}" >&2
         false
     }
 }
+
+commit(){
+  local number_commit=${1:-0}
+  git -C ${repo} rev-parse ${branch}~${number_commit}
+};
 
 git-info(){
   gitlog_count=${1:-5}
@@ -53,7 +38,7 @@ git-pg() {
   # $1 - Switch branches or commits.
   # $2 - Options of the additional action
   # -------------------------------------------------------
-  cd-repo && (
+  goto repo && (
     echo "repo : $(pwd)"
     hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
     hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
@@ -73,7 +58,7 @@ git-pg() {
       mkdir -p ${build}
     ) || echo "${checkout} is not verify"
   )
-  cd-home
+  goto home
 }
 
 git-contrib(){
@@ -104,7 +89,7 @@ patch-pg() {
 
 ins-pg(){
   local port=${1:-5432}
-  cd-build && (
+  goto build && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
@@ -116,13 +101,13 @@ ins-pg(){
     echo "install ..."
     make -sj$(nproc) install-world-bin
   )
-  cd-home
+  goto home
 }
 
 ins-old-pg(){
   # ver 9.6.8
   local port=${1:-5432}
-  cd-build && (
+  goto build && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall \
@@ -149,12 +134,12 @@ ins-old-pg(){
     make -sj$(nproc)
     make -sj$(nproc) install
   )
-  cd-home
+  goto home
 }
 
 ins-m32-pg(){
   local port=${1:-5432}
-  cd-build && (
+  goto build && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
@@ -169,12 +154,12 @@ ins-m32-pg(){
     make -sj$(nproc) install-world-bin
     file ${install}/bin/initdb
   )
-  cd-home
+  goto home
 }
 
 ins-v-pg(){
   local port=${1:-5432}
-  cd-build && (
+  goto build && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
@@ -186,16 +171,17 @@ ins-v-pg(){
     echo "install ..."
     make -sj$(nproc) install-world-bin
   )
-  cd-home
+  goto home
 }
 
 init-pg(){
-  cd-install && ./bin/initdb -D ${data} -k 2> initdb.log
-  cd-home
+  goto install && ./bin/initdb -D ${data} -k 2> initdb.log
+  goto home
 }
 
 start-pg(){
-  ${install}/bin/pg_ctl start -D ${data} -l ${log}
+  goto install && ./bin/pg_ctl start -D ${data} -l ${log}
+  goto home
 #  pg_ctl_pid=$!;
 #  wait $pg_ctl_pid;
 #  echo "return: $?";
@@ -205,21 +191,25 @@ start-pg(){
 valg-pg(){
   export SRC=${repo}
   export BIN=${install}/bin
-  ${install}/bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+  goto install && ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+  goto home
 }
 
 stop-pg(){
-  ${install}/bin/pg_ctl stop -D ${data}
+  goto install && ./bin/pg_ctl stop -D ${data}
+  goto home
 }
 
 psql-c(){
   export port="${1:-"select 1;"}"
-  ${install}/bin/psql --pset=pager=off -d postgres -q -c "$1"
+  goto install && ./bin/psql --pset=pager=off -d postgres -q -c "$1"
+  goto home
 }
 
 psql-f(){
   export port="${1:-""}"
-  ${install}/bin/psql --pset=pager=off -d postgres -q -f "$1"
+  goto install && ./bin/psql --pset=pager=off -d postgres -q -f "$1"
+  goto home
 }
 
 kill-pg() {
@@ -250,7 +240,7 @@ get-guc() {
   echo "Get guc (by ${conf})"
   sed -n "/^#\?${guc}/{=;p}" ${conf}
   echo "stmt :"
-  ${install}/bin/psql --pset=pager=off -d postgres -c "${stmt}"
+  goto install && ./bin/psql --pset=pager=off -d postgres -c "${stmt}"
 }
 
 get-guc2() {
@@ -266,7 +256,7 @@ get-guc2() {
   echo "Get guc (by ${conf})"
   sed -n "/^#\?${guc}/{=;p}" ${conf}
   echo "stmt :"
-  ${install}/bin/psql --pset=pager=off -d postgres -c "${stmt}"
+  goto install && ./bin/psql --pset=pager=off -d postgres -c "${stmt}"
 }
 
 set-guc() {

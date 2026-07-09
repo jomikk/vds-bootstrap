@@ -90,19 +90,33 @@ source ${notes}/bash/func-pg.sh
 env-pg ${repo}
 git-pg ${branch}
 
-commit=$(git -C ${repo} rev-parse ${branch}~100);
-git-pg ${commit} -
-# Количество коммитов, которые надо добавить из origin/master в HEAD или ${branch}
+git-pg $(commit 100) -
+# Количество коммитов, которые надо добавить из origin/master в HEAD
+# или в коммит на который HEAD указывает 
 git -C ${repo} cherry -v HEAD origin/master | grep + | wc -l
 
-commit=$(git -C ${repo} rev-parse ${branch}~0);
-git-pg ${commit} -
-# 
+git-pg $(commit) -
+# Количество коммитов, которые надо добавить из origin/master в указанный коммит на ветке 
+# когда HEAD установлена на ветку или на последний коммит
 git -C ${repo} cherry -v ${branch}~100 origin/master | grep + | wc -l
 
 # Количество всех коммитов на ветке
 commit_count=$(git -C "${repo}" rev-list --count "${branch}")
 echo -e "\U1F5F8 commit_count : ${commit_count}"
+
+
+git-pg $(commit) -
+# Расхождение все время растет так как чем глубже в прошлое ent тем меньше коммитов ванильных в нем от текущего мастера
+# for (( i = 0; i < 200; i++ )); do
+#   echo "$i, $(git -C ${repo} cherry -v ${branch}~${i} origin/master | grep + | wc -l)"  
+# done
+
+# Расхождение будет иметь минимум равный 0 так как чем глубже в прошлое ваниллы 
+# тем ближе к точке которая последней влита в ent
+for (( i = 0; i < 4000; i+=40 )); do
+  echo "$i, $(git -C ${repo} cherry -v HEAD origin/master~${i} | grep + | wc -l)"
+done
+
 
 cd ${home}
 ```
