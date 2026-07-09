@@ -16,16 +16,36 @@ env-pg() {
   mkdir -p ${repo};
 }
 
+cd-repo(){
+  test -d "${repo}" && cd "${repo}"
+}
+
+cd-build(){
+  test -d "${build}" && cd "${build}"
+}
+
+cd-install(){
+  test -d "${install}" && cd "${install}"
+}
+
+cd-data(){
+  test -d "${data}" && cd "${data}"
+}
+
+cd-home(){
+  test -d "${home}" && cd "${home}"
+}
+
 git-info(){
   gitlog_count=${1:-5}
-  git --no-pager log -n ${gitlog_count} --date=iso --pretty=format:"${gitmsg}"
+  git --no-pager -C "${repo}" log -n ${gitlog_count} --date=iso --pretty=format:"${gitmsg}"
 }
 
 git-pg() {
   # $1 - Switch branches or commits.
   # $2 - Options of the additional action
-
-  cd ${repo} && (
+  # -------------------------------------------------------
+  cd-repo && (
     echo "repo : $(pwd)"
     hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
     hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
@@ -45,8 +65,7 @@ git-pg() {
       mkdir -p ${build}
     ) || echo "${checkout} is not verify"
   )
-    echo "home : ${home}"
-  cd ${home}
+  cd-home
 }
 
 git-contrib(){
@@ -65,36 +84,37 @@ patch-pg() {
 #    )
 #  )
   local patch="${1:-/tmp/empty.patch}"
-  test -d ${repo} && (
+  test -d "${repo}" && (
     : >/tmp/empty.patch
-    test -f ${patch} && (
-      git -C ${repo} apply --check --allow-empty ${patch} && (
-        git -C ${repo} apply --allow-empty ${patch} && echo "git apply ${patch}"
+    test -f "${patch}" && (
+      git -C ${repo} apply --check --allow-empty "${patch}" && (
+        git -C ${repo} apply --allow-empty "${patch}" && echo "git apply ${patch}"
       ) || exit 0
     )
   )
 }
 
 ins-pg(){
-  export port="${1:-5432}"
-  cd ${build} && (
+  local port=${1:-5432}
+  cd-build && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
     CPPFLAGS="-DTRACE_BGFREEZER=1" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
-      --prefix=${install} --with-pgport=${port} \
+      --prefix="${install}" --with-pgport="${port}" \
       --quiet
     echo "install ..."
     make -sj$(nproc) install-world-bin
   )
+  cd-home
 }
 
 ins-old-pg(){
   # ver 9.6.8
-  export port="${1:-5432}"
-  cd ${build} && (
+  local port=${1:-5432}
+  cd-build && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall \
@@ -114,18 +134,19 @@ ins-old-pg(){
             -Wno-format-truncation" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
-      --prefix=${install} --with-pgport=${port} \
+      --prefix="${install}" --with-pgport="${port}" \
       --quiet
     echo "install ..."
     # В старых версиях (на ent-9.6.8, для pgpro-upgrade), что то требует сначала all и только потом install
     make -sj$(nproc)
     make -sj$(nproc) install
   )
+  cd-home
 }
 
 ins-m32-pg(){
-  export port="${1:-5432}"
-  cd ${build} && (
+  local port=${1:-5432}
+  cd-build && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     # ELF 32-bit LSB executable, Intel i386, version 1 (SYSV)
@@ -134,32 +155,35 @@ ins-m32-pg(){
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
       --without-readline --without-zlib --without-icu \
-      --prefix=${install} --with-pgport=${port} \
+      --prefix="${install}" --with-pgport="${port}" \
       --quiet
     echo "install ..."
     make -sj$(nproc) install-world-bin
     file ${install}/bin/initdb
   )
+  cd-home
 }
 
 ins-v-pg(){
-  export port="${1:-5432}"
-  cd ${build} && (
+  local port=${1:-5432}
+  cd-build && (
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
     CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
-      --prefix=${install} --with-pgport=${port} \
+      --prefix="${install}" --with-pgport="${port}" \
       --quiet
     echo "install ..."
     make -sj$(nproc) install-world-bin
   )
+  cd-home
 }
 
 init-pg(){
-  ${install}/bin/initdb -D ${data} -k 2> ${install}/initdb.log
+  cd-install && ./bin/initdb -D ${data} -k 2> initdb.log
+  cd-home
 }
 
 start-pg(){
