@@ -148,14 +148,44 @@ env-pg ${repo}
 commit_count=$(git -C "${repo}" rev-list --count "${branch}")
 echo -e "\U1F5F8 commit_count : ${commit_count}"
 
+# на утро 2026-07-10 - 🗸 commit_count : 79605
 ```
 
 
+```bash
+for (( c = 0; c < 5000; c += 1 )); do
+    # 1. Вычисляем w = floor((sqrt(8c + 1) - 1) / 2)
+    # Используем bc для вычислений с плавающей точкой и целочисленного корня
+    w=$(echo "scale=0; (sqrt(8*$c + 1) - 1) / 2" | bc -l | cut -d. -f1)
+    # 2. t = c - w*(w+1)/2
+    t=$((c - w * (w + 1) / 2))
+    # 3. Получаем x и y
+    y=$t
+    x=$((w - t))
+    echo "c=$c -> x=$x, y=$y"
+    # Дальше — ваш расчёт diff для этой пары (x, y)
+done
+```
+
+```bash
+# Копирование файла pgpro-build.sh с хоста на ВМ
+sshpass -p 'packer' scp ${notes}/git/diff-cherry.sh packer@10.5.56.57:~/upload
+sshpass -p 'packer' scp ${notes}/bash/func-pg.sh packer@10.5.56.57:~/upload
+
+# Делаем файл pgpro-build.sh на ВМ исполняемым 
+sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/diff-cherry.sh; chmod +x ~/upload/func-pg.sh; ls -la ~/upload;"
+```
 
 
+```bash
+# Новая сессия:
+tmux new-session -d -s jmk
+tmux new-session -s jmk
 
-
-
+# Подключится к сессии:
+tmux attach -t <имя>
+tmux a -t <имя>
+```
 
 
 

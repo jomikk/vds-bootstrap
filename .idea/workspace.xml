@@ -19,8 +19,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/git/diff-cherry-plots.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/git/diff-cherry-plots-online.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/git/diff-cherry.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/git/diff-cherry-plots.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/git/diff-cherry-plots.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/git/git.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/git/git.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -74,6 +76,8 @@
     "Python.Task-PGPRO-14980.executor": "Run",
     "Python.diff-cherry-2D.executor": "Run",
     "Python.diff-cherry-3D.executor": "Run",
+    "Python.diff-cherry-plots-online.executor": "Run",
+    "Python.diff-cherry-plots.executor": "Run",
     "Python.issue-19063.executor": "Run",
     "Python.issue-19108.executor": "Run",
     "Python.issue-19190.executor": "Run",
@@ -152,6 +156,28 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
+    <configuration name="diff-cherry-plots-online" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="notes-by" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/postgres/postgrespro.ru/git" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/git/diff-cherry-plots-online.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
     <configuration name="diff-cherry-plots" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="notes-by" />
       <option name="ENV_FILES" value="" />
@@ -218,28 +244,6 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="issue-new-0001" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
-      <module name="notes-by" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python" />
-      <option name="IS_MODULE_SDK" value="true" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-new-0001.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
     <configuration name="python ${notes}/Task-PGPRO-14980.py" type="PythonConfigurationType" factoryName="Python" temporary="true">
       <module name="notes-by" />
       <option name="ENV_FILES" value="" />
@@ -287,10 +291,10 @@
     <recent_temporary>
       <list>
         <item itemvalue="Python.diff-cherry-plots" />
+        <item itemvalue="Python.diff-cherry-plots-online" />
         <item itemvalue="Python.diff-cherry-2D" />
         <item itemvalue="Python.issue-19108" />
         <item itemvalue="Python.issue-19190" />
-        <item itemvalue="Python.issue-new-0001" />
       </list>
     </recent_temporary>
   </component>
@@ -596,7 +600,7 @@
       <workItem from="1783408845059" duration="16284000" />
       <workItem from="1783492821458" duration="22257000" />
       <workItem from="1783579845543" duration="30068000" />
-      <workItem from="1783660711058" duration="7501000" />
+      <workItem from="1783660711058" duration="14427000" />
     </task>
     <servers />
   </component>
