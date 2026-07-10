@@ -106,6 +106,7 @@ echo -e "\U1F5F8 commit_count : ${commit_count}"
 
 
 git-pg $(commit) -
+
 # Расхождение все время растет так как чем глубже в прошлое ent тем меньше коммитов ванильных в нем от текущего мастера
 # for (( i = 0; i < 200; i++ )); do
 #   echo "$i, $(git -C ${repo} cherry -v ${branch}~${i} origin/master | grep + | wc -l)"  
@@ -113,10 +114,19 @@ git-pg $(commit) -
 
 # Расхождение будет иметь минимум равный 0 так как чем глубже в прошлое ваниллы 
 # тем ближе к точке которая последней влита в ent
-for (( i = 0; i < 4000; i+=40 )); do
-  echo "$i, $(git -C ${repo} cherry -v HEAD origin/master~${i} | grep + | wc -l)"
-done
+# for (( i = 0; i < 4000; i+=40 )); do
+#   echo "$i, $(git -C ${repo} cherry -v HEAD origin/master~${i} | grep + | wc -l)"
+# done
 
+: >/tmp/cherry3D.txt
+for (( ent = 0; ent < 5000; ent+=5 )); do
+  for (( vanilla = 0; vanilla < 5000; vanilla+=40 )); do
+    diff=$(git -C ${repo} cherry -v ${branch}~${ent} origin/master~${vanilla} | grep + | wc -l)
+    {
+      echo "${ent} ${vanilla} ${diff}"
+    } | tee -a ${notes}/git/diff-cherry-3D-1000000point.txt
+  done
+done
 
 cd ${home}
 ```
@@ -125,8 +135,20 @@ cd ${home}
 
 
 
+```bash
+source ${notes}/bash/func-pg.sh
 
+{
+  export repo=~/merge;
+  export branch=origin/ent-master; 
+}
+env-pg ${repo}
 
+# Количество всех коммитов на ветке
+commit_count=$(git -C "${repo}" rev-list --count "${branch}")
+echo -e "\U1F5F8 commit_count : ${commit_count}"
+
+```
 
 
 
