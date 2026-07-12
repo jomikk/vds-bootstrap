@@ -321,7 +321,18 @@ user    6m3.084s
 sys     11m29.191s
 ```
 
+```sql
 
+select * from commits m left join commits v on m.patch = v.patch
+where m.commit_branch = 'origin/ent-master'
+and v.commit_branch = 'origin/master'
+and m.commit_date < v.commit_date
+order by v.commit_date desc;
+
+select * from commits v
+ where v.commit_date > '2026-07-03 07:49:57.000000 +00:00'::timestamp
+   and v.commit_branch = 'origin/master'
+```
 
 
 
