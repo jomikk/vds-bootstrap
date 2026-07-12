@@ -212,6 +212,13 @@ psql-f(){
   goto home
 }
 
+psql-h(){
+  # for heredoc
+  export port="${1:-"select 1;"}"
+  goto install && ./bin/psql --pset=pager=off -d postgres -q
+  goto home
+}
+
 kill-pg() {
   export port="${1:-5432}"
   pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')

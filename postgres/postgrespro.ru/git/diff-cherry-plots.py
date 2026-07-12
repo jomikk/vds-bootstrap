@@ -10,7 +10,7 @@ from scipy.interpolate import griddata
 # comments	Символ комментария	comments='#'
 # usecols	Загрузить только определённые столбцы	usecols=(0, 2) (только 0 и 2)
 # dtype	Тип данных	dtype=np.int32
-data = np.loadtxt('/tmp/diff-cherry-3D.txt', delimiter = ' ', comments = '#', skiprows = 12)
+data = np.loadtxt(f"/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/git/diff-cherry.txt", delimiter = ' ', comments = '#', skiprows = 12)
 
 # 2. Разделение на столбцы
 ent = data[:, 0]
@@ -22,15 +22,17 @@ diff = data[:, 2]
 fig, ax = plt.subplots(figsize=(10, 8))
 
 # Создание регулярной сетки для интерполяции
-xi = np.linspace(ent.min(), ent.max(), 400)
-yi = np.linspace(vanilla.min(), vanilla.max(), 400)
+xi = np.linspace(0, 150, 400)
+yi = np.linspace(0, 150, 400)
+# xi = np.linspace(ent.min(), ent.max(), 400)
+# yi = np.linspace(vanilla.min(), vanilla.max(), 400)
 xi, yi = np.meshgrid(xi, yi)
 
 # Интерполяция z на сетку
 zi = griddata((ent, vanilla), diff, (xi, yi), method='cubic')
 
 # Основные линии уровня
-contour = plt.contour(xi, yi, zi, levels=60, colors='black', linewidths=1)
+contour = plt.contour(xi, yi, zi, levels=10, colors='black', linewidths=1)
 
 # Подписи значений на линиях
 plt.clabel(contour, inline=True, fontsize=9, fmt='%d')

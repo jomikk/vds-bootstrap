@@ -167,6 +167,11 @@ for (( c = 0; c < 5000; c += 1 )); do
 done
 ```
 
+
+```bash
+sshpass -p 'packer' ssh packer@10.5.56.57
+```
+
 ```bash
 # Копирование файла pgpro-build.sh с хоста на ВМ
 sshpass -p 'packer' scp ${notes}/git/diff-cherry.sh packer@10.5.56.57:~/upload
@@ -175,6 +180,12 @@ sshpass -p 'packer' scp ${notes}/bash/func-pg.sh packer@10.5.56.57:~/upload
 # Делаем файл pgpro-build.sh на ВМ исполняемым 
 sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/diff-cherry.sh; chmod +x ~/upload/func-pg.sh; ls -la ~/upload;"
 ```
+
+```bash
+# Копирование файла с ВМ на хост
+sshpass -p 'packer' scp packer@10.5.56.57:~/upload/diff-cherry.txt ${notes}/git/
+```
+
 
 
 ```bash
@@ -187,12 +198,153 @@ tmux attach -t <имя>
 tmux a -t <имя>
 ```
 
+```text
+Да, абсолютно верно! Git не хранит patch ID в репозитории. 
+Он вычисляет его на лету каждый раз, когда это нужно 
+(например, при выполнении команд git cherry, git patch-id или при сравнении веток).
+```
+
+```bash
+# Общее количество коммитов во всём репозитории, включая все ветки, все теги и все удалённые ветки.
+git -C ${repo} rev-list --all | wc -l
+
+# Список всех Hash коммитов во всём репозитории, включая все ветки, все теги и все удалённые ветки.
+git -C ${repo} rev-list --all
+
+# Список всех Hash коммитов конкретной ветки
+git -C ${repo} rev-list ${branch}
+
+# Количество всех Hash коммитов конкретной ветки
+git -C ${repo} rev-list --count ${branch}
+
+
+# Команда diff | patch-id конкретного Hash коммита (может быть не единичное значение, нулевые коммиты)
+git --no-pager -C "${repo}" show ${hash} | git -C ${repo} patch-id
+
+```
+
+
+
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/ent-master; 
+}
+env-pg ${repo}
+git-pg ${branch}
+
+git -C ${repo} rev-list ${branch} | while read hash; do
+  echo
+  echo "frame patch-id ------------------------  -------------------"
+  echo "hash : ${hash}"
+  echo "patch-id, hash : "
+  git --no-pager -C "${repo}" show ${hash} | git -C ${repo} patch-id | 
+  echo "info : "
+  git --no-pager -C "${repo}" log ${hash} -n 1 --date=iso --pretty=format:"${gitmsg}" 
+  echo "---------------------------------------  -------------------"
+done
+```
+
+
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/ent-master;
+}
+env-pg ${repo}
+stop-pg
+git-pg ${branch}
+ins-pg
+init-pg
+start-pg
+
+time {
+  psql-h <<SQL
+create table commits (
+    commit_branch text not null,
+    commit_hash text not null,
+    commit_date timestamp with time zone,
+    commit_author text,
+    commit_info text,
+    patch text,
+    hash text
+);
+
+create index idx_commit_branch on commits (commit_branch);
+create index idx_commit_date on commits (commit_date);
+create index idx_patch on commits (patch);
+SQL
+}
+
+
+for commit_branch in 'origin/ent-master' 'origin/master'; do
+  count=$(git -C ${repo} rev-list --count ${commit_branch})
+  time {
+  echo "commit_branch : ${commit_branch}"
+  git -C ${repo} rev-list ${commit_branch} | while read commit_hash; do
+    commit_date="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%cd")"
+    commit_author="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%an")"
+    commit_info="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%s")"
+    git --no-pager -C "${repo}" show ${commit_hash} | git -C ${repo} patch-id | while read patch hash; do
+      # output : patch-id, commit_hash
+      stmt="
+            insert into commits (commit_branch, commit_hash, commit_date, commit_author, commit_info, patch, hash ) 
+            values ('${commit_branch}','${commit_hash}','${commit_date}','${commit_author//\'/\'\'}','${commit_info//\'/\'\'}','${patch}','${hash}');
+           "
+      # echo "stmt : ${stmt}"
+      psql-c "${stmt}"
+    done
+    count=$((count - 1))
+    echo -ne "\rto do list : ${count}"
+    # [[ ${count} -gt 25 ]] && break
+  done
+  }
+done
+```
+
+```text
+commit_branch : origin/ent-master
+to do list : 00000
+real    25m55.043s
+user    8m3.564s
+sys     14m7.190s
+commit_branch : origin/master
+to do list : 00000
+real    20m26.074s
+user    6m3.084s
+sys     11m29.191s
+```
 
 
 
 
 
+```text
+можете отправить процессу тот же сигнал, что и Ctrl+Z, используя команду kill с сигналом SIGTSTP (или его номером 20).
+kill -TSTP <PID>
 
+# 1. Запускаем долгий процесс
+{ while true; do echo "look : $(date)"; sleep 5; done; } &
+
+# 2. Находим PID
+pid=$!
+
+# 3. Приостанавливаем (как Ctrl+Z)
+kill -TSTP "$pid"
+
+# 4. Проверяем состояние
+ps -o pid,stat,cmd -p "$pid"
+# STAT: T (остановлен)
+
+# 5. Возобновляем (как fg/bg)
+kill -CONT "$pid"
+```
 
 
 

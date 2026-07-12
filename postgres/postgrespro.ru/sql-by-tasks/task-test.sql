@@ -2984,4 +2984,26 @@ $$;
 
 begin; select atx_probe_insert(); select pg_sleep(5/1000.0); rollback;
 
-reindex index concurrently
+reindex index concurrently;
+
+
+select count(*) from commits;
+
+select * from commits;
+
+
+select hash, count(*) from commits group by hash having count(*) > 1;
+
+
+create index idx_commits_hash on commits (commit_hash);
+
+
+select * from commits m left join commits v on m.patch = v.patch
+where m.commit_branch = 'origin/ent-master'
+and v.commit_branch = 'origin/master'
+and m.commit_date < v.commit_date
+order by v.commit_date desc;
+
+select * from commits v
+ where v.commit_date > '2026-07-03 07:49:57.000000 +00:00'::timestamp
+   and v.commit_branch = 'origin/master'
