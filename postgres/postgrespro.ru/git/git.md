@@ -68,8 +68,7 @@ kill-pg 5432
 
 env-pg ${repo}
 git-pg ${commit}
-ins-pg 5432
-
+ins-pg
 init-pg
 start-pg
 
@@ -704,6 +703,24 @@ source ${notes}/bash/func-pg.sh
   export branch=origin/ent-master;
 }
 env-pg ${repo}
+git-pg 'origin/master'
+
+# сбросил HEAD и текущую ветку до origin/master
+git -C "${repo}" reset --hard origin/master
+# сбросил HEAD и текущую ветку до origin/ent-master
+git -C "${repo}" reset --hard origin/ent-master
+# Удалить конкретные, локальные ветки
+git -C "${repo}" branch -D var-1 var-2 patch-base
+
+# Найти нужный коммит в reflog
+git -C "${repo}" reflog
+# Вернуться к нему
+git -C "${repo}" reset --hard HEAD@{n}
+
+# Сначала отменить предыдущую операцию
+git -C "${repo}" am --abort
+# Теперь можно применить новый патч
+git -C "${repo}" am ${notes}/patch/metrics/0002-first-variant-van.patch
 
 # Патчи, переделанных под ванильный мастер.
 git -C "${repo}" checkout -b patch-base 8e2acda
@@ -717,6 +734,35 @@ git -C "${repo}" am ${notes}/patch/metrics/0001-second-variant-van.patch
 
 ```
 
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/ent-master;
+  export patch1=${notes}/patch/metrics/0002-first-variant-van.patch
+  export patch2=${notes}/patch/metrics/0001-second-variant-van.patch
+}
+env-pg ${repo}
+
+git -C "${repo}" checkout -b patch-base 8e2acda
+git-log
+
+git -C "${repo}" checkout -b var-1 8e2acda && (
+  git-apply ${patch1} && (
+    git -C "${repo}" add -A && git -C "${repo}" commit -am  "Test commit by $(basename ${patch1})"
+    git-log
+  )
+)
+  
+git -C "${repo}" checkout -b var-2 8e2acda && (
+  git-apply ${patch2} && (
+    git -C "${repo}" add -A && git -C "${repo}" commit -am  "Test commit by $(basename ${patch2})"
+    git-log
+  )
+)
+
+```
 
 ```bash
 home=$(pwd)
@@ -724,7 +770,7 @@ home=$(pwd)
 # https://github.com/Etamin/TSED
 tsed=~/repo/github.com/Etamin/TSED
 mkdir -p ${tsed}
-cd ~/repo
+cd ${tsed}
 hub1='git@github.com:Etamin/TSED.git'
 hub2='https://github.com/Etamin/TSED.git'
 (ls -A . 1>/dev/null 2>&1) && (
@@ -734,18 +780,109 @@ hub2='https://github.com/Etamin/TSED.git'
 )
 
 cd ${home}
-echo ".venv/" >> ./../../.gitignore
+echo ".venv/" >> ./../../../.gitignore
+```
+
+```bash
+tsed=~/repo/github.com/Etamin/TSED
+{
+  echo "python venv, pwd : $(pwd)";
+  python -m venv .venv;
+  source .venv/bin/activate;
+  pip install -r ${tsed}/requirements.txt; 
+}
+```
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/master;
+}
+env-pg ${repo}
+
+git -C "${repo}" checkout patch-base
+git-log
+
+git -C "${repo}" checkout var-1
+git-log
+
+git -C "${repo}" checkout var-2
+git-log
+
+```
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/master;
+}
+env-pg ${repo}
+
+hash1='77a2bdc79d96a3c670b9f62d1c3704c30794dce1'
+hash2='8e2acda2b098bf53120721e16a7b1055c4e5b3a6'
+
+# Список измененнных файлов.
+git --no-pager -C "${repo}" show --name-only --format="" "${hash1}"
+
+file='src/backend/access/heap/vacuumlazy.c'
+
+# Временные файлы для diff'ов
+# code1=$(mktemp)
+# code2=$(mktemp)
+
+# git -C "${repo}" show "${commit_hash}:${file}"
+code1="$(git -C "${repo}" show "${hash1}:${file}")"
+code2="$(git -C "${repo}" show "${hash2}:${file}")"
+
+# Активируем виртуальное окружение
+source .venv/bin/activate
+
+# Указываем путь к TSED
+tsed_path=~/repo/github.com/Etamin/TSED
+
+python3 <<PYTHON
+import sys
+sys.path.insert(0, "${tsed_path}")
+
+import TSED
+
+code1 = """${code1}"""
+code2 = """${code2}"""
+
+# Вычисляем TSED
+ts_score = TSED.Calculate("C", code1, code2, 1.0, 0.8, 1.0)
+print(f"TSED score: {ts_score}")
+PYTHON
+
+
+```
+
+# Перейти в папку TSED
+cd ~/repo/github.com/Etamin/TSED
+
+# Установить в режиме разработки (editable install)
+pip install -e .
+
+# Или просто установить
+pip install .
+
+```bash
+tsed=~/repo/github.com/Etamin/TSED
+cat ${tsed}/requirements.txt
 ```
 
 
 
 
+# Найти нужный коммит в reflog
+git -C "${repo}" reflog
 
-
-
-
-
-
+# Вернуться к нему
+git -C "${repo}" reset --hard HEAD@{n}
 
 
 

@@ -10,8 +10,8 @@ env-pg() {
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
 
-  # export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
-  export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n"
+  export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  # export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n"
 
   export home=$(pwd);
   mkdir -p ${repo};
@@ -69,6 +69,16 @@ git-pg() {
 
 git-contrib(){
   echo "none git-contrib"
+}
+
+git-apply() {
+  local patch="${1:-/tmp/empty.patch}"
+  : >/tmp/empty.patch
+  test -f "${patch}" && (
+    git -C ${repo} apply --check --allow-empty "${patch}" && (
+      git -C ${repo} apply --allow-empty "${patch}" && echo "git apply ${patch}"
+    )
+  )
 }
 
 patch-pg() {
