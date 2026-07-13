@@ -10,7 +10,8 @@ env-pg() {
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
 
-  export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  # export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n"
 
   export home=$(pwd);
   mkdir -p ${repo};
@@ -24,12 +25,17 @@ goto(){
     }
 }
 
-commit(){
-  local number_commit=${1:-0}
-  git -C ${repo} rev-parse ${branch}~${number_commit}
+commit-number(){
+  local n=${1:-0}
+  git --no-pager -C ${repo} rev-parse ${branch}~${n}
 };
 
-git-info(){
+commit-diff(){
+  local commit_hash=${1:-$(commit-number)}
+  git --no-pager -C "${repo}" show ${commit_hash}
+}
+
+git-log(){
   gitlog_count=${1:-5}
   git --no-pager -C "${repo}" log -n ${gitlog_count} --date=iso --pretty=format:"${gitmsg}"
 }

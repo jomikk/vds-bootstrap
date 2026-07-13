@@ -925,6 +925,8 @@ curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/nektos/ac
     act --list
     ```
     
-
+[13]
+This is an internal inconsistency rather than a user-facing bug.
+Это внутреннее несоответствие, а не ошибка, видимая пользователю.
 
 

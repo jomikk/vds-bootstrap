@@ -335,6 +335,91 @@ select * from commits v
 ```
 
 
+```text
+
+       <rev>^[<n>], e.g. HEAD^, v1.5.1^0
+           A suffix ^ to a revision parameter means the first parent of that commit object.  ^<n> means the <n>th parent (i.e.  <rev>^ is
+           equivalent to <rev>^1). As a special rule, <rev>^0 means the commit itself and is used when <rev> is the object name of a tag
+           object that refers to a commit object.
+
+       <rev>~[<n>], e.g. HEAD~, master~3
+           A suffix ~ to a revision parameter means the first parent of that commit object. A suffix ~<n> to a revision parameter means the
+           commit object that is the <n>th generation ancestor of the named commit object, following only the first parents. I.e.  <rev>~3
+           is equivalent to <rev>^^^ which is equivalent to <rev>^1^1^1. See below for an illustration of the usage of this form.
+
+NAME
+       git-rev-parse - Pick out and massage parameters
+
+SYNOPSIS
+       git rev-parse [<options>] <arg>...
+
+DESCRIPTION
+       Many Git porcelainish commands take a mixture of flags (i.e. parameters that begin with a dash -) and parameters meant for the
+       underlying git rev-list command they use internally and flags and parameters for the other commands they use downstream of git
+       rev-list. The primary purpose of this command is to allow calling programs to distinguish between them. There are a few other
+       operation modes that have nothing to do with the above "help parse command line options".
+
+       Unless otherwise specified, most of the options and operation modes require you to run this command inside a git repository or a
+       working tree that is under the control of a git repository, and will give you a fatal error otherwise.
+
+
+       Here is an illustration, by Jon Loeliger. Both commit nodes B and C are parents of commit node A. Parent commits are ordered
+       left-to-right.
+
+           G   H   I   J
+            \ /     \ /
+             D   E   F
+              \  |  / \
+               \ | /   |
+                \|/    |
+                 B     C
+                  \   /
+                   \ /
+                    A
+
+           A =      = A^0
+           B = A^   = A^1     = A~1
+           C =      = A^2
+           D = A^^  = A^1^1   = A~2
+           E = B^2  = A^^2
+           F = B^3  = A^^3x
+           G = A^^^ = A^1^1^1 = A~3
+           H = D^2  = B^^2    = A^^^2  = A~2^2
+           I = F^   = B^3^    = A^^3^
+           J = F^2  = B^3^2   = A^^3^2
+
+```
+
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/ent-master;
+}
+env-pg ${repo}
+start-pg
+
+commit-diff
+```
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/ent-master;
+}
+env-pg ${repo}
+start-pg
+
+git-log 20
+
+for i in {0..10}; do git --no-pager -C "${repo}" show 64b0e195afaa83470c5bca741e25be760d7662b6~$i | head --lines=2; done
+for i in {0..10}; do git --no-pager -C "${repo}" show df59a1f10dfe8126380ab1eeebe9fcbe48dac3a2~$i | head --lines=2; done
+
+```
 
 ```text
 можете отправить процессу тот же сигнал, что и Ctrl+Z, используя команду kill с сигналом SIGTSTP (или его номером 20).
@@ -356,6 +441,287 @@ ps -o pid,stat,cmd -p "$pid"
 # 5. Возобновляем (как fg/bg)
 kill -CONT "$pid"
 ```
+
+
+```text
+Как объяснить разницу в происходящем от git log на ветке и то что от коммита 
+ 64b0e195afaa83470c5bca741e25be760d7662b6~$i не попадаю во все последующие, 
+такое же поведение и при ${branch}~$i и требуется изыскивать ещи и от df59a1f10dfe8126380ab1eeebe9fcbe48dac3a2~$i
+и т.д. почему нет движение по ветке и совпадения с гит логом
+$ git-log 20
+64b0e195afaa83470c5bca741e25be760d7662b6 +X <----
+   --> commit date: 2026-07-10 12:31:14 +0700, author date: 2026-06-19 15:54:19 +0700
+
+ce8a4749f6fc3a457e2b3ed33ac5b78643315195 +X
+   --> commit date: 2026-07-10 12:31:04 +0700, author date: 2026-04-13 11:05:29 +0700
+
+565d9b0e624829f3f457ea7c44bc5cd449838386 +X
+   --> commit date: 2026-07-09 18:07:03 +0300, author date: 2026-07-09 18:07:03 +0300
+
+df59a1f10dfe8126380ab1eeebe9fcbe48dac3a2 +X+X <----
+   --> commit date: 2026-07-09 17:40:58 +0300, author date: 2026-07-01 17:46:14 +0300
+
+3d5daf90e33abb7aed12e06b936b9d2be9318200 +X
+   --> commit date: 2026-07-09 09:54:28 +0300, author date: 2026-07-09 09:54:28 +0300
+
+e11a896958e2497640342d09595e65437441ec8a +X
+   --> commit date: 2026-07-09 09:54:05 +0300, author date: 2026-07-09 09:54:05 +0300
+
+660e6f02d1a10291a73cde24d792909082b033e0 +X+X 
+   --> commit date: 2026-07-09 09:51:50 +0300, author date: 2026-07-09 09:51:50 +0300
+
+2d89a64ce775370ea4df6a6740cd72775f4c1e8a +X+X 
+   --> commit date: 2026-07-09 09:45:50 +0300, author date: 2026-07-06 11:02:05 +0300
+
+3484cf89c007d39beaaf4e990488fbe7483967d4
+   --> commit date: 2026-07-08 12:52:07 +0300, author date: 2026-06-26 12:16:44 +0300
+
+1f9ad08102191b5392338c9273a2be1ce6bb3b1a
+   --> commit date: 2026-07-07 13:11:00 +0300, author date: 2026-07-07 13:11:00 +0300
+
+1c33e467c904bc84f19f4c36dc9c1a66001d0294
+   --> commit date: 2026-07-07 13:10:48 +0300, author date: 2026-07-07 13:10:48 +0300
+
+6b21491920f0f38781c0c74d9f82f67bb9782d32
+   --> commit date: 2026-07-07 13:09:23 +0300, author date: 2026-07-07 13:09:23 +0300
+
+26f880fb833aa9ce204fdebc981405e49b1ea66a
+   --> commit date: 2026-07-07 13:09:11 +0300, author date: 2026-07-07 13:09:11 +0300
+
+7c09d3f0bc0387cf4433040e47fe8125081c49f9
+   --> commit date: 2026-07-07 13:04:58 +0300, author date: 2026-07-07 13:04:58 +0300
+
+ebf0c9b0b73566e6185a57ddc1f15df8d1a99cf4 +X
+   --> commit date: 2026-07-06 15:04:17 +0300, author date: 2026-07-06 15:04:17 +0300
+
+2552da48f14367f09762b2efb88e227daf260d0e +X
+   --> commit date: 2026-07-06 15:04:16 +0300, author date: 2026-07-06 15:04:16 +0300
+
+80adf855e2504ace4bb2eb6c83519f14f6016407 +X+X 
+   --> commit date: 2026-07-06 11:00:18 +0300, author date: 2026-07-06 11:00:18 +0300
+
+978bdd04b8072a90a4337a50cefe2db79556bde9 +X
+   --> commit date: 2026-07-03 16:40:29 +0300, author date: 2026-07-03 16:38:54 +0300
+
+816b5e0ad5b4f92353bb23e6abe01b7f9c957c93 +X
+   --> commit date: 2026-07-03 13:40:57 +0300, author date: 2026-07-03 13:40:57 +0300
+
+1e68742bc5ee0990ddf41997c1a3f8e356444fff
+   --> commit date: 2026-07-03 12:32:15 +0300, author date: 2026-07-03 12:20:41 +0300
+
+
+$ for i in {0..10}; do git --no-pager -C "${repo}" show 64b0e195afaa83470c5bca741e25be760d7662b6~$i | head --lines=2; done
+commit 64b0e195afaa83470c5bca741e25be760d7662b6
+Author: Zharkov Roman <r.zharkov@postgrespro.ru>
+commit ce8a4749f6fc3a457e2b3ed33ac5b78643315195
+Author: Alexandra Bondar <a.bondar@postgrespro.ru>
+commit 565d9b0e624829f3f457ea7c44bc5cd449838386
+Merge: 3d5daf90e33 df59a1f10df
+commit 3d5daf90e33abb7aed12e06b936b9d2be9318200
+Merge: e11a896958e 660e6f02d1a
+commit e11a896958e2497640342d09595e65437441ec8a
+Merge: ebf0c9b0b73 3484cf89c00
+commit ebf0c9b0b73566e6185a57ddc1f15df8d1a99cf4
+Merge: 2552da48f14 15f1feeb9d4
+commit 2552da48f14367f09762b2efb88e227daf260d0e
+Merge: 978bdd04b80 13d65860573
+commit 978bdd04b8072a90a4337a50cefe2db79556bde9
+commit 816b5e0ad5b4f92353bb23e6abe01b7f9c957c93
+Merge: 7938efe8112 1e68742bc5e
+commit 7938efe8112b2a2c91c7f768db3bf5313e106e44
+Merge: 1dc39882684 94ba854e5c3
+commit 1dc39882684d24c8df31adace1bd22fd354c2fc9
+Merge: c168cd0b5bb 7de8ea2ef4a
+$ for i in {0..10}; do git --no-pager -C "${repo}" show df59a1f10dfe8126380ab1eeebe9fcbe48dac3a2~$i | head --lines=2; done
+commit df59a1f10dfe8126380ab1eeebe9fcbe48dac3a2
+commit 660e6f02d1a10291a73cde24d792909082b033e0
+Merge: 2d89a64ce77 6b21491920f
+commit 2d89a64ce775370ea4df6a6740cd72775f4c1e8a
+Merge: 80adf855e25 fb51e4476d3
+commit 80adf855e2504ace4bb2eb6c83519f14f6016407
+Merge: 94ba854e5c3 152419d0786
+commit 94ba854e5c3951c59a64c8c4b4f015d3422e9558
+Merge: b80acc66ea7 598bb15b1b4
+commit b80acc66ea727311c1fe65c439cfb4d81f3a7413
+Merge: b437d99f2ef b546d307fd0
+commit b437d99f2ef1ba3d9399a053172918bb86897117
+commit e2cb6bcb0dd48c48b98b787571fe0e352267f1ab
+Merge: 9a11b7b7df8 958ee3d58b4
+commit 9a11b7b7df8cc4f60da9df05c4c1e042a7ed04ae
+commit bab5a998f1aee01dabf7a3fbf21c112cd972e63e
+commit bd0d90f8ce7ca7b0c5cd9e5621c056269933f9a3
+Merge: 77cd1df7535 4ac73cee317
+
+
+```
+
+```bash
+Почему git log показывает не то же самое
+git log не идёт по первому родителю — он обходит весь граф (всех родителей всех мерджей) и выводит коммиты в порядке дат.
+
+Пример: 565d9b0e — это мердж-коммит (Merge: 3d5daf90 e33 df59a1f10df).
+
+По ~ вы идёте в 3d5daf90 (первый родитель)
+
+По git log вы также увидите df59a1f10 (второй родитель) где-то рядом по дате
+
+Ваш git log показывает и первый, и второй родители, а ~ — только первый.
+
+
+
+# Первый родитель коммита
+git --no-pager -C "${repo}"  rev-parse 565d9b0e^1   # 3d5daf90
+
+# Второй родитель коммита
+git --no-pager -C "${repo}"  rev-parse 565d9b0e^2   # df59a1f1
+
+# Все родители коммита
+# Ключ -s в команде git show — это сокращение от --no-patch. 
+# Его основная задача — полностью подавить вывод самого изменения (diff)[citation:1].
+git --no-pager -C "${repo}"  show --format=%P -s 565d9b0e   # 3d5daf90e33 df59a1f10df
+
+#Как обойти эту проблему
+#1. Использовать git rev-list вместо ~
+
+# Получить все коммиты в порядке от начального (по графу)
+git rev-list --first-parent 64b0e195 | head -11
+
+# 2. Использовать git log --first-parent
+git log --first-parent --oneline -10 64b0e195
+#Это покажет только первый родитель (то же, что и ~).
+
+# 3. Получить коммит по порядку в git log
+# Получить 10-й коммит из git log
+git log --format=%H 64b0e195 | sed -n '10p'
+
+Разница между rev-list и git log
+Команда                 Что показывает                                Порядок
+git log                 Коммиты в хронологическом порядке             По дате коммита (сортировка по времени)
+git rev-list ${branch}  Коммиты в топологическом порядке (по графу)   Сначала последний коммит, затем его родители, затем родители родителей...
+```
+
+
+
+```bash
+hash1='fe8f541bdd0a50ffacd50946064ccd1869ad02dc'
+hash2='298bdd379552148f6043b4595374a7a6fbdd13c3'
+
+# Временные файлы для diff'ов
+diff1=$(mktemp)
+diff2=$(mktemp)
+
+# Извлекаем diff'ы
+git -C "${repo}" show --format="" "$hash1" > "$diff1"
+git -C "${repo}" show --format="" "$hash2" > "$diff2"
+
+echo "📊 Сравнение diff'ов:"
+echo "  Коммит 1: $hash1 (${#diff1} байт)"
+echo "  Коммит 2: $hash2 (${#diff2} байт)"
+echo ""
+
+# Сравниваем
+if cmp -s "${diff1}" "${diff2}"; then
+  echo "✅ Diff'ы идентичны!"
+else
+  echo "❌ Diff'ы различаются:"
+  echo ""
+  diff -u "${diff1}" "${diff2}" | head -100
+  echo ""
+  echo "📌 Адаптированное сравнения diff -u -b -B -w ${diff1} ${diff2}"
+  diff -u -b -B -w "${diff1}" "${diff2}"
+fi
+
+# Очистка
+rm -f "${diff1}" "${diff2}"
+
+```
+
+
+Антон, привет еще раз. 
+У меня вопрос по теме влива ванилы, увидел, что есть в ent-master наш коммит, но принятый позже сообществом и получается
+мы такой коммит не меняем на тот что из сообщества или до него еще дело не дошло, вообще какая тут будет история, если катко: 
+
+commit_branch ,    commit_hash,                              patch_id,                                 commit_date,                       commit_author
+origin/ent-master, fe8f541bdd0a50ffacd50946064ccd1869ad02dc, 5ec8b557b7747f264bd9b2436f7bd5f18e141b5d, 2026-03-05 09:05:19.000000 +00:00, Maksim Melnikov, [PGPRO-17287] Dump statistic issue with index on expressions., 
+origin/master,     298bdd379552148f6043b4595374a7a6fbdd13c3, 5ec8b557b7747f264bd9b2436f7bd5f18e141b5d, 2026-06-03 10:01:26.000000 +00:00, Alexander Korotkov,pg_dump: scope indAttNames per index in getIndexes(),        
+
+Ответ: Мы наш патч поменяем на ванильный, когда дойдем до вливания этой даты
+
+
+
+```bash
+# Ветки где есть этот коммит.
+commit_hash='8e2acda'
+git --no-pager -C "${repo}" branch -a --contains "${commit_hash}"
+# output
+#  master
+#  remotes/origin/18042-master
+#  remotes/origin/HEAD -> origin/master
+#  remotes/origin/REL_19_STABLE
+#  remotes/origin/master
+
+# Подвопрос - т.е. буквально или через patch_id?
+
+commit_branch='origin/master'
+git -C ${repo} rev-list ${commit_branch} | grep "${commit_hash}"
+
+# Ответ - буквально существуют коммит
+
+```
+
+
+## Metrics of code
+
+```text
+Привет!
+
+Вот два варианта патча, переделанных под ванильный мастер.
+
+Их надо накладывыать на коммит мастера 8e2acda.
+
+git checkout 8e2acda
+git checkout -b patch-base
+git checkout -b var-1
+git am 0002-first-variant-van.patch
+git checkout patch-base
+git checkout -b var-2
+git am 0001-second-variant-van.patch
+
+Получатся две ветки var-1 и var-2 с двумя варинтами патча,
+которые можно сравнить с исходной patch-base.
+
+
+-- 
+Anton A. Melnikov
+```
+
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/ent-master;
+}
+env-pg ${repo}
+
+# Патчи, переделанных под ванильный мастер.
+git -C "${repo}" checkout -b patch-base 8e2acda
+git -C "${repo}" checkout -b var-1 8e2acda
+git -C "${repo}" am ${notes}/patch/metrics/0002-first-variant-van.patch
+git -C "${repo}" checkout -b var-2 8e2acda
+git -C "${repo}" am ${notes}/patch/metrics/0001-second-variant-van.patch
+
+```
+
+
+
+
+
+
+
+
+
 
 
 
