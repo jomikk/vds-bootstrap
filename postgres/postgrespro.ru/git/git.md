@@ -712,10 +712,30 @@ git -C "${repo}" am ${notes}/patch/metrics/0002-first-variant-van.patch
 git -C "${repo}" checkout -b var-2 8e2acda
 git -C "${repo}" am ${notes}/patch/metrics/0001-second-variant-van.patch
 
+# Получатся две ветки var-1 и var-2 с двумя варинтами патча,
+# которые можно сравнить с исходной patch-base.
+
 ```
 
 
+```bash
+home=$(pwd)
 
+# https://github.com/Etamin/TSED
+tsed=~/repo/github.com/Etamin/TSED
+mkdir -p ${tsed}
+cd ~/repo
+hub1='git@github.com:Etamin/TSED.git'
+hub2='https://github.com/Etamin/TSED.git'
+(ls -A . 1>/dev/null 2>&1) && (
+  test -z "$(ls -A . )" && (
+    git clone ${hub1} . || git clone ${hub2} .
+  )
+)
+
+cd ${home}
+echo ".venv/" >> ./../../.gitignore
+```
 
 
 
