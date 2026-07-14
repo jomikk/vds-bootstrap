@@ -1,7 +1,7 @@
 From f4516061e225657ae5e154e3519b9044adbf3a2b Mon Sep 17 00:00:00 2001
 From: Pavel Safonov <p.safonov@postgrespro.ru>
 Date: Fri, 5 Jun 2026 09:09:35 +0300
-Subject: [PATCH] PGPRO-18076: Return the vacuum_optimization feature enabled
+Subject: [PATCH] Return the vacuum_optimization feature enabled
  by the vacuum_update_datfrozenxid_only_when_needed and bring it in accordance
  with the new vanilla policy.
 
@@ -19,7 +19,6 @@ whether pg_database.datfrozenxid must be recalculated.
 This approach save compatibility with third-party vanilla extensions
 that may use original relation_vacuum callback from table AM.
 
-Tags: vacuum_optimization
 ---
  src/backend/access/heap/heapam_handler.c      |   1 +
  src/backend/access/heap/vacuumlazy.c          |  42 ++++-

@@ -81,6 +81,25 @@ git-apply() {
   )
 }
 
+git-reset(){
+  # 1. Получить актуальное состояние удалённого репозитория
+  git -C ${repo} fetch --all --prune
+
+  # 2. Переключиться на master
+  git -C ${repo} checkout master
+
+  # 3. Сбросить master до origin/master
+  git -C ${repo} reset --hard origin/master
+
+  # 4. Удалить все локальные ветки, которых нет на удалённом сервере
+  git -C ${repo} branch | grep -v "master" | xargs git -C ${repo} branch -D
+
+  # 5. Очистить неотслеживаемые файлы
+  git -C ${repo} clean -fd
+
+  git -C ${repo} checkout ${branch}
+}
+
 patch-pg() {
   # $1 - Patch on current branch
 #  cd ${repo} && (

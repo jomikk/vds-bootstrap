@@ -795,10 +795,12 @@ source ${notes}/bash/func-pg.sh
 {
   export repo=~/merge;
   export branch=origin/ent-master;
-  export patch1=${notes}/patch/metrics/0002-first-variant-van.patch
-  export patch2=${notes}/patch/metrics/0001-second-variant-van.patch
+  export patch1=${notes}/patch/metrics/0001-first-variant-van.patch
+  export patch2=${notes}/patch/metrics/0002-second-variant-van.patch
 }
 env-pg ${repo}
+git-pg ${branch}
+git-reset
 
 git -C "${repo}" checkout -b patch-base 8e2acda
 git-log
@@ -816,8 +818,10 @@ git -C "${repo}" checkout -b var-2 8e2acda && (
     git-log
   )
 )
-
 ```
+
+
+
 
 ```bash
 home=$(pwd)
@@ -880,6 +884,10 @@ env-pg ${repo}
 
 hash1='8e2acda2b098bf53120721e16a7b1055c4e5b3a6'
 hash2='77a2bdc79d96a3c670b9f62d1c3704c30794dce1'
+
+base='8e2acda2b098bf53120721e16a7b1055c4e5b3a6'
+var1='55a759f7c6d0e8f2247d7bd51c1a4369626d7a3e'
+var2='1f8c98d7877fc4c7ef3f131e445d00fd96fffaff'
 
 rm ~/metric.txt
 
