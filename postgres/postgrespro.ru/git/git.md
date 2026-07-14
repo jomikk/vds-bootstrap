@@ -1,4 +1,59 @@
 
+## Internal
+
+```text
+branch — это просто файл с хешем коммита.
+
+Ветка это направленный ациклический граф (DAG).
+
+Идентичность объекта: Когда вы создаете ветку, Git просто создает новый файл 
+в .git/refs/heads/ с именем вашей ветки и записывает туда хеш коммита, на котором вы находитесь.
+
+Движение ветки: Когда вы делаете новый коммит, Git не копирует всю папку проекта. 
+Он создает новый объект коммита (с хешем) и просто перезаписывает хеш в файле вашей ветки на хеш этого нового коммита. 
+Ветка "перемещается" вперед, обновляя свой указатель.
+
+HEAD — это указатель на указатель: Специальный указатель HEAD — это файлик .git/HEAD. 
+Обычно он содержит не хеш, а ссылку на другую ветку: ref: refs/heads/master. Это говорит Git: "Текущая ветка — это master".
+Создание ветки (git branch feature) — это просто запись нового файла (около 41 байта). Это занимает миллисекунды.
+
+Переключение между ветками (git checkout feature) — это обновление файла .git/HEAD 
+и обновление рабочей директории файлами из этого коммита.
+
+Ветка не "знает" свою историю: История не принадлежит ветке. Ветка просто указывает на коммит. 
+Вся история (цепочка родительских коммитов) ведет от этого коммита в прошлое. 
+Поэтому, когда вы вливаете ветку (merge), вы просто добавляете новый коммит, 
+который указывает на два родительских коммита, а указатели веток просто перемещаются на этот новый коммит.
+
+Проще говоря, ветка в Git — это не контейнер для изменений, 
+а просто стикер на определенном коммите в графе изменений. 
+Это делает управление версиями невероятно легким.
+
+Если на ветке куда вливают вершина - коммит А и во вливаемой ветке вершина коммит В, 
+то для нового коммита - мержа родителем один стане А а родителем два станет В и никак иначе?
+Да, абсолютно верно! Порядок родителей у merge-коммита строго определён и не случаен:
+
+Первый родитель (^1) — всегда будет коммит A (вершина ветки, в которую вы вливаете, 
+то есть ваша текущая ветка master на момент выполнения git merge).
+
+Второй родитель (^2) — всегда будет коммит B (вершина ветки, которую вы вливаете, то есть коммит, на который указывала ветка feature).
+
+🧠 Почему это так
+Это сделано не случайно, а для того, чтобы история была предсказуемой. 
+Git всегда записывает родителей в том порядке, в котором они были переданы команде git merge:
+
+bash
+# Вы находитесь на ветке master (коммит A)
+git checkout master
+# Вы вливаете ветку feature (коммит B)
+git merge feature
+
+В момент создания merge-коммита M:
+Текущий коммит (он же первый родитель) — это HEAD на момент запуска git merge, то есть A.
+Второй родитель — это коммит, который был передан как аргумент git merge, то есть B
+```
+
+
 ## Info
 
 ```bash
@@ -813,6 +868,77 @@ git-log
 
 ```
 
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/merge;
+  export branch=origin/master;
+}
+env-pg ${repo}
+
+hash1='8e2acda2b098bf53120721e16a7b1055c4e5b3a6'
+hash2='77a2bdc79d96a3c670b9f62d1c3704c30794dce1'
+
+rm ~/metric.txt
+
+# Список измененнных файлов.
+git --no-pager -C "${repo}" show --name-only --format="" "${hash2}"  | while read file; do
+
+# file='src/backend/access/heap/vacuumlazy.c'
+
+# Временные файлы для файлов с коммитов, gumtree требует чтобы было расширение, по ниму определяется язык программирования.
+code1="$(mktemp -t code_XXX_$(basename ${file}))"
+code2=$(mktemp -t code_XXX_$(basename ${file}))
+
+# git -C "${repo}" show "${commit_hash}:${file}"
+git -C "${repo}" show "${hash1}:${file}" > ${code1}
+git -C "${repo}" show "${hash2}:${file}" > ${code2}
+
+echo "code1 : ${code1}"
+echo "code1 : ${code2}"
+
+gumtree=/home/jomikk/repo/github.com/GumTreeDiff/gumtree/dist/build/install/gumtree/bin/
+cd ${gumtree} && (
+  # Available Options:
+  # -C <2>  Set system property (-c property value). 
+  # -v      Verbose mode
+  # --help  Display help (this screen).
+  # 
+  # Available Commands:
+  # * webdiff: Web diff client
+  # * cluster: Extract action clusters
+  # * dotdiff: A dot diff client
+  # * htmldiff: Dump diff as HTML in stdout
+  # * list: List matchers, generators, clients and properties
+  # * parse: Parse file and dump result.
+  # * swingdiff: A swing diff client
+  # * textdiff: Dump actions in a textual format.
+  # * axmldiff: Dump annotated xml tree
+
+  # ./gumtree webdiff ${code1} ${code2}
+  # ./gumtree swingdiff ${code1} ${code2}
+  ./gumtree textdiff ${code1} ${code2} > ~/textdiff.txt
+  # ./gumtree axmldiff ${code1} ${code2} > ~/axmldiff.xml
+  
+  echo "dump-file : ${code1}" >> ~/metric.txt
+  echo "diff-file : ${file}" >> ~/metric.txt
+  
+  last_line=$(grep -n "^match$" ~/textdiff.txt | tail -1 | cut -d: -f1)
+
+  if [[ -n "$last_line" ]]; then
+    tail -n +$((last_line + 1)) ~/textdiff.txt | tee -a ~/metric.txt
+  fi
+
+  # sed -n '/match/h; ${g; s/.*match//; p}' ~/textdiff.txt
+)
+done
+
+```
+
+
+
 ```bash
 source ${notes}/bash/func-pg.sh
 
@@ -860,6 +986,36 @@ PYTHON
 
 
 ```
+
+
+```bash
+
+# git -C "${repo}" show "${commit_hash}:${file}"
+code1='int main(){ printf("hello"); return 0;}'
+code2='int main(){ printf("good by"); return 1;}'
+
+# Активируем виртуальное окружение
+source .venv/bin/activate
+
+# Указываем путь к TSED
+tsed_path=~/repo/github.com/Etamin/TSED
+
+python3 <<PYTHON
+import sys
+sys.path.insert(0, "${tsed_path}")
+
+import TSED
+
+code1 = """${code1}"""
+code2 = """${code2}"""
+
+# Вычисляем TSED
+ts_score = TSED.Calculate("C", code1, code2, 1.0, 0.8, 1.0)
+print(f"TSED score: {ts_score}")
+PYTHON
+```
+
+
 
 # Перейти в папку TSED
 cd ~/repo/github.com/Etamin/TSED
