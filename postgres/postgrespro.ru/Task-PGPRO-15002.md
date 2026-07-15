@@ -143,7 +143,7 @@ cd ${build} && (
 #  echo "installcheck : src/test/* ... "
 #  make -sj$(nproc) -C src/test/ installcheck
   
-  # Получаем выполнение тестов в один потоко
+  # Получаем выполнение тестов в один поток
 #  echo "installcheck : src/test/* ... "
 #  make -s -C src/test/ installcheck
 

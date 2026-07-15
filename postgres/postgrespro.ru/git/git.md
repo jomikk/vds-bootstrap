@@ -882,6 +882,10 @@ source ${notes}/bash/func-pg.sh
 }
 env-pg ${repo}
 
+
+# git -C "${repo}" diff patch-base...var-1 --shortstat
+# git -C "${repo}" diff patch-base...var-2 --shortstat
+
 hash1='8e2acda2b098bf53120721e16a7b1055c4e5b3a6'
 hash2='77a2bdc79d96a3c670b9f62d1c3704c30794dce1'
 
@@ -892,9 +896,7 @@ var2='1f8c98d7877fc4c7ef3f131e445d00fd96fffaff'
 rm ~/metric.txt
 
 # Список измененнных файлов.
-git --no-pager -C "${repo}" show --name-only --format="" "${hash2}"  | while read file; do
-
-# file='src/backend/access/heap/vacuumlazy.c'
+git --no-pager -C "${repo}" show --name-only --format="" "${hash2}" | grep -E '\.(c|h)$' | while read file; do
 
 # Временные файлы для файлов с коммитов, gumtree требует чтобы было расширение, по ниму определяется язык программирования.
 code1="$(mktemp -t code_XXX_$(basename ${file}))"

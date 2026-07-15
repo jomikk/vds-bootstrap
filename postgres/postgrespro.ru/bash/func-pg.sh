@@ -10,6 +10,8 @@ env-pg() {
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
 
+  export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
+
   export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
   # export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n"
 
@@ -101,16 +103,6 @@ git-reset(){
 }
 
 patch-pg() {
-  # $1 - Patch on current branch
-#  cd ${repo} && (
-#    : >/tmp/empty.patch
-#    local patch="${1:-/tmp/empty.patch}"
-#    test -f ${patch} && (
-#      git apply --check --allow-empty ${patch} && (
-#        git apply --allow-empty ${patch} && echo "git apply ${patch}"
-#      ) || exit 0
-#    )
-#  )
   local patch="${1:-/tmp/empty.patch}"
   test -d "${repo}" && (
     : >/tmp/empty.patch
@@ -122,7 +114,7 @@ patch-pg() {
   )
 }
 
-ins-pg(){
+install-pg(){
   local port=${1:-5432}
   goto build && (
     echo "build : $(pwd), port : ${port}"
@@ -139,7 +131,16 @@ ins-pg(){
   goto home
 }
 
-ins-old-pg(){
+install-contrib(){
+  local contrib=${1:-''}
+  goto build && (
+    echo "install ..."
+    make -sj$(nproc) -C contrib/${contrib} install
+  )
+  goto home
+}
+
+install-old(){
   # ver 9.6.8
   local port=${1:-5432}
   goto build && (
@@ -172,7 +173,7 @@ ins-old-pg(){
   goto home
 }
 
-ins-m32-pg(){
+install-m32(){
   local port=${1:-5432}
   goto build && (
     echo "build : $(pwd), port : ${port}"
@@ -192,7 +193,7 @@ ins-m32-pg(){
   goto home
 }
 
-ins-v-pg(){
+install-valgrind(){
   local port=${1:-5432}
   goto build && (
     echo "build : $(pwd), port : ${port}"
@@ -223,10 +224,10 @@ start-pg(){
 #  echo "pg_ctl, postmaster: $pg_ctl_pid"
 }
 
-valg-pg(){
+restart-valgrind(){
   export SRC=${repo}
   export BIN=${install}/bin
-  goto install && ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+  goto install && ./bin/pg_ctl restart -D ${data} -l ${log} -p ${valgrind}
   goto home
 }
 
@@ -361,6 +362,31 @@ log-pg2(){
     echo "log : ${log_item}"
     for token in "${tokens[@]}"; do grep "${token}" ${log_item} | echo "${token} = $(wc -l)"; done
   done
+}
+
+count-VALGRINDERROR(){
+  grep 'VALGRINDERROR' "${log}" | wc -l
+}
+
+git-bisect(){
+  local l=${1:-''}
+  local n=${2:-0}
+  local commit_hash=$(sed -n "${n}p" ${l})
+  git-pg ${commit_hash} -cr
+  install-valgrind
+  init-pg
+  start-pg
+  restart-valgrind
+  psql-c "select * from pg_config;"
+  stop-pg
+  echo "============================================================="
+  if [[ $(grep 'VALGRINDERROR' ${log} | wc -l) -eq 0 ]] then
+    echo "good"
+    true   # good
+  else
+    echo "bad"
+    false  # bad
+  fi
 }
 
 
