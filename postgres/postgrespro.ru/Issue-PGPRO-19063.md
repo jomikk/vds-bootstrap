@@ -66,49 +66,247 @@ cd ${repo}
 source ${notes}/bash/func-pg.sh
 killall postgres
 kill-pg 5432
+df -h /tmp
 
 {
-  export repo=~/issue/19063/ent;
-  export commit_branch=origin/ent-master;
+  export repo=/tmp/ent-master;
+  export branch=origin/ent-master;
+  
   export valgrind=${notes}/bash/pg_valgrind[dot-ci-from-repo].sh
-  export result=~/result.log
-  # export branch=origin/19063-ent-master;
+  export result=~/result2.log
 }
 env-pg ${repo} ${valgrind}
-git-pg ${commit_branch} -cr
-
-export commits=$(mktemp)
-echo "mktemp : ${commits}"
-git -C ${repo} rev-list ${commit_branch} > ${commits}
+git-pg ${branch} -cr
 
 : > ${result}
-for n in {1..10000}; do
-  commit_hash=$(sed -n "${n}p" ${commits})
+item=0
+git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
+  item=$((item + 1))
   git-pg ${commit_hash} -cr
   install-valgrind
   init-pg
-  start-pg
-  restart-valgrind
+  start-valgrind
   psql-c "select * from pg_config;"
   {
     echo "[INFO] ======================================================================="
-    stop-pg;  
-    echo "item : ${n}"  
-    [[ $(grep 'VALGRINDERROR' ${log} | wc -l) -eq 0 ]] && (
-      echo "This is good commit : "
-      git-log 1
-      # break
-    ) || (
-           echo "This is bad commit : "
-           git-log 1
-    );
+    echo "item : ${item}"
+    test -f ${install}/bin/initdb && (
+      test -f ${data}/postmaster.pid && (
+        stop-pg 2>&1 >/dev/null
+        [[ $(grep 'VALGRINDERROR' ${log} | wc -l) -eq 0 ]] && (
+          echo "[Status] this is good commit : "
+        ) || echo "[Status] this is bad commit : "
+      ) || echo "[Status] error running : "
+    ) || echo "[Status] error build : "
+    git-log 1  
   } >> ${result}
 done
 
 cd ${home}
 ```
 
+```bash
+# Поиск общей ветки, но это и так понятно та на которой мы нашли плохие коммиты
+export commit_file=$(mktemp -t commits)
 
+# Ищем строку и берем следующую строку, которая hash commit
+sed -n '/This is bad commit/{n;p}' > ${commit_file}
+
+# Читаем хеши
+commits=()
+while IFS= read -r line; do
+    [[ -n "$line" ]] && commits+=("$line")
+done < "${commit_file}"
+
+echo "🔍 Ищем ветки, содержащие все коммиты из ${commit_file} ..."
+echo 
+
+# Получаем удалённые ветки
+# git fetch --all --prune >/dev/null 2>&1
+
+git branch -r --format='%(refname:short)' | while read -r branch; do
+    # Проверяем, что ветка существует
+    if ! git rev-parse --verify "$branch" >/dev/null 2>&1; then
+        continue
+    fi
+    
+    found_all=true
+    for commit in "${commits[@]}"; do
+        if ! git merge-base --is-ancestor "$commit" "$branch" 2>/dev/null; then
+            found_all=false
+            break
+        fi
+    done
+    
+    if $found_all; then
+        echo "✅ $branch"
+    fi
+done
+```
+
+#### Тест 3
+
+```bash
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/issue/19063/merge-base;
+  export branch=origin/ent-master;
+}
+env-pg ${repo} 
+git-pg ${branch} -cr
+
+commits=()
+while read commit_hash; do
+    git -C ${repo} rev-parse --verify "$commit_hash" >/dev/null 2>&1 && commits+=("${commit_hash}")
+done < <(sed -n '/This is bad commit/{n;p}' ~/result.log)
+
+{
+  echo "🔍 Ищем какой коммит - самый последний общий предок ..."
+  echo
+  if [[ ${#commits[@]} -ge 2 ]]; then
+    base=$(git -C ${repo} merge-base --octopus "${commits[@]}")
+    echo "Общий предок: ${base}"
+    git-pg ${base} -cr
+    git-log
+  else
+    echo "❌ Нужно минимум 2 коммита"
+  fi
+}
+
+```
+
+
+```text
+[INFO] =======================================================================
+waiting for server to shut down..... done
+server stopped
+item : 361
+This is bad commit : 
+eb298ad31736090ff74efb6c1db10922268084d0
+   --> commit date: 2026-05-26 16:39:10 +0300, author date: 2026-05-20 12:30:11 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Adjust VARATT_IS_EXTENDED call
+[INFO] =======================================================================
+item : 362
+Error build binary by make : 
+bc5b2bc2db8079bc68dc7cb3fa4c0e2248d92ab1
+   --> commit date: 2026-05-26 16:38:52 +0300, author date: 2026-05-19 20:02:58 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Fix xmlParseInNodeContext call after vanilla merge
+[INFO] =======================================================================
+item : 363
+Error build binary by make :
+dfccc1cc768abd437a4d7c96a5814583854ea016
+   --> commit date: 2026-05-26 16:38:47 +0300, author date: 2026-05-19 19:19:46 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Add ProcSignals to wait_event_names.txt
+[INFO] =======================================================================
+item : 364
+Error build binary by make : 
+25088198c4d25cfb59eaf26e36db8b3e708f07a9
+   --> commit date: 2026-05-26 16:37:10 +0300, author date: 2026-05-26 16:37:10 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Apply Postgres Pro changes after func.sgml split
+[INFO] =======================================================================
+item : 365
+Error build binary by make :
+0877fbd80cc1f58655fac3d77c72edacc2131f34
+   --> commit date: 2026-05-26 16:36:28 +0300, author date: 2026-05-26 16:36:28 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Apply changes from 64xid patch
+[INFO] =======================================================================
+item : 366
+Error build binary by make :
+74f661b64d3a6234d9a96222001974a2e520e137
+   --> commit date: 2026-05-26 16:34:15 +0300, author date: 2026-05-19 08:56:25 +0300
+   --> Mikhail Kharitonov: Merge tag 'MM-std-master-23.04.2026-138750dd' into 15138-ent-master
+[INFO] =======================================================================
+item : 367
+Error content repo : 
+bb5d681609238a28bf54b2730c15e24e8a18d48e
+   --> commit date: 2026-05-26 15:04:08 +0300, author date: 2026-05-26 13:57:42 +0300
+   --> Karina Litskevich: PGPRO-18621; PGPRO-15138: Fix test output due to vanilla changes in error details
+[INFO] =======================================================================
+waiting for server to shut down.... done
+server stopped
+item : 368
+This is good commit : 
+ba93559a84734051af6afdca83a3c4d1e79ef56a
+   --> commit date: 2026-05-26 13:27:56 +0300, author date: 2026-05-26 12:57:06 +0300
+   --> e.marchenko: [DOC][PGPRO-17164] Update Revoking Superuser Access instruction
+[INFO] =======================================================================
+```
+
+
+
+```bash
+source ${notes}/bash/func-pg.sh
+kill-pg 5555
+
+{
+  export repo=~/issue/19063/merge-base;
+  export branch=origin/ent-master;
+  export commit_revert1=eb298ad31736090ff74efb6c1db10922268084d0  
+  export commit_revert2=eb298ad31736090ff74efb6c1db10922268084d0
+  # diff
+  # git -C "${repo}" show --format="" eb298ad31736090ff74efb6c1db10922268084d0
+  export valgrind=${notes}/bash/pg_valgrind[dot-ci-from-repo].sh
+}
+
+env-pg ${repo}
+# git-pg ${branch}
+git-pg "${commit_revert1}" -cr
+#git-pg "${commit_revert2}" -cr
+#git -C ${repo} revert --no-edit --no-commit ${commit_revert2}
+#git -C ${repo} revert --no-edit --no-commit bc5b2bc2db8079bc68dc7cb3fa4c0e2248d92ab1
+#git -C ${repo} revert --no-edit --no-commit dfccc1cc768abd437a4d7c96a5814583854ea016
+#git -C ${repo} revert --no-edit --no-commit 25088198c4d25cfb59eaf26e36db8b3e708f07a9
+#git -C ${repo} revert --no-edit --no-commit 0877fbd80cc1f58655fac3d77c72edacc2131f34
+#git -C ${repo} revert --no-edit --no-commit -m 74f661b64d3a6234d9a96222001974a2e520e137
+# git -C ${repo} revert --no-edit --no-commit --strategy=recursive -X theirs 74f661b64d3a6234d9a96222001974a2e520e137
+# && (
+## git -C ${repo} revert --no-edit --no-commit --strategy=recursive -X theirs ${commit_revert1} && 
+  install-valgrind 5555
+  # install-valgrind 5555 2>&1 && echo "Ok install-valgrind" || echo "Error install-valgrind"
+  init-pg
+  # start-valgrind ${valgrind} 
+  psql-c "select * from pg_config;"
+    echo "[INFO] ======================================================================="
+    echo "item : ${item}"
+    test -f ${install}/bin/initdb && (
+      test -f ${data}/postmaster.pid && (
+        stop-pg 2>&1 >/dev/null
+        [[ $(grep 'VALGRINDERROR' ${log} | wc -l) -eq 0 ]] && (
+          echo "[Status] this is good commit : "
+        ) || echo "[Status] this is bad commit : "
+      ) || echo "[Status] error running : "
+    ) || echo "[Status] error build : "
+#  [[ $(grep 'VALGRINDERROR' ${log} | wc -l) -eq 0 ]] && (
+#    echo "This is good commit : "
+#    git-log 1
+#  ) || (
+#         echo "This is bad commit : "
+#         git-log 1
+#  )
+#  stop-pg
+#)
+```
+
+
+```bash
+sed ... | while read commit_hash; do
+    commits+=("${commit_hash}")   # ← это выполняется в subshell
+done
+# ← здесь commits снова пустой, потому что subshell завершился
+
+✅ Как исправить
+1. Использовать Process Substitution (< <(...)) вместо пайпа
+bash
+commits=()
+while read -r commit_hash; do
+    git -C "${repo}" rev-parse --verify "$commit_hash" >/dev/null 2>&1 && commits+=("$commit_hash")
+done < <(sed -n '/This is bad commit/{n;p}' ~/result.log)
+
+echo "${#commits[@]}"  # ✅ работает
+```
+
+#### Тест 4
 
 ```bash
 source ${notes}/bash/func-pg.sh
@@ -265,7 +463,7 @@ cd ${home}
 
 
 Найти детей коммита
-$ git -C ${repo} rev-list --all --parents | grep ' bb049a79'
+$ git -C ${repo} rev-list --all --parents | grep 'eb298ad31736090ff74efb6c1db10922268084d0'
 9e9190154ef204a4e814dcc99f763398f7094667 bb049a79d3447e97c0d4fa220600c423c4474bf9
 
 
@@ -280,9 +478,92 @@ git bisect run ./test_script.sh
 
 
 
+в чем ее отличие от git log, т.е. применяя git rev-list  
+для ветки я вижу историю этой ветки как историю коммита на который указывает файл ветки гита?
 
+Отличный вопрос! Вы правильно понимаете суть, но есть важные нюансы. Давайте разберемся по порядку.
 
+## 📌 **Основное отличие: назначение и формат вывода**
 
+| Характеристика | `git rev-list` | `git log` |
+|----------------|----------------|-----------|
+| **Назначение** | Низкоуровневая (plumbing) команда для скриптов и автоматизации | Высокоуровневая (porcelain) команда для чтения человеком |
+| **Формат вывода по умолчанию** | Только хеши коммитов (каждый на новой строке) | Подробная информация: хеш, автор, дата, сообщение коммита |
+| **Использование** | В скриптах, конвейерах, для обработки данных | Для просмотра истории в терминале |
+
+## 🔍 **Про историю ветки**
+
+Вы абсолютно правы: **`git rev-list ${branch}`** показывает историю **коммитов, достижимых из ветки** (начиная с коммита, на который указывает `${branch}`). Это те же самые коммиты, которые вы увидите в `git log ${branch}`.
+
+Но есть одно **ключевое различие**:
+
+### `git rev-list` показывает **все достижимые коммиты**
+Это включает коммиты из **всех родителей**, т.е. всю историю слияний. Например, если у вас есть ветка `feature`, которая была создана от `main`, то `git rev-list feature` покажет:
+- Коммиты из `feature`
+- **Все** коммиты из `main`, которые были в момент создания ветки
+
+### Пример для наглядности
+
+```bash
+# Допустим, у вас такая история:
+# A - B - C (main)
+#      \
+#       D - E (feature)
+
+git rev-list feature
+# Выведет:
+# E
+# D
+# C  <-- обратите внимание, это коммит из main
+# B  <-- тоже из main
+# A  <-- тоже из main
+
+git log feature --oneline
+# Выведет те же коммиты, но с сообщениями:
+# E (commit message)
+# D (commit message)
+# C (commit message)
+# B (commit message)
+# A (commit message)
+```
+
+## ⚡ **Почему `git rev-list` не просто "история ветки"?**
+
+Важная тонкость: **ветка в Git — это просто указатель (файл в `.git/refs/heads/`)**, который содержит хеш последнего коммита. Когда вы говорите "история ветки", вы на самом деле говорите "история коммитов, достижимых из этого указателя".
+
+`git rev-list` строит граф достижимости, идя **от указателя ветки** по ссылкам `parent` в каждом коммите. Это и есть та самая "история".
+
+## 🆚 **Ключевые различия на практике**
+
+```bash
+# 1. Управление выводом
+git rev-list HEAD | wc -l          # ✅ Легко посчитать коммиты
+git log --oneline | wc -l          # ⚠️ Можно, но медленнее и больше данных
+
+# 2. Работа с диапазонами
+git rev-list main..feature         # ✅ Только коммиты, которых нет в main
+git log main..feature --oneline    # ✅ Тоже работает, но медленнее
+
+# 3. Машиночитаемый вывод
+git rev-list --pretty=format:"%H %an" HEAD  # ✅ Четкий парсинг
+git log --format="%H %an" HEAD              # ✅ Тоже, но rev-list стабильнее для скриптов
+
+# 4. Производительность
+git rev-list --count HEAD           # ✅ Очень быстро
+git log --oneline | wc -l           # ❌ Медленнее, т.к. нужно форматировать вывод
+```
+
+## 📝 **Итог**
+
+Ваше понимание верно: `git rev-list ${branch}` показывает **историю коммитов, достижимых из указателя ветки** 
+(т.е. из файла `.git/refs/heads/${branch}`).
+
+Основные отличия от `git log`:
+- **rev-list** — для скриптов (только хеши, быстрый, стабильный интерфейс)
+- **log** — для людей (красивое форматирование, интерактивные опции типа `--graph`, `--patch`)
+
+По сути, `git log` внутри себя использует `git rev-list` для получения списка коммитов, 
+а затем добавляет к ним метаданные и форматирование.
 
 
 

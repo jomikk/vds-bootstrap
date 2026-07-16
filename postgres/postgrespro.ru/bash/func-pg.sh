@@ -192,13 +192,13 @@ install-m32(){
   )
   goto home
 }
-
+# -Wno-int-conversion
 install-valgrind(){
   local port=${1:-5432}
   goto build && (
-    echo "build : $(pwd), port : ${port}"
+    echo "build : $(pwd), port : ${port}";echo $(realpath --relative-to=$(pwd) ${repo})
     echo "configure ..."
-    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes " \
     CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug --enable-tap-tests --enable-cassert \
@@ -228,6 +228,13 @@ restart-valgrind(){
   export SRC=${repo}
   export BIN=${install}/bin
   goto install && ./bin/pg_ctl restart -D ${data} -l ${log} -p ${valgrind}
+  goto home
+}
+
+start-valgrind(){
+  export SRC=${repo}
+  export BIN=${install}/bin
+  goto install && ./bin/pg_ctl start -D ${data} -l ${log} -p ${valgrind}
   goto home
 }
 
