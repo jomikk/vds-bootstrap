@@ -72,10 +72,10 @@ df -h /tmp
   export repo=/tmp/ent-master;
   export branch=origin/ent-master;
   
-  # export valgrind=${notes}/bash/pg_valgrind[dot-ci-from-repo].sh
+  export valgrind=${notes}/bash/pg_valgrind[dot-ci-from-repo].sh
   export result=~/result2.log
 }
-env-pg ${repo}
+env-pg ${repo} ${valgrind}
 git-pg2 ${branch} -cr
 
 : > ${result}
@@ -122,21 +122,6 @@ cd ${home}
   
   mkdir -p ${repo};
 }
-# Лаунчер под валгринд
-valgrind(){
-  exec valgrind \
-  --error-limit=no \
-  --error-markers=VALGRINDERROR-BEGIN,VALGRINDERROR-END \
-  --gen-suppressions=all \
-  --leak-check=no \
-  --num-callers=50 \
-  --quiet \
-  --read-var-info=yes \
-  --suppressions="${repo}/src/tools/valgrind.supp" \
-  --trace-children=yes \
-  --track-origins=yes \
-  ${repo}/postgres "$@"
-}
 # Свободное место на tmpfs
 df -h /tmp
 # Клонирование репозитория исходного кода
@@ -161,17 +146,29 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
   git -C ${repo} clean -dfxq
   git -C ${repo} reset --hard
   git -C ${repo} checkout -f "${commit_hash}"
+  mkdir -p ${build};
   cd ${build} && (
     CFLAGS="-std=gnu17 -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes " \
     CPPFLAGS="-DUSE_VALGRIND" \
     $(realpath --relative-to=$(pwd) ${repo})/configure --prefix="${install}" --quiet
     make -sj$(nproc) install
   )
-  cd ${install}/bin && (
-    ./initdb -D ${data} -k 2> initdb.log
-    ./pg_ctl start -D ${data} -l ${data}/postgresql.log -p valgrind
-    ./psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;"
-  )
+  ${install}/bin/initdb -D ${data} -k 2> initdb.log
+  # Запуск Postgres под Valgrind
+  valgrind \
+      --error-limit=no \
+      --error-markers=VALGRINDERROR-BEGIN,VALGRINDERROR-END \
+      --gen-suppressions=all \
+      --leak-check=no \
+      --num-callers=50 \
+      --quiet \
+      --read-var-info=yes \
+      --suppressions="${repo}/src/tools/valgrind.supp" \
+      --trace-children=yes \
+      --track-origins=yes \
+      ${install}/bin/pg_ctl start -D "${data}" -l "${data}/postgresql.log"
+  # Тестовый запрос
+  ${install}/bin/psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;"
   cd ${home}
   {
     echo "[INFO] ======================================================================="

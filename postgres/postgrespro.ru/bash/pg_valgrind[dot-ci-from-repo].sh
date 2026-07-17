@@ -52,6 +52,8 @@ if  [  ! -r "$SRC/src/tools/valgrind.supp" ]; then
 	 echo "pointing to top of postgres source tree" >&2
 	 exit 1
 fi
+
+echo "args : $@"
 # valgrind options (version 3.18.1, sorted alphabetically):
 # --error-limit=no|yes      stop showing new errors if too many? [yes]
 # --error-markers=<begin>,<end> add lines with begin/end markers before/after

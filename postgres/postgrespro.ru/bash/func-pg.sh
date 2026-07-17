@@ -10,7 +10,7 @@ env-pg() {
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
 
-  # export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
+  export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
 
   export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
   # export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n"
