@@ -135,7 +135,7 @@ df -h /tmp
 git -C ${repo} clean -dfxq
 git -C ${repo} reset --hard
 git -C ${repo} fetch --all
-# Переключаем репозиторий на ${branch}
+# Переключение репозитория на ${branch}
 git -C ${repo} checkout -f "${branch}"
 # Находим все коммиты и выполняем на каждом их них тест
 : > ${result}
@@ -146,7 +146,7 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
   git -C ${repo} clean -dfxq
   git -C ${repo} reset --hard
   git -C ${repo} checkout -f "${commit_hash}"
-  # Конфигурация и сборка на commit_hash
+  # Конфигурация и сборка на ${commit_hash}
   mkdir -p ${build};
   cd ${build} && (
     CFLAGS="-std=gnu17 -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes " \
