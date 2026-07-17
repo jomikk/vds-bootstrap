@@ -10,7 +10,7 @@ env-pg() {
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
 
-  export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
+  # export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
 
   export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
   # export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n"
@@ -67,6 +67,30 @@ git-pg() {
     ) || echo "${checkout} is not verify"
   )
   goto home
+}
+
+git-pg2() {
+  # $1 - Switch branches or commits.
+  # $2 - Options of the additional action
+  # -------------------------------------------------------
+  echo "repo : $(pwd)"
+  hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+  hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+  (ls -A -C ${repo} 1>/dev/null 2>&1) && (
+    test -z "$(ls -A -C ${repo} )" && (
+      git -C ${repo} clone ${hub1} . || git -C ${repo} clone ${hub2} .
+    )
+  )
+  local opts=${2:-'-crf'}
+  [[ "${opts}" =~ [cC] ]] && git -C ${repo} clean -dfxq
+  [[ "${opts}" =~ [rR] ]] && git -C ${repo} reset --hard
+  [[ "${opts}" =~ [fF] ]] && git -C ${repo} fetch --all
+  local checkout=${1:-"origin/master"}
+  git -C ${repo} rev-parse --verify "${checkout}" >/dev/null 2>&1 && (
+    git -C ${repo} checkout -f "${checkout}"
+    git -C ${repo} --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+    mkdir -p ${build}
+  ) || echo "${checkout} is not verify"
 }
 
 git-contrib(){
@@ -224,10 +248,25 @@ start-pg(){
 #  echo "pg_ctl, postmaster: $pg_ctl_pid"
 }
 
+valgrind(){
+  exec valgrind \
+  --error-limit=no \
+  --error-markers=VALGRINDERROR-BEGIN,VALGRINDERROR-END \
+  --gen-suppressions=all \
+  --leak-check=no \
+  --num-callers=50 \
+  --quiet \
+  --read-var-info=yes \
+  --suppressions="${repo}/src/tools/valgrind.supp" \
+  --trace-children=yes \
+  --track-origins=yes \
+  ${repo}/postgres "$@"
+}
+
 restart-valgrind(){
   export SRC=${repo}
   export BIN=${install}/bin
-  goto install && ./bin/pg_ctl restart -D ${data} -l ${log} -p ${valgrind}
+  goto install && ./bin/pg_ctl restart -D ${data} -l ${log} -p valgrind
   goto home
 }
 

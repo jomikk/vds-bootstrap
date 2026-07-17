@@ -72,17 +72,18 @@ df -h /tmp
   export repo=/tmp/ent-master;
   export branch=origin/ent-master;
   
-  export valgrind=${notes}/bash/pg_valgrind[dot-ci-from-repo].sh
+  # export valgrind=${notes}/bash/pg_valgrind[dot-ci-from-repo].sh
   export result=~/result2.log
 }
-env-pg ${repo} ${valgrind}
-git-pg ${branch} -cr
+env-pg ${repo}
+git-pg2 ${branch} -cr
 
 : > ${result}
 item=0
 git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
   item=$((item + 1))
-  git-pg ${commit_hash} -cr
+  token_time=$(date +%s.%6N)
+  git -C ${repo} checkout -f "${commit_hash}"
   install-valgrind
   init-pg
   start-valgrind
@@ -98,12 +99,118 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
         ) || echo "[Status] this is bad commit : "
       ) || echo "[Status] error running : "
     ) || echo "[Status] error build : "
-    git-log 1  
+    git-log 1
+    echo "[Elapsed,sec]:$(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)"
   } >> ${result}
 done
 
 cd ${home}
 ```
+
+
+```bash
+# Поиск, воспроизведение для https://jira.postgrespro.ru/browse/PGPRO-19650
+{
+  export branch='origin/ent-master';
+  export repo=/tmp/ent-master;
+  export result=~/result2.log
+
+  export build=${repo}/build;
+  export install=${build}/install;
+  export data=${install}/data;
+  export home=$(pwd);
+  
+  mkdir -p ${repo};
+}
+# Лаунчер под валгринд
+valgrind(){
+  exec valgrind \
+  --error-limit=no \
+  --error-markers=VALGRINDERROR-BEGIN,VALGRINDERROR-END \
+  --gen-suppressions=all \
+  --leak-check=no \
+  --num-callers=50 \
+  --quiet \
+  --read-var-info=yes \
+  --suppressions="${repo}/src/tools/valgrind.supp" \
+  --trace-children=yes \
+  --track-origins=yes \
+  ${repo}/postgres "$@"
+}
+# Свободное место на tmpfs
+df -h /tmp
+# Клонирование репозитория исходного кода
+(ls -A -C ${repo} 1>/dev/null 2>&1) && (
+  test -z "$(ls -A -C ${repo} )" && (
+    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    git -C ${repo} clone ${hub1} . || git -C ${repo} clone ${hub2} .
+  )
+)
+git -C ${repo} clean -dfxq
+git -C ${repo} reset --hard
+git -C ${repo} fetch --all
+# Переключаем репозиторий на ${branch}
+git -C ${repo} checkout -f "${branch}"
+# Находим все коммиты и выполняем на каждом их них тест
+: > ${result}
+item=0
+git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
+  item=$((item + 1))
+  token_time=$(date +%s.%6N)
+  git -C ${repo} clean -dfxq
+  git -C ${repo} reset --hard
+  git -C ${repo} checkout -f "${commit_hash}"
+  cd ${build} && (
+    CFLAGS="-std=gnu17 -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes " \
+    CPPFLAGS="-DUSE_VALGRIND" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure --prefix="${install}" --quiet
+    make -sj$(nproc) install
+  )
+  cd ${install}/bin && (
+    ./initdb -D ${data} -k 2> initdb.log
+    ./pg_ctl start -D ${data} -l ${data}/postgresql.log -p valgrind
+    ./psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;"
+  )
+  cd ${home}
+  {
+    echo "[INFO] ======================================================================="
+    echo "item : ${item}"
+    test -f ${install}/bin/initdb && (
+      test -f ${data}/postmaster.pid && (
+        stop-pg 2>&1 >/dev/null
+        [[ $(grep 'VALGRINDERROR' ${data}/postgresql.log | wc -l) -eq 0 ]] && (
+          echo "[Status] this is good commit : "
+        ) || echo "[Status] this is bad commit : "
+      ) || echo "[Status] error running : "
+    ) || echo "[Status] error build : "
+    git -C "${repo}" --no-pager log -n 1 \
+      --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+    echo "[Elapsed,sec]:$(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)"
+  } >> ${result}
+done
+
+cd ${home}
+```
+
+
+
+
+```bash
+token_time=$(date +%s.%6N)
+
+# Ваши команды
+ls -l
+sleep 2
+
+# Вычисляем прошедшее время
+elapsed="$(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)"
+# echo "elapsed: ${elapsed}"
+
+echo "[Elapsed]:$(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)"
+echo "elapsed: ${elapsed}"
+```
+
 
 ```bash
 # Поиск общей ветки, но это и так понятно та на которой мы нашли плохие коммиты

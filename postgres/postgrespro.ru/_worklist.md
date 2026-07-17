@@ -176,6 +176,20 @@ echo "$MY_VAR"
 [10]
 { time { ls -l .; sleep 2; } } 2> ~/timetest
 
+```bash
+token_time=$(date +%s.%6N)
+
+# Ваши команды
+ls -l
+sleep 2
+
+# Вычисляем прошедшее время
+elapsed="$(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)"
+
+echo "elapsed: ${elapsed}"
+```
+
+
 Каляев Георгий Константинович
 Инженер по нагрузочному тестированию, Июль 2019 — апрель 2020 (10 месяцев)
 ? Анализировал Oracle через execution plan (был ли опыт ДБА?)
