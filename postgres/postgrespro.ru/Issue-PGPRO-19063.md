@@ -167,6 +167,7 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
       --trace-children=yes \
       --track-origins=yes \
       ${install}/bin/pg_ctl start -D "${data}" -l "${data}/postgresql.log"
+  wait
   # Тестовый запрос
   ${install}/bin/psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;"
   cd ${home}
@@ -175,7 +176,8 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
     echo "item : ${item}"
     test -f ${install}/bin/initdb && (
       test -f ${data}/postmaster.pid && (
-        stop-pg 2>&1 >/dev/null
+        ${install}/bin/pg_ctl stop -D "${data}" 2>&1 >/dev/null
+        wait
         [[ $(grep 'VALGRINDERROR' ${data}/postgresql.log | wc -l) -eq 0 ]] && (
           echo "[Status] this is good commit : "
         ) || echo "[Status] this is bad commit : "
