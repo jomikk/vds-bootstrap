@@ -1905,30 +1905,35 @@ $ git config --global user.email i.mikhaylovskiy@postgrespro.ru
 
 ### Kaspersky.
 
-Установка антивируса на fedora linux, по гайду https://confluence.postgrespro.ru/pages/viewpage.action?pageId=206218590 не проходит, требуются доп действия:
-
+Установка антивируса на fedora linux, по гайду:
+https://confluence.postgrespro.ru/pages/viewpage.action?pageId=206218590 
+не проходит, требуются доп действия:
 https://support.kaspersky.com/KLMS/8.2/ru-RU/165993.htm
 
 Отключение SELinux.
 
-Для работы Kaspersky Security 8 для Linux Mail Server на операционных системах CentOS, Red Hat Enterprise Linux и Rocky Linux необходимо отключить SELinux.
+Для работы Kaspersky Security 8 для Linux Mail Server на операционных системах CentOS, 
+Red Hat Enterprise Linux и Rocky Linux необходимо отключить SELinux.
 
 Чтобы отключить SELinux, выполните следующие действия:
 
 1. Проверьте параметры запуска SELinux при загрузке системы. Для этого выполните команду:
+```bash
+cat /etc/selinux/config
+```
 
-$ cat /etc/selinux/config
-
-2. Если параметр SELINUX имеет значение enforcing, отключите запуск SELinux при загрузке системы. 
-Для этого в файле /etc/selinux/config укажите SELINUX=disabled вместо SELINUX=enforcing.
+2. Если параметр SELINUX имеет значение enforcing, отключить запуск SELinux при загрузке системы. 
+Для этого в файле /etc/selinux/config указываем SELINUX=disabled вместо SELINUX=enforcing.
 
 3. Проверьте текущее состояние SELinux. Для этого выполните команду:
+```bash
+sestatus
+```
 
-$ sestatus
-
-4. Если параметр SELinux status имеет значение enabled, отключите SELinux. Для этого выполните команду:
-
-$ setenforce 0
+4. Если параметр SELinux status имеет значение enabled, отключить SELinux. Для этого выполните команду:
+```bash
+setenforce 0
+```
 
 SELinux будет отключен.
 

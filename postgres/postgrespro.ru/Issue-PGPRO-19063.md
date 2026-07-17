@@ -107,7 +107,7 @@ done
 cd ${home}
 ```
 
-
+-Wunused-but-set-variable=
 ```bash
 # Поиск, воспроизведение для https://jira.postgrespro.ru/browse/PGPRO-19650
 {
@@ -153,6 +153,7 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
     $(realpath --relative-to=$(pwd) ${repo})/configure --prefix="${install}" --quiet
     make -sj$(nproc) install
   )
+  cd ${home}
   ${install}/bin/initdb -D ${data} -k 2> initdb.log
   # Запуск Postgres под Valgrind
   valgrind \
@@ -169,20 +170,24 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
       ${install}/bin/pg_ctl start -D "${data}" -l "${data}/postgresql.log"
   wait
   # Тестовый запрос
-  ${install}/bin/psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;"
-  cd ${home}
+  # ${install}/bin/psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;" >/dev/null 2>&1
   {
     echo "[INFO] ======================================================================="
     echo "item : ${item}"
     test -f ${install}/bin/initdb && (
       test -f ${data}/postmaster.pid && (
-        ${install}/bin/pg_ctl stop -D "${data}" 2>&1 >/dev/null
+        ${install}/bin/psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;" >/dev/null 2>&1;
+        retval=$?;
+        test ${retval} -eq 0 && (
+          [[ $(grep 'VALGRINDERROR' ${data}/postgresql.log | wc -l) -eq 0 ]] && (
+            echo "[Status] this is good commit : ";
+          ) || echo "[Status] this is bad commit : ";
+        ) || echo "[Status] error psql : ";
+        # Сначала перенаправляем stdout в /dev/null, потом stderr в stdout
+        ${install}/bin/pg_ctl stop -D "${data}" >/dev/null 2>&1;
         wait
-        [[ $(grep 'VALGRINDERROR' ${data}/postgresql.log | wc -l) -eq 0 ]] && (
-          echo "[Status] this is good commit : "
-        ) || echo "[Status] this is bad commit : "
-      ) || echo "[Status] error running : "
-    ) || echo "[Status] error build : "
+      ) || echo "[Status] error running : ";
+    ) || echo "[Status] error build : ";
     git -C "${repo}" --no-pager log -n 1 \
       --date=iso --pretty=format:"%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
     echo "[Elapsed,sec]:$(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)"
