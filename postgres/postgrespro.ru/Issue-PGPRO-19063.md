@@ -146,6 +146,7 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
   git -C ${repo} clean -dfxq
   git -C ${repo} reset --hard
   git -C ${repo} checkout -f "${commit_hash}"
+  # Конфигурация и сборка на commit_hash
   mkdir -p ${build};
   cd ${build} && (
     CFLAGS="-std=gnu17 -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes " \
@@ -154,8 +155,8 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
     make -sj$(nproc) install
   )
   cd ${home}
+  # Инициализация и запуск Postgres под Valgrind
   ${install}/bin/initdb -D ${data} -k 2> initdb.log
-  # Запуск Postgres под Valgrind
   valgrind \
       --error-limit=no \
       --error-markers=VALGRINDERROR-BEGIN,VALGRINDERROR-END \
@@ -176,6 +177,7 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
     echo "item : ${item}"
     test -f ${install}/bin/initdb && (
       test -f ${data}/postmaster.pid && (
+        # Тестовый запрос
         ${install}/bin/psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;" >/dev/null 2>&1;
         retval=$?;
         test ${retval} -eq 0 && (
