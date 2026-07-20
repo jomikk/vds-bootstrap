@@ -113,7 +113,7 @@ cd ${home}
 {
   export branch='origin/ent-master';
   export repo=/tmp/ent-master;
-  export result=~/result2.log
+  export result=~/result3.log
 
   export build=${repo}/build;
   export install=${build}/install;
@@ -149,6 +149,7 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
   # Конфигурация и сборка на ${commit_hash}
   mkdir -p ${build};
   cd ${build} && (
+    CC="ccache gcc" \
     CFLAGS="-std=gnu17 -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes " \
     CPPFLAGS="-DUSE_VALGRIND" \
     $(realpath --relative-to=$(pwd) ${repo})/configure --prefix="${install}" --quiet
@@ -156,7 +157,7 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
   )
   cd ${home}
   # Инициализация и запуск Postgres под Valgrind
-  ${install}/bin/initdb -D ${data} -k 2> initdb.log
+  ${install}/bin/initdb -D ${data} -k 2> ${install}/initdb.log
   valgrind \
       --error-limit=no \
       --error-markers=VALGRINDERROR-BEGIN,VALGRINDERROR-END \
@@ -170,8 +171,7 @@ git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
       --track-origins=yes \
       ${install}/bin/pg_ctl start -D "${data}" -l "${data}/postgresql.log"
   wait
-  # Тестовый запрос
-  # ${install}/bin/psql --pset=pager=off --quiet -d postgres -c "select * from pg_config;" >/dev/null 2>&1
+  # Данные для файла результата.
   {
     echo "[INFO] ======================================================================="
     echo "item : ${item}"
@@ -199,7 +199,167 @@ done
 cd ${home}
 ```
 
+```text
+Сканировали коммиты ветки ent-master с помощью скрипта   [^scan-commits.sh], 
+впервые появляется на коммите eb298ad31736090ff74efb6c1db10922268084d0, 
+после исправления влива, далее для всех детей это аффектит на ent-master, таких коммитов уже 128, 
+на более ранних, чем указанный не проявляется, просканировал весь 2025 год : 
 
+{noformat}
+[INFO] =======================================================================
+item : 364
+[Status] this is bad commit : 
+eb298ad31736090ff74efb6c1db10922268084d0
+   --> commit date: 2026-05-26 16:39:10 +0300, author date: 2026-05-20 12:30:11 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Adjust VARATT_IS_EXTENDED call
+[Elapsed,sec]:23.120653
+[INFO] =======================================================================
+item : 365
+[Status] error build : 
+bc5b2bc2db8079bc68dc7cb3fa4c0e2248d92ab1
+   --> commit date: 2026-05-26 16:38:52 +0300, author date: 2026-05-19 20:02:58 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Fix xmlParseInNodeContext call after vanilla merge
+[Elapsed,sec]:10.389545
+[INFO] =======================================================================
+item : 366
+[Status] error build : 
+dfccc1cc768abd437a4d7c96a5814583854ea016
+   --> commit date: 2026-05-26 16:38:47 +0300, author date: 2026-05-19 19:19:46 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Add ProcSignals to wait_event_names.txt
+[Elapsed,sec]:10.420129
+[INFO] =======================================================================
+item : 367
+[Status] error build : 
+25088198c4d25cfb59eaf26e36db8b3e708f07a9
+   --> commit date: 2026-05-26 16:37:10 +0300, author date: 2026-05-26 16:37:10 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Apply Postgres Pro changes after func.sgml split
+[Elapsed,sec]:9.878006
+[INFO] =======================================================================
+item : 368
+[Status] error build : 
+0877fbd80cc1f58655fac3d77c72edacc2131f34
+   --> commit date: 2026-05-26 16:36:28 +0300, author date: 2026-05-26 16:36:28 +0300
+   --> Mikhail Kharitonov: [PGPRO-18542;PGPRO-15138] Apply changes from 64xid patch
+[Elapsed,sec]:9.876557
+[INFO] =======================================================================
+item : 369
+[Status] error build : 
+74f661b64d3a6234d9a96222001974a2e520e137
+   --> commit date: 2026-05-26 16:34:15 +0300, author date: 2026-05-19 08:56:25 +0300
+   --> Mikhail Kharitonov: Merge tag 'MM-std-master-23.04.2026-138750dd' into 15138-ent-master
+[Elapsed,sec]:9.899759
+[INFO] =======================================================================
+item : 370
+[Status] error build : 
+bb5d681609238a28bf54b2730c15e24e8a18d48e
+   --> commit date: 2026-05-26 15:04:08 +0300, author date: 2026-05-26 13:57:42 +0300
+   --> Karina Litskevich: PGPRO-18621; PGPRO-15138: Fix test output due to vanilla changes in error details
+[Elapsed,sec]:.150387
+[INFO] =======================================================================
+{noformat}
+ 
+```
+
+```bash
+$ git log ...
+bb5d681609238a28bf54b2730c15e24e8a18d48e
+--> commit date: 2026-05-26 15:04:08 +0300, author date: 2026-05-26 13:57:42 +0300
+--> Karina Litskevich: PGPRO-18621; PGPRO-15138: Fix test output due to vanilla changes in error details
+$ git checkout -f bb5d681609238a28bf54b2730c15e24e8a18d48e
+Previous HEAD position was ce871253b92 PGPRO-19612 autoprepare rework
+HEAD is now at bb5d6816092 PGPRO-18621; PGPRO-15138: Fix test output due to vanilla changes in error details
+$ ls -l
+total 184
+-rw-r--r-- 1 jomikk jomikk 20 Jul 20 11:55 docker-compose.yml
+-rw-r--r-- 1 jomikk jomikk 830 Jul 20 11:55 Dockerfile.tmpl
+drwxr-xr-x 2 jomikk jomikk 300 Jul 20 11:55 expected
+-rw-r--r-- 1 jomikk jomikk 1244 Jul 20 11:55 LICENSE
+-rw-r--r-- 1 jomikk jomikk 813 Jul 20 11:55 Makefile
+-rw-r--r-- 1 jomikk jomikk 1117 Jul 20 11:55 meson.build
+-rwxr-xr-x 1 jomikk jomikk 279 Jul 20 11:55 mk_dockerfile.sh
+-rw-r--r-- 1 jomikk jomikk 2777 Jul 20 11:55 pg_variables--1.0--1.1.sql
+-rw-r--r-- 1 jomikk jomikk 4599 Jul 20 11:55 pg_variables--1.0.sql
+-rw-r--r-- 1 jomikk jomikk 601 Jul 20 11:55 pg_variables--1.1--1.2.sql
+-rw-r--r-- 1 jomikk jomikk 2349 Jul 20 11:55 pg_variables--1.2--1.3.sql
+-rw-r--r-- 1 jomikk jomikk 85378 Jul 20 11:55 pg_variables.c
+-rw-r--r-- 1 jomikk jomikk 158 Jul 20 11:55 pg_variables.control
+-rw-r--r-- 1 jomikk jomikk 5778 Jul 20 11:55 pg_variables.h
+-rw-r--r-- 1 jomikk jomikk 12967 Jul 20 11:55 pg_variables_record.c
+-rw-r--r-- 1 jomikk jomikk 22304 Jul 20 11:55 README.md
+-rwxr-xr-x 1 jomikk jomikk 3272 Jul 20 11:55 run_tests.sh
+drwxr-xr-x 2 jomikk jomikk 180 Jul 20 11:55 sql
+-rw-r--r-- 1 jomikk jomikk 0 Jul 20 11:55 valgrind.supp
+
+Карина, получается по доке можно отметить два подхода с ключем --squash и без него,
+ в случае этого ключа внешний репозиторий стал бы подпапкой исходного репозитория 
+ и ПГ собирался бы на коммите тогда,и получается ошибки нет и в моем срипте,
+  просто коммит сабтрии стал частью истории основной ветки. как то так.
+
+git -C ${repo} rev-list ${branch} | grep bb5d681609238a28bf54b2730c15e24e8a18d48e
+# > bb5d681609238a28bf54b2730c15e24e8a18d48e
+
+
+как учесть git subtree при git -C ${repo} rev-list ${branch} , чтобы эти коммиты не попадали в выборку
+
+git -C ${repo} rev-list ${branch} --grep="^git-subtree" --invert-grep | grep bb5d681609238a28bf54b2730c15e24e8a18d48e
+
+
+```
+
+```bash
+{
+  export branch='origin/ent-master';
+  export repo=/tmp/ent-master;
+  
+  export build=${repo}/build;
+  export install=${build}/install;
+  export data=${install}/data;
+  export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%n"
+  
+  mkdir -p ${repo};
+}
+# Свободное место на tmpfs
+df -h /tmp
+# Клонирование репозитория исходного кода
+(ls -A -C ${repo} 1>/dev/null 2>&1) && (
+  test -z "$(ls -A -C ${repo} )" && (
+    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    git -C ${repo} clone ${hub1} . || git -C ${repo} clone ${hub2} .
+  )
+)
+git -C ${repo} clean -dfxq
+git -C ${repo} reset --hard
+git -C ${repo} fetch --all
+# Переключение репозитория на ${branch}
+git -C ${repo} checkout -f "${branch}"
+# Счетчик типов коммитов
+counter=$(mktemp)
+# Сканер
+git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
+  git -C ${repo} ls-tree -d --name-only "${commit_hash}" | grep -qE "^(src|doc|contrib)$" && (
+    printf 'P' >> "${counter}" 
+  ) || (
+    printf 'S' >> "${counter}"
+    # This is probably a subtree commit:
+    git -C "${repo}" --no-pager log "${commit_hash}" -n 1 --date=iso --pretty=format:"${gitmsg}"
+  )
+done;
+# Показания счетчика
+postgres=$(tr -dc 'P' < "${counter}" | wc -c)
+subtree=$(tr -dc 'S' < "${counter}" | wc -c)
+# Отчет
+echo "postgres : ${postgres}, probably a subtree : ${subtree}"
+```
+
+
+```bash
+# Тест с dd
+time for i in {1..1000}; do dd if=/dev/zero bs=1 count=1 of=/dev/null 2>/dev/null; done
+
+# Тест с printf -  будет значительно быстрее.
+time for i in {1..1000}; do printf '\x01' > /dev/null; done
+```
 
 
 ```bash

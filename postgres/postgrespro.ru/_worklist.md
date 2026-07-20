@@ -222,7 +222,6 @@ IBS Старший инженер по нагрузочному тестиров
 
 - читается вполне определенный карьерный и технический трек, не/ специфичен для dev0.
 
-
 ## Link
 
 комната : https://jitsi.postgrespro.ru/jomikk
@@ -358,6 +357,8 @@ https://jira.postgrespro.ru/browse/IDEA-288
 
 https://jira.postgrespro.ru/browse/PGPRO-19293
 
+#### PGPRO-19650 - Valgrind генерирует ошибки на ent-master
+[PGPRO-19650](https://jira.postgrespro.ru/browse/PGPRO-19650)
 
 #### PGPRO-19468 - [ЦОКР (Казначейство)] Параллельное использование ATX с REINDEX CONCURRENTLY может привести к порче нового индекса
 [PGPRO-19468](https://jira.postgrespro.ru/browse/PGPRO-19468)

@@ -3030,3 +3030,26 @@ where m.commit_branch = 'origin/ent-master'
 
 
 
+
+
+
+select * from pg_config;
+
+
+insert into atx_reindex_probe(k) OVERRIDING USER VALUE SELECT k from atx_reindex_probe;
+
+INSERT INTO tbl2 OVERRIDING USER VALUE SELECT * FROM tbl1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
