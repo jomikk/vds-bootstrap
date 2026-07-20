@@ -2559,11 +2559,12 @@ do $$
     end $$;
 
 
+
+-- =====================================================================================================================
 -- 19063
+-- ---------------------------------------------------------------------------------------------------------------------
 
-
-
-create extension postgres_fdw;
+create extension if not exists postgres_fdw;
 
 -- create server testserver1 foreign data wrapper postgres_fdw;
 
@@ -2580,7 +2581,7 @@ $d$;
 create user mapping for current_user server loopback;
 -- create user mapping for current_user server loopback2;
 -- create user mapping for public server loopback3;
-drop table acc_entry cascade ;
+drop table if exists acc_entry cascade ;
 
 CREATE TABLE acc_entry
 (
@@ -2597,7 +2598,7 @@ CREATE TABLE acc_entry_p1
 CREATE TABLE acc_entry_p2
     PARTITION OF acc_entry
         FOR VALUES FROM ('2025-07-01') TO ('2026-01-01');
-drop FOREIGN TABLE measurement_fdw;
+drop FOREIGN TABLE if exists measurement_fdw;
 CREATE FOREIGN TABLE measurement_fdw
     (
         id bigint,
@@ -2643,6 +2644,7 @@ RETURNING
 
 -- строка  16 | 2025-02-02 |      1 |     16 лишняя.
 
+-- =====================================================================================================================
 
 DROP TABLESPACE IF EXISTS regress_tblspace;
 DROP TABLESPACE IF EXISTS regress_temp_tblspace;

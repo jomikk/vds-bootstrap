@@ -8,18 +8,20 @@ kill-pg 5432
 {
   export repo=~/issue/19063/ent;
   # export branch=origin/19063-ent-master;
-  export branch=origin/ent-master;
+  export branch=origin/19063-ent-14;
+  # export branch=origin/ent-master;
   
-  export commit=$(git -C ${repo} rev-parse ${branch}~0);
+  mkdir -p ${repo}
 }
 
 env-pg ${repo}
-git-pg ${branch} -cr
-install-valgrind
+git-pg ${branch}
+install-pg
+# install-valgrind
 install-contrib 'postgres_fdw'
 init-pg
 start-pg
-restart-valgrind
+# restart-valgrind
 
 psql-c "select * from pg_config;"
 
@@ -42,23 +44,23 @@ psql-c "select * from pg_config;"
 #  # echo "installcheck : src/test/* ... "
 #  # make -s -C src/test/ installcheck
 #)
-tokens=(
-    'VALGRINDERROR'
-);
-  
-log-pg2
-tail ${log}
+#tokens=(
+#    'VALGRINDERROR'
+#);
+#  
+#log-pg2
+#tail ${log}
+#
+##restart-valgrind
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#  make installcheck -sj$(nproc) -C contrib/postgres_fdw
+#)
+#
+#log-pg2
+#tail ${log}
 
-#restart-valgrind
-cd ${build} && (
-  echo "build : $(pwd)"
-  make installcheck -sj$(nproc) -C contrib/postgres_fdw
-)
-
-log-pg2
-tail ${log}
-
-cd ${repo}
+cd ${home}
 ```
 
 
@@ -338,7 +340,7 @@ counter=$(mktemp)
 # Сканер
 git -C ${repo} rev-list ${branch} | tail -n +1 | while read -r commit_hash; do
   git -C ${repo} ls-tree -d --name-only "${commit_hash}" | grep -qE "^(src|doc|contrib)$" && (
-    printf 'P' >> "${counter}" 
+    printf 'P' >> "${counter}"
   ) || (
     printf 'S' >> "${counter}"
     # This is probably a subtree commit:
