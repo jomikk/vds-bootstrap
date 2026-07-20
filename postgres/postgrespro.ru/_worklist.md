@@ -396,10 +396,6 @@ https://jira.postgrespro.ru/browse/PGPRO-19293
 [PGPRO-18942](https://jira.postgrespro.ru/browse/PGPRO-18942)
 > 
 
-#### PGPRO-19063 - Вернуть правки из PGPRO-15002
-[PGPRO-19063](https://jira.postgrespro.ru/browse/PGPRO-19063)
-> В переработке
-
 #### SPPT-10268 - Помощь в освоении кластера DevCI
 [SPPT-10268](https://jira.postgrespro.ru/browse/SPPT-10268)
 > Фермы отдают другим.
@@ -409,6 +405,10 @@ https://jira.postgrespro.ru/browse/PGPRO-19293
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+
+#### PGPRO-19063 - Вернуть правки из PGPRO-15002
+[PGPRO-19063](https://jira.postgrespro.ru/browse/PGPRO-19063)
+> Ok, 2026-07-20
 
 #### PGPRO-19108 - [gbtree] падение на select из таблицы при part_by_ref
 [PGPRO-19108](https://jira.postgrespro.ru/browse/PGPRO-19108)

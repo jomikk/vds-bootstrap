@@ -7,8 +7,8 @@ kill-pg 5432
 
 {
   export repo=~/issue/19063/ent;
-  # export branch=origin/19063-ent-master;
-  export branch=origin/19063-ent-14;
+  export branch=origin/19063-ent-master;
+  # export branch=origin/19063-ent-14;
   # export branch=origin/ent-master;
   
   mkdir -p ${repo}
@@ -16,7 +16,7 @@ kill-pg 5432
 
 env-pg ${repo}
 git-pg ${branch}
-install-pg
+install-m32
 # install-valgrind
 install-contrib 'postgres_fdw'
 init-pg
