@@ -1,3 +1,109 @@
+https://confluence.postgrespro.ru/spaces/DEV/pages/43123269/PostgresPro+git-flow
+
+## Версии Postgres:
+
+PostgreSQL - созданная в 1996 году СУБД с открытым исходным кодом 
+(https://git.postgresql.org/gitweb/, https://github.com/postgres).
+
+Версии PostgreSQL нумеруются в формате <мажорная версия>.<минорная версия>
+Новые мажорные версии выходят примерно раз в год
+Мажорные версии - версии, добавляющие новую функциональность, несовместимы с другими мажорными версиями
+Минорные версии - обновления уже вышедших версий, совместимые между собой
+Старые мажорные версии имели двойную нумерацию (пример: PostgreSQL 8.1)
+Начиная с версии PostgreSQL 10, мажорная версия задаётся одним номером
+(последняя версия с двойной нумерацией - 9.6, список версий можно найти здесь: https://www.postgresql.org/docs/release/)
+Внутри компании (на профессиональном сленге) PostgreSQL часто называют "ванильной версией" или просто "ваниллой".
+
+Компания Postgres Professional с 2015 года создаёт свои СУБД на основе PostgreSQL, 
+добавляя проприетарную функциональность и осуществляя поддержку продуктов.
+
+В Postgres Pro входят три основных продукта:
+
+> PostgreSQL для 1C - сборка PostgreSQL с патчами ядра и расширениями для работы с 1С, распространяется бесплатно,
+(подробнее о продукте: https://1c.postgres.ru/)
+
+> Postgres Pro Standard - "стандартная версия" СУБД с множеством доработок от компании
+наследует все добавления версии для 1C (подробнее о продукте: https://postgrespro.ru/products/postgrespro/standard),
+внутри компании часто сокращается STD
+
+
+> Postgres Pro Enterprise - "максимальная версия" СУБД с гораздо большими возможностями,
+увеличение производительности и масштабируемости, наследует все добавления версий 1C и Standard
+(подробнее о продукте: https://postgrespro.ru/products/postgrespro/enterprise)
+внутри компании часто сокращается как EE / ENT
+
+> Certified-версии этих продуктов (версии с повышенной безопасностью, сертифицированные ФСТЭК), 
+а также версии для конкретных заказчиков и партнёров.
+
+Нумерация:
+
+Нумерация сборок для 1C совпадает с нумерацией PostgreSQL
+Каждая мажорная версия Postgres Pro основывается на соответствующей мажорной версии PostgreSQL
+Первая версия Postgres Pro основывалась на мажорной версии 9.5 (уже не поддерживается)
+Нумерация версий Postgres Pro имеет формат <ванильная версия>.<наш минорный релиз> или
+<ванильная мажорная версия>.<ванильная минорная версия>.<наш минорный релиз> 
+(пример: 9.6.14.1, 11.12.1, основанные на версиях postgresql 9.6.14 и 11.12 соответственно)
+"ванильная версия" - последняя версия PostgreSQL, вошедшая в текущий релиз
+
+## релизы
+
+Будущие мажорные релизы и ветки *-master
+
+В ванилле для каждой мажорной версии есть ветка REL_XX_STABLE.
+Фиксация новой функциональности будущих мажорных версий производится в ветке master. 
+Каждый год примерно в конце июня от ветки master ответвляется очередная REL_XX_STABLE, 
+а в самом master появляется коммит вида "Stamp HEAD as YYdevel.".
+
+```bash
+git branch -r | grep -E 'cloud/REL_[0-9]+_STABLE$' | sed 's/^[[:space:]]*//' | xargs -n1 git log -n 1 --pretty=oneline
+
+# Каждый год примерно в конце июня от master ответвляется очередная REL_XX_STABLE, 
+# а в самом master появляется коммит вида "Stamp HEAD as YYdevel."
+# Найти на cloud/master сообщение об ответвлении мажерной версии ванилы 
+git log cloud/master --grep="Stamp HEAD as [0-9]\+devel" --oneline
+# >
+# a281a3e6dbb Stamp HEAD as 20devel.
+# 2652835d3ef Stamp HEAD as 19devel.
+# e26810d01d4 (cloud/11367-master) Stamp HEAD as 18devel.
+# 5bcc7e6dc8c Stamp HEAD as 17devel.
+# d31d30973a1 Stamp HEAD as 16devel.
+# 596b5af1d36 Stamp HEAD as 15devel.
+# d10b19e224c Stamp HEAD as 14devel.
+# 615cebc94b5 Stamp HEAD as 13devel.
+# feced1387f0 Stamp HEAD as 12devel
+# 9f14dc393bd Stamp HEAD as 11devel.
+# ca9112a424f Stamp HEAD as 10devel.
+
+# Найти на cloud/REL_16_STABLE сообщение об ответвлении мажерной версии ванилы 
+git log cloud/REL_16_STABLE --grep="Stamp HEAD as [0-9]\+devel" --oneline
+# >
+# d31d30973a1 Stamp HEAD as 16devel.
+# 596b5af1d36 Stamp HEAD as 15devel.
+# d10b19e224c Stamp HEAD as 14devel.
+# 615cebc94b5 Stamp HEAD as 13devel.
+# feced1387f0 Stamp HEAD as 12devel
+# 9f14dc393bd Stamp HEAD as 11devel.
+# ca9112a424f Stamp HEAD as 10devel.
+```
+
+Про понятия старшинства/меньшинства для версий и редакций
+Версия A старше версии B, если A > B. Например, 14.3 > 11.5 и 16devel (в *-master, например) > 15.2.
+
+Редакция A старше редакции B, если в A вливаются все изменения из B (в рамках одной и той же версии). 
+Т.е. последовательность редакций по возрастанию старшинства такая: ванилла → 1C → Std → EE.
+
+
+У нас есть ветки будущих мажорных релизов, в которые вливается master:
+
+master → 1c-master → std-master → ent-master
+
+```bash
+git branch -r | grep -E 'cloud/(|1c|std|ent)[-]*master$'
+```
+
+Версия YY в поле Fix Version/s (Исправить в версиях) соответствует тому, что задачу надо мерджить в *-master.
+
+
 
 ## Internal
 
@@ -53,6 +159,28 @@ git merge feature
 Второй родитель — это коммит, который был передан как аргумент git merge, то есть B
 ```
 
+Внутри git-репозитория существует папка .git, в которой хранится вся связанная с git информация: 
+коммиты, ветки, HEAD (текущий коммит, также обозначаемый @)
+Пока .git остаётся нетронутой, любые изменения можно отменить, 
+если удалить все файлы кроме этой папки, каждый из них можно восстановить до состояния текущего коммита 
+(команда git reset --hard ).
+
+## origin
+
+origin — это просто имя (alias) для URL удалённого репозитория, это имя можно изменить, а просмотреть - git remote -v.
+```bash
+# Переименовать origin в cloud
+git remote rename origin cloud
+
+# Теперь ваши команды будут выглядеть так:
+git fetch cloud
+git checkout cloud/master    # ❌ Всё ещё detached HEAD!
+
+# Проверить
+git remote -v
+# cloud  git@github.com:user/repo.git (fetch)
+# cloud  git@github.com:user/repo.git (push)
+```
 
 ## Info
 
@@ -61,7 +189,34 @@ git merge feature
 git rev-parse origin/19370-ent-master~1; 
 ```
 
+```bash
+# создать ветку от текущего HEAD
+git checkout -b test
+git branch --set-upstream-to=cloud/master test   # настроить upstream
+# или
+git checkout -b test cloud/master
 
+# Меняет коммит, на который указывает ветка но не меняется отслеживаемая ветка
+git reset --hard cloud/ent-master
+
+# убедиться, что у вас есть актуальная информация о cloud/master
+git fetch cloud
+
+# посмотреть текущее состояние
+git branch -vv
+# * test  abc1234 [cloud/master] Last commit
+
+# переключить test на cloud/ent-master
+git checkout -B test cloud/ent-master
+
+# проверить результат
+git branch -vv
+# * test  def5678 [cloud/ent-master] Latest ent-master commit
+
+# Проверить результат
+git branch -vv
+# * test  fc6425fbe7a [cloud/master] ccc   ← теперь правильно!
+```
 
 Ветка ванилы в pgpro - origin/master
 
