@@ -20,6 +20,9 @@
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19468.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19468.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/19468-v4-test2_pkey.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/19468-v4-test2_pkey.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/git/git.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/git/git.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -605,6 +608,7 @@
       <workItem from="1784271010873" duration="20251000" />
       <workItem from="1784531299053" duration="26370000" />
       <workItem from="1784615242221" duration="16161000" />
+      <workItem from="1784701717507" duration="16416000" />
     </task>
     <servers />
   </component>

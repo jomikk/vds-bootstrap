@@ -80,110 +80,9 @@ create or replace function atx_probe_insert()
 as $$
 begin
     begin autonomous
-      -- insert into atx_reindex_probe(k) OVERRIDING USER VALUE SELECT k FROM atx_reindex_probe;
       insert into atx_reindex_probe(k) values (1);
-      update atx_reindex_probe set k = 3 where k = 1;
       begin autonomous
-        insert into atx_reindex_probe(k) values (2);
-        begin autonomous
-          update atx_reindex_probe set k = 3 where k = 2;
-        end;
-        delete from atx_reindex_probe where k = 3;
-        insert into atx_reindex_probe(k) values (2);
-                begin autonomous
-                  update atx_reindex_probe set k = 3 where k = 1;
-                  insert into atx_reindex_probe(k) values (2);
-                                  begin autonomous
-                                    update atx_reindex_probe set k = 3 where k = 2;
-                                  end;
-                                  begin autonomous
-                                          insert into atx_reindex_probe(k) values (2);
-                                          begin autonomous
-                                            update atx_reindex_probe set k = 3 where k = 2;
-                                          end;
-                                          delete from atx_reindex_probe where k = 3;
-                                          insert into atx_reindex_probe(k) values (2);
-                                                  begin autonomous
-                                                    update atx_reindex_probe set k = 3 where k = 1;
-                                                    insert into atx_reindex_probe(k) values (2);
-                                                                    begin autonomous
-                                                                      update atx_reindex_probe set k = 3 where k = 2;
-                                                                    end;
-                                                                    update atx_reindex_probe set k = 3 where k = 1;
-
-                                  begin autonomous
-                                          insert into atx_reindex_probe(k) values (2);
-                                          begin autonomous
-                                            update atx_reindex_probe set k = 3 where k = 2;
-                                          end;
-                                          delete from atx_reindex_probe where k = 3;
-                                          insert into atx_reindex_probe(k) values (2);
-                                                  begin autonomous
-                                                    update atx_reindex_probe set k = 3 where k = 1;
-                                                    insert into atx_reindex_probe(k) values (2);
-                                                                    begin autonomous
-                                                                      update atx_reindex_probe set k = 3 where k = 2;
-                                                                    end;
-                                                                    update atx_reindex_probe set k = 3 where k = 1;
-                                                                    delete from atx_reindex_probe where k = 2;
-                                                                    insert into atx_reindex_probe(k) values (2);
-                                                                                    begin autonomous
-                                                                                      update atx_reindex_probe set k = 3 where k = 1;
-                                                                                    end;
-                                                                                    delete from atx_reindex_probe where k = 2;
-                                                                                    update atx_reindex_probe set k = 3 where k = 1;
-                                                                                    insert into atx_reindex_probe(k) values (2);
-                                                                                                    begin autonomous
-                                                                                                      update atx_reindex_probe set k = 3 where k = 2;
-                                                                                                    end;
-                                                                                                    delete from atx_reindex_probe where k = 2;
-                                                                                                    insert into atx_reindex_probe(k) values (2);
-                                                                                                                    begin autonomous
-                                                                                                                      update atx_reindex_probe set k = 3 where k = 2;
-                                                                                                                    end;
-                                                                                                                    delete from atx_reindex_probe where k = 2;
-                                                  end;
-                                                  delete from atx_reindex_probe where k = 2;
-                                        end;                                  delete from atx_reindex_probe where k = 2;
-                                                                    insert into atx_reindex_probe(k) values (2);
-                                                                                    begin autonomous
-                                                                                      update atx_reindex_probe set k = 3 where k = 1;
-                                                                                    end;
-                                                                                    delete from atx_reindex_probe where k = 2;
-                                                                                    update atx_reindex_probe set k = 3 where k = 1;
-                                                                                    insert into atx_reindex_probe(k) values (2);
-                                                                                                    begin autonomous
-                                                                                                      update atx_reindex_probe set k = 3 where k = 2;
-                                                                                                    end;
-                                                                                                    delete from atx_reindex_probe where k = 2;
-                                                                                                    insert into atx_reindex_probe(k) values (2);
-                                                                                                                    begin autonomous
-                                                                                                                      update atx_reindex_probe set k = 3 where k = 2;
-                                                                                                                    end;
-                                                                                                                    delete from atx_reindex_probe where k = 2;
-                                                  end;
-                                                  delete from atx_reindex_probe where k = 2;
-                                        end;
-                                  update atx_reindex_probe set k = 3 where k = 1;
-                                  delete from atx_reindex_probe where k = 2;
-                                  insert into atx_reindex_probe(k) values (2);
-                                                  begin autonomous
-                                                    update atx_reindex_probe set k = 3 where k = 1;
-                                                  end;
-                                                  delete from atx_reindex_probe where k = 2;
-                                                  update atx_reindex_probe set k = 3 where k = 1;
-                                                  insert into atx_reindex_probe(k) values (2);
-                                                                  begin autonomous
-                                                                    update atx_reindex_probe set k = 3 where k = 2;
-                                                                  end;
-                                                                  delete from atx_reindex_probe where k = 2;
-                                                                  insert into atx_reindex_probe(k) values (2);
-                                                                                  begin autonomous
-                                                                                    update atx_reindex_probe set k = 3 where k = 2;
-                                                                                  end;
-                                                                                  delete from atx_reindex_probe where k = 2;
-                end;
-                delete from atx_reindex_probe where k = 2;
+            insert into atx_reindex_probe(k) values (2);
       end;
     end;
 end;
@@ -198,10 +97,16 @@ SQL
  done;
 ) &>/dev/null &
 
-for item in $(seq 1 100000); do
+for item in $(seq 1 1000); do
   run_amcheck_or_stop "before_reindex_${item}"
     echo "Item ${item}:"
-    ${psql[@]} -c "reindex index concurrently ${target};"
+    # ${psql[@]} -c "reindex index concurrently ${target};"
+
+    # Err ${psql[@]} -c "reindex index concurrently ${target}; reindex table concurrently atx_reindex_probe;"
+    ${psql[@]} -c "reindex table atx_reindex_probe; reindex index concurrently ${target}; "
+
+    #${psql[@]} -c "reindex index concurrently ${target};"
+    #${psql[@]} -c "reindex table atx_reindex_probe;"
   run_amcheck_or_stop "after_reindex_${item}"
 done
 
@@ -210,3 +115,125 @@ touch /tmp/stop
 sleep 1
 rm /tmp/stop
 exit 0
+
+
+
+#create extension if not exists amcheck;
+#
+#drop table if exists atx_reindex_probe cascade;
+#create table atx_reindex_probe (i serial primary key, k integer);
+#create index atx_reindex_probe_k_idx on atx_reindex_probe(k);
+#
+#create or replace function atx_probe_insert()
+#    returns void
+#    language plpgsql
+#as $$
+#begin
+#    begin autonomous
+#      -- insert into atx_reindex_probe(k) OVERRIDING USER VALUE SELECT k FROM atx_reindex_probe;
+#      insert into atx_reindex_probe(k) values (1);
+#      update atx_reindex_probe set k = 3 where k = 1;
+#      begin autonomous
+#        insert into atx_reindex_probe(k) values (2);
+#        begin autonomous
+#          update atx_reindex_probe set k = 3 where k = 2;
+#        end;
+#        delete from atx_reindex_probe where k = 3;
+#        insert into atx_reindex_probe(k) values (2);
+#                begin autonomous
+#                  update atx_reindex_probe set k = 3 where k = 1;
+#                  insert into atx_reindex_probe(k) values (2);
+#                                  begin autonomous
+#                                    update atx_reindex_probe set k = 3 where k = 2;
+#                                  end;
+#                                  begin autonomous
+#                                          insert into atx_reindex_probe(k) values (2);
+#                                          begin autonomous
+#                                            update atx_reindex_probe set k = 3 where k = 2;
+#                                          end;
+#                                          delete from atx_reindex_probe where k = 3;
+#                                          insert into atx_reindex_probe(k) values (2);
+#                                                  begin autonomous
+#                                                    update atx_reindex_probe set k = 3 where k = 1;
+#                                                    insert into atx_reindex_probe(k) values (2);
+#                                                                    begin autonomous
+#                                                                      update atx_reindex_probe set k = 3 where k = 2;
+#                                                                    end;
+#                                                                    update atx_reindex_probe set k = 3 where k = 1;
+#
+#                                  begin autonomous
+#                                          insert into atx_reindex_probe(k) values (2);
+#                                          begin autonomous
+#                                            update atx_reindex_probe set k = 3 where k = 2;
+#                                          end;
+#                                          delete from atx_reindex_probe where k = 3;
+#                                          insert into atx_reindex_probe(k) values (2);
+#                                                  begin autonomous
+#                                                    update atx_reindex_probe set k = 3 where k = 1;
+#                                                    insert into atx_reindex_probe(k) values (2);
+#                                                                    begin autonomous
+#                                                                      update atx_reindex_probe set k = 3 where k = 2;
+#                                                                    end;
+#                                                                    update atx_reindex_probe set k = 3 where k = 1;
+#                                                                    delete from atx_reindex_probe where k = 2;
+#                                                                    insert into atx_reindex_probe(k) values (2);
+#                                                                                    begin autonomous
+#                                                                                      update atx_reindex_probe set k = 3 where k = 1;
+#                                                                                    end;
+#                                                                                    delete from atx_reindex_probe where k = 2;
+#                                                                                    update atx_reindex_probe set k = 3 where k = 1;
+#                                                                                    insert into atx_reindex_probe(k) values (2);
+#                                                                                                    begin autonomous
+#                                                                                                      update atx_reindex_probe set k = 3 where k = 2;
+#                                                                                                    end;
+#                                                                                                    delete from atx_reindex_probe where k = 2;
+#                                                                                                    insert into atx_reindex_probe(k) values (2);
+#                                                                                                                    begin autonomous
+#                                                                                                                      update atx_reindex_probe set k = 3 where k = 2;
+#                                                                                                                    end;
+#                                                                                                                    delete from atx_reindex_probe where k = 2;
+#                                                  end;
+#                                                  delete from atx_reindex_probe where k = 2;
+#                                        end;                                  delete from atx_reindex_probe where k = 2;
+#                                                                    insert into atx_reindex_probe(k) values (2);
+#                                                                                    begin autonomous
+#                                                                                      update atx_reindex_probe set k = 3 where k = 1;
+#                                                                                    end;
+#                                                                                    delete from atx_reindex_probe where k = 2;
+#                                                                                    update atx_reindex_probe set k = 3 where k = 1;
+#                                                                                    insert into atx_reindex_probe(k) values (2);
+#                                                                                                    begin autonomous
+#                                                                                                      update atx_reindex_probe set k = 3 where k = 2;
+#                                                                                                    end;
+#                                                                                                    delete from atx_reindex_probe where k = 2;
+#                                                                                                    insert into atx_reindex_probe(k) values (2);
+#                                                                                                                    begin autonomous
+#                                                                                                                      update atx_reindex_probe set k = 3 where k = 2;
+#                                                                                                                    end;
+#                                                                                                                    delete from atx_reindex_probe where k = 2;
+#                                                  end;
+#                                                  delete from atx_reindex_probe where k = 2;
+#                                        end;
+#                                  update atx_reindex_probe set k = 3 where k = 1;
+#                                  delete from atx_reindex_probe where k = 2;
+#                                  insert into atx_reindex_probe(k) values (2);
+#                                                  begin autonomous
+#                                                    update atx_reindex_probe set k = 3 where k = 1;
+#                                                  end;
+#                                                  delete from atx_reindex_probe where k = 2;
+#                                                  update atx_reindex_probe set k = 3 where k = 1;
+#                                                  insert into atx_reindex_probe(k) values (2);
+#                                                                  begin autonomous
+#                                                                    update atx_reindex_probe set k = 3 where k = 2;
+#                                                                  end;
+#                                                                  delete from atx_reindex_probe where k = 2;
+#                                                                  insert into atx_reindex_probe(k) values (2);
+#                                                                                  begin autonomous
+#                                                                                    update atx_reindex_probe set k = 3 where k = 2;
+#                                                                                  end;
+#                                                                                  delete from atx_reindex_probe where k = 2;
+#                end;
+#                delete from atx_reindex_probe where k = 2;
+#      end;
+#    end;
+#end;

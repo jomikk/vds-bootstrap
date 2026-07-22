@@ -25,11 +25,11 @@ source ${notes}/bash/func-pg.sh
   # export branch=origin/ent-master;
   # export branch=97f606d326c4a5c9f95457e50a3aab6e5e74e0ea;  
 
-  export branch=origin/19468-ent-master;
+  export branch=cloud/19468-ent-master;
   export script=${notes}/bash/19468-v4-test2_pkey.sh;
 }
 
-env-pg ${repo}; stop-pg;
+env-pg ${repo};
 stop-pg;
 git-pg ${branch}
 install-pg 5432

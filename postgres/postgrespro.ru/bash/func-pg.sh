@@ -12,7 +12,7 @@ env-pg() {
 
   export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
 
-  export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n"
+  export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
   # export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n"
 
   export home=$(pwd);
