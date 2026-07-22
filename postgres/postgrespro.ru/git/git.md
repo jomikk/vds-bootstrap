@@ -1379,6 +1379,9 @@ git -C ${repo} for-each-ref \
     refs/tags/
 
 git -C ${repo} ls-remote cloud | grep refs/heads/ |  
+
+
+git help -a
 ```
 
 
