@@ -1385,5 +1385,34 @@ git help -a
 ```
 
 
+```bash
+{
+  source ${notes}/bash/func-pg.sh;
+  export repo=~/merge;
+  export branch=cloud/ent-master;
+}
+env-pg ${repo};
+git-pg ${branch}
+```
 
 
+```bash
+# git for-each-ref использует для фильтрации функцию fnmatch, 
+# которая работает по правилам glob (как в оболочке), 
+# а не регулярных выражений. Из-за этого есть важные ограничения.
+# В fnmatch * не может перешагивать через /
+
+# Релизные ветки сообщества в ППГ репозитории
+git -C ${repo} for-each-ref \
+    --sort=-committerdate \
+    --format='%(refname:short) %(objectname) %(committerdate:format:%Y-%m-%d %H:%M) %(subject)' \
+    "refs/remotes/origin/REL_[0-9]*_STABLE"
+
+```
+
+
+
+
+| grep -E '/REL_[0-9]+_STABLE\s+'
+# посмотреть тег на коммите
+git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
