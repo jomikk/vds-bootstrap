@@ -1410,7 +1410,13 @@ git -C ${repo} for-each-ref \
 
 ```
 
+```bash
+git -C ${repo} for-each-ref \
+    --sort=-committerdate \
+    --format='%(refname:short) %(objectname) %(committerdate:format:%Y-%m-%d %H:%M) %(subject)' \
+    "refs/tags/" 
 
+```
 
 
 | grep -E '/REL_[0-9]+_STABLE\s+'

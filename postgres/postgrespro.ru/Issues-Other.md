@@ -206,6 +206,98 @@ sudo nft delete table inet block_udp &
 wait
 ```
 
+## PGPRO-12988
+
+```bash
+# T1
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/ent;
+  export branch=origin/12988-std-master-actual;
+  # export branch=origin/12988-std-18;
+}
+
+env-pg ${repo}
+git-pg ${commit}
+install-pg
+init-pg
+start-pg
+
+psql-c "select * from pg_config;"
+
+cd ${repo}
+
+cd ${build} && (
+  echo "build : $(pwd)"
+
+  # make installcheck -sj$(nproc) -C contrib/postgres_fdw
+
+  # echo "installcheck : src/test/regress ... "
+  make -sj$(nproc) -C src/test/regress installcheck
+  #
+  # echo "installcheck : src/test/recovery ... "
+  make -sj$(nproc) -C src/test/recovery installcheck
+  
+  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+  # echo "installcheck : src/test/* ... "
+  # make -sj$(nproc) -C src/test/ installcheck
+  
+  # Получаем выполнение тестов в один поток
+  # echo "installcheck : src/test/* ... "
+  # make -s -C src/test/ installcheck
+)
+
+cd ${install} && (
+
+  # Этап 1: Инициализация (создание таблиц)
+  ./bin/pgbench -i postgres --fillfactor=10
+  
+  # Этап 2: Запуск теста
+  # ./bin/pgbench -j$(nproc) -c 10 -t 50 -P 10 postgres
+  ./bin/pgbench -j$(nproc) -c 10 -T 360 -P 60 postgres
+)
+
+psql-c "VACUUM;"
+
+stop-pg
+cd ${home}
+```
+
+```bash
+# T2
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/ent;
+  export branch=origin/12988-std-master-actual;
+  # export branch=origin/12988-std-18;
+}
+
+env-pg ${repo}
+git-pg ${commit}
+install-pg
+init-pg
+
+cd ${install} && (
+  gdb -x ${notes}/case-by-qa/gdb/count-mem.gdb --args ./bin/postgres -D ${data} -l ${log}
+)
+
+```
+```bash
+# T2.1
+{
+  source ${notes}/bash/func-pg.sh;
+  export repo=~/ent;
+}
+env-pg ${repo}
+psql-c "select * from pg_config;"
+```
+
 
 ## ...
 
