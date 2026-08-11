@@ -554,6 +554,34 @@ cd ${home}
 ```
 
 
+## PGPRO-20015
+
+```bash
+echo "PGPRO-20015"
+
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/issue/20015/ent-master;
+  export branch=origin/20015-ent-master;
+  # export commit=$(git -C ${repo} rev-parse ${branch}~0);
+  # Предыдущий коммит - дает воспроизведение проблемы. 
+  # export commit=$(git -C ${repo} rev-parse ${branch}~1); 
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 5432
+
+init-pg
+start-pg
+
+psql-c "select * from pg_config;"
+
+```
+
 ## ...
 
 

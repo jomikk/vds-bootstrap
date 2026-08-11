@@ -3044,13 +3044,113 @@ INSERT INTO tbl2 OVERRIDING USER VALUE SELECT * FROM tbl1
 
 
 
+-- =====================================================================================================================
+-- 20015
+-- ---------------------------------------------------------------------------------------------------------------------
+
+select pg_backend_pid();
+
+select version();
+
+drop table if exists test;
+
+-- Настройки для детерминированного выполнения
+SET max_parallel_workers_per_gather = 0;  -- Полностью отключаем параллелизм
+SET enable_seqscan = off;
+
+-- Временная таблица с отключенным autovacuum
+create temp table test with (autovacuum_enabled = off, parallel_workers = 1)
+as select generate_series(0, 440000000)::int as x;
+
+-- Находим pg_temp_N, где N - номер бэкенда
+select schemaname, tablename, tableowner, tablespace from pg_tables where tablename = 'test';
+
+
+
+select pg_relation_filepath('test');
+
+TRUNCATE TABLE test;
+
+
+SELECT
+    pg_relation_filepath('test') AS relative_path,
+    current_setting('data_directory') || '/' ||
+    pg_relation_filepath('test') AS absolute_path;
+
+create extension if not exists pageinspect;
+
+
+select * from page_header(get_raw_page('test', 0));
+
+-- Посмотреть XID на уровне страницы
+select
+    lp as tuple_number,
+    t_xmin as creating_xid,
+    t_xmax as deleting_xid,
+    t_ctid as current_ctid,
+    -- Флаги
+    t_infomask, --t_infomask::bit(16), 256::bit(9),
+    (t_infomask & 256) != 0 as xmin_frozen,    -- HEAP_XMIN_FROZEN
+    (t_infomask & 512) != 0 as xmin_committed, -- HEAP_XMIN_COMMITTED
+    (t_infomask & 1024) != 0 as xmax_committed, -- HEAP_XMAX_COMMITTED
+    tuple_data_split('test'::regclass, t_data, t_infomask, t_infomask2, t_bits, true)
+from heap_page_items(get_raw_page('test', 1));
 
 
 
 
+-- =====================================================================================================================
+-- Playback 3
+-- =====================================================================================================================
+select pg_backend_pid() as pid, version();
 
 
+set test.rows = 6_000_000;
 
+create extension if not exists pgpro_gbtree;
+
+drop table if exists orders cascade;
+create temp table orders (
+                             order_id int,
+                             order_range int,
+                             constraint order_range_pk primary key(order_range)
+)partition by range(order_range);
+
+create temp table p1 partition of orders for values from (1) to (1_000_000);
+create temp table p2 partition of orders for values from (1_000_000) to (10_000_000);
+create temp table p3 partition of orders for values from (10_000_000) to (100_000_000);
+create temp table p4 partition of orders for values from (100_000_000) to (1_000_000_000);
+
+insert into orders(order_id, order_range)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+create unique index orders_gidx on orders using gbtree (order_id);
+
+select schemaname, tablename, tableowner, tablespace from pg_tables where tablename like 'order%';
+
+create temp table order_items (
+                                  items_id int,
+                                  order_id int,
+                                  constraint order_items_fk foreign key(order_id) references orders(order_id)
+) partition by reference(order_items_fk);
+-- [0A000] ERROR: cannot specify default tablespace for partitioned relations
+
+create UNLOGGED table order_items (
+                                      items_id int,
+                                      order_id int,
+                                      constraint order_items_fk foreign key(order_id) references orders(order_id)
+) partition by reference(order_items_fk);
+-- [0A000] ERROR: cannot specify default tablespace for partitioned relations
+
+
+insert into order_items(items_id, order_id)
+select g.item, g.item
+from  generate_series(1, current_setting('test.rows', true)::int) g(item);
+
+-- ----------------------------------------------------------------------------
+
+select * from pg_config where name in ('PGPRO_EDITION', 'PGPRO_VERSION');
 
 
 

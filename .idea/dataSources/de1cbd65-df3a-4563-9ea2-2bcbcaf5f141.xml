@@ -4,7 +4,7 @@
     <root id="1">
       <DateStyle>mdy</DateStyle>
       <ServerVersion>19 devel</ServerVersion>
-      <StartupTime>1784578186</StartupTime>
+      <StartupTime>1786447596</StartupTime>
       <TimeZones>true ACDT
 true ACSST
 false ACST
@@ -822,7 +822,6 @@ false Zulu
 14356||10|C|G
 14356||-9223372036854775808|U|G
 14356||10|U|G</Grants>
-      <IntrospectionStateNumber>801</IntrospectionStateNumber>
       <ObjectId>5</ObjectId>
       <OwnerName>jomikk</OwnerName>
     </database>
