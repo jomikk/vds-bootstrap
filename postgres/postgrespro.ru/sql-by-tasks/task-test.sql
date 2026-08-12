@@ -3040,7 +3040,7 @@ select * from pg_config;
 
 insert into atx_reindex_probe(k) OVERRIDING USER VALUE SELECT k from atx_reindex_probe;
 
-INSERT INTO tbl2 OVERRIDING USER VALUE SELECT * FROM tbl1
+INSERT INTO tbl2 OVERRIDING USER VALUE SELECT * FROM tbl1;
 
 
 
@@ -3048,34 +3048,61 @@ INSERT INTO tbl2 OVERRIDING USER VALUE SELECT * FROM tbl1
 -- 20015
 -- ---------------------------------------------------------------------------------------------------------------------
 
-select pg_backend_pid();
 
-select version();
+drop table if exists output;
+create temp table output(line text);
 
-drop table if exists test;
+truncate output;
+copy output from program 'pwd; ls -l';
+
+drop function if exists ls;
+create or replace function ls() returns int as
+$$
+begin
+  truncate output;
+
+  execute format(
+    'copy output from program ''pwd; ls -l ''%L''* '' with (format text, delimiter E''\b'', encoding ''utf-8'')',
+    (select current_setting('data_directory') || '/' || pg_relation_filepath('test'))
+  );
+
+  return (select count(1) from output);
+end
+$$
+language plpgsql;
+
+select ls();
+select * from output;
+
+
+select pg_backend_pid(), version();
+-- $ ls -l /proc/22352/fd | grep [b]ase_temp
+-- lr-x------ 1 jomikk jomikk 64 Aug 12 15:51 26 -> /home/jomikk/issue/20015/ent-master/build/install/data/base_temp/5
+-- [17:15:53.321] jomikk@fedora:postgrespro.ru$
+
 
 -- Настройки для детерминированного выполнения
 SET max_parallel_workers_per_gather = 0;  -- Полностью отключаем параллелизм
 SET enable_seqscan = off;
 
+drop table if exists test;
+
 -- Временная таблица с отключенным autovacuum
-create temp table test with (autovacuum_enabled = off, parallel_workers = 1)
-as select generate_series(0, 440000000)::int as x;
+create temp table test
+    with (autovacuum_enabled = off, parallel_workers = 1)
+as select generate_series(0, 44000000)::int as x;
 
 -- Находим pg_temp_N, где N - номер бэкенда
 select schemaname, tablename, tableowner, tablespace from pg_tables where tablename = 'test';
 
 
 
+
+
 select pg_relation_filepath('test');
 
-TRUNCATE TABLE test;
+truncate table test;
 
-
-SELECT
-    pg_relation_filepath('test') AS relative_path,
-    current_setting('data_directory') || '/' ||
-    pg_relation_filepath('test') AS absolute_path;
 
 create extension if not exists pageinspect;
 
