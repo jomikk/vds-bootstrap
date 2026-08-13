@@ -1,0 +1,13 @@
+diff --git a/src/backend/catalog/storage.c b/src/backend/catalog/storage.c
+index 351d8fd1cfe..6873188c9f5 100644
+--- a/src/backend/catalog/storage.c
++++ b/src/backend/catalog/storage.c
+@@ -429,6 +429,8 @@ RelationTruncate(Relation rel, BlockNumber nblocks, bool drop_buffers)
+ 			{
+ 				smgropensegments(reln, forks[i], nsegments - 1);
+ 			}
++
++			blocks[i] = old_blocks[i];
+ 		}
+ 	}
+ 

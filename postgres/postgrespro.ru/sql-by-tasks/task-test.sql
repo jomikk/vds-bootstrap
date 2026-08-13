@@ -3048,37 +3048,57 @@ INSERT INTO tbl2 OVERRIDING USER VALUE SELECT * FROM tbl1;
 -- 20015
 -- ---------------------------------------------------------------------------------------------------------------------
 
-
+-- Var 1
 drop table if exists output;
 create temp table output(line text);
-
 truncate output;
 copy output from program 'pwd; ls -l';
+select * from output;
 
+-- Var 2
 drop function if exists ls;
-create or replace function ls() returns int as
+create or replace function ls(rel text) returns table(line text) as
 $$
 begin
-  truncate output;
+    create temp table if not exists ls_output (line text);
+    --truncate ls_output;
 
-  execute format(
-    'copy output from program ''pwd; ls -l ''%L''* '' with (format text, delimiter E''\b'', encoding ''utf-8'')',
-    (select current_setting('data_directory') || '/' || pg_relation_filepath('test'))
-  );
+    execute format(
+            'copy ls_output from program ''pwd; ls -l ''%L''* '' with (format text, delimiter E''\b'', encoding ''utf-8'')',
+            (select current_setting('data_directory') || '/' || pg_relation_filepath(rel))
+            );
 
-  return (select count(1) from output);
+    return query select ls_output.line from ls_output;
+    drop table ls_output;
 end
 $$
 language plpgsql;
 
-select ls();
-select * from output;
 
+-- Var 2
+drop function if exists ls2;
+create or replace function ls2(path text) returns table(line text) as
+$$
+begin
+    create temp table if not exists ls_output (line text);
+    --truncate ls_output;
 
-select pg_backend_pid(), version();
--- $ ls -l /proc/22352/fd | grep [b]ase_temp
--- lr-x------ 1 jomikk jomikk 64 Aug 12 15:51 26 -> /home/jomikk/issue/20015/ent-master/build/install/data/base_temp/5
--- [17:15:53.321] jomikk@fedora:postgrespro.ru$
+    execute format(
+            'copy ls_output from program ''pwd; ls -l ''%L''* '' with (format text, delimiter E''\b'', encoding ''utf-8'')',
+            (select current_setting('data_directory') || '/' || path)
+            );
+
+    return query select ls_output.line from ls_output;
+    drop table ls_output;
+end
+$$
+language plpgsql;
+
+-- Exampl 1
+select * from ls('pg_class');
+select ls('ls_output');
+select ls('output');
+
 
 
 -- Настройки для детерминированного выполнения
@@ -3090,12 +3110,66 @@ drop table if exists test;
 -- Временная таблица с отключенным autovacuum
 create temp table test
     with (autovacuum_enabled = off, parallel_workers = 1)
-as select generate_series(0, 44000000)::int as x;
+as select generate_series(0, 440000000)::int as x;
+
+-- Посмотрим на файлы всех сегментов таблицы.
+select f.line from ls('test') as f;
+
+select pg_backend_pid(), version();
+
+-- Посмотрим, какие дескрипторы открыты (можно и в процессе создания).
+-- $ ls -l /proc/46828/fd | grep [b]ase_temp
+
+vacuum;
+select f.line from ls('test') as f;
+
+-- $ ls -l /proc/22352/fd | grep [b]ase_temp
+-- lr-x------ 1 jomikk jomikk 64 Aug 12 15:51 26 -> /home/jomikk/issue/20015/ent-master/build/install/data/base_temp/5
+-- [17:15:53.321] jomikk@fedora:postgrespro.ru$
 
 -- Находим pg_temp_N, где N - номер бэкенда
 select schemaname, tablename, tableowner, tablespace from pg_tables where tablename = 'test';
+select schemaname, tablename, tableowner, tablespace from pg_tables where tablespace = 'pg_temp_default';
+
+truncate table test;
+select f.line from ls2('base_temp/5/t1_16388') as f;
 
 
+-- T 1
+select pg_backend_pid(), version();
+-- strace -f -e trace=write,open,openat,unlink,unlinkat,ftruncate,close -p 177551 2>&1 | tee ~/truncate.log
+
+drop table if exists test;
+create temp table if not exists test as select generate_series(1, 1000000) as id;
+
+select f.line, pg_relation_size('test') as size from ls('test') as f;
+
+
+insert into test select generate_series(1, 50000000);
+select f.line from ls('test') as f;
+
+
+create extension if not exists fasttrun;
+select fasttruncate('test');
+
+select f.line from ls('test') as f;
+
+insert into test select generate_series(1, 50000000);
+select f.line from ls('test') as f;
+
+
+insert into test select generate_series(1, 50000000);
+select f.line from ls('test') as f;
+
+truncate table test;
+
+select f.line from ls('test') as f;
+-- --------------------------------------------------------
+
+select fasttruncate('test');
+select f.line from ls('test') as f;
+
+select f.line from ls2('base_temp/5/t1_16426') as f;
 
 
 

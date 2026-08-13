@@ -566,13 +566,12 @@ kill-pg 5432
 {
   export repo=~/issue/20015/ent-master;
   export branch=origin/20015-ent-master;
-  # export commit=$(git -C ${repo} rev-parse ${branch}~0);
-  # Предыдущий коммит - дает воспроизведение проблемы. 
-  # export commit=$(git -C ${repo} rev-parse ${branch}~1); 
+  # export branch=effa2b767ca1412c79035a7b9e421fb74f1bf786;
 }
 
 env-pg ${repo}
 git-pg ${branch}
+# patch-pg ${notes}/patch/task/20015-v-test-2.patch
 install-pg 5432
 
 init-pg
@@ -581,6 +580,89 @@ start-pg
 psql-c "select * from pg_config;"
 
 ```
+
+```text
+$ lsof /home/jomikk/issue/20015/ent-master/build/install/data/base_temp/5/t1_16398
+lsof: WARNING: can't stat() tracefs file system /sys/kernel/debug/tracing
+      Output information may be incomplete.
+COMMAND    PID   USER   FD   TYPE DEVICE SIZE/OFF      NODE NAME
+postgres 21703 jomikk   68u   REG   0,53     8192 326784327 /home/jomikk/issue/20015/ent-master/build/install/data/base_temp/5/t1_16398
+
+$ ls -l /proc/21703/fd | grep [b]ase_temp
+lr-x------ Aug 13 08:06 26 -> master/build/install/data/base_temp/5
+lrwx------ Aug 13 08:26 68 -> master/build/install/data/base_temp/5/t1_16398
+
+
+```
+
+
+```text
+# Найти PID бэкенда, который будет выполнять TRUNCATE
+SELECT pg_backend_pid();
+
+# Запустить strace для этого PID
+sudo strace -f -e trace=open,openat,unlink,unlinkat,ftruncate,close -p <PID> 2>&1 | tee ~/truncate.log
+
+sudo strace -f -e trace=open,openat,unlink,unlinkat,ftruncate,close -p 21703 2>&1 | tee ~/truncate.log
+
+# Выполнить TRUNCATE в другой сессии
+TRUNCATE TABLE test;
+
+```
+
+как сделать такую ситуацию:
+размер закэширован, smgrnblocks (функция, которая возвращает количество блоков) может не открыть все файлы на диске, 
+а просто взять число из кэша. В результате, к моменту вызова smgrtruncate, 
+PostgreSQL может не знать, 
+сколько сегментов у таблицы на самом деле, и сколько из них нужно удалить.
+
+```text
+До правки: 
+
+Вот тест, видим попытку удалить несуществующую t1_16460.2, причина: кэшированный размер
+До INSERT таблица занимала 33 МБ → old_blocks = 1 сегмент, 
+После INSERT размер вырос до 1.7 ГБ → 2 сегмента, 
+но old_blocks в памяти всё ещё хранит старое значение (33 МБ)
+smgrtruncate использует old_blocks для вычисления количества сегментов
+
+Если old_blocks показывает 1 сегмент, а на диске их 2 → попытка удалить .2:
+
+drop table if exists test;
+create temp table if not exists test as select generate_series(1, 1000000) as id;
+
+select f.line, pg_relation_size('test') as size from ls('test') as f;
+/home/master/build/install/data,33038336
+-rw------- 1 jomikk jomikk 33038336 Aug 13 15:05 /home/master/build/install/data/base_temp/5/t1_16460,33038336
+
+
+insert into test select generate_series(1, 50000000);
+
+select f.line from ls('test') as f;
+-rw------- 1 jomikk jomikk 1073741824 Aug 13 15:07 /home/master/build/install/data/base_temp/5/t1_16460
+-rw------- 1 jomikk jomikk  766967808 Aug 13 15:07 /home/master/build/install/data/base_temp/5/t1_16460.1
+-rw------- 1 jomikk jomikk          0 Aug 13 15:06 /home/master/build/install/data/base_temp/5/t1_16460_fsm
+
+$ strace -f -e trace=open,openat,unlink,unlinkat,ftruncate,close -p 46828 2>&1 | tee ~/truncate.log
+openat(40, "t1_16474", O_RDWR|O_CREAT|O_EXCL|O_CLOEXEC, 0600) = 183
+close(183)                              = 0
+unlink("base_temp/5/t1_16460")          = 0
+unlink("base_temp/5/t1_16460.cfm")      = -1 ENOENT (No such file or directory)
+unlink("base_temp/5/t1_16460.1")        = 0
+unlink("base_temp/5/t1_16460.1.cfm")    = -1 ENOENT (No such file or directory)
+unlink("base_temp/5/t1_16460.2")        = -1 ENOENT (No such file or directory)
+unlink("base_temp/5/t1_16460_fsm")      = 0
+unlink("base_temp/5/t1_16460_fsm.1")    = -1 ENOENT (No such file or directory)
+unlink("base_temp/5/t1_16460_vm")       = -1 ENOENT (No such file or directory)
+unlink("base_temp/5/t1_16460_init")     = -1 ENOENT (No such file or directory)
+unlink("base_temp/5/t1_16460_idx")      = -1 ENOENT (No such file or directory)
+
+
+
+
+BlockNumber nsegments = (old_blocks[i] + RELSEG_SIZE - 1) / RELSEG_SIZE;
+int         nsegments = (old_blocks[fork] + RELSEG_SIZE - 1) / RELSEG_SIZE;
+```
+
 
 ## ...
 
