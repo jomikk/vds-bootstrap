@@ -571,15 +571,72 @@ kill-pg 5432
 
 env-pg ${repo}
 git-pg ${branch}
+patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
 # patch-pg ${notes}/patch/task/20015-v-test-2.patch
 install-pg 5432
+# install-valgrind
 
 init-pg
 start-pg
-
+# restart-valgrind
+  
+  
 psql-c "select * from pg_config;"
 
+#cd ${build} && (
+#  echo "build : $(pwd)"
+#
+#  # make installcheck -sj$(nproc) -C contrib/postgres_fdw
+#
+#  # echo "installcheck : src/test/regress ... "
+#  make -sj$(nproc) -C src/test/regress installcheck
+#  #
+#  # echo "installcheck : src/test/recovery ... "
+#  make -sj$(nproc) -C src/test/recovery installcheck
+#  
+#  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+#  # echo "installcheck : src/test/* ... "
+#  # make -sj$(nproc) -C src/test/ installcheck
+#  
+#  # Получаем выполнение тестов в один поток
+#  # echo "installcheck : src/test/* ... "
+#  # make -s -C src/test/ installcheck
+#)
+#count-VALGRINDERROR
+
 ```
+
+```text
+
+	/*
+	 * We need all segments to be opened before smgrtruncate call.
+	 *
+	 * Vanilla relies on smgrnblocks call, which is opening all the segments.
+	 * But in EE we have tempbuffers optimization, which is caching *TEMP*
+	 * relation's size for each fork. Thus, even after smgrnblocks call some
+	 * segments may be still not be opened.
+	 */
+	elog(LOG, "smgrtruncate: START, md_num_open_segs[MAIN]=%d, old_blocks=%d, nblocks=%d",
+			 reln->md_num_open_segs[MAIN_FORKNUM],
+			 old_blocks[0],
+			 nblocks);
+	if (SmgrIsTemp(reln))
+	{
+		for (int i = 0; i < nforks; i++)
+		{
+			BlockNumber nsegments =
+				(old_blocks[i] + RELSEG_SIZE - 1) / RELSEG_SIZE;
+			elog(LOG, "smgrtruncate: fork=%d, nsegments=%d, md_num_open_segs=%d",
+						 forks[i], nsegments, reln->md_num_open_segs[forks[i]]);
+			if (reln->md_num_open_segs[forks[i]] < nsegments)
+			{
+				elog(LOG, "smgrtruncate: OPENING segments up to %d", nsegments - 1);
+				smgropensegments(reln, forks[i], nsegments - 1);
+			}
+		}
+	}
+```
+
 
 ```text
 $ lsof /home/jomikk/issue/20015/ent-master/build/install/data/base_temp/5/t1_16398
@@ -664,9 +721,172 @@ int         nsegments = (old_blocks[fork] + RELSEG_SIZE - 1) / RELSEG_SIZE;
 ```
 
 
-## ...
+## PGPRO-20270
+
+```text
+$ git show --no-patch --pretty=format:"%H" ent1c-18.4.1-release 
+tag ent1c-18.4.1-release
+Tagger: Nikolay Malakha <n.malakha@postgrespro.ru>
+
+Release tag ent1c-18.4.1-release
+d86d2a22d3a563f3d0bab8fd8c051ab53e804a14
+
+[19:51:00.054] jomikk@fedora:pgpro$ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
+2a1f89e263218857de2d163f08d02ba9c394d58d
+
+```
 
 
+```bash
+echo "Master"
+
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/issue/20270/master;
+#  export branch=origin/ent-master;
+  export branch=d86d2a22d3a563f3d0bab8fd8c051ab53e804a14;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 5432
+init-pg
+set-conf "listen_addresses:'*'"
+set-conf "wal_level:replica"
+set-conf "max_wal_senders:10"
+set-conf "hot_standby:on"
+set-conf "wal_log_hints:on"
+set-conf "synchronous_commit:on"
+start-pg
+psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
+        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');"
+
+```
+
+
+
+```bash
+echo "Slave"
+
+source ${notes}/bash/func-pg.sh
+kill-pg 54321
+
+{
+  export repo=~/issue/20270/slave;
+#  export branch=origin/ent-master;
+  export branch=d86d2a22d3a563f3d0bab8fd8c051ab53e804a14;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 54321
+init-pg
+set-conf "hot_standby_feedback:on"
+set-conf "max_standby_streaming_delay:30s"
+set-conf "max_standby_archive_delay:30s"
+set-conf "hot_standby:on"
+rm -rf ${data}/*
+{
+  ${install}/bin/pg_basebackup -h 'localhost' -p 5432 -D "${data}" -U 'replicator' -R -P -v -X stream
+}
+start-pg
+psql-c "SELECT pg_is_in_recovery();"
+psql-c "SELECT version();"
+
+```
+
+
+```bash
+echo "PGPRO-20270"
+
+source ${notes}/bash/func-pg.sh
+{
+  export repo=~/issue/20270/master;
+  
+  env-pg ${repo}
+  ${notes}/case-by-qa/autovacuum-test/run_setup.sh
+}
+```
+
+```bash
+echo "PGPRO-20270"
+
+source ${notes}/bash/func-pg.sh
+{
+  export repo=~/issue/20270/master;
+  
+  env-pg ${repo}
+  ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
+}
+```
+
+```bash
+echo "PGPRO-20270"
+
+source ${notes}/bash/func-pg.sh
+{
+  export repo=~/issue/20270/master;
+  
+  env-pg ${repo}
+  ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
+}
+```
+
+
+## PGPRO-20327
+
+```bash
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/issue/20327/ent;
+  export branch=origin/20327-std-18.6-02-test-extra;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 5432
+cd ${build} && (
+  echo "build : $(pwd)"
+  make -sj$(nproc) -C src/test/modules/injection_points install
+#  make -sj$(nproc) -C contrib/pg_stat_kcache install
+
+#  echo "check : contrib/pg_stat_kcache ... "
+#  make -sj$(nproc) -C contrib/pg_stat_kcache check
+
+  mkdir -p ${install}
+)
+  
+init-pg
+
+cd ${install} && (
+  echo 'postgresql.conf ...'
+#  sed -i "s/^#\?shared_preload_libraries = .*$/shared_preload_libraries = 'pg_stat_statements,pg_stat_kcache'/" ${conf}
+## sed -i "s/^#\?compute_query_id = .*$/compute_query_id = 'regress'/" ${conf}
+## sed -i "s/^#\?max_prepared_transactions = .*$/max_prepared_transactions = 5/" ${conf}
+#
+#  sed -n '/^shared_preload_libraries/{=;p}' ${conf}              
+#  sed -n '/^compute_query_id/{=;p}' ${conf}
+# sed -n '/^max_prepared_transactions/{=;p}' ${conf}
+)
+  
+start-pg
+cd ${build} && (
+  echo "build : $(pwd)"
+  echo "installcheck : contrib/pg_stat_kcache ... "
+  # export PG_TEST_EXTRA="pg_stat_kcache"
+  make -sj$(nproc) -C contrib/pg_stat_kcache installcheck
+)
+
+cd ${home}
+ss -xlp | grep .s.PGSQL.
+coredumpctl list | grep $(date +%Y-%m-%d)
+```
 
 
 

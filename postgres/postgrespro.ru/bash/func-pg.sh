@@ -373,6 +373,31 @@ set-guc() {
   [[ ${action} > 1 ]] && get-guc ${input}
 }
 
+set-conf() {
+  input="${1:-"error:off"}"
+  action="${2:-0}"
+  IFS=':' read -r guc value <<< ${input}
+  echo "Try set guc : ${guc} with value : ${value}"
+  if [[ "$(sed -n "/^#\?${guc}/{=;p}" ${conf})" == "" ]]
+  then
+    echo "${guc} = ${value}" >> ${conf}
+  else
+    sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}
+  fi
+  [[ ${action} > 0 ]] && (
+                           ${install}/bin/pg_ctl restart -D ${data} -l ${log} &
+                           pg_ctl_pid=$!;
+                           while [ true ]; do
+                             pg_pid=$(ps --ppid $pg_ctl_pid -o pid=);
+                             [[ -n "$pg_pid" ]] && break
+                           done;
+                           wait $pg_ctl_pid;
+                           echo "return: $?";
+                           echo "pg_ctl, postmaster: $pg_ctl_pid, $pg_pid"
+                         ) || echo "The value set without restart PG."
+  [[ ${action} > 1 ]] && get-guc ${input}
+}
+
 log-pg(){
   tokens=(
     'background freezer'

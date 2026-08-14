@@ -1,0 +1,70 @@
+diff --git a/src/backend/catalog/storage.c b/src/backend/catalog/storage.c
+index 351d8fd1cfe..82caf6bf865 100644
+--- a/src/backend/catalog/storage.c
++++ b/src/backend/catalog/storage.c
+@@ -131,7 +131,7 @@ RelationCreateStorage(RelFileLocator rlocator, char relpersistence,
+ 	SMgrRelation srel;
+ 	ProcNumber	procNumber;
+ 	bool		needs_wal;
+-
++	elog(LOG, "ENTER : RelationCreateStorage(RelFileLocator rlocator, ");
+ 	Assert(!IsInParallelMode());	/* couldn't update pendingSyncHash */
+ 
+ 	switch (relpersistence)
+@@ -214,7 +214,7 @@ void
+ RelationDropStorage(Relation rel)
+ {
+ 	PendingRelDelete *pending;
+-
++	elog(LOG, "ENTER : RelationDropStorage(Relation rel)");
+ 	/* Add the relation to the list of stuff to delete at commit */
+ 	pending = (PendingRelDelete *)
+ 		MemoryContextAlloc(TopMemoryContext, sizeof(PendingRelDelete));
+@@ -261,7 +261,7 @@ RelationPreserveStorage(RelFileLocator rlocator, bool atCommit)
+ 	PendingRelDelete *pending;
+ 	PendingRelDelete *prev;
+ 	PendingRelDelete *next;
+-
++	elog(LOG, "ENTER : RelationPreserveStorage(RelFileLocator rlocator, bool atCommit)");
+ 	prev = NULL;
+ 	for (pending = pendingDeletes; pending != NULL; pending = next)
+ 	{
+@@ -353,6 +353,7 @@ RelationTruncate(Relation rel, BlockNumber nblocks, bool drop_buffers)
+ 	int			nforks = 0;
+ 	SMgrRelation reln;
+ 
++	elog(LOG, "ENTER : RelationTruncate(Relation rel, BlockNumber nblocks, bool drop_buffers)");
+ 	/*
+ 	 * Make sure smgr_targblock etc aren't pointing somewhere past new end.
+ 	 * (Note: don't rely on this reln pointer below this loop.)
+@@ -544,7 +545,7 @@ void
+ RelationPreTruncate(Relation rel)
+ {
+ 	PendingRelSync *pending;
+-
++	elog(LOG, "ENTER : RelationCopyStorage ...");
+ 	if (!pendingSyncHash)
+ 		return;
+ 
+@@ -578,7 +579,7 @@ RelationCopyStorage(SMgrRelation src, SMgrRelation dst,
+ 	BlockNumber blkno;
+ 	BulkWriteState *bulkstate;
+ 	bool encrypted = relation_is_encrypted(src->smgr_rlocator, forkNum);
+-
++	elog(LOG, "ENTER : RelationCopyStorage ...");
+ 	/*
+ 	 * The init fork for an unlogged relation in many respects has to be
+ 	 * treated the same as normal relation, changes need to be WAL logged and
+diff --git a/src/backend/commands/tablecmds.c b/src/backend/commands/tablecmds.c
+index 0e6a322a6e4..46a32b5e55e 100644
+--- a/src/backend/commands/tablecmds.c
++++ b/src/backend/commands/tablecmds.c
+@@ -1947,7 +1947,7 @@ ExecuteTruncate(TruncateStmt *stmt)
+ 	List	   *relids_logged = NIL;
+ 	ListCell   *cell;
+ 	List	   *gidxes = NIL;
+-
++	elog(LOG, "ENTER : ExecuteTruncate(TruncateStmt *stmt)");
+ 	/*
+ 	 * Open, exclusive-lock, and check all the explicitly-specified relations
+ 	 */

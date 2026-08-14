@@ -1,0 +1,100 @@
+pgbench (18.4-CUSTOM-BUILD-RELEASES-951)
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 5 script 2 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 2 script 0 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 11 script 0 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 1 script 0 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 4 script 0 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 8 script 0 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 6 script 2 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 7 script 1 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+pgbench: error: client 0 script 0 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+pgbench: error: client 3 script 1 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+pgbench: error: client 9 script 0 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 10 script 2 aborted in command 0 query 1: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+transaction type: multiple scripts
+scaling factor: 1
+query mode: simple
+number of clients: 12
+number of threads: 4
+maximum number of tries: 100
+duration: 86400 s
+number of transactions actually processed: 5523
+number of failed transactions: 0 (0.000%)
+number of transactions retried: 0 (0.000%)
+total number of retries: 0
+latency average = 127.687 ms
+initial connection time = 12.816 ms
+tps = 93.979658 (without initial connection time)
+SQL script 1: ./sql/pgbench_insert.sql
+ - weight: 1 (targets 25.0% of total)
+ - 1344 transactions (24.3% of total)
+ - number of transactions actually processed: 1344 (tps = 22.869574)
+ - number of failed transactions: 0 (0.000%)
+ - number of transactions retried: 0 (0.000%)
+ - total number of retries: 0
+ - latency average = 50.943 ms
+ - latency stddev = 122.862 ms
+SQL script 2: ./sql/pgbench_update.sql
+ - weight: 1 (targets 25.0% of total)
+ - 1399 transactions (25.3% of total)
+ - number of transactions actually processed: 1399 (tps = 23.805457)
+ - number of failed transactions: 0 (0.000%)
+ - number of transactions retried: 0 (0.000%)
+ - total number of retries: 0
+ - latency average = 177.885 ms
+ - latency stddev = 185.548 ms
+SQL script 3: ./sql/pgbench_delete.sql
+ - weight: 1 (targets 25.0% of total)
+ - 1417 transactions (25.7% of total)
+ - number of transactions actually processed: 1417 (tps = 24.111746)
+ - number of failed transactions: 0 (0.000%)
+ - number of transactions retried: 0 (0.000%)
+ - total number of retries: 0
+ - latency average = 68.825 ms
+ - latency stddev = 159.107 ms
+SQL script 4: ./sql/pgbench_select.sql
+ - weight: 1 (targets 25.0% of total)
+ - 1361 transactions (24.6% of total)
+ - number of transactions actually processed: 1361 (tps = 23.158847)
+ - number of failed transactions: 0 (0.000%)
+ - number of transactions retried: 0 (0.000%)
+ - total number of retries: 0
+ - latency average = 29.153 ms
+ - latency stddev = 145.903 ms
+pgbench: error: Run was aborted; the above results are incomplete.
