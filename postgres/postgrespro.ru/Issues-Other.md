@@ -759,14 +759,12 @@ set-conf "wal_level:replica"
 set-conf "max_wal_senders:10"
 set-conf "hot_standby:on"
 set-conf "wal_log_hints:on"
-# set-conf "synchronous_commit:on"
+set-conf "synchronous_commit:on"
 start-pg
 psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
         SELECT * FROM pg_create_physical_replication_slot('slave1_slot');
         SELECT * FROM pg_create_physical_replication_slot('slave2_slot');"
-
 ```
-
 
 
 ```bash
@@ -778,7 +776,7 @@ kill-pg 54321
 {
   export repo=~/issue/20270/slave1;
 #  export branch=origin/ent-master;
-  export branch=d86d2a22d3a563f3d0bab8fd8c051ab53e804a14;
+  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
 }
 
 env-pg ${repo}
@@ -818,7 +816,7 @@ kill-pg 54322
 {
   export repo=~/issue/20270/slave2;
 #  export branch=origin/ent-master;
-  export branch=d86d2a22d3a563f3d0bab8fd8c051ab53e804a14;
+  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
 }
 
 env-pg ${repo}
@@ -847,6 +845,59 @@ start-pg
 psql-c "SELECT pg_is_in_recovery();"
 psql-c "SELECT version();"
 
+```
+
+```bash
+echo "Master"
+
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/issue/20270/master;
+}
+env-pg ${repo}
+set-conf "synchronous_standby_names:'FIRST 2 (slave1, slave2)'"
+psql-c "select pg_reload_conf();"
+psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
+# Ожидаемый вывод:
+# application_name | sync_state |   state   
+#------------------+------------+-----------
+# slave1           | sync       | streaming
+# slave2           | sync       | streaming
+```
+
+```bash
+echo "Master"
+
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/issue/20270/master;
+}
+env-pg ${repo}
+psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
+
+# Ожидаемый вывод:
+# slave1 | async | streaming
+# slave2 | async | streaming
+```
+
+```bash
+echo "Slave's"
+
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/issue/20270/slave1;
+}
+env-pg ${repo}
+psql-c "select pg_is_in_recovery();"
+
+{
+  export repo=~/issue/20270/slave2;
+}
+env-pg ${repo}
+psql-c "select pg_is_in_recovery();"
 ```
 
 
@@ -884,6 +935,10 @@ source ${notes}/bash/func-pg.sh
   env-pg ${repo}
   ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
 }
+```
+
+```bash
+ss -xlp | grep .s.PGSQL.
 ```
 
 
