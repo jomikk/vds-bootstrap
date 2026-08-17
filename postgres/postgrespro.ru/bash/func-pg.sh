@@ -10,7 +10,7 @@ env-pg() {
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
 
-  export biha_repo=${repo}/..
+  export biha_repo=${repo}/../biha
 
   export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
 
@@ -62,7 +62,6 @@ git-check() {
     git rev-parse --verify "${checkout}" >/dev/null 2>&1 && (
       git checkout -f "${checkout}"
       git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
-      mkdir -p ${build}
     ) || echo "${checkout} is not verify"
 }
 
@@ -74,6 +73,7 @@ git-pg() {
     hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
     hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
     git-check ${1:-"origin/master"} ${2:-'-crf'}
+    git rev-parse --verify "${1:-"origin/master"}" >/dev/null 2>&1 && mkdir -p ${build}
   )
   goto home
 }
@@ -82,10 +82,26 @@ git-biha() {
   # $1 - Switch branches or commits.
   # $2 - Options of the additional action
   # -------------------------------------------------------
-  goto repo && (
+  mkdir -p ${biha_repo};
+  goto biha_repo && (
     hub1='git@git.postgrespro.ru:pgpro-dev/biha-utils.git'
     hub2='https://git.postgrespro.ru/pgpro-dev/biha-utils.git'
     git-check ${1:-"origin/master"} ${2:-'-crf'}
+  )
+  goto home
+}
+
+build-biha(){
+  goto biha_repo && (
+    GO=/usr/local/bin/go PG_VERSION=$(${install}/bin/postgres --version | cut -d ' ' -f3) make build
+  )
+  goto home
+}
+
+
+install-biha(){
+  goto biha_repo && (
+    PG_BIN="${install}/bin" make install
   )
   goto home
 }
