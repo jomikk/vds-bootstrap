@@ -1,1 +1,70 @@
 pgbench (18.4)
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 7 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+WARNING:  terminating connection due to immediate shutdown command
+pgbench: error: client 6 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 8 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 4 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 2 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 3 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 5 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 1 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 9 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 11 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 0 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+pgbench: error: client 10 aborted in command 0 (SQL) of script 0; perhaps the backend died while processing
+transaction type: multiple scripts
+scaling factor: 1
+query mode: simple
+number of clients: 12
+number of threads: 4
+maximum number of tries: 100
+duration: 86400 s
+number of transactions actually processed: 30
+number of failed transactions: 0 (0.000%)
+number of transactions retried: 0 (0.000%)
+total number of retries: 0
+latency average = 1157151.546 ms
+initial connection time = 9.498 ms
+tps = 0.010370 (without initial connection time)
+SQL script 1: /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_insert.sql
+ - weight: 1 (targets 25.0% of total)
+ - 0 transactions (0.0% of total)
+SQL script 2: /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_update.sql
+ - weight: 1 (targets 25.0% of total)
+ - 14 transactions (46.7% of total)
+ - number of transactions actually processed: 14 (tps = 0.004839)
+ - number of failed transactions: 0 (0.000%)
+ - number of transactions retried: 0 (0.000%)
+ - total number of retries: 0
+ - latency average = 217.724 ms
+ - latency stddev = 62.835 ms
+SQL script 3: /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_delete.sql
+ - weight: 1 (targets 25.0% of total)
+ - 6 transactions (20.0% of total)
+ - number of transactions actually processed: 6 (tps = 0.002074)
+ - number of failed transactions: 0 (0.000%)
+ - number of transactions retried: 0 (0.000%)
+ - total number of retries: 0
+ - latency average = 120.240 ms
+ - latency stddev = 37.783 ms
+SQL script 4: /home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_select.sql
+ - weight: 1 (targets 25.0% of total)
+ - 10 transactions (33.3% of total)
+ - number of transactions actually processed: 10 (tps = 0.003457)
+ - number of failed transactions: 0 (0.000%)
+ - number of transactions retried: 0 (0.000%)
+ - total number of retries: 0
+ - latency average = 17.589 ms
+ - latency stddev = 6.286 ms
+pgbench: error: Run was aborted; the above results are incomplete.

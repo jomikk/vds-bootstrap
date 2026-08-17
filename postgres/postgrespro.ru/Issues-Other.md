@@ -1118,7 +1118,7 @@ echo "PGPRO-20270"
 
 source ${notes}/bash/func-pg.sh
 {
-  export repo=~/issue/20270/master;
+  export repo=~/issue/20270/slave1;
   
   env-pg ${repo}
   ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
@@ -1144,7 +1144,7 @@ echo "PGPRO-20270"
 
 source ${notes}/bash/func-pg.sh
 {
-  export repo=~/issue/20270/master;
+  export repo=~/issue/20270/slave2;
   
   env-pg ${repo}
   ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
