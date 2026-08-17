@@ -929,6 +929,20 @@ source ${notes}/bash/func-pg.sh
 echo "PGPRO-20270"
 
 source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/issue/20270/master;
+}
+env-pg ${repo}
+psql-c "select count(*) from xpress.msgarchivestore;"
+
+```
+
+
+```bash
+echo "PGPRO-20270"
+
+source ${notes}/bash/func-pg.sh
 {
   export repo=~/issue/20270/master;
   
@@ -940,6 +954,47 @@ source ${notes}/bash/func-pg.sh
 ```bash
 ss -xlp | grep .s.PGSQL.
 ```
+
+#### Biha
+
+```bash
+echo "Master"
+
+source ${notes}/bash/func-pg.sh
+killall postgres
+kill-pg 5432
+
+{
+  export repo=~/issue/20270/master;
+#  export branch=origin/ent-master;
+  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 5432
+init-pg
+```
+
+```bash
+echo "Biha Master"
+
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/issue/20270/biha-utils;
+  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
+
+}
+
+env-pg ${repo}
+git-biha origin/ent-18-2.2.1
+
+```
+
+
+
+
 
 
 ## PGPRO-20327

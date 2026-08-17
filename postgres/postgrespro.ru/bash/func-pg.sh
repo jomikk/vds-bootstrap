@@ -10,6 +10,8 @@ env-pg() {
   export log=${data}/postgresql.log;
   export conf=${data}/postgresql.conf;
 
+  export biha_repo=${repo}/..
+
   export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
 
   export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
@@ -42,14 +44,11 @@ git-log(){
   git --no-pager -C "${repo}" log -n ${gitlog_count} --date=iso --pretty=format:"${gitmsg}"
 }
 
-git-pg() {
+git-check() {
   # $1 - Switch branches or commits.
   # $2 - Options of the additional action
   # -------------------------------------------------------
-  goto repo && (
     echo "repo : $(pwd)"
-    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
-    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
     (ls -A . 1>/dev/null 2>&1) && (
       test -z "$(ls -A . )" && (
         git clone ${hub1} . || git clone ${hub2} .
@@ -65,9 +64,58 @@ git-pg() {
       git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
       mkdir -p ${build}
     ) || echo "${checkout} is not verify"
+}
+
+git-pg() {
+  # $1 - Switch branches or commits.
+  # $2 - Options of the additional action
+  # -------------------------------------------------------
+  goto repo && (
+    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    git-check ${1:-"origin/master"} ${2:-'-crf'}
   )
   goto home
 }
+
+git-biha() {
+  # $1 - Switch branches or commits.
+  # $2 - Options of the additional action
+  # -------------------------------------------------------
+  goto repo && (
+    hub1='git@git.postgrespro.ru:pgpro-dev/biha-utils.git'
+    hub2='https://git.postgrespro.ru/pgpro-dev/biha-utils.git'
+    git-check ${1:-"origin/master"} ${2:-'-crf'}
+  )
+  goto home
+}
+
+#git-pg() {
+#  # $1 - Switch branches or commits.
+#  # $2 - Options of the additional action
+#  # -------------------------------------------------------
+#  goto repo && (
+#    echo "repo : $(pwd)"
+#    hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+#    hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+#    (ls -A . 1>/dev/null 2>&1) && (
+#      test -z "$(ls -A . )" && (
+#        git clone ${hub1} . || git clone ${hub2} .
+#      )
+#    )
+#    local opts=${2:-'-crf'}
+#    [[ "${opts}" =~ [cC] ]] && git clean -dfxq
+#    [[ "${opts}" =~ [rR] ]] && git reset --hard
+#    [[ "${opts}" =~ [fF] ]] && git fetch --all
+#    local checkout=${1:-"origin/master"}
+#    git rev-parse --verify "${checkout}" >/dev/null 2>&1 && (
+#      git checkout -f "${checkout}"
+#      git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+#      mkdir -p ${build}
+#    ) || echo "${checkout} is not verify"
+#  )
+#  goto home
+#}
 
 git-pg2() {
   # $1 - Switch branches or commits.
