@@ -747,7 +747,7 @@ kill-pg 5432
 {
   export repo=~/issue/20270/master;
 #  export branch=origin/ent-master;
-  export branch=d86d2a22d3a563f3d0bab8fd8c051ab53e804a14;
+  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
 }
 
 env-pg ${repo}
@@ -759,23 +759,24 @@ set-conf "wal_level:replica"
 set-conf "max_wal_senders:10"
 set-conf "hot_standby:on"
 set-conf "wal_log_hints:on"
-set-conf "synchronous_commit:on"
+# set-conf "synchronous_commit:on"
 start-pg
 psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
-        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');"
+        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');
+        SELECT * FROM pg_create_physical_replication_slot('slave2_slot');"
 
 ```
 
 
 
 ```bash
-echo "Slave"
+echo "Slave 1"
 
 source ${notes}/bash/func-pg.sh
 kill-pg 54321
 
 {
-  export repo=~/issue/20270/slave;
+  export repo=~/issue/20270/slave1;
 #  export branch=origin/ent-master;
   export branch=d86d2a22d3a563f3d0bab8fd8c051ab53e804a14;
 }
@@ -784,14 +785,64 @@ env-pg ${repo}
 git-pg ${branch}
 install-pg 54321
 init-pg
-set-conf "hot_standby_feedback:on"
-set-conf "max_standby_streaming_delay:30s"
-set-conf "max_standby_archive_delay:30s"
-set-conf "hot_standby:on"
+
 rm -rf ${data}/*
 {
   ${install}/bin/pg_basebackup -h 'localhost' -p 5432 -D "${data}" -U 'replicator' -R -P -v -X stream
 }
+
+# Добавляем primary_slot_name вручную
+echo "primary_slot_name = 'slave1_slot'" >> ${data}/postgresql.auto.conf
+
+# Добавляем application_name
+echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave1'" >> ${data}/postgresql.auto.conf
+
+# Настройки для слейва
+set-conf "hot_standby_feedback:on"
+set-conf "max_standby_streaming_delay:30s"
+set-conf "max_standby_archive_delay:30s"
+set-conf "hot_standby:on"
+
+start-pg
+psql-c "SELECT pg_is_in_recovery();"
+psql-c "SELECT version();"
+
+```
+
+```bash
+echo "Slave 2"
+
+source ${notes}/bash/func-pg.sh
+kill-pg 54322
+
+{
+  export repo=~/issue/20270/slave2;
+#  export branch=origin/ent-master;
+  export branch=d86d2a22d3a563f3d0bab8fd8c051ab53e804a14;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 54322
+init-pg
+
+rm -rf ${data}/*
+{
+  ${install}/bin/pg_basebackup -h 'localhost' -p 5432 -D "${data}" -U 'replicator' -R -P -v -X stream
+}
+
+# Добавляем primary_slot_name вручную
+echo "primary_slot_name = 'slave2_slot'" >> ${data}/postgresql.auto.conf
+
+# Добавляем application_name
+echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave2'" >> ${data}/postgresql.auto.conf
+
+# Настройки для слейва
+set-conf "hot_standby_feedback:on"
+set-conf "max_standby_streaming_delay:30s"
+set-conf "max_standby_archive_delay:30s"
+set-conf "hot_standby:on"
+
 start-pg
 psql-c "SELECT pg_is_in_recovery();"
 psql-c "SELECT version();"
