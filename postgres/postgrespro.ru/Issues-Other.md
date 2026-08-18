@@ -866,19 +866,14 @@ psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
 ```
 
 ```bash
-echo "Master"
-
-source ${notes}/bash/func-pg.sh
-
 {
-  export repo=~/issue/20270/master;
+  echo "Master, Stat Replication"
+  # -------------------------------------------------------
+  source ${notes}/bash/func-pg.sh
+  env-pg ~/issue/20270/master
+  
+  psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
 }
-env-pg ${repo}
-psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
-
-# Ожидаемый вывод:
-# slave1 | async | streaming
-# slave2 | async | streaming
 ```
 
 ```bash
@@ -902,7 +897,7 @@ psql-c "select pg_is_in_recovery();"
 
 ```bash
 {
-  echo "20270 : Slave 1, Setup."
+  echo "Slave #1, Setup."
   # -------------------------------------------------------
   source ${notes}/bash/func-pg.sh
   env-pg ~/issue/20270/slave1
@@ -913,7 +908,7 @@ psql-c "select pg_is_in_recovery();"
 
 ```bash
 {
-  echo "20270 : Slave 1, PgBench."
+  echo "Slave #1, PgBench."
 # -------------------------------------------------------  
   source ${notes}/bash/func-pg.sh
   env-pg ~/issue/20270/slave1
@@ -923,19 +918,19 @@ psql-c "select pg_is_in_recovery();"
 ```
 
 ```bash
-while true; do
-  {
-    echo "20270 : Master, Count of table."
-    # -------------------------------------------------------  
-    source ${notes}/bash/func-pg.sh
-    env-pg ~/issue/20270/master
-    
+{
+  echo "Slave #1, Count of table."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ~/issue/20270/slave1
+  while true; do
     # psql-c "select count(*) from xpress.msgarchivestore;show pgpro_build;"
     psql-tAq "select count(*) from xpress.msgarchivestore;"
     # [ $(psql-tAq "select count(*) from xpress.msgarchivestore;" | tr -d ' ') -gt 300000 ] && echo "Count > 300k" || echo "Count < 300k"
-  }
-  sleep 10
-done 
+    wait
+    sleep 1
+  done 
+}
 ```
 
 ```bash
@@ -948,6 +943,26 @@ done
   ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
 }
 ```
+
+```bash
+{
+  echo "Slave #1, Stop."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ~/issue/20270/slave1
+  
+  stop-pg
+  
+  echo "Master, Stop."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ~/issue/20270/master
+  
+  stop-pg
+}
+```
+
+
 
 ```bash
 ss -xlp | grep .s.PGSQL.
@@ -1151,6 +1166,161 @@ source ${notes}/bash/func-pg.sh
 
 ```bash
 ss -xlp | grep .s.PGSQL.
+```
+
+#### VM
+
+
+```bash
+# Master
+sshpass -p 'q12345678' ssh administrator@10.128.31.8
+```
+
+```bash
+# Master
+{
+  sudo systemctl stop postgrespro-ent-18
+  wait
+  sudo systemctl status postgrespro-ent-18 --no-pager
+  sudo rm -rf /var/lib/pgpro/ent-18/data/
+  sudo mkdir -p /var/lib/pgpro/ent-18/data
+  sudo chown -R postgres:postgres /var/lib/pgpro/ent-18
+  sudo chmod 0700 /var/lib/pgpro/ent-18/data
+  wait
+  sudo /opt/pgpro/ent-18/bin/pg-setup initdb
+  wait
+  sudo -iu postgres bash <<'EOF'
+    export hba=/var/lib/pgpro/ent-18/data/pg_hba.conf
+    sed -i "s/^host\s*all\s*all\s*127\.0\.0\.1\/32.*/host  all  all  0.0.0.0\/0  trust/" ${hba}
+    sed -i "s/^host\s*replication\s*all\s*127\.0\.0\.1\/32.*/host  replication  all  0.0.0.0\/0  trust/" ${hba}
+    # Проверка сделанных настроек - pg_hba.conf
+    sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
+    sed -n '/^host\s*replication\s*all\s*/{=;p}' ${hba}
+EOF
+  wait
+  sudo systemctl start postgrespro-ent-18.service
+  sudo -u postgres psql -X -v ON_ERROR_STOP=1 <<'SQL'
+    ALTER SYSTEM SET listen_addresses = '*';
+    ALTER SYSTEM SET max_connections = 400;
+    ALTER SYSTEM SET wal_level = 'replica';
+    ALTER SYSTEM SET max_wal_senders = 5;
+    ALTER SYSTEM SET max_replication_slots = 2;
+    ALTER SYSTEM SET wal_keep_size = '1GB';
+    ALTER SYSTEM SET max_slot_wal_keep_size = '4GB';
+    ALTER SYSTEM SET hot_standby = on;
+    ALTER SYSTEM SET logging_collector = on;
+    ALTER SYSTEM SET log_autovacuum_min_duration = 0;
+    ALTER SYSTEM SET log_lock_waits = on;
+    ALTER SYSTEM SET log_checkpoints = on;
+    ALTER SYSTEM SET lc_messages = 'C';
+SQL
+  wait
+  sudo systemctl restart postgrespro-ent-18.service
+  wait
+  sudo -u postgres psql -c "CREATE ROLE replicator WITH LOGIN REPLICATION;"
+  sudo -u postgres psql -x -c "
+    select current_setting('pgpro_version'); 
+    show data_directory; 
+    show pgpro_build;
+    select * from pg_stat_replication;"
+}
+```
+
+```bash
+# Master
+{
+  sudo -u postgres psql -x -c "
+    select current_setting('pgpro_version'); 
+    show data_directory; 
+    show pgpro_build;
+    select * from pg_stat_replication;"
+}  
+```
+
+```bash
+# Master
+sudo -iu postgres
+# Master
+{
+  psql -x -c "
+    select current_setting('pgpro_version'); 
+    show data_directory; 
+    show pgpro_build;
+    select * from pg_stat_replication;"
+} 
+# Master
+{
+  psql -x -c "
+    create database xpress;"
+}  
+```
+
+
+```bash
+# Slave #1
+sshpass -p 'q12345678' ssh administrator@10.128.30.180
+```
+
+```bash
+# Slave #1
+{
+  sudo systemctl stop postgrespro-ent-18
+  wait
+  sudo systemctl status postgrespro-ent-18 --no-pager
+  sudo rm -rf /var/lib/pgpro/ent-18/data/
+  sudo mkdir -p /var/lib/pgpro/ent-18/data
+  sudo chown -R postgres:postgres /var/lib/pgpro/ent-18
+  sudo chmod 0700 /var/lib/pgpro/ent-18/data
+  wait
+  sudo -u postgres /opt/pgpro/ent-18/bin/pg_basebackup \
+    --host=dprs-ent18-trn-11 \
+    --port=5432 \
+    --username=replicator \
+    --pgdata=/var/lib/pgpro/ent-18/data \
+    --format=plain \
+    --wal-method=stream \
+    --write-recovery-conf \
+    --create-slot \
+    --slot=dprs_ent18_trn_12 \
+    --progress \
+    --verbose
+  wait
+  sudo systemctl start postgrespro-ent-18
+  wait
+  sudo -u postgres psql -x -c "
+    select current_setting('pgpro_version'); 
+    show data_directory; 
+    show pgpro_build;
+    select pg_is_in_recovery();"
+}
+```
+
+```bash
+# Slave #1
+sudo -iu postgres
+# Slave #1
+{
+  cd autovacuum-test/
+  ./run_setup.sh
+}
+# Slave #1
+{
+  psql -x -c "
+    select count(*) from xpress.msgarchivestore;"
+}
+```
+
+
+
+
+```bash
+# Slave #1
+sshpass -p 'q12345678' ssh administrator@10.128.30.180
+dministrator@dprs-ent18-trn-12:~$ sudo -iu postgres
+[sudo] пароль для administrator: q12345678
+postgres@dprs-ent18-trn-12:~$
+
+ 
 ```
 
 

@@ -39,6 +39,19 @@ tmux a -t <имя>
 sshpass -p 'packer' ssh -T packer@10.5.56.57 "mkdir -p ~/upload; ls -la ~/"
 ```
 
+```bash
+sshpass -p 'q12345678' ssh administrator@10.128.31.8
+```
+
+```bash
+sshpass -p 'q12345678' ssh administrator@10.128.30.180
+dministrator@dprs-ent18-trn-12:~$ sudo -iu postgres
+[sudo] пароль для administrator: q12345678
+postgres@dprs-ent18-trn-12:~$
+
+ 
+```
+
 
 ```bash
 # update and upgrade VM
