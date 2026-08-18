@@ -916,11 +916,9 @@ psql-c "select pg_is_in_recovery();"
 ```bash
 {
   echo "20270 : Slave 1, Setup."
-  
+  # -------------------------------------------------------
   source ${notes}/bash/func-pg.sh
-  # export repo=~/issue/20270/master;
-  export repo=~/issue/20270/slave1;
-  env-pg ${repo}
+  env-pg ~/issue/20270/slave1
   
   ${notes}/case-by-qa/autovacuum-test/run_setup.sh
 }
@@ -929,11 +927,9 @@ psql-c "select pg_is_in_recovery();"
 ```bash
 {
   echo "20270 : Slave 1, PgBench."
-  
+# -------------------------------------------------------  
   source ${notes}/bash/func-pg.sh
-  # export repo=~/issue/20270/master;
-  export repo=~/issue/20270/slave1;
-  env-pg ${repo}
+  env-pg ~/issue/20270/slave1
   
   ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
 }
@@ -942,25 +938,20 @@ psql-c "select pg_is_in_recovery();"
 ```bash
 {
   echo "20270 : Master, Count of table."
-  
+  # -------------------------------------------------------  
   source ${notes}/bash/func-pg.sh
-  
-  export repo=~/issue/20270/master;
-  env-pg ${repo}
+  env-pg ~/issue/20270/master
   
   psql-c "select count(*) from xpress.msgarchivestore;show pgpro_build;"
 }
 ```
 
-
 ```bash
 {
   echo "20270 : Slave 1, Truncate."
-  
+  # -------------------------------------------------------  
   source ${notes}/bash/func-pg.sh
-  # export repo=~/issue/20270/master;
-  export repo=~/issue/20270/slave1;
-  env-pg ${repo}
+  env-pg ~/issue/20270/slave1
   
   ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
 }
