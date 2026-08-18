@@ -762,8 +762,10 @@ set-conf "wal_log_hints:on"
 set-conf "synchronous_commit:on"
 start-pg
 psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
-        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');
-        SELECT * FROM pg_create_physical_replication_slot('slave2_slot');"
+        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');"
+#psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
+#        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');
+#        SELECT * FROM pg_create_physical_replication_slot('slave2_slot');"
 ```
 
 
@@ -906,7 +908,8 @@ echo "PGPRO-20270"
 
 source ${notes}/bash/func-pg.sh
 {
-  export repo=~/issue/20270/master;
+  # export repo=~/issue/20270/master;
+  export repo=~/issue/20270/slave1;
   
   env-pg ${repo}
   ${notes}/case-by-qa/autovacuum-test/run_setup.sh
@@ -918,7 +921,8 @@ echo "PGPRO-20270"
 
 source ${notes}/bash/func-pg.sh
 {
-  export repo=~/issue/20270/master;
+  # export repo=~/issue/20270/master;
+  export repo=~/issue/20270/slave1;
   
   env-pg ${repo}
   ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
@@ -926,27 +930,30 @@ source ${notes}/bash/func-pg.sh
 ```
 
 ```bash
-echo "PGPRO-20270"
-
-source ${notes}/bash/func-pg.sh
-
 {
+  echo 
+    "20270 : Master, Count of table."
+  
+  source ${notes}/bash/func-pg.sh
+    
   export repo=~/issue/20270/master;
+  env-pg ${repo}
+  
+  psql-c "select count(*) from xpress.msgarchivestore;"
 }
-env-pg ${repo}
-psql-c "select count(*) from xpress.msgarchivestore;"
-
 ```
 
 
 ```bash
-echo "PGPRO-20270"
-
-source ${notes}/bash/func-pg.sh
 {
-  export repo=~/issue/20270/master;
+  echo 
+    "20270 : Slave 1, run_truncate."
   
+  source ${notes}/bash/func-pg.sh
+  # export repo=~/issue/20270/master;
+  export repo=~/issue/20270/slave1;
   env-pg ${repo}
+  
   ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
 }
 ```
@@ -958,7 +965,7 @@ ss -xlp | grep .s.PGSQL.
 #### Biha
 
 ```bash
-echo "Master"
+echo "Master (Leader)"
 
 source ${notes}/bash/func-pg.sh
 killall postgres
