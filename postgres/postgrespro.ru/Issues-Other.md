@@ -755,11 +755,20 @@ git-pg ${branch}
 install-pg 5432
 init-pg
 set-conf "listen_addresses:'*'"
+set-conf "max_connections:400"
 set-conf "wal_level:replica"
-set-conf "max_wal_senders:10"
+set-conf "max_wal_size:8GB"
+set-conf "max_wal_senders:5"
+set-conf "max_replication_slots:2"
+set-conf "wal_keep_size:'1GB'"
+set-conf "max_slot_wal_keep_size:'4GB'"
 set-conf "hot_standby:on"
 set-conf "wal_log_hints:on"
 set-conf "synchronous_commit:on"
+set-conf "logging_collector:on"
+set-conf "log_autovacuum_min_duration:0"
+set-conf "log_lock_waits:on"
+set-conf "log_checkpoints:on"
 start-pg
 psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
         SELECT * FROM pg_create_physical_replication_slot('slave1_slot');"
@@ -798,6 +807,7 @@ echo "primary_slot_name = 'slave1_slot'" >> ${data}/postgresql.auto.conf
 echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave1'" >> ${data}/postgresql.auto.conf
 
 # Настройки для слейва
+set-conf "max_wal_size:8GB"
 set-conf "hot_standby_feedback:on"
 set-conf "max_standby_streaming_delay:30s"
 set-conf "max_standby_archive_delay:30s"
@@ -904,50 +914,48 @@ psql-c "select pg_is_in_recovery();"
 
 
 ```bash
-echo "PGPRO-20270"
-
-source ${notes}/bash/func-pg.sh
 {
+  echo "20270 : Slave 1, Setup."
+  
+  source ${notes}/bash/func-pg.sh
   # export repo=~/issue/20270/master;
   export repo=~/issue/20270/slave1;
-  
   env-pg ${repo}
+  
   ${notes}/case-by-qa/autovacuum-test/run_setup.sh
 }
 ```
 
 ```bash
-echo "PGPRO-20270"
-
-source ${notes}/bash/func-pg.sh
 {
+  echo "20270 : Slave 1, PgBench."
+  
+  source ${notes}/bash/func-pg.sh
   # export repo=~/issue/20270/master;
   export repo=~/issue/20270/slave1;
-  
   env-pg ${repo}
+  
   ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
 }
 ```
 
 ```bash
 {
-  echo 
-    "20270 : Master, Count of table."
+  echo "20270 : Master, Count of table."
   
   source ${notes}/bash/func-pg.sh
-    
+  
   export repo=~/issue/20270/master;
   env-pg ${repo}
   
-  psql-c "select count(*) from xpress.msgarchivestore;"
+  psql-c "select count(*) from xpress.msgarchivestore;show pgpro_build;"
 }
 ```
 
 
 ```bash
 {
-  echo 
-    "20270 : Slave 1, run_truncate."
+  echo "20270 : Slave 1, Truncate."
   
   source ${notes}/bash/func-pg.sh
   # export repo=~/issue/20270/master;

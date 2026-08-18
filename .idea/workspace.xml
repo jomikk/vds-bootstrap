@@ -21,8 +21,7 @@
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/pgbench.log" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/pgbench.log" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_insert.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_insert.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/run_truncate.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/run_truncate.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -618,7 +617,7 @@
       <workItem from="1786597221528" duration="24391000" />
       <workItem from="1786687891116" duration="19914000" />
       <workItem from="1786945822280" duration="27625000" />
-      <workItem from="1787031116522" duration="2652000" />
+      <workItem from="1787031116522" duration="7586000" />
     </task>
     <servers />
   </component>

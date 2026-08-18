@@ -35,14 +35,14 @@ while true; do
   if [ -n "$vacuum" ]; then
     echo "$(date -Is) autovacuum detected: $vacuum"
 
-#    "$PSQL" "${PSQL_ARGS[@]}" -c "
-#      SET lock_timeout = '60s';
-#      TRUNCATE xpress.msgarchivestore;
-#    " || echo "$(date -Is) TRUNCATE failed"
-
     "$PSQL" "${PSQL_ARGS[@]}" -c "
+      SET lock_timeout = '60s';
       TRUNCATE xpress.msgarchivestore;
     " || echo "$(date -Is) TRUNCATE failed"
+
+#    "$PSQL" "${PSQL_ARGS[@]}" -c "
+#      TRUNCATE xpress.msgarchivestore;
+#    " || echo "$(date -Is) TRUNCATE failed"
 
     sleep 2
   else
