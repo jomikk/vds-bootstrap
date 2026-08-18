@@ -749,7 +749,9 @@ d86d2a22d3a563f3d0bab8fd8c051ab53e804a14
   git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
   install-pg 5432
   
-  ${install}/bin/pg-setup initdb
+  # ${install}/bin/pg-setup initdb
+  init-pg
+  
   wait
   export hba=${data}/pg_hba.conf
   sed -i "s/^host\s*all\s*all\s*127\.0\.0\.1\/32.*/host  all  all  0.0.0.0\/0  trust/" ${hba}
@@ -759,7 +761,7 @@ d86d2a22d3a563f3d0bab8fd8c051ab53e804a14
   sed -n '/^host\s*replication\s*all\s*/{=;p}' ${hba}
   wait
   start-pg
-  ${install}/bin/psql -X -v ON_ERROR_STOP=1 <<'SQL'
+  ${install}/bin/psql -X -v -d postgres <<'SQL'
     ALTER SYSTEM SET listen_addresses = '*';
     ALTER SYSTEM SET max_connections = 400;
     ALTER SYSTEM SET wal_level = 'replica';
@@ -824,22 +826,42 @@ SQL
   init-pg
 
   rm -rf ${data}/*
-  ${install}/bin/pg_basebackup -h 'localhost' -p 5432 -D "${data}" -U 'replicator' -R -P -v -X stream
+  ${install}/bin/pg_basebackup \
+    --host=localhost \
+    --port 5432 \
+    --username=replicator \
+    --pgdata="${data}" \
+    --format=plain \
+    --wal-method=stream \
+    --write-recovery-conf \
+    --create-slot \
+    --slot=slave1 \
+    --progress \
+    --verbose
 
-  # Добавляем primary_slot_name вручную
-  echo "primary_slot_name = 'slave1_slot'" >> ${data}/postgresql.auto.conf
-  
-  # Добавляем application_name
-  echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave1'" >> ${data}/postgresql.auto.conf
-  
-  set-conf "max_wal_size:8GB"
-  set-conf "hot_standby_feedback:on"
-  set-conf "max_standby_streaming_delay:30s"
-  set-conf "max_standby_archive_delay:30s"
-  set-conf "hot_standby:on"
+  wait
   start-pg
-  psql-c "SELECT pg_is_in_recovery();"
-  psql-c "SELECT version();"
+  wait
+  psql-c  "
+    select current_setting('pgpro_version'); 
+    show data_directory; 
+    show pgpro_build;
+    select pg_is_in_recovery();"
+    
+#  # Добавляем primary_slot_name вручную
+#  echo "primary_slot_name = 'slave1_slot'" >> ${data}/postgresql.auto.conf
+#  
+#  # Добавляем application_name
+#  echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave1'" >> ${data}/postgresql.auto.conf
+#  
+#  set-conf "max_wal_size:8GB"
+#  set-conf "hot_standby_feedback:on"
+#  set-conf "max_standby_streaming_delay:30s"
+#  set-conf "max_standby_archive_delay:30s"
+#  set-conf "hot_standby:on"
+#  start-pg
+#  psql-c "SELECT pg_is_in_recovery();"
+#  psql-c "SELECT version();"
 }
 ```
 
@@ -965,7 +987,7 @@ psql-c "select pg_is_in_recovery();"
     psql-tAq "select count(*) from xpress.msgarchivestore;"
     # [ $(psql-tAq "select count(*) from xpress.msgarchivestore;" | tr -d ' ') -gt 300000 ] && echo "Count > 300k" || echo "Count < 300k"
     wait
-    sleep 1
+    sleep 5
   done 
 }
 ```
