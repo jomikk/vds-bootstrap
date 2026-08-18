@@ -312,6 +312,15 @@ start-pg(){
 #  echo "pg_ctl, postmaster: $pg_ctl_pid"
 }
 
+restart-pg(){
+  goto install && ./bin/pg_ctl restart -D ${data} -l ${log}
+  goto home
+#  pg_ctl_pid=$!;
+#  wait $pg_ctl_pid;
+#  echo "return: $?";
+#  echo "pg_ctl, postmaster: $pg_ctl_pid"
+}
+
 valgrind(){
   exec valgrind \
   --error-limit=no \
