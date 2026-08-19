@@ -823,7 +823,6 @@ SQL
 }
 ```
 
-
 ```bash
 {
   echo "Master, Stat Replication"
@@ -833,9 +832,9 @@ SQL
   
   psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
 }
-```
+# ```
 
-```bash
+# ```bash
 {
   echo "Slave #1, Setup."
   # -------------------------------------------------------
@@ -844,9 +843,9 @@ SQL
   
   ${notes}/case-by-qa/autovacuum-test/run_setup.sh
 }
-```
+# ```
 
-```bash
+# ```bash
 {
   echo "Slave #1, PgBench."
 # -------------------------------------------------------  
@@ -856,6 +855,32 @@ SQL
   ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
 }
 ```
+```bash
+{
+  echo "Slave #1, Count of table."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ~/issue/20270/slave1
+  :> ~/run_truncate.start
+  while true; do
+    count=$(psql-tAq "select count(*) from xpress.msgarchivestore;" | tr -d ' ')
+    echo "$(date), count : ${count}"
+    wait
+    sleep 5
+  done 
+}
+```
+```bash
+{
+  echo "20270 : Slave 1, Truncate."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ~/issue/20270/slave1
+  
+  ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
+}
+```
+
 
 ```bash
 {
@@ -863,6 +888,7 @@ SQL
   # -------------------------------------------------------  
   source ${notes}/bash/func-pg.sh
   env-pg ~/issue/20270/slave1
+  :> ~/run_truncate.start
   while true; do
     # v1
     # psql-tAq "select count(*) from xpress.msgarchivestore;"
@@ -872,6 +898,7 @@ SQL
     echo "$(date), count : ${count}"
     [ ${count} -gt 300000 ] && (
       echo "run_truncate ... "
+      
       ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
     )
     wait
@@ -890,7 +917,20 @@ SQL
   ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
 }
 ```
-
+```bash
+{
+  echo "Slave #1, Count of table."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ~/issue/20270/slave1
+  while true; do
+    # v1
+    psql-tAq "select count(*) from xpress.msgarchivestore;"
+    wait
+    sleep 5
+  done 
+}
+```
 ```bash
 {
   echo "Slave #1, Stop."
