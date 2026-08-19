@@ -812,3 +812,43 @@ check-ext ${inst} ${ext}
 
 coredumpctl --no-pager --since="2 minutes ago"
 ```
+
+
+# Основные зависимости
+sudo dnf install -y \
+gcc \
+make \
+readline-devel \
+zlib-devel \
+openssl-devel \
+libxml2-devel \
+libxslt-devel \
+pam-devel \
+krb5-devel \
+libicu-devel \
+llvm-devel \
+clang \
+lz4-devel \
+zstd-devel \
+libcurl-devel \
+systemd-devel \
+libuuid-devel \
+tcl-devel \
+perl-devel \
+python3-devel \
+openldap-devel \
+numactl-devel          # <--- Этого не хватало!
+
+# Для --with-gssapi
+sudo dnf install -y krb5-devel
+
+# Для --with-ldap
+sudo dnf install -y openldap-devel
+
+# Для --with-pam
+sudo dnf install -y pam-devel
+
+# Для --with-libxml / --with-libxslt
+sudo dnf install -y libxml2-devel libxslt-devel
+
+sudo dnf install -y llvm-devel clang llvm

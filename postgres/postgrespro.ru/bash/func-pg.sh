@@ -219,6 +219,111 @@ install-pg(){
   goto home
 }
 
+install-pg-v2-20270(){
+  local port=${1:-5432}
+  goto build && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O2 -Wall -Wno-discarded-qualifiers -Wno-attributes -fPIC -pie -fno-omit-frame-pointer -g -fstack-protector-strong -Wformat -Werror=format-security" \
+    CPPFLAGS="-D_GNU_SOURCE -Wdate-time -D_FORTIFY_SOURCE=2" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug --enable-tap-tests --enable-cassert \
+      --prefix="${install}" --with-pgport="${port}" \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )
+  goto home
+}
+
+install-pg-v1-20270(){
+  local port=${1:-5432}
+  goto build && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O2 -Wall -Wno-discarded-qualifiers -Wno-attributes -fPIC -pie -fno-omit-frame-pointer -g -fstack-protector-strong -Wformat -Werror=format-security" \
+    CPPFLAGS="-D_GNU_SOURCE -Wdate-time -D_FORTIFY_SOURCE=2" \
+    LDFLAGS="-Wl,--as-needed -Wl,-rpath,--enable-new-dtags -Wl,-z,relro -Wl,-z,now" \
+    LIBS="-lzstd -llz4 -lxslt -lxml2 -lpam -lssl -lcrypto -lgssapi_krb5 -lz -lreadline -lm -lnuma" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --prefix="${install}" \
+      --with-pgport="${port}" \
+      --enable-nls \
+      --enable-integer-datetimes \
+      --enable-tap-tests \
+      --enable-debug \
+      --enable-cassert \
+      --with-uuid=e2fs \
+      --with-system-tzdata=/usr/share/zoneinfo \
+      --without-selinux \
+      --with-readline \
+      --with-icu \
+      --enable-pgpro-tune \
+      --with-libnuma \
+      --with-libcurl \
+      --with-zstd \
+      --with-lz4 \
+      --with-llvm \
+      --with-systemd \
+      --enable-crash-info \
+      --with-python \
+        PYTHON=/usr/bin/python3 \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )
+  goto home
+}
+
+install-pg2-template(){
+  local port=${1:-5432}
+  goto build && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -fPIC -pie -fno-omit-frame-pointer -g -fstack-protector-strong -Wformat -Werror=format-security" \
+    CPPFLAGS="-D_GNU_SOURCE -Wdate-time -D_FORTIFY_SOURCE=2" \
+    LDFLAGS="-Wl,--as-needed -Wl,-rpath,--enable-new-dtags -Wl,-z,relro -Wl,-z,now" \
+    LIBS="-lzstd -llz4 -lxslt -lxml2 -lpam -lssl -lcrypto -lgssapi_krb5 -lz -lreadline -lm -lnuma" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --prefix="${install}" \
+      --with-pgport="${port}" \
+      --enable-nls \
+      --enable-integer-datetimes \
+      --enable-thread-safety \
+      --enable-tap-tests \
+      --enable-debug \
+      --enable-cassert \
+      --with-uuid=e2fs \
+      --with-gnu-ld \
+      --with-system-tzdata=/usr/share/zoneinfo \
+      --without-selinux \
+      --with-readline \
+      --with-icu \
+      --enable-pgpro-tune \
+      --with-libnuma \
+      --with-libcurl \
+      --with-zstd \
+      --with-lz4 \
+      --with-llvm \
+      --with-systemd \
+      --enable-crash-info \
+      --with-tcl \
+      --with-perl \
+      --with-python \
+      --with-pam \
+      --with-openssl \
+      --with-libxml \
+      --with-libxslt \
+      --with-gssapi \
+      --with-ldap \
+      PYTHON=/usr/bin/python3 \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )
+  goto home
+}
+
 install-contrib(){
   local contrib=${1:-''}
   goto build && (

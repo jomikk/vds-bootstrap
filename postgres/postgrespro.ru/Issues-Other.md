@@ -747,7 +747,7 @@ d86d2a22d3a563f3d0bab8fd8c051ab53e804a14
 
   env-pg ~/issue/20270/master
   git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
-  install-pg 5432
+  install-pg-v1-20270 5432
   
   # ${install}/bin/pg-setup initdb
   init-pg
@@ -810,10 +810,10 @@ SQL
   #        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');
   #        SELECT * FROM pg_create_physical_replication_slot('slave2_slot');"
 }
-```
+# ```
 
 
-```bash
+# ```bash
 {
   echo "Slave #1, Create"
   # -------------------------------------------------------
@@ -822,7 +822,7 @@ SQL
 
   env-pg ~/issue/20270/slave1
   git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
-  install-pg 54321
+  install-pg-v1-20270 54321
   init-pg
 
   rm -rf ${data}/*
@@ -865,64 +865,6 @@ SQL
 }
 ```
 
-```bash
-echo "Slave 2"
-
-source ${notes}/bash/func-pg.sh
-kill-pg 54322
-
-{
-  export repo=~/issue/20270/slave2;
-#  export branch=origin/ent-master;
-  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
-}
-
-env-pg ${repo}
-git-pg ${branch}
-install-pg 54322
-init-pg
-
-rm -rf ${data}/*
-{
-  ${install}/bin/pg_basebackup -h 'localhost' -p 5432 -D "${data}" -U 'replicator' -R -P -v -X stream
-}
-
-# Добавляем primary_slot_name вручную
-echo "primary_slot_name = 'slave2_slot'" >> ${data}/postgresql.auto.conf
-
-# Добавляем application_name
-echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave2'" >> ${data}/postgresql.auto.conf
-
-# Настройки для слейва
-set-conf "hot_standby_feedback:on"
-set-conf "max_standby_streaming_delay:30s"
-set-conf "max_standby_archive_delay:30s"
-set-conf "hot_standby:on"
-
-start-pg
-psql-c "SELECT pg_is_in_recovery();"
-psql-c "SELECT version();"
-
-```
-
-```bash
-echo "Master"
-
-source ${notes}/bash/func-pg.sh
-
-{
-  export repo=~/issue/20270/master;
-}
-env-pg ${repo}
-set-conf "synchronous_standby_names:'FIRST 2 (slave1, slave2)'"
-psql-c "select pg_reload_conf();"
-psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
-# Ожидаемый вывод:
-# application_name | sync_state |   state   
-#------------------+------------+-----------
-# slave1           | sync       | streaming
-# slave2           | sync       | streaming
-```
 
 ```bash
 {
@@ -934,25 +876,6 @@ psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
   psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
 }
 ```
-
-```bash
-echo "Slave's"
-
-source ${notes}/bash/func-pg.sh
-
-{
-  export repo=~/issue/20270/slave1;
-}
-env-pg ${repo}
-psql-c "select pg_is_in_recovery();"
-
-{
-  export repo=~/issue/20270/slave2;
-}
-env-pg ${repo}
-psql-c "select pg_is_in_recovery();"
-```
-
 
 ```bash
 {
@@ -983,9 +906,16 @@ psql-c "select pg_is_in_recovery();"
   source ${notes}/bash/func-pg.sh
   env-pg ~/issue/20270/slave1
   while true; do
-    # psql-c "select count(*) from xpress.msgarchivestore;show pgpro_build;"
-    psql-tAq "select count(*) from xpress.msgarchivestore;"
-    # [ $(psql-tAq "select count(*) from xpress.msgarchivestore;" | tr -d ' ') -gt 300000 ] && echo "Count > 300k" || echo "Count < 300k"
+    # v1
+    # psql-tAq "select count(*) from xpress.msgarchivestore;"
+    
+    # v2
+    count=$(psql-tAq "select count(*) from xpress.msgarchivestore;" | tr -d ' ')
+    echo "$(date), count : ${count}"
+    [ ${count} -gt 300000 ] && (
+      echo "run_truncate ... "
+      ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
+    )
     wait
     sleep 5
   done 
@@ -1021,7 +951,9 @@ psql-c "select pg_is_in_recovery();"
 }
 ```
 
-
+```bash
+coredumpctl --no-pager --since="2 minutes ago"
+```
 
 ```bash
 ss -xlp | grep .s.PGSQL.
@@ -1301,6 +1233,11 @@ SQL
 sudo -iu postgres
 # Master
 {
+  psql --pset=pager=off -c "
+    select * from pg_config;"
+}
+# Master
+{
   psql -x -c "
     select current_setting('pgpro_version'); 
     show data_directory; 
@@ -1394,7 +1331,142 @@ postgres@dprs-ent18-trn-12:~$
 ```
 
 
+#### Other
 
+
+```bash
+echo "Slave 2"
+
+source ${notes}/bash/func-pg.sh
+kill-pg 54322
+
+{
+  export repo=~/issue/20270/slave2;
+#  export branch=origin/ent-master;
+  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 54322
+init-pg
+
+rm -rf ${data}/*
+{
+  ${install}/bin/pg_basebackup -h 'localhost' -p 5432 -D "${data}" -U 'replicator' -R -P -v -X stream
+}
+
+# Добавляем primary_slot_name вручную
+echo "primary_slot_name = 'slave2_slot'" >> ${data}/postgresql.auto.conf
+
+# Добавляем application_name
+echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave2'" >> ${data}/postgresql.auto.conf
+
+# Настройки для слейва
+set-conf "hot_standby_feedback:on"
+set-conf "max_standby_streaming_delay:30s"
+set-conf "max_standby_archive_delay:30s"
+set-conf "hot_standby:on"
+
+start-pg
+psql-c "SELECT pg_is_in_recovery();"
+psql-c "SELECT version();"
+
+```
+
+```bash
+echo "Master"
+
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/issue/20270/master;
+}
+env-pg ${repo}
+set-conf "synchronous_standby_names:'FIRST 2 (slave1, slave2)'"
+psql-c "select pg_reload_conf();"
+psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
+# Ожидаемый вывод:
+# application_name | sync_state |   state   
+#------------------+------------+-----------
+# slave1           | sync       | streaming
+# slave2           | sync       | streaming
+```
+
+#### GDB Remote.
+
+Да, подключить GDB к удаленному хосту по SSH можно. Это стандартный и очень распространенный подход для отладки программ, работающих в окружении, отличном от вашего локального, например, на встраиваемых системах или серверах с ограниченными ресурсами.
+
+Это реализуется с помощью `gdbserver` на удаленной машине и локального GDB, который подключается к нему.
+
+### 📋 Общая схема работы
+
+Процесс можно разделить на три основных этапа: подготовка удаленной машины, подготовка локальной машины и соединение .
+
+```mermaid
+flowchart TD
+    A[На удаленной машине<br>запустить gdbserver] --> B[На локальной машине<br>запустить gdb с отладочными символами];
+    B --> C[В gdb подключиться к gdbserver<br>командой target remote];
+    C --> D[Начать сессию отладки];
+```
+
+### 🛠️ Пошаговая инструкция
+
+1.  **Подготовка удаленной машины (Target)**
+    *   Убедитесь, что на ней установлен пакет `gdbserver` .
+    *   На удаленной машине запустите вашу программу под управлением `gdbserver`. Он будет ожидать входящего соединения от GDB.
+        ```bash
+        # Запустить программу и ждать соединения на порту 1234
+        gdbserver :1234 /path/to/your_program
+
+        # Или, если программа уже запущена, "прикрепиться" к её PID
+        gdbserver :1234 --attach <PID_процесса>
+        ```
+        После запуска `gdbserver` сообщит, что слушает указанный порт .
+
+2.  **Подготовка локальной машины (Host)**
+    *   На локальной машине вам понадобится GDB с теми же отладочными символами, что и у программы на удаленной машине. Для этого проще всего использовать ту же самую отладочную сборку бинарного файла.
+    *   Запустите GDB, указав ему этот локальный файл с символами :
+        ```bash
+        gdb /path/to/your_program_with_symbols
+        ```
+
+3.  **Установка соединения (Connecting)**
+    *   В командной строке GDB подключитесь к серверу `gdbserver` на удаленной машине:
+        ```bash
+        (gdb) target remote <IP_адрес_удаленной_машины>:1234
+        ```
+        В этот момент GDB установит соединение, и вы сможете использовать все стандартные команды для отладки (`break`, `step`, `continue` и т.д.) .
+
+### 🔒 Как использовать SSH-туннель
+
+Прямое подключение по TCP может быть небезопасным или невозможным из-за сетевых экранов. В этом случае можно пробросить порт через уже существующее SSH-соединение .
+
+1.  На удаленной машине запустите `gdbserver` как обычно:
+    ```bash
+    gdbserver :1234 /path/to/your_program
+    ```
+
+2.  На **локальной** машине откройте новый терминал и создайте SSH-туннель:
+    ```bash
+    ssh -L 1234:localhost:1234 user@<IP_адрес_удаленной_машины>
+    ```
+    Эта команда перенаправляет любой трафик с локального порта `1234` на порт `1234` удаленной машины.
+
+3.  Теперь на локальной машине запустите `gdb` и подключитесь к **своему локальному порту**, как будто `gdbserver` работает прямо у вас:
+    ```bash
+    (gdb) target remote localhost:1234
+    ```
+
+### 🧠 Важные замечания
+
+*   **Символы отладки:** Для комфортной отладки программа на удаленной машине должна быть скомпилирована с ключом `-g` .
+*   **Безопасность:** Использование SSH-туннеля решает проблему открытия портов в брандмауэре и шифрует трафик отладки .
+*   **Современные IDE:** Этот метод широко поддерживается интегрированными средами разработки, такими как CLion и Visual Studio Code. Они часто автоматизируют процесс создания SSH-туннеля и запуска `gdbserver`, что делает его более удобным .
+
+### 💎 Итог: GDB + SSH
+
+Подключение GDB к удаленному хосту по SSH — это мощный и гибкий метод, который эффективно решает задачу отладки в сложных окружениях. Использование связки `gdbserver` + SSH-туннель является одним из самых надежных и безопасных способов для этого.
 
 ## PGPRO-20327
 
