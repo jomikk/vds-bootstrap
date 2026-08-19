@@ -3114,7 +3114,7 @@ as select generate_series(0, 440000000)::int as x;
 
 -- Посмотрим на файлы всех сегментов таблицы.
 select f.line from ls('test') as f;
-
+create role replicator with login replication;
 select pg_backend_pid(), version();
 
 -- Посмотрим, какие дескрипторы открыты (можно и в процессе создания).

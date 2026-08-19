@@ -724,18 +724,180 @@ int         nsegments = (old_blocks[fork] + RELSEG_SIZE - 1) / RELSEG_SIZE;
 ## PGPRO-20270
 
 ```text
-$ git show --no-patch --pretty=format:"%H" ent1c-18.4.1-release 
-tag ent1c-18.4.1-release
-Tagger: Nikolay Malakha <n.malakha@postgrespro.ru>
-
-Release tag ent1c-18.4.1-release
-d86d2a22d3a563f3d0bab8fd8c051ab53e804a14
-
-[19:51:00.054] jomikk@fedora:pgpro$ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
+$ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 2a1f89e263218857de2d163f08d02ba9c394d58d
+```
+
+#### Clean test
+
+```bash
+{
+  export sandbox=~/test/20270
+  export checkout=2a1f89e263218857de2d163f08d02ba9c394d58d
+  
+  # -----------------------------------------------------------------------------
+  # Function
+  # -----------------------------------------------------------------------------
+  kill-pg() {
+    local port="${1:-5432}"
+    local pid
+    echo "kill-pg ..."
+    pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
+    [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
+  }
+  env-pg() {
+    export repo="${1:-~}";
+    export build=${repo}/build;
+    export install=${build}/install;
+    export data=${install}/data;
+
+    export log=${data}/postgresql.log;
+    export conf=${data}/postgresql.conf;
+
+    export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+    export home=$(pwd);
+    mkdir -p ${repo};
+  }
+  git-pg() {
+    # $1 - Switch branches or commits.
+    # $2 - Options of the additional action
+    # -------------------------------------------------------
+    cd ${repo} && (
+      hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+      hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+      echo "repo : $(pwd)"
+      (ls -A . 1>/dev/null 2>&1) && (
+        test -z "$(ls -A . )" && (
+          git clone ${hub1} . || git clone ${hub2} .
+        )
+      )
+      local opts=${2:-'-crf'}
+      [[ "${opts}" =~ [cC] ]] && git clean -dfxq
+      [[ "${opts}" =~ [rR] ]] && git reset --hard
+      [[ "${opts}" =~ [fF] ]] && git fetch --all
+      local checkout=${1:-"origin/master"}
+      git rev-parse --verify "${checkout}" >/dev/null 2>&1 && (
+        git checkout -f "${checkout}"
+        git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+        mkdir -p ${build}
+      ) || echo "${checkout} is not verify"
+    )
+    cd ${home}
+  }
+  install-pg(){
+    local port=${1:-5432}
+    cd ${build} && (
+      echo "build : $(pwd), port : ${port}"
+      echo "configure ..."
+      CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+      CPPFLAGS="-D_GNU_SOURCE" \
+      $(realpath --relative-to=$(pwd) ${repo})/configure \
+         --prefix="${install}" \
+         --with-pgport="${port}" \
+         --enable-debug \
+         --enable-cassert \
+         --enable-tap-tests \
+         --enable-pgpro-tune \
+         --quiet
+      echo "install ..."
+      make -sj$(nproc) install-world-bin
+    )
+    cd ${home}
+  }
+  init-pg(){
+    cd ${install} && ./bin/initdb -D ${data} -k 2> initdb.log
+    cd ${home}
+  }
+  start-pg(){
+    cd ${install}  && ./bin/pg_ctl start -D ${data} -l ${log}
+    cd ${home}
+  }
+  psql-c(){
+    cd ${install} && ./bin/psql --pset=pager=off -d postgres -q -c "${1:-"select 1;"}"
+    cd ${home}
+  }
+  
+  for func in kill-pg env-pg git-pg install-pg start-pg psql-c; do
+    export -f "$func"
+  done
+
+  # -----------------------------------------------------------------------------
+  # Create
+  # -----------------------------------------------------------------------------
+  killall postgres
+  {
+    echo "Master, Create."
+    # -------------------------------------------------------
+    kill-pg
+    env-pg ${sandbox}/mater
+    git-pg ${checkout}
+    install-pg 5432
+    init-pg
+    start-pg
+    psql-c "
+      create role replicator with login replication;
+      show data_directory;
+      select version();
+      show pgpro_build;"
+  }
+  {
+    echo "Slave #1, Create"
+    # -------------------------------------------------------
+    kill-pg 54321
+    env-pg ${sandbox}/slave1
+    git-pg ${checkout}
+    install-pg 54321
+    init-pg
+    rm -rf ${data}/*
+    ${install}/bin/pg_basebackup \
+      --host=localhost \
+      --port 5432 \
+      --username=replicator \
+      --pgdata="${data}" \
+      --format=plain \
+      --wal-method=stream \
+      --write-recovery-conf \
+      --create-slot \
+      --slot=slave1 \
+      --progress \
+      --verbose
+    start-pg
+    psql-c  "
+      show pgpro_build;
+      show data_directory;  
+      select pg_is_in_recovery();"
+  }
+  # -----------------------------------------------------------------------------
+  # Test
+  # -----------------------------------------------------------------------------
+  {
+    echo "Master, Check Replication"
+    # -------------------------------------------------------
+    env-pg ${sandbox}/mater
+    psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
+  }
+  {
+    echo "Slave #1, Setup."
+    # -------------------------------------------------------
+    env-pg ${sandbox}/slave1
+    ${notes}/case-by-qa/autovacuum-test/run_setup.sh
+  }
+  {
+    echo "Slave #1, PgBench."
+    # -------------------------------------------------------  
+    env-pg ${sandbox}/slave1
+    ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
+  }
+}
+
+
+
 
 ```
 
+
+
+#### Localhost-test
 
 ```bash
 {
@@ -746,43 +908,46 @@ d86d2a22d3a563f3d0bab8fd8c051ab53e804a14
   kill-pg 5432
 
   env-pg ~/issue/20270/master
-  git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
-  install-pg-v2-20270 5432
+  # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
+  # git-pg origin/ent-master
+  git-pg origin/20270-ent-18.4.1-wip
+  install-pg-v3-20270 5432
   init-pg
   
-  wait
-  export hba=${data}/pg_hba.conf
-  sed -i "s/^host\s*all\s*all\s*127\.0\.0\.1\/32.*/host  all  all  0.0.0.0\/0  trust/" ${hba}
-  sed -i "s/^host\s*replication\s*all\s*127\.0\.0\.1\/32.*/host  replication  all  0.0.0.0\/0  trust/" ${hba}
-  # Проверка сделанных настроек - pg_hba.conf
-  sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
-  sed -n '/^host\s*replication\s*all\s*/{=;p}' ${hba}
-  wait
+#  wait
+#  export hba=${data}/pg_hba.conf
+#  sed -i "s/^host\s*all\s*all\s*127\.0\.0\.1\/32.*/host  all  all  0.0.0.0\/0  trust/" ${hba}
+#  sed -i "s/^host\s*replication\s*all\s*127\.0\.0\.1\/32.*/host  replication  all  0.0.0.0\/0  trust/" ${hba}
+#  # Проверка сделанных настроек - pg_hba.conf
+#  sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
+#  sed -n '/^host\s*replication\s*all\s*/{=;p}' ${hba}
+#  wait
+  # set-conf "enable_background_freezer:off"
   start-pg
-  ${install}/bin/psql -X -v -d postgres <<'SQL'
-    ALTER SYSTEM SET listen_addresses = '*';
-    ALTER SYSTEM SET max_connections = 400;
-    ALTER SYSTEM SET wal_level = 'replica';
-    ALTER SYSTEM SET max_wal_senders = 5;
-    ALTER SYSTEM SET max_replication_slots = 2;
-    ALTER SYSTEM SET wal_keep_size = '1GB';
-    ALTER SYSTEM SET max_slot_wal_keep_size = '4GB';
-    ALTER SYSTEM SET hot_standby = on;
-    ALTER SYSTEM SET logging_collector = on;
-    ALTER SYSTEM SET log_autovacuum_min_duration = 0;
-    ALTER SYSTEM SET log_lock_waits = on;
-    ALTER SYSTEM SET log_checkpoints = on;
-    ALTER SYSTEM SET lc_messages = 'C';
-SQL
-  wait
-  restart-pg
+#  ${install}/bin/psql -X -v -d postgres <<'SQL'
+#    ALTER SYSTEM SET listen_addresses = '*';
+#    ALTER SYSTEM SET max_connections = 400;
+#    ALTER SYSTEM SET wal_level = 'replica';
+#    ALTER SYSTEM SET max_wal_senders = 5;
+#    ALTER SYSTEM SET max_replication_slots = 2;
+#    ALTER SYSTEM SET wal_keep_size = '1GB';
+#    ALTER SYSTEM SET max_slot_wal_keep_size = '4GB';
+#    ALTER SYSTEM SET hot_standby = on;
+#    ALTER SYSTEM SET logging_collector = on;
+#    ALTER SYSTEM SET log_autovacuum_min_duration = 0;
+#    ALTER SYSTEM SET log_lock_waits = on;
+#    ALTER SYSTEM SET log_checkpoints = on;
+#    ALTER SYSTEM SET lc_messages = 'C';
+#SQL
+#  wait
+#  restart-pg
   wait
   psql-c "CREATE ROLE replicator WITH LOGIN REPLICATION;"
   psql-c "
     select current_setting('pgpro_version'); 
-    show data_directory; 
+    show data_directory;
     show pgpro_build;
-    select * from pg_stat_replication;"
+    select application_name, sync_state, state FROM pg_stat_replication;"
 }
 # ```
 
@@ -794,8 +959,10 @@ SQL
   kill-pg 54321
 
   env-pg ~/issue/20270/slave1
-  git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
-  install-pg-v2-20270 54321
+  # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
+  # git-pg origin/ent-master
+  git-pg origin/20270-ent-18.4.1-wip
+  install-pg-v3-20270 54321
   init-pg
 
   rm -rf ${data}/*
@@ -881,6 +1048,21 @@ SQL
 }
 ```
 
+```bash
+{
+  echo "Slave #1, Count of table."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ~/issue/20270/master
+  :> ~/run_truncate.start
+  while true; do
+    count=$(psql-tAq "select count(*) from xpress.msgarchivestore;" | tr -d ' ')
+    echo "$(date), count : ${count}"
+    wait
+    sleep 5
+  done 
+}
+```
 
 ```bash
 {

@@ -219,6 +219,49 @@ install-pg(){
   goto home
 }
 
+install-pg-v4-20270(){
+  local port=${1:-5432}
+  goto build && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O2 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CPPFLAGS="-D_GNU_SOURCE -D_FORTIFY_SOURCE=2" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+       --prefix="${install}" \
+       --with-pgport="${port}" \
+       --enable-debug \
+       --enable-cassert \
+       --enable-tap-tests \
+       --enable-pgpro-tune \
+       --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )
+  goto home
+}
+
+install-pg-v3-20270(){
+  # ok
+  local port=${1:-5432}
+  goto build && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CPPFLAGS="-D_GNU_SOURCE" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+       --prefix="${install}" \
+       --with-pgport="${port}" \
+       --enable-debug \
+       --enable-cassert \
+       --enable-tap-tests \
+       --enable-pgpro-tune \
+       --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )
+  goto home
+}
+
 install-pg-v2-20270(){
   local port=${1:-5432}
   goto build && (
@@ -231,16 +274,10 @@ install-pg-v2-20270(){
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --prefix="${install}" \
       --with-pgport="${port}" \
-      --enable-nls \
-      --enable-integer-datetimes \
-      --enable-tap-tests \
       --enable-debug \
       --enable-cassert \
-      --with-uuid=e2fs \
-      --with-system-tzdata=/usr/share/zoneinfo \
-      --without-selinux \
-      --with-readline \
-      --with-icu \
+      --enable-tap-tests \
+      --enable-pgpro-tune \
       --quiet
     echo "install ..."
     make -sj$(nproc) install-world-bin
