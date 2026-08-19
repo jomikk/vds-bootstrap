@@ -747,9 +747,7 @@ d86d2a22d3a563f3d0bab8fd8c051ab53e804a14
 
   env-pg ~/issue/20270/master
   git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
-  install-pg-v1-20270 5432
-  
-  # ${install}/bin/pg-setup initdb
+  install-pg-v2-20270 5432
   init-pg
   
   wait
@@ -785,33 +783,8 @@ SQL
     show data_directory; 
     show pgpro_build;
     select * from pg_stat_replication;"
-  
-  
-#  init-pg
-#  set-conf "listen_addresses:'*'"
-#  set-conf "max_connections:400"
-#  set-conf "wal_level:replica"
-#  set-conf "max_wal_size:8GB"
-#  set-conf "max_wal_senders:5"
-#  set-conf "max_replication_slots:2"
-#  set-conf "wal_keep_size:'1GB'"
-#  set-conf "max_slot_wal_keep_size:'4GB'"
-#  set-conf "hot_standby:on"
-#  set-conf "wal_log_hints:on"
-#  set-conf "synchronous_commit:on"
-#  # set-conf "logging_collector:on"
-#  set-conf "log_autovacuum_min_duration:0"
-#  set-conf "log_lock_waits:on"
-#  set-conf "log_checkpoints:on"
-#  start-pg
-#  psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
-#          SELECT * FROM pg_create_physical_replication_slot('slave1_slot');"
-#  #psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
-  #        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');
-  #        SELECT * FROM pg_create_physical_replication_slot('slave2_slot');"
 }
 # ```
-
 
 # ```bash
 {
@@ -822,7 +795,7 @@ SQL
 
   env-pg ~/issue/20270/slave1
   git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
-  install-pg-v1-20270 54321
+  install-pg-v2-20270 54321
   init-pg
 
   rm -rf ${data}/*
@@ -843,25 +816,10 @@ SQL
   start-pg
   wait
   psql-c  "
-    select current_setting('pgpro_version'); 
-    show data_directory; 
+    select current_setting('pgpro_version');
+    show data_directory;
     show pgpro_build;
     select pg_is_in_recovery();"
-    
-#  # Добавляем primary_slot_name вручную
-#  echo "primary_slot_name = 'slave1_slot'" >> ${data}/postgresql.auto.conf
-#  
-#  # Добавляем application_name
-#  echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave1'" >> ${data}/postgresql.auto.conf
-#  
-#  set-conf "max_wal_size:8GB"
-#  set-conf "hot_standby_feedback:on"
-#  set-conf "max_standby_streaming_delay:30s"
-#  set-conf "max_standby_archive_delay:30s"
-#  set-conf "hot_standby:on"
-#  start-pg
-#  psql-c "SELECT pg_is_in_recovery();"
-#  psql-c "SELECT version();"
 }
 ```
 
@@ -1332,6 +1290,135 @@ postgres@dprs-ent18-trn-12:~$
 
 
 #### Other
+
+
+```bash
+{
+  echo "Master, Create."
+  # -------------------------------------------------------
+  source ${notes}/bash/func-pg.sh
+  killall postgres
+  kill-pg 5432
+
+  env-pg ~/issue/20270/master
+  git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
+  install-pg-v1-20270 5432
+  
+  # ${install}/bin/pg-setup initdb
+  init-pg
+  
+  wait
+  export hba=${data}/pg_hba.conf
+  sed -i "s/^host\s*all\s*all\s*127\.0\.0\.1\/32.*/host  all  all  0.0.0.0\/0  trust/" ${hba}
+  sed -i "s/^host\s*replication\s*all\s*127\.0\.0\.1\/32.*/host  replication  all  0.0.0.0\/0  trust/" ${hba}
+  # Проверка сделанных настроек - pg_hba.conf
+  sed -n '/^host\s*all\s*all\s*/{=;p}' ${hba}
+  sed -n '/^host\s*replication\s*all\s*/{=;p}' ${hba}
+  wait
+  start-pg
+  ${install}/bin/psql -X -v -d postgres <<'SQL'
+    ALTER SYSTEM SET listen_addresses = '*';
+    ALTER SYSTEM SET max_connections = 400;
+    ALTER SYSTEM SET wal_level = 'replica';
+    ALTER SYSTEM SET max_wal_senders = 5;
+    ALTER SYSTEM SET max_replication_slots = 2;
+    ALTER SYSTEM SET wal_keep_size = '1GB';
+    ALTER SYSTEM SET max_slot_wal_keep_size = '4GB';
+    ALTER SYSTEM SET hot_standby = on;
+    ALTER SYSTEM SET logging_collector = on;
+    ALTER SYSTEM SET log_autovacuum_min_duration = 0;
+    ALTER SYSTEM SET log_lock_waits = on;
+    ALTER SYSTEM SET log_checkpoints = on;
+    ALTER SYSTEM SET lc_messages = 'C';
+SQL
+  wait
+  restart-pg
+  wait
+  psql-c "CREATE ROLE replicator WITH LOGIN REPLICATION;"
+  psql-c "
+    select current_setting('pgpro_version'); 
+    show data_directory; 
+    show pgpro_build;
+    select * from pg_stat_replication;"
+  
+  
+#  init-pg
+#  set-conf "listen_addresses:'*'"
+#  set-conf "max_connections:400"
+#  set-conf "wal_level:replica"
+#  set-conf "max_wal_size:8GB"
+#  set-conf "max_wal_senders:5"
+#  set-conf "max_replication_slots:2"
+#  set-conf "wal_keep_size:'1GB'"
+#  set-conf "max_slot_wal_keep_size:'4GB'"
+#  set-conf "hot_standby:on"
+#  set-conf "wal_log_hints:on"
+#  set-conf "synchronous_commit:on"
+#  # set-conf "logging_collector:on"
+#  set-conf "log_autovacuum_min_duration:0"
+#  set-conf "log_lock_waits:on"
+#  set-conf "log_checkpoints:on"
+#  start-pg
+#  psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
+#          SELECT * FROM pg_create_physical_replication_slot('slave1_slot');"
+#  #psql-c "CREATE USER replicator WITH REPLICATION ENCRYPTED PASSWORD '123456';
+  #        SELECT * FROM pg_create_physical_replication_slot('slave1_slot');
+  #        SELECT * FROM pg_create_physical_replication_slot('slave2_slot');"
+}
+# ```
+
+
+# ```bash
+{
+  echo "Slave #1, Create"
+  # -------------------------------------------------------
+  source ${notes}/bash/func-pg.sh
+  kill-pg 54321
+
+  env-pg ~/issue/20270/slave1
+  git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
+  install-pg-v1-20270 54321
+  init-pg
+
+  rm -rf ${data}/*
+  ${install}/bin/pg_basebackup \
+    --host=localhost \
+    --port 5432 \
+    --username=replicator \
+    --pgdata="${data}" \
+    --format=plain \
+    --wal-method=stream \
+    --write-recovery-conf \
+    --create-slot \
+    --slot=slave1 \
+    --progress \
+    --verbose
+
+  wait
+  start-pg
+  wait
+  psql-c  "
+    select current_setting('pgpro_version'); 
+    show data_directory; 
+    show pgpro_build;
+    select pg_is_in_recovery();"
+    
+#  # Добавляем primary_slot_name вручную
+#  echo "primary_slot_name = 'slave1_slot'" >> ${data}/postgresql.auto.conf
+#  
+#  # Добавляем application_name
+#  echo "primary_conninfo = 'host=localhost port=5432 user=replicator password=123456 application_name=slave1'" >> ${data}/postgresql.auto.conf
+#  
+#  set-conf "max_wal_size:8GB"
+#  set-conf "hot_standby_feedback:on"
+#  set-conf "max_standby_streaming_delay:30s"
+#  set-conf "max_standby_archive_delay:30s"
+#  set-conf "hot_standby:on"
+#  start-pg
+#  psql-c "SELECT pg_is_in_recovery();"
+#  psql-c "SELECT version();"
+}
+```
 
 
 ```bash
