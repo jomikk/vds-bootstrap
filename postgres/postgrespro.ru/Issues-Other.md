@@ -742,14 +742,14 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   # -----------------------------------------------------------------------------
   # Function
   # -----------------------------------------------------------------------------
-  kill-pg() {
+  kill-pg(){
     local port="${1:-5432}"
     local pid
     echo "kill-pg ..."
     pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
     [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
   }
-  env-pg() {
+  env-pg(){
     export repo="${1:-~}";
     export build=${repo}/build;
     export install=${build}/install;
@@ -762,7 +762,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     export home=$(pwd);
     mkdir -p ${repo};
   }
-  git-pg() {
+  git-pg(){
     # $1 - Switch branches or commits.
     # $2 - Options of the additional action
     # -------------------------------------------------------
@@ -827,7 +827,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   psql-tAq(){   
     cd ${install} && ./bin/psql --pset=pager=off -p $1 -d postgres -t -A -q -c "$2"
     cd ${home}
-
   }
   sql_setup(){
     echo "
@@ -839,16 +838,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
           fillfactor = 70,
           autovacuum_enabled = false,
           vacuum_index_cleanup = off
-          -- autovacuum_enabled = true,
-          -- autovacuum_vacuum_threshold = 0,
-          -- autovacuum_vacuum_scale_factor = 0,
-          -- autovacuum_vacuum_insert_threshold = 1000,
-          -- autovacuum_vacuum_insert_scale_factor = 0,
-          -- autovacuum_analyze_threshold = 0,
-          -- autovacuum_analyze_scale_factor = 0,
-          -- autovacuum_vacuum_cost_delay = 10,
-          -- autovacuum_vacuum_cost_limit = 50,
-          -- vacuum_truncate = true
       );
       create index test_val on test(val);
     "
@@ -878,6 +867,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   # -----------------------------------------------------------------------------
   # Create
   # -----------------------------------------------------------------------------
+  token_time=$(date +%s.%6N)
   killall postgres
   {
     echo "Master, Create."
@@ -921,15 +911,16 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       show data_directory;  
       select pg_is_in_recovery();"
   }
-  # -----------------------------------------------------------------------------
-  # Test
-  # -----------------------------------------------------------------------------
   {
     echo "Master, Check Replication"
     # -------------------------------------------------------
     env-pg ${sandbox}/master
     psql-c ${master} "select application_name, sync_state, state FROM pg_stat_replication;"
+    echo "[Elapsed Create, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
   }
+  # -----------------------------------------------------------------------------
+  # Test
+  # -----------------------------------------------------------------------------
   {
     echo "Slave #1, Setup."
     # -------------------------------------------------------
@@ -955,6 +946,59 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     echo "$!" > /tmp/pgbrnch.pid
   }
   {
+    echo "Slave #1, Count and Truncate."
+    # -------------------------------------------------------  
+    env-pg ${sandbox}/slave1
+    rm -f ~/test.stop
+    token_time=$(date +%s.%6N)
+    while true; do
+      if [ -f ~/test.stop ] || grep -q "PANIC:" ${log} 1>/dev/null 2>&1; then
+        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
+        rm -f ~/test.stop /tmp/pgbrnch.pid
+        if grep -q "PANIC:" "${log}" 2>/dev/null; then
+          echo "[Result]: PANIC : $(grep -n "PANIC:" "${log}" | head -1)"
+        else
+          echo "[Result]: Ok"
+        fi
+        echo "[Elapsed Test, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
+        break
+      fi
+      count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
+      echo "$(date), count : ${count}" 
+      [ ${count} -gt 300000 ] && (
+        psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
+      )
+      sleep 5
+    done
+  }
+  {
+    echo "Slave #1, Stop."
+    # -------------------------------------------------------  
+    env-pg ${sandbox}/slave1
+    stop-pg
+  
+    echo "Master, Stop."
+    # -------------------------------------------------------  
+    env-pg ${sandbox}/master
+    stop-pg
+  }
+}
+
+```
+
+```bash
+ps aux | grep -E "[b]ackground freezer"
+ 
+coredumpctl --no-pager --since="60 minutes ago"
+```
+
+```bash
+ss -xlp | grep .s.PGSQL.
+```
+
+```bash
+# Для истории, что работало и было первым вариантом
+  {
     echo "Slave #1, Count of table."
     # -------------------------------------------------------  
     env-pg ${sandbox}/slave1
@@ -976,7 +1020,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
       echo "$(date), count : ${count}" 
-      [ ${count} -gt 100000 ] && [ -f ~/truncate.start ] && (
+      [ ${count} -gt 300000 ] && [ -f ~/truncate.start ] && (
         echo "truncate.start ... "
         psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate test;" || echo "$(date -Is) truncate failed"
         
@@ -1007,29 +1051,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       sleep 5
     done
   }
-  {
-    echo "Slave #1, Stop."
-    # -------------------------------------------------------  
-    env-pg ${sandbox}/slave1
-    stop-pg
-  
-    echo "Master, Stop."
-    # -------------------------------------------------------  
-    env-pg ${sandbox}/master
-    stop-pg
-  }
-}
-
-```
-
-```bash
-ps aux | grep -E "[b]ackground freezer"
- 
-coredumpctl --no-pager --since="60 minutes ago"
-```
-
-```bash
-ss -xlp | grep .s.PGSQL.
 ```
 
 
