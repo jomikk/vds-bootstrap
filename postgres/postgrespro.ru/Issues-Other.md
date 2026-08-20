@@ -963,20 +963,20 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     token_time=$(date +%s.%6N)
     while true; do
       if [ -f ~/test.stop ]; then
-       [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
-       [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
-       rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
-       echo "Result :"
-       grep -q "PANIC:  WAL contains references to invalid pages" ${log} && echo "Err" || echo "Ok"
-       break
+        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
+        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
+        rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
+        echo "[Result]: $()"
+        grep -q "PANIC:" ${log} && echo "Err" || echo "Ok"
+        break
       fi
       if grep -q "PANIC:" ${log} 1>/dev/null 2>&1; then
-       [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
-       [ -f /tmp/truncate.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
-       rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
-       echo "[Result]: line of log : $(grep -n "PANIC:" "${log}")"
-       echo "[Elapsed,sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc) sec."
-       break
+        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
+        [ -f /tmp/truncate.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
+        rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
+        echo "[Result]: line of log : $(grep -n "PANIC:" "${log}")"
+        echo "[Elapsed,sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc) sec."
+        break
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
       echo "$(date), count : ${count}" 
