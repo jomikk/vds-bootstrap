@@ -960,6 +960,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     env-pg ${sandbox}/slave1
     :> ~/truncate.start
     rm ~/test.stop
+    token_time=$(date +%s.%6N)
     while true; do
       if [ -f ~/test.stop ]; then
        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
@@ -973,7 +974,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
        [ -f /tmp/truncate.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
        rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
-       echo "Result : $(grep -n "PANIC:" "${log}")"
+       echo "[Result]: line of log : $(grep -n "PANIC:" "${log}")"
+       echo "[Elapsed,sec]:$(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)"
        break
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
