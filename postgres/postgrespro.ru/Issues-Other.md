@@ -735,7 +735,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 ```bash
 {
   export sandbox=~/test/20270
-  export checkout=2a1f89e263218857de2d163f08d02ba9c394d58d
+  export checkout=origin/ent-master;
   export master=5432
   export slave=54321
   
@@ -744,9 +744,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   # -----------------------------------------------------------------------------
   kill-pg(){
     local port="${1:-5432}"
-    local pid
+    local pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
     echo "kill-pg ..."
-    pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
     [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
   }
   env-pg(){
@@ -917,6 +916,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     env-pg ${sandbox}/master
     psql-c ${master} "select application_name, sync_state, state FROM pg_stat_replication;"
     echo "[Elapsed Create, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
+    echo
   }
   # -----------------------------------------------------------------------------
   # Test
@@ -955,12 +955,14 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       if [ -f ~/test.stop ] || grep -q "PANIC:" ${log} 1>/dev/null 2>&1; then
         [ -f /tmp/pgbench.pid ] && kill -9 "$(cat /tmp/pgbench.pid)" 1>/dev/null 2>&1
         rm -f ~/test.stop /tmp/pgbench.pid
+        echo
         if grep -q "PANIC:" "${log}" 2>/dev/null; then
           echo "[Result]: PANIC : $(grep -n "PANIC:" "${log}" | head -1)"
         else
           echo "[Result]: Ok"
         fi
         echo "[Elapsed Test, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
+        echo
         break
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
