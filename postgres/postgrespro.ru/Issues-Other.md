@@ -734,6 +734,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 {
   export sandbox=~/test/20270
   export checkout=2a1f89e263218857de2d163f08d02ba9c394d58d
+  export master=5432
+  export slave=54321
   
   # -----------------------------------------------------------------------------
   # Function
@@ -813,10 +815,15 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     cd ${home}
   }
   psql-c(){
-    cd ${install} && ./bin/psql --pset=pager=off -d postgres -q -c "${1:-"select 1;"}"
+    cd ${install} && ./bin/psql --pset=pager=off -p $1 -d postgres -X -q -c "$2"
     cd ${home}
-  }
-  setup(){
+  }  
+  psql-tAq(){   
+    cd ${install} && ./bin/psql --pset=pager=off -p $1 -d postgres -t -A -q -c "$2"
+    cd ${home}
+
+}  }
+  sql_setup(){
     echo "
       drop table if exists test cascade;
       create table test (
@@ -844,9 +851,50 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       create index test_default_payload_idx on test_default (payload);
     "
   }
-  
-  for func in kill-pg env-pg git-pg install-pg start-pg psql-c; do
-    export -f "$func"
+  sql_insert(){
+    echo "
+      insert into test (uid_date, payload)
+      select date '2099-01-01', repeat(md5(random()::text || g::text), 16)
+        from generate_series(1, 500) as g;"
+  }
+  sql_select(){
+    echo "
+      select count(*)
+        from test tablesample system (10)
+       where uid_date = date '2099-01-01'
+         and payload <> '';"
+  }
+  sql_update(){
+    echo "
+      with victim as materialized (
+        select id from test tablesample system (10)
+         where uid_date = date '2099-01-01'
+         limit 500 for update skip locked
+      )
+      update test as t
+         set payload = repeat(md5(clock_timestamp()::text || t.id::text), 16),
+             updated_at = clock_timestamp()
+        from victim
+       where t.uid_date = date '2099-01-01'
+         and t.id = victim.id;"
+  }
+  sql_delete(){
+    echo "
+      with victim as materialized (
+        select id
+          from test tablesample system (10)
+         where uid_date = date '2099-01-01'
+         limit 250
+           for update skip locked
+      )
+      delete from test as t
+       using victim
+       where t.uid_date = date '2099-01-01'
+         and t.id = victim.id;"
+  }
+  for func in kill-pg env-pg git-pg install-pg start-pg psql-c \
+              sql_setup sql_insert sql_select sql_update sql_delete; do
+    export -f "${func}"
   done
 
   # -----------------------------------------------------------------------------
@@ -856,13 +904,13 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   {
     echo "Master, Create."
     # -------------------------------------------------------
-    kill-pg
+    kill-pg ${master}
     env-pg ${sandbox}/mater
     git-pg ${checkout}
-    install-pg 5432
+    install-pg ${master}
     init-pg
     start-pg
-    psql-c "
+    psql-c ${master} "
       create role replicator with login replication;
       show data_directory;
       select version();
@@ -871,15 +919,15 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   {
     echo "Slave #1, Create"
     # -------------------------------------------------------
-    kill-pg 54321
+    kill-pg ${slave}
     env-pg ${sandbox}/slave1
     git-pg ${checkout}
-    install-pg 54321
+    install-pg ${slave}
     init-pg
     rm -rf ${data}/*
     ${install}/bin/pg_basebackup \
       --host=localhost \
-      --port 5432 \
+      --port=${master} \
       --username=replicator \
       --pgdata="${data}" \
       --format=plain \
@@ -890,7 +938,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       --progress \
       --verbose
     start-pg
-    psql-c  "
+    psql-c ${slave} "
       show pgpro_build;
       show data_directory;  
       select pg_is_in_recovery();"
@@ -902,19 +950,89 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     echo "Master, Check Replication"
     # -------------------------------------------------------
     env-pg ${sandbox}/mater
-    psql-c "select application_name, sync_state, state FROM pg_stat_replication;"
+    psql-c ${master} "select application_name, sync_state, state FROM pg_stat_replication;"
   }
   {
     echo "Slave #1, Setup."
     # -------------------------------------------------------
     env-pg ${sandbox}/slave1
-    ${notes}/case-by-qa/autovacuum-test/run_setup.sh
+    psql-c ${master} "$(sql_setup)"
   }
   {
     echo "Slave #1, PgBench."
     # -------------------------------------------------------  
     env-pg ${sandbox}/slave1
-    ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
+   
+    ${install}/bin/pgbench \
+      -p ${master} \
+      -d postgres \
+      -n \
+      -c 12 \
+      -j 4 \
+      -T 86400 \
+      --max-tries="${MAX_TRIES}" \
+      -f <(echo "$(sql_insert)") \
+      -f <(echo "$(sql_update)") \
+      -f <(echo "$(sql_delete)") \
+      -f <(echo "$(sql_select)") &
+    echo "$!" > /tmp/pgbrnch.pid
+    # ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
+  }
+  {
+    echo "Slave #1, Count of table."
+    # -------------------------------------------------------  
+    env-pg ${sandbox}/slave1
+    :> ~/run_truncate.start
+    while true; do
+      # v1
+      # psql-tAq "select count(*) from xpress.msgarchivestore;"
+      count=0
+      # v2
+#      count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ') || (
+#        kill -9 "$(cat /tmp/pgbrnch.pid)"
+#        kill -9 "$(cat /tmp/truncate.pid)"
+#        echo "Result : False"
+#        break
+#      )
+      echo "$(date), count : ${count}"
+      [ ${count} -gt 300000 ] && (
+        [ test -f ~/run_truncate.start ] && (
+          echo "run_truncate ... "
+          rm ~/run_truncate.start
+          # ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
+          (
+            echo "run_truncate 2 ... "
+#            while true; do
+#            vacuum=$(
+#              psql-tAq ${master} "
+#                SELECT p.pid || ' phase=' || p.phase
+#                  FROM pg_stat_progress_vacuum AS p
+#                  JOIN pg_stat_activity AS a USING (pid)
+#                 WHERE p.relid = 'test_default'::regclass
+#                  AND a.backend_type = 'autovacuum worker'
+#                LIMIT 1;
+#              "
+#            ) || {
+#              echo "$(date -Is) PostgreSQL connection or query failed"
+#              break
+#            }
+#          
+#            if [ -n "$vacuum" ]; then
+#              echo "$(date -Is) autovacuum detected: $vacuum"
+#              psql-c ${master} "SET lock_timeout = '60s';TRUNCATE test;" || echo "$(date -Is) TRUNCATE failed"
+#              sleep 2
+#            else
+#              sleep 0.2
+#            fi
+#            done
+          ) & 
+          echo "$!" > /tmp/truncate.pid
+        )
+      )
+      wait
+      sleep 5
+    done
+    
   }
 }
 
@@ -922,6 +1040,45 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 
 
 ```
+
+```bash
+{
+  export sandbox=~/test/20270
+  
+  echo "Slave #1, Count of table."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg  ${sandbox}/slave1
+  :> ~/run_truncate.start
+  while true; do
+    count=$(psql-tAq "select count(*) from test;" | tr -d ' ')
+    echo "$(date), count : ${count}"
+    wait
+    sleep 5
+  done 
+}
+```
+
+```bash
+{
+  export sandbox=~/test/20270
+  
+  echo "Slave #1, Stop."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ${sandbox}/slave1
+  
+  stop-pg
+  
+  echo "Master, Stop."
+  # -------------------------------------------------------  
+  source ${notes}/bash/func-pg.sh
+  env-pg ${sandbox}/master
+  
+  stop-pg
+}
+```
+
 
 
 

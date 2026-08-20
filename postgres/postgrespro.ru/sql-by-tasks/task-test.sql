@@ -3281,3 +3281,40 @@ create table test_default
 create index test_default_id_idx on test_default (id);
 create index test_default_payload_idx on test_default (payload);
 
+insert into test (uid_date, payload)
+select date '2099-01-01', repeat(md5(random()::text || g::text), 16)
+from generate_series(1, 500) as g;
+
+
+
+select count(*)
+  from test tablesample system (10)
+ where uid_date = date '2099-01-01'
+   and payload <> '';
+
+with victim as materialized (
+    select id
+    from test tablesample system (10)
+    where uid_date = date '2099-01-01'
+    limit 500
+        for update skip locked
+)
+update test as t
+set payload = repeat(md5(clock_timestamp()::text || t.id::text), 16),
+    updated_at = clock_timestamp()
+from victim
+where t.uid_date = date '2099-01-01'
+  and t.id = victim.id;
+
+
+with victim as materialized (
+    select id
+    from test tablesample system (10)
+    where uid_date = date '2099-01-01'
+    limit 250
+        for update skip locked
+)
+delete from test as t
+    using victim
+where t.uid_date = date '2099-01-01'
+  and t.id = victim.id;
