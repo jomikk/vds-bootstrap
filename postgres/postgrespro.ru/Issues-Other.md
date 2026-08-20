@@ -995,7 +995,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
                  and a.backend_type = 'autovacuum worker'
                limit 1;"
           )
-        
           if [ -n "$vacuum" ]; then
             echo "$(date -Is) autovacuum detected: $vacuum"
             psql-c ${master} "set lock_timeout = '60s';truncate test;" || echo "$(date -Is) truncate failed"
