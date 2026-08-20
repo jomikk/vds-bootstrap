@@ -19,12 +19,6 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/create.sql" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/delete.sql" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/func-test.sh" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/insert.sql" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/select.sql" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/update.sql" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
     </list>
@@ -625,7 +619,7 @@
       <workItem from="1787031116522" duration="29855000" />
       <workItem from="1787117811422" duration="17551000" />
       <workItem from="1787139605528" duration="15939000" />
-      <workItem from="1787202854818" duration="17785000" />
+      <workItem from="1787202854818" duration="19176000" />
     </task>
     <servers />
   </component>

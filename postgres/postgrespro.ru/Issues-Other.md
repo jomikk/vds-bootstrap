@@ -740,7 +740,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   export slave=54321
   
   # export bgfreezer_test=${notes}/case-by-qa/bgfreezer_test
-  
   # source ${bgfreezer_test}/func-test.sh
   # -----------------------------------------------------------------------------
   # Function
@@ -816,7 +815,11 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     cd ${home}
   }
   start-pg(){
-    cd ${install}  && ./bin/pg_ctl start -D ${data} -l ${log}
+    cd ${install} && ./bin/pg_ctl start -D ${data} -l ${log}
+    cd ${home}
+  }
+  stop-pg(){
+    cd ${install} && ./bin/pg_ctl stop -D ${data}
     cd ${home}
   }
   psql-c(){
@@ -855,13 +858,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       insert into test (val)
       select (10000 * random())::int
         from generate_series(1, 500) as g;"
-  }
-  sql_select(){
-    echo "
-      select count(*)
-        from test tablesample system (10)
-       where uid_date = date '2099-01-01'
-         and payload <> '';"
   }
   sql_update(){
     echo "
@@ -944,19 +940,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     echo "Slave #1, PgBench."
     # -------------------------------------------------------  
     env-pg ${sandbox}/slave1
- 
-    # ${install}/bin/pgbench \
-    #   -p ${master} \
-    #   -d postgres \
-    #   -n \
-    #   -c 12 \
-    #   -j 4 \
-    #   -T 86400 \
-    #   --max-tries="${MAX_TRIES}" \
-    #   -f <(echo "$(sql_insert)") \
-    #   -f <(echo "$(sql_update)") \
-    #   -f <(echo "$(sql_delete)") \
-    #   -f <(echo "$(sql_select)") &
    
     ${install}/bin/pgbench \
       -p ${master} \
@@ -979,28 +962,14 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     :> ~/truncate.start
     rm ~/test.stop
     while true; do
-      # v1
-      # psql-tAq "select count(*) from xpress.msgarchivestore;"
-      # count=0
-      # v2
-      [ -f ~/truncate.start ] && (
-        kill -9 "$(cat /tmp/pgbrnch.pid)"
-        kill -9 "$(cat /tmp/truncate.pid)"
-        echo "Result : ----- "
-        break
-      )
-#      test=$(psql-c ${slave} "select 1") || (
-#        kill -9 "$(cat /tmp/pgbrnch.pid)"
-#        kill -9 "$(cat /tmp/truncate.pid)"
-#        echo "Result : False"
-#        break
-#      )
-#      test=$(psql-c ${master} "select 1") || (
-#        kill -9 "$(cat /tmp/pgbrnch.pid)"
-#        kill -9 "$(cat /tmp/truncate.pid)"
-#        echo "Result : False"
-#        break
-#      )
+      if [ -f ~/test.stop ]; then
+       kill -9 "$(cat /tmp/pgbrnch.pid)" 2>/dev/null
+       kill -9 "$(cat /tmp/truncate.pid)" 2>/dev/null
+       rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
+       echo "Result :"
+       grep -q "PANIC:  WAL contains references to invalid pages" ${log} && echo "Err" || echo "Ok"
+       break
+      fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
       echo "$(date), count : ${count}" 
       [ ${count} -gt 300000 ] && [ -f ~/truncate.start ] && (
@@ -1037,12 +1006,19 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       )
       sleep 5
     done
-    
+  }
+  {
+    echo "Slave #1, Stop."
+    # -------------------------------------------------------  
+    env-pg ${sandbox}/slave1
+    stop-pg
+  
+    echo "Master, Stop."
+    # -------------------------------------------------------  
+    env-pg ${sandbox}/master
+    stop-pg
   }
 }
-
-
-
 
 ```
 
