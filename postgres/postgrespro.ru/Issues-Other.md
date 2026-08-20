@@ -983,27 +983,22 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       [ ${count} -gt 300000 ] && [ -f ~/truncate.start ] && (
           echo "truncate.start ... "
           rm ~/truncate.start
-          # ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
           (
             echo "truncate.start 2 ... "
             while true; do
             vacuum=$(
               psql-tAq ${master} "
-                SELECT p.pid || ' phase=' || p.phase
-                  FROM pg_stat_progress_vacuum AS p
-                  JOIN pg_stat_activity AS a USING (pid)
-                 WHERE p.relid = 'test'::regclass
-                  AND a.backend_type = 'autovacuum worker'
-                LIMIT 1;
-              "
-            ) || {
-              echo "$(date -Is) PostgreSQL connection or query failed"
-              break
-            }
+                select p.pid || ' phase=' || p.phase
+                  from pg_stat_progress_vacuum as p
+                  join pg_stat_activity as a using (pid)
+                 where p.relid = 'test'::regclass
+                   and a.backend_type = 'autovacuum worker'
+                 limit 1;"
+            )
           
             if [ -n "$vacuum" ]; then
               echo "$(date -Is) autovacuum detected: $vacuum"
-              psql-c ${master} "SET lock_timeout = '60s';TRUNCATE test;" || echo "$(date -Is) TRUNCATE failed"
+              psql-c ${master} "set lock_timeout = '60s';truncate test;" || echo "$(date -Is) truncate failed"
               sleep 2
             else
               sleep 0.2
@@ -1029,6 +1024,15 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 }
 
 ```
+
+```bash
+coredumpctl --no-pager --since="60 minutes ago"
+```
+
+```bash
+ss -xlp | grep .s.PGSQL.
+```
+
 
 ```bash
 {

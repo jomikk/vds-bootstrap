@@ -3206,6 +3206,14 @@ from heap_page_items(get_raw_page('test', 1));
 select pg_backend_pid() as pid, version();
 
 
+select p.pid || ' phase=' || p.phase
+from pg_stat_progress_vacuum as p
+         join pg_stat_activity as a using (pid)
+where p.relid = 'test'::regclass
+  and a.backend_type = 'autovacuum worker'
+limit 1;
+
+truncate
 set test.rows = 6_000_000;
 
 create extension if not exists pgpro_gbtree;
