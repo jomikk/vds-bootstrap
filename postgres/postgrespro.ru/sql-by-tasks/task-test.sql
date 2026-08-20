@@ -3262,6 +3262,14 @@ from  generate_series(1, current_setting('test.rows', true)::int) g(item);
 select * from pg_config where name in ('PGPRO_EDITION', 'PGPRO_VERSION');
 
 
+select p.pid || ' phase=' || p.phase
+from pg_stat_progress_vacuum as p
+         join pg_stat_activity as a using (pid)
+where p.relid = 'test'::regclass
+  and a.backend_type = 'autovacuum worker'
+limit 1;
+
+
 -- This is a disposable test table. The script intentionally recreates it.
 
 drop table if exists test cascade;

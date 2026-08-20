@@ -739,8 +739,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   export master=5432
   export slave=54321
   
-  # export bgfreezer_test=${notes}/case-by-qa/bgfreezer_test
-  # source ${bgfreezer_test}/func-test.sh
   # -----------------------------------------------------------------------------
   # Function
   # -----------------------------------------------------------------------------
@@ -839,16 +837,18 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
         val int not null
       ) with (
           fillfactor = 70,
-          autovacuum_enabled = true,
-          autovacuum_vacuum_threshold = 0,
-          autovacuum_vacuum_scale_factor = 0,
-          autovacuum_vacuum_insert_threshold = 1000,
-          autovacuum_vacuum_insert_scale_factor = 0,
-          autovacuum_analyze_threshold = 0,
-          autovacuum_analyze_scale_factor = 0,
-          autovacuum_vacuum_cost_delay = 10,
-          autovacuum_vacuum_cost_limit = 50,
-          vacuum_truncate = true
+          autovacuum_enabled = false,
+          vacuum_index_cleanup = off
+          -- autovacuum_enabled = true,
+          -- autovacuum_vacuum_threshold = 0,
+          -- autovacuum_vacuum_scale_factor = 0,
+          -- autovacuum_vacuum_insert_threshold = 1000,
+          -- autovacuum_vacuum_insert_scale_factor = 0,
+          -- autovacuum_analyze_threshold = 0,
+          -- autovacuum_analyze_scale_factor = 0,
+          -- autovacuum_vacuum_cost_delay = 10,
+          -- autovacuum_vacuum_cost_limit = 50,
+          -- vacuum_truncate = true
       );
       create index test_val on test(val);
     "
@@ -986,22 +986,24 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
         (
           echo "truncate.start 2 ... "
           while true; do
-          vacuum=$(
-            psql-tAq ${master} "
-              select p.pid || ' phase=' || p.phase
-                from pg_stat_progress_vacuum as p
-                join pg_stat_activity as a using (pid)
-               where p.relid = 'test'::regclass
-                 and a.backend_type = 'autovacuum worker'
-               limit 1;"
-          )
-          if [ -n "$vacuum" ]; then
-            echo "$(date -Is) autovacuum detected: $vacuum"
-            psql-c ${master} "set lock_timeout = '60s';truncate test;" || echo "$(date -Is) truncate failed"
-            sleep 2
-          else
-            sleep 0.2
-          fi
+            psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate test;" || echo "$(date -Is) truncate failed"
+            sleep 5
+            # vacuum=$(
+            #   psql-tAq ${master} "
+            #     select p.pid || ' phase=' || p.phase
+            #       from pg_stat_progress_vacuum as p
+            #       join pg_stat_activity as a using (pid)
+            #      where p.relid = 'test'::regclass
+            #        and a.backend_type = 'autovacuum worker'
+            #      limit 1;"
+            # )
+            # if [ -n "$vacuum" ]; then
+            #   echo "$(date -Is) autovacuum detected: $vacuum"
+            #   psql-c ${master} "set lock_timeout = '60s';truncate test;" || echo "$(date -Is) truncate failed"
+            #   sleep 2
+            # else
+            #   sleep 0.2
+            # fi
           done
         ) & 
         echo "$!" > /tmp/truncate.pid
@@ -1025,6 +1027,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 ```
 
 ```bash
+ps aux | grep -E "[b]ackground freezer"
+ 
 coredumpctl --no-pager --since="60 minutes ago"
 ```
 
@@ -1041,7 +1045,7 @@ ss -xlp | grep .s.PGSQL.
   # -------------------------------------------------------  
   source ${notes}/bash/func-pg.sh
   env-pg  ${sandbox}/slave1
-  psql-tAq 5432 "
+  psql-tAq "
     select p.pid || ' phase=' || p.phase
       from pg_stat_progress_vacuum as p
       join pg_stat_activity as a using (pid)
