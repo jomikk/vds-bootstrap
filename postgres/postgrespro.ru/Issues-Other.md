@@ -927,7 +927,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   {
     echo "Master, Check Replication"
     # -------------------------------------------------------
-    env-pg ${sandbox}/mater
+    env-pg ${sandbox}/master
     psql-c ${master} "select application_name, sync_state, state FROM pg_stat_replication;"
   }
   {
@@ -953,7 +953,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       -f <(echo "$(sql_update)") \
       -f <(echo "$(sql_delete)") &
     echo "$!" > /tmp/pgbrnch.pid
-    # ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
   }
   {
     echo "Slave #1, Count of table."
@@ -963,13 +962,21 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     rm ~/test.stop
     while true; do
       if [ -f ~/test.stop ]; then
-       kill -9 "$(cat /tmp/pgbrnch.pid)" 2>/dev/null
-       kill -9 "$(cat /tmp/truncate.pid)" 2>/dev/null
+       [ -f ~/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
+       [ -f ~/pgbrnch.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
        rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
        echo "Result :"
        grep -q "PANIC:  WAL contains references to invalid pages" ${log} && echo "Err" || echo "Ok"
        break
       fi
+      if grep -q "PANIC:" ${log} 1>/dev/null 2>&1; then
+       [ -f ~/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
+       [ -f ~/pgbrnch.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
+       rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
+       echo "Result : $(grep -n "PANIC:" "${log}")"
+       break
+      fi
+      figrep -q "PANIC:  WAL contains references to invalid pages" ${log}
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
       echo "$(date), count : ${count}" 
       [ ${count} -gt 300000 ] && [ -f ~/truncate.start ] && (
@@ -1299,7 +1306,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 ```
 
 ```bash
-coredumpctl --no-pager --since="2 minutes ago"
+coredumpctl --no-pager --since="12 minutes ago"
 ```
 
 ```bash
