@@ -959,54 +959,50 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     # -------------------------------------------------------  
     env-pg ${sandbox}/slave1
     :> ~/truncate.start
-    rm ~/test.stop
+    rm -f ~/test.stop
     token_time=$(date +%s.%6N)
     while true; do
-      if [ -f ~/test.stop ]; then
-        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
-        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
-        rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
-        echo "[Result]: $()"
-        grep -q "PANIC:" ${log} && echo "Err" || echo "Ok"
-        break
-      fi
-      if grep -q "PANIC:" ${log} 1>/dev/null 2>&1; then
+      if [ -f ~/test.stop ] || grep -q "PANIC:" ${log} 1>/dev/null 2>&1; then
         [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
         [ -f /tmp/truncate.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
         rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
-        echo "[Result]: line of log : $(grep -n "PANIC:" "${log}")"
+        if grep -q "PANIC:" "${log}" 2>/dev/null; then
+          echo "[Result]: PANIC : $(grep -n "PANIC:" "${log}" | head -1)"
+        else
+          echo "[Result]: Ok"
+        fi
         echo "[Elapsed,sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc) sec."
         break
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
       echo "$(date), count : ${count}" 
-      [ ${count} -gt 300000 ] && [ -f ~/truncate.start ] && (
+      [ ${count} -gt 100000 ] && [ -f ~/truncate.start ] && (
         echo "truncate.start ... "
-        rm ~/truncate.start
-        (
-          echo "truncate.start 2 ... "
-          while true; do
-            psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate test;" || echo "$(date -Is) truncate failed"
-            sleep 5
-            # vacuum=$(
-            #   psql-tAq ${master} "
-            #     select p.pid || ' phase=' || p.phase
-            #       from pg_stat_progress_vacuum as p
-            #       join pg_stat_activity as a using (pid)
-            #      where p.relid = 'test'::regclass
-            #        and a.backend_type = 'autovacuum worker'
-            #      limit 1;"
-            # )
-            # if [ -n "$vacuum" ]; then
-            #   echo "$(date -Is) autovacuum detected: $vacuum"
-            #   psql-c ${master} "set lock_timeout = '60s';truncate test;" || echo "$(date -Is) truncate failed"
-            #   sleep 2
-            # else
-            #   sleep 0.2
-            # fi
-          done
-        ) & 
-        echo "$!" > /tmp/truncate.pid
+        psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate test;" || echo "$(date -Is) truncate failed"
+        
+        # rm ~/truncate.start
+        # (
+        #   echo "truncate.start 2 ... "
+        #   while true; do
+        #     vacuum=$(
+        #       psql-tAq ${master} "
+        #         select p.pid || ' phase=' || p.phase
+        #           from pg_stat_progress_vacuum as p
+        #           join pg_stat_activity as a using (pid)
+        #          where p.relid = 'test'::regclass
+        #            and a.backend_type = 'autovacuum worker'
+        #          limit 1;"
+        #     )
+        #     if [ -n "$vacuum" ]; then
+        #       echo "$(date -Is) autovacuum detected: $vacuum"
+        #       psql-c ${master} "set lock_timeout = '60s';truncate test;" || echo "$(date -Is) truncate failed"
+        #       sleep 2
+        #     else
+        #       sleep 0.2
+        #     fi
+        #   done
+        # ) & 
+        # echo "$!" > /tmp/truncate.pid
       )
       sleep 5
     done
