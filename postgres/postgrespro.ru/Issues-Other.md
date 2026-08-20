@@ -975,7 +975,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
        [ -f /tmp/truncate.pid ] && kill -9 "$(cat /tmp/truncate.pid)" 1>/dev/null 2>&1
        rm -f ~/test.stop /tmp/pgbrnch.pid /tmp/truncate.pid
        echo "[Result]: line of log : $(grep -n "PANIC:" "${log}")"
-       echo "[Elapsed,sec]:$(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)"
+       echo "[Elapsed,sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc) sec."
        break
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
