@@ -981,31 +981,31 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
       echo "$(date), count : ${count}" 
       [ ${count} -gt 300000 ] && [ -f ~/truncate.start ] && (
-          echo "truncate.start ... "
-          rm ~/truncate.start
-          (
-            echo "truncate.start 2 ... "
-            while true; do
-            vacuum=$(
-              psql-tAq ${master} "
-                select p.pid || ' phase=' || p.phase
-                  from pg_stat_progress_vacuum as p
-                  join pg_stat_activity as a using (pid)
-                 where p.relid = 'test'::regclass
-                   and a.backend_type = 'autovacuum worker'
-                 limit 1;"
-            )
-          
-            if [ -n "$vacuum" ]; then
-              echo "$(date -Is) autovacuum detected: $vacuum"
-              psql-c ${master} "set lock_timeout = '60s';truncate test;" || echo "$(date -Is) truncate failed"
-              sleep 2
-            else
-              sleep 0.2
-            fi
-            done
-          ) & 
-          echo "$!" > /tmp/truncate.pid
+        echo "truncate.start ... "
+        rm ~/truncate.start
+        (
+          echo "truncate.start 2 ... "
+          while true; do
+          vacuum=$(
+            psql-tAq ${master} "
+              select p.pid || ' phase=' || p.phase
+                from pg_stat_progress_vacuum as p
+                join pg_stat_activity as a using (pid)
+               where p.relid = 'test'::regclass
+                 and a.backend_type = 'autovacuum worker'
+               limit 1;"
+          )
+        
+          if [ -n "$vacuum" ]; then
+            echo "$(date -Is) autovacuum detected: $vacuum"
+            psql-c ${master} "set lock_timeout = '60s';truncate test;" || echo "$(date -Is) truncate failed"
+            sleep 2
+          else
+            sleep 0.2
+          fi
+          done
+        ) & 
+        echo "$!" > /tmp/truncate.pid
       )
       sleep 5
     done
@@ -1042,13 +1042,13 @@ ss -xlp | grep .s.PGSQL.
   # -------------------------------------------------------  
   source ${notes}/bash/func-pg.sh
   env-pg  ${sandbox}/slave1
-  :> ~/run_truncate.start
-  while true; do
-    count=$(psql-tAq "select count(*) from test;" | tr -d ' ')
-    echo "$(date), count : ${count}"
-    wait
-    sleep 5
-  done 
+  psql-tAq 5432 "
+    select p.pid || ' phase=' || p.phase
+      from pg_stat_progress_vacuum as p
+      join pg_stat_activity as a using (pid)
+     where p.relid = 'test'::regclass
+       and a.backend_type = 'autovacuum worker'
+     limit 1;"
 }
 ```
 
