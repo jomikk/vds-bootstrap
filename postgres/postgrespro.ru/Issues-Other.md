@@ -794,7 +794,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       echo "build : $(pwd), port : ${port}"
       echo "configure ..."
       CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
-      CPPFLAGS="-D_GNU_SOURCE" \
+      CPPFLAGS="-D_GNU_SOURCE -DTRACE_BGFREEZER=1" \
       $(realpath --relative-to=$(pwd) ${repo})/configure \
          --prefix="${install}" \
          --with-pgport="${port}" \
@@ -943,7 +943,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       -f <(echo "$(sql_insert)") \
       -f <(echo "$(sql_update)") \
       -f <(echo "$(sql_delete)") &
-    echo "$!" > /tmp/pgbrnch.pid
+    echo "$!" > /tmp/pgbench.pid
   }
   {
     echo "Slave #1, Count and Truncate."
@@ -953,8 +953,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     token_time=$(date +%s.%6N)
     while true; do
       if [ -f ~/test.stop ] || grep -q "PANIC:" ${log} 1>/dev/null 2>&1; then
-        [ -f /tmp/pgbrnch.pid ] && kill -9 "$(cat /tmp/pgbrnch.pid)" 1>/dev/null 2>&1
-        rm -f ~/test.stop /tmp/pgbrnch.pid
+        [ -f /tmp/pgbench.pid ] && kill -9 "$(cat /tmp/pgbench.pid)" 1>/dev/null 2>&1
+        rm -f ~/test.stop /tmp/pgbench.pid
         if grep -q "PANIC:" "${log}" 2>/dev/null; then
           echo "[Result]: PANIC : $(grep -n "PANIC:" "${log}" | head -1)"
         else
@@ -989,7 +989,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 ```bash
 ps aux | grep -E "[b]ackground freezer"
  
-coredumpctl --no-pager --since="60 minutes ago"
+coredumpctl --no-pager --since="5 minutes ago"
 ```
 
 ```bash
