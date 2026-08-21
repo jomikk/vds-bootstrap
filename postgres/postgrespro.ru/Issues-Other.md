@@ -890,6 +890,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     install-pg ${master}
     init-pg
     set-conf "log_min_messages:debug1"    
+    set-conf "log_statement:'all'"    
     set-conf "autovacuum:off"
     set-conf "bgfreezer_log:1"    
     set-conf "bgfreezer_pages_per_rel_to_clean:0"
@@ -985,7 +986,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       echo "$(date), count : ${count}" 
       [ ${count} -gt 300000 ] && (
         # psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
-        psql-c ${master} "truncate test;" && echo "$(date), truncate table test;" || echo "$(date -Is) truncate failed"
+        psql-c ${master} "select pg_backend_pid(); truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed"
       )
       sleep 5
     done

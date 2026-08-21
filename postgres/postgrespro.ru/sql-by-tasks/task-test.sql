@@ -3334,3 +3334,6 @@ delete from test as t
     using victim
 where t.uid_date = date '2099-01-01'
   and t.id = victim.id;
+
+
+SHOW log_statement;
