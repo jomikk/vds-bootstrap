@@ -891,6 +891,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     init-pg
     set-conf "bgfreezer_pages_per_rel_to_clean:0"
     set-conf "bgfreezer_log:1"
+    set-conf "log_min_messages:debug1"
     start-pg
     psql-c ${master} "
       create role replicator with login replication;
@@ -1007,6 +1008,12 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 ss -xlp | grep .s.PGSQL.
 ps aux | grep -E "[b]ackground freezer"
 coredumpctl --no-pager --since="5 minutes ago"
+```
+
+```bash
+pglog=/home/jomikk/test/20270/master/build/install/data/postgresql.log
+sed -n '446989,448397{/tuples deleted/{=;p}}' ${pglog} > ~/test/20270/upload/tuples_deleted.log
+sed -n '657612,659180{/tuples deleted/{=;p}}' ${pglog} >> ~/test/20270/upload/tuples_deleted.log
 ```
 
 
