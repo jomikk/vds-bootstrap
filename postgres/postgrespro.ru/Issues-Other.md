@@ -819,6 +819,19 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     cd ${install} && ./bin/pg_ctl stop -D ${data}
     cd ${home}
   }
+  set-conf() {
+    input="${1:-"error:off"}"
+    IFS=':' read -r guc value <<< ${input}
+    echo "Try set guc : ${guc} with value : ${value}"
+    if [[ "$(sed -n "/^#\?${guc}/{=;p}" ${conf})" == "" ]]
+    then
+      echo "${guc} = ${value}" >> ${conf}
+    else
+      sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}
+    fi
+    echo "Check guc (by ${conf})"
+    sed -n "/^#\?${guc}/{=;p}" ${conf}
+  }
   psql-c(){
     cd ${install} && ./bin/psql --pset=pager=off -p $1 -d postgres -X -q -c "$2"
     cd ${home}
@@ -858,8 +871,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       delete from test
        where val < (50 * random())::int;"
   }
-  for func in kill-pg env-pg git-pg install-pg start-pg psql-c \
-              sql_setup sql_insert sql_select sql_update sql_delete; do
+  for func in kill-pg env-pg git-pg install-pg start-pg stop-pg set-conf psql-c psql-tAq\
+              sql_setup sql_insert sql_update sql_delete; do
     export -f "${func}"
   done
 
@@ -876,6 +889,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     git-pg ${checkout}
     install-pg ${master}
     init-pg
+    set-conf "bgfreezer_pages_per_rel_to_clean:0"
+    set-conf "bgfreezer_log:1"
     start-pg
     psql-c ${master} "
       create role replicator with login replication;
@@ -989,13 +1004,30 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 ```
 
 ```bash
+ss -xlp | grep .s.PGSQL.
 ps aux | grep -E "[b]ackground freezer"
- 
 coredumpctl --no-pager --since="5 minutes ago"
 ```
 
+
 ```bash
-ss -xlp | grep .s.PGSQL.
+# Копирование с хоста на ВМ
+sshpass -p 'packer' scp ${notes}/bash/20270-test-v1.sh packer@10.5.56.57:~/upload
+# Подготовка
+sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/20270-test-v1.sh; ls -la ~/upload;"
+```
+```bash
+# Погоняем тест на ВМ
+sshpass -p 'packer' ssh packer@10.5.56.57
+```
+```bash
+# Новая сессия:
+tmux new-session -d -s jmk
+tmux new-session -s jmk
+
+# Подключится к сессии:
+tmux attach -t <имя>
+tmux a -t <имя>
 ```
 
 ```bash
