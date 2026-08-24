@@ -1867,7 +1867,7 @@ $$ language plpgsql;
 select check_memory_growth(22170);
 
 
-
+SELECT pg_sleep(5);
 select pg_backend_pid(), version();
 
 -- TopTransactionContext
@@ -3337,3 +3337,7 @@ where t.uid_date = date '2099-01-01'
 
 
 SHOW log_statement;
+
+
+copy (select pg_backend_pid()) to program 'cat > /tmp/trunc_pid' with (format text);
+

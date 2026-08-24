@@ -1,0 +1,14 @@
+diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
+index 5161f1bc1f2..0a036800655 100644
+--- a/src/backend/postmaster/bgfreezer.c
++++ b/src/backend/postmaster/bgfreezer.c
+@@ -1235,7 +1235,8 @@ _bf_processCollectionsOfRelations(void)
+ 					errmsg("_bf_processCollectionsOfRelations cannot lock relation %d (database %d)",
+ 						   relpages->lrelid.relId, relpages->lrelid.dbId));
+ #endif
+-			continue;
++			return;
++			/*continue;*/
+ 		}
+ 
+ 		/* Initialize static variable for release lock in error case. */

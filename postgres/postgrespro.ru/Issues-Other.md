@@ -742,13 +742,13 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
   # -----------------------------------------------------------------------------
   # Function
   # -----------------------------------------------------------------------------
-  kill-pg(){
+  kill-pg() {
     local port="${1:-5432}"
     local pid=$(ss -xlp | grep .s.PGSQL.${port} | sed -n 's/.*pid=\([0-9]*\).*/\1/p')
     echo "kill-pg ..."
     [[ -n "${pid}" && "${pid}" =~ ^[0-9]+$ ]] && (kill -9 ${pid} && echo "Kill -9 ${pid}")
   }
-  env-pg(){
+  env-pg() {
     export repo="${1:-~}";
     export build=${repo}/build;
     export install=${build}/install;
@@ -761,7 +761,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     export home=$(pwd);
     mkdir -p ${repo};
   }
-  git-pg(){
+  git-pg() {
     # $1 - Switch branches or commits.
     # $2 - Options of the additional action
     # -------------------------------------------------------
@@ -787,7 +787,18 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     )
     cd ${home}
   }
-  install-pg(){
+  patch-pg() {
+    local patch="${1:-/tmp/empty.patch}"
+    test -d "${repo}" && (
+      : >/tmp/empty.patch
+      test -f "${patch}" && (
+        git -C ${repo} apply --check --allow-empty "${patch}" && (
+          git -C ${repo} apply --allow-empty "${patch}" && echo "git apply ${patch}"
+        ) || exit 0
+      )
+    )
+  }
+  install-pg() {
     local port=${1:-5432}
     cd ${build} && (
       echo "build : $(pwd), port : ${port}"
@@ -807,15 +818,15 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     )
     cd ${home}
   }
-  init-pg(){
+  init-pg() {
     cd ${install} && ./bin/initdb -D ${data} -k 2> initdb.log
     cd ${home}
   }
-  start-pg(){
+  start-pg() {
     cd ${install} && ./bin/pg_ctl start -D ${data} -l ${log}
     cd ${home}
   }
-  stop-pg(){
+  stop-pg() {
     cd ${install} && ./bin/pg_ctl stop -D ${data}
     cd ${home}
   }
@@ -832,15 +843,15 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     echo "Check guc (by ${conf})"
     sed -n "/^#\?${guc}/{=;p}" ${conf}
   }
-  psql-c(){
+  psql-c() {
     cd ${install} && ./bin/psql --pset=pager=off -p $1 -d postgres -X -q -c "$2"
     cd ${home}
   }  
-  psql-tAq(){   
+  psql-tAq() {   
     cd ${install} && ./bin/psql --pset=pager=off -p $1 -d postgres -t -A -q -c "$2"
     cd ${home}
   }
-  sql_create(){
+  sql_create() {
     echo "
       drop table if exists test;
       create table test (
@@ -868,24 +879,25 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       language plpgsql;
     "
   }
-  sql_insert(){
+  sql_insert() {
     echo "
       insert into test (val)
       select (10000 * random())::int
         from generate_series(1, 500) as g;"
   }
-  sql_update(){
+  sql_update() {
     echo "
       update test
          set val = (10000 * random())::int
        where val < (5000 * random())::int;"
   }
-  sql_delete(){
+  sql_delete() {
     echo "
       delete from test
        where val < (50 * random())::int;"
   }
-  for func in kill-pg env-pg git-pg install-pg start-pg stop-pg set-conf psql-c psql-tAq\
+  for func in kill-pg env-pg git-pg patch-pg install-pg \
+              start-pg stop-pg set-conf psql-c psql-tAq\
               sql_create sql_insert sql_update sql_delete; do
     export -f "${func}"
   done
@@ -901,6 +913,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
+    # patch-pg ${notes}/patch/task/20270-v-fiv-1.patch
     install-pg ${master}
     init-pg
     set-conf "log_min_messages:debug1"
@@ -1005,7 +1018,16 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       echo "$(date), count : ${count}" 
       [ ${count} -gt 300000 ] && (
         # psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
-        psql-c ${master} "select pg_backend_pid(); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed"
+        psql-c ${master} "select pg_backend_pid(); copy (select pg_backend_pid()) to program 'cat > /tmp/trunc_pid' with (format text); select pg_sleep(5); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed" &
+        bash_pid=$!;
+        while [ ! -f /tmp/trunc_pid ]; do
+          sleep 0.5
+        done
+        sudo strace -tt -T -f -e trace=open,openat,unlink,unlinkat,ftruncate,close -p "$(cat /tmp/trunc_pid | tr -d ' ')" 2>&1 | tee ~/truncate.log &
+        strace_pid=$!
+        wait ${bash_pid};
+        [ -f /tmp/trunc_pid ] && kill -9 "${strace_pid}" 1>/dev/null 2>&1
+        rm -f /tmp/trunc_pid
       )
       sleep 5
     done
@@ -1024,6 +1046,38 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 }
 
 ```
+
+```markdown
+Чтобы `sudo` не запрашивал пароль повторно в рамках одной сессии, нужно настроить **время кэширования пароля**.
+
+### Настройка временного окна для sudo (timestamp_timeout)
+
+Поведение `sudo` по умолчанию хранит введенный пароль в кэше в течение **5 минут** . Это время можно изменить, отредактировав файл `/etc/sudoers` с помощью команды `visudo` .
+
+1.  Откройте файл для редактирования:
+    ```bash
+    sudo visudo
+    ```
+
+2.  Найдите строку, начинающуюся с `Defaults env_reset`. Измените или добавьте параметр `timestamp_timeout` .
+    *   Например, чтобы увеличить время до **15 минут**:
+        ```
+        Defaults env_reset, timestamp_timeout=15
+        ```
+        Значение указывается в минутах .
+
+3.  Сохраните изменения и закройте редактор.
+
+### Специальные значения
+
+*   **`timestamp_timeout=0`**: Пароль будет запрашиваться при каждом выполнении `sudo` .
+*   **`timestamp_timeout=-1`**: Время кэширования никогда не истекает до перезагрузки системы .
+
+### Важно: связь с терминальной сессией
+
+В современных системах параметр `tty_tickets` включен по умолчанию . Это означает, что **каждое окно терминала или вкладка имеют свой собственный кэш пароля**. Настройка `timestamp_timeout` будет применяться к каждой отдельной сессии, и ввод пароля в одном окне не даст вам прав в другом .
+```
+
 
 ```bash
 ss -xlp | grep .s.PGSQL.
@@ -1093,7 +1147,7 @@ fi
 ```
 
 ```bash
-prefix=ex2
+prefix=ex3
 dat=~/test/20270/upload
 log=~/test/20270/master/build/install/data/postgresql.log
 cp ${dat}/tuples_deleted.log ${dat}/${prefix}-tuples_deleted.log 
