@@ -1018,6 +1018,60 @@ sed -n '446989,448397{/tuples deleted/{=;p}}' ${pglog} > ~/test/20270/upload/tup
 sed -n '657612,659180{/tuples deleted/{=;p}}' ${pglog} >> ~/test/20270/upload/tuples_deleted.log
 ```
 
+```bash
+log=~/test/20270/master/build/install/data/postgresql.log
+
+mapfile -t pid_lines < <(grep "truncate test" "${log}")
+if [ ${#pid_lines[@]} -gt 0 ]; then
+  pids=()
+  for line in "${pid_lines[@]}"; do
+    #echo "$line"
+    pid=$(echo "$line" | grep -o '\[[0-9]*\]' | grep -o '[0-9]*')
+    if [ -n "$pid" ]; then
+        pids+=("$pid")
+    fi
+  done
+  # 'pids' is multiset, make the set
+  pids=($(printf '%s\n' "${pids[@]}" | sort -u))
+  if [ ${#pids[@]} -gt 0 ]; then
+    for pid in "${pids[@]}"; do
+      echo "Action - PID: $pid"
+      # without 'head -1' output multilines
+      conn_line=$(sed -n "/\[$pid\].*connection/=" "$log" | head -1)
+      disconn_line=$(sed -n "/\[$pid\].*disconnection/=" "$log" | head -1)
+    
+      if [ -z "$conn_line" ] || [ -z "$disconn_line" ]; then
+        echo "Not found connection or disconnection for PID : $pid"
+        continue
+      fi
+    
+      echo "  Connection on line: $conn_line"
+      echo "  Disconnection on line: $disconn_line"
+    
+      if [ "$conn_line" -lt "$disconn_line" ]; then
+        start=$conn_line
+        end=$disconn_line
+      else
+        start=$disconn_line
+        end=$conn_line
+      fi
+
+      sed -n "${start},${end}p" "$log" | grep -n "tuples deleted" | while IFS=: read n content; do
+        actual=$((start + n - 1))
+        echo "[$pid] $actual: $content" >> ~/test/20270/upload/tuples_deleted.log
+      done
+    
+      echo "---"
+    done
+  else
+    echo "Sessions is not found."
+  fi
+else
+  echo "Statement 'truncate test' not found."
+fi
+```
+
+
 
 ```bash
 # Копирование с хоста на ВМ
