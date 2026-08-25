@@ -1183,12 +1183,40 @@ ps ax -o pid,cmd | grep  "[b]ackground freezer" | sed 's/^ *\([0-9]*\).*/\1/' | 
 
 ```bash
 # Сбор данных в CSV для построения графиков
+:> ~/freezer_mem.csv
 while true; do
     ps -o rss,vsz,pcpu -p $(pgrep -f "background freezer") --no-headers \
         | awk -v date=$(date +%s) '{print date","$1","$2","$3}' >> ~/freezer_mem.csv
     sleep 10
 done
 ```
+
+```bash
+# 1. Найти PID процесса BgFreezer (из лога это 378044)
+ps aux | grep 378044
+
+# 2. Найти все сокеты этого процесса
+sudo lsof -p 378044 | grep sock
+
+# 3. Найти процессы, которые пишут в этот сокет
+sudo ss -tulpn | grep "$(sudo lsof -p 378044 -a -d 4-20 -F n | grep -o '[0-9]*')"
+
+# 4. Или найти все процессы, подключенные к BgFreezer
+sudo netstat -anp | grep "$(sudo lsof -p 378044 | grep UNIX | awk '{print $8}')"
+
+# Найти все процессы PostgreSQL, которые не BgFreezer
+ps aux | grep postgres | grep -v "BgFreezer" | grep -v "grep"
+
+# Посмотреть их активность
+for pid in $(pgrep -f "postgres"); do
+    echo "=== PID: $pid ==="
+    ps -p $pid -o comm=,pid=,ppid=,args=
+done
+
+# Отследить, кто отправляет сообщения в сокет
+sudo strace -f -e trace=sendto,sendmsg,writev -p $(pgrep -f "BgFreezer" | head -1) 2>&1 | head -100
+```
+
 
 
 ```bash
