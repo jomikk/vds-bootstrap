@@ -733,6 +733,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 /src/backend/postmaster/bgfreezer.c
 
 ```bash
+# Main test
 {
   export sandbox=~/test/20270
   export checkout=origin/ent-master;
@@ -913,18 +914,19 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
-    # patch-pg ${notes}/patch/task/20270-v-fiv-1.patch
+    patch-pg ${notes}/patch/task/20270-v-fiv-1.patch
     install-pg ${master}
     init-pg
     set-conf "log_min_messages:debug1"
     set-conf "log_statement:'all'"
     set-conf "log_connections:on"
     set-conf "log_disconnections:on"
-    set-conf "log_lock_waits:on" 
-    set-conf "wal_compression:on" 
+    set-conf "log_lock_waits:on"
+    set-conf "wal_compression:on"
+    # set-conf "ignore_invalid_pages:on"
     set-conf "autovacuum:off"
     set-conf "enable_background_freezer:on"
-    set-conf "bgfreezer_log:1"    
+    set-conf "bgfreezer_log:1"
     set-conf "bgfreezer_pages_per_rel_to_clean:0"
     start-pg
     psql-c ${master} "
@@ -967,6 +969,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     psql-c ${master} "select application_name, sync_state, state FROM pg_stat_replication;"
     echo "[Elapsed Create, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
     echo
+    echo "Need to run <inotifywait>, if necessary you have 15 seconds."
+    sleep 20
   }
   # -----------------------------------------------------------------------------
   # Test
@@ -1044,7 +1048,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     stop-pg
   }
 }
-
+                       
 ```
 
 ```markdown
@@ -1075,7 +1079,6 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 Настройка `timestamp_timeout` будет применяться к каждой отдельной сессии, 
 и ввод пароля в одном окне не даст вам прав в другом.
 ```
-
 
 ```bash
 ss -xlp | grep .s.PGSQL.
@@ -1145,6 +1148,50 @@ fi
 ```
 
 ```bash
+# Observer kernel operations on files in a specified directory
+# --timefmt - required and is not empty
+inotifywait -m -e create -e delete -e move \
+  --format '%T %w %f %e' \
+  --timefmt ":" \
+  ~/test/20270/master/build/install/data/base/5/ | ts '[%Y-%m-%d %H:%M:%.S]'
+```
+
+```bash
+inotifywait -m -e create -e delete -e move \
+  --format '%T %w %f %e' \
+  --timefmt ":" \
+  ~/test/20270/slave1/build/install/data/base/5/ | ts '[%Y-%m-%d %H:%M:%.S]'
+```
+
+
+```bash
+ps ax -o pid,cmd | grep  "[b]ackground freezer"
+```
+```bash
+ps ax -o pid,cmd | grep  "[b]ackground freezer" | sed 's/^ *\([0-9]*\).*/\1/' | xargs -I {} sh -c 'echo "PID: {}"; ls -l /proc/{}/fd/'
+```
+```bash
+ps ax -o pid,cmd | grep  "[b]ackground freezer" | sed 's/^ *\([0-9]*\).*/\1/' | xargs -I {} sh -c 'echo "PID: {}"; cat /proc/{}/status'
+```
+```bash
+ps ax -o pid,cmd | grep  "[b]ackground freezer" | sed 's/^ *\([0-9]*\).*/\1/' | xargs -I {} sh -c 'echo "PID: {}"; cat /proc/{}/status | grep -E "VmRSS|VmSize|VmPeak"'
+```
+
+```bash
+ps ax -o pid,cmd | grep  "[b]ackground freezer" | sed 's/^ *\([0-9]*\).*/\1/' | xargs -I {} sh -c 'echo "PID: {}"; cat /proc/{}/status | grep -E "VmRSS|VmSize|VmPeak"' | awk -v date=$(date +%s) '{print date","$1","$2","$3}' 
+```
+
+```bash
+# Сбор данных в CSV для построения графиков
+while true; do
+    ps -o rss,vsz,pcpu -p $(pgrep -f "background freezer") --no-headers \
+        | awk -v date=$(date +%s) '{print date","$1","$2","$3}' >> ~/freezer_mem.csv
+    sleep 10
+done
+```
+
+
+```bash
 prefix=ex4
 dat=~/test/20270/upload
 log=~/test/20270/master/build/install/data/postgresql.log
@@ -1181,7 +1228,6 @@ bash
 # Поэтому unlink() не сработал или был пропущен
 
 ```
-
 
 ```bash
 # Копирование с хоста на ВМ
