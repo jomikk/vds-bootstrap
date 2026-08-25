@@ -736,7 +736,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 # Main test
 {
   export sandbox=~/test/20270
-  export checkout=origin/ent-master;
+  # export checkout=origin/ent-master;
+  export checkout=origin/20270-ent-18.4.1-wip;
   export master=5432
   export slave=54321
   
@@ -914,7 +915,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
-    patch-pg ${notes}/patch/task/20270-v-fiv-1.patch
+    patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${master}
     init-pg
     set-conf "log_min_messages:debug1"
@@ -941,6 +942,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     kill-pg ${slave}
     env-pg ${sandbox}/slave1
     git-pg ${checkout}
+    patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${slave}
     init-pg
     rm -rf ${data}/*
@@ -1210,10 +1212,12 @@ pids=($(sudo lsof -i "${udp}" 2>/dev/null | awk 'NR>1 {print $2}' | sort -u))
 
 # Трассировка всех процессов, пишущих в этот UDP порт (кроме самого BgFreezer)
 :> /tmp/strace.pid
+:> ~/strace-udp.log
 for pid in "${pids[@]}"; do
  echo "=== Checking PID: ${pid} ==="
- sudo strace -e trace=sendto -p ${pid} 2>&1 &
- $!>> /tmp/strace.pid
+ sudo strace -s 0 -e trace=sendto -p ${pid} 2>&1 | ts "%Y-%m-%d %H:%M:%.S [${pid}]" >> ~/strace-udp.log &
+ strace_pid=$!
+ echo "${strace_pid}" >> /tmp/strace.pid
 done
 
 # sudo lsof -i "${udp}"
@@ -1221,6 +1225,7 @@ done
 
 ```bash
 [ -f /tmp/strace.pid ] && kill -9 $(cat /tmp/strace.pid) 2>/dev/null
+cat /tmp/strace.pid
 ```
 
 

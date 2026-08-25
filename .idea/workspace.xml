@@ -21,7 +21,6 @@
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/patch/task/20270-v-fiv-1.patch" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/patch/task/20270-v-fiv-1.patch" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -624,7 +623,7 @@
       <workItem from="1787236386741" duration="16011000" />
       <workItem from="1787291934227" duration="16559000" />
       <workItem from="1787552966801" duration="34264000" />
-      <workItem from="1787634928831" duration="30872000" />
+      <workItem from="1787634928831" duration="36696000" />
     </task>
     <servers />
   </component>
