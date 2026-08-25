@@ -1022,16 +1022,16 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       echo "$(date), count : ${count}" 
       [ ${count} -gt 300000 ] && (
         # psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
-        psql-c ${master} "select pg_backend_pid(); copy (select pg_backend_pid()) to program 'cat > /tmp/trunc_pid' with (format text); select pg_sleep(5); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed" &
+        psql-c ${master} "select pg_backend_pid(); copy (select pg_backend_pid()) to program 'cat > /tmp/trunc.pid' with (format text); select pg_sleep(5); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed" &
         bash_pid=$!;
-        while [ ! -f /tmp/trunc_pid ]; do
+        while [ ! -f /tmp/trunc.pid ]; do
           sleep 0.5
         done
-        sudo strace -tt -T -f -e trace=open,openat,unlink,unlinkat,ftruncate,close -p "$(cat /tmp/trunc_pid | tr -d ' ')" 2>&1 | tee ~/truncate.log &
+        sudo strace -tt -T -f -e trace=open,openat,unlink,unlinkat,ftruncate,close -p "$(cat /tmp/trunc.pid | tr -d ' ')" 2>&1 | tee ~/truncate.log &
         strace_pid=$!
         wait ${bash_pid};
-        [ -f /tmp/trunc_pid ] && kill -9 "${strace_pid}" 1>/dev/null 2>&1
-        rm -f /tmp/trunc_pid
+        [ -f /tmp/trunc.pid ] && kill -9 "${strace_pid}" 1>/dev/null 2>&1
+        rm -f /tmp/trunc.pid
       )
       sleep 5
     done
@@ -1192,11 +1192,56 @@ done
 ```
 
 ```bash
-# 1. Найти PID процесса BgFreezer (из лога это 378044)
-ps aux | grep 378044
+ps ax -o pid,cmd | \
+grep  "[b]ackground freezer" | \
+sed 's/^ *\([0-9]*\).*/\1/' | \
+xargs -I {} sh -c 'echo "PID: {}"; sudo lsof -p {} | grep [U]DP'
+```
+
+```bash
+# Кто пишет в UDP порт холодильника
+# -------------------------------------------------------------------------------------------------
+bf_pid=$(ps ax -o pid,cmd | grep  "[b]ackground freezer" | sed 's/^ *\([0-9]*\).*/\1/')
+echo "PID: ${bf_pid}"
+sudo lsof -p ${bf_pid} | grep [U]DP
+udp=$(sudo lsof -p ${bf_pid} | grep [U]DP | grep -o ":[0-9]*->" | sed "s/->//")
+echo "UDP: ${udp}"
+pids=($(sudo lsof -i "${udp}" 2>/dev/null | awk 'NR>1 {print $2}' | sort -u))
+
+# Трассировка всех процессов, пишущих в этот UDP порт (кроме самого BgFreezer)
+:> /tmp/strace.pid
+for pid in "${pids[@]}"; do
+ echo "=== Checking PID: ${pid} ==="
+ sudo strace -e trace=sendto -p ${pid} 2>&1 &
+ $!>> /tmp/strace.pid
+done
+
+# sudo lsof -i "${udp}"
+```
+
+```bash
+[ -f /tmp/strace.pid ] && kill -9 $(cat /tmp/strace.pid) 2>/dev/null
+```
+
+
+```bash
+
+ps ax -o pid,cmd | grep  "[b]ackground freezer"
+
+# pid bf
+sudo lsof -p 412431 | grep [U]DP
+
+# port udp
+sudo lsof -i :59811
+
+for pid in 412423 412424 412425 412427 412428 412429 412430 412432 412433 423732 423916 423917 423918 423919 423922 423925 423926 423927 423928 423929 423931 423933; do
+    echo "=== Checking PID: $pid ==="
+    sudo strace -e trace=sendto -p $pid 2>&1 | head -5 &
+done
+
 
 # 2. Найти все сокеты этого процесса
-sudo lsof -p 378044 | grep sock
+sudo lsof -p 412431 | grep sock
 
 # 3. Найти процессы, которые пишут в этот сокет
 sudo ss -tulpn | grep "$(sudo lsof -p 378044 -a -d 4-20 -F n | grep -o '[0-9]*')"
