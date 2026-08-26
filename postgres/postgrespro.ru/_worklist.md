@@ -240,7 +240,7 @@ IBS Старший инженер по нагрузочному тестиров
 
 комната : https://jitsi.postgrespro.ru/jomikk
 
-[Ежедневный канбан-митинг - 12:00 МСК](https://jitsi.postgrespro.ru/dev0)
+[Ежедневный канбан-митинг - 12:00 МСК](https://jitsi.postgrentgspro.ru/dev0)
 
 Еженедельно:
 

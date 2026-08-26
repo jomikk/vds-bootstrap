@@ -974,7 +974,7 @@ src/backend/postmaster/bgfreezer.c
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
-    patch-pg ${notes}/patch/task/20270-v-fiv-1.patch
+    patch-pg ${notes}/patch/task/20270-v-fiv-3.patch
     # patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${master}
     init-pg
