@@ -782,6 +782,22 @@ switch (msg->msg_hdr.m_type)
 		break;
 }
 ```
+Перед этим оператором можно разместить логер 
+```c++
+#ifdef TRACE_BGFREEZER
+				if (msg->pageDesc.rd_id > 16000)
+					ereport(LOG,
+						errmsg("BgFreezerMain for i = %d, nmsgs = %d, xid %d, relfilenode %d, on block %d, relation %d (database %d), msg type = %d",
+							   i, nmsgs,
+							   msg->pageDesc.xid, 
+							   msg->pageDesc.relInfo.rd_locator.relNumber, 
+							   msg->pageDesc.blockNum, 
+							   msg->pageDesc.rd_id, 
+							   msg->pageDesc.relInfo.rd_locator.dbOid, 
+							   (int)msg->msg_hdr.m_type)
+							  );
+#endif
+```
 
 Основные функции *background freezer*:
 * функция \_bf_addToPageCollection выполняет поиск элемента отношения 
@@ -974,7 +990,7 @@ src/backend/postmaster/bgfreezer.c
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
-    patch-pg ${notes}/patch/task/20270-v-fiv-3.patch
+    patch-pg ${notes}/patch/task/20270-v-log-1.patch
     # patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${master}
     init-pg
@@ -1054,25 +1070,25 @@ src/backend/postmaster/bgfreezer.c
       -n \
       -c 12 \
       -j 4 \
-      -T 600 \
+      -T 84600 \
       --max-tries=5 \
       -f <(echo "$(sql_insert)") \
       -f <(echo "$(sql_update)") &
     echo "$!" > /tmp/pgbench.pid
-    (
-      sleep 700
-      ${install}/bin/pgbench \
-        -p ${master} \
-        -d postgres \
-        -n \
-        -c 12 \
-        -j 4 \
-        -T 600 \
-        --max-tries=5 \
-        -f <(echo "$(sql_insert)") \
-        -f <(echo "$(sql_update)") &
-      echo "$!" > /tmp/pgbench2.pid
-    ) &
+    #  (
+    #    sleep 700
+    #    ${install}/bin/pgbench \
+    #      -p ${master} \
+    #      -d postgres \
+    #      -n \
+    #      -c 12 \
+    #      -j 4 \
+    #      -T 600 \
+    #      --max-tries=5 \
+    #      -f <(echo "$(sql_insert)") \
+    #      -f <(echo "$(sql_update)") &
+    #    echo "$!" > /tmp/pgbench2.pid
+    #  ) &
   }
   {
     echo "Slave #1, Count and Truncate."
@@ -1099,16 +1115,19 @@ src/backend/postmaster/bgfreezer.c
       echo "$(date), count : ${count}" 
       [ ${count} -gt 300000 ] && (
         # psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
-        psql-c ${master} "select pg_backend_pid(); copy (select pg_backend_pid()) to program 'cat > /tmp/trunc.pid' with (format text); select pg_sleep(5); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed" &
-        bash_pid=$!;
-        while [ ! -f /tmp/trunc.pid ]; do
-          sleep 0.5
-        done
-        sudo strace -tt -T -f -e trace=open,openat,unlink,unlinkat,ftruncate,close -p "$(cat /tmp/trunc.pid | tr -d ' ')" 2>&1 | tee ~/truncate.log &
-        strace_pid=$!
-        wait ${bash_pid};
-        [ -f /tmp/trunc.pid ] && kill -9 "${strace_pid}" 1>/dev/null 2>&1
-        rm -f /tmp/trunc.pid
+        # v1
+        psql-c ${master} "select pg_backend_pid(); select f.line from ls('test') as f; truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed"
+        # v2
+        # psql-c ${master} "select pg_backend_pid(); copy (select pg_backend_pid()) to program 'cat > /tmp/trunc.pid' with (format text); select pg_sleep(5); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed" &
+        # bash_pid=$!;
+        # while [ ! -f /tmp/trunc.pid ]; do
+        #   sleep 0.5
+        # done
+        # sudo strace -tt -T -f -e trace=open,openat,unlink,unlinkat,ftruncate,close -p "$(cat /tmp/trunc.pid | tr -d ' ')" 2>&1 | tee ~/truncate.log &
+        # strace_pid=$!
+        # wait ${bash_pid};
+        # [ -f /tmp/trunc.pid ] && kill -9 "${strace_pid}" 1>/dev/null 2>&1
+        # rm -f /tmp/trunc.pid
       )
       sleep 5
     done
