@@ -1,5 +1,5 @@
 diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
-index 5161f1bc1f2..f9e112c4524 100644
+index 5161f1bc1f2..a3e6a030f90 100644
 --- a/src/backend/postmaster/bgfreezer.c
 +++ b/src/backend/postmaster/bgfreezer.c
 @@ -657,7 +657,12 @@ BgFreezerMain(const void *startup_data, size_t startup_data_len)
@@ -10,8 +10,8 @@ index 5161f1bc1f2..f9e112c4524 100644
 +#ifdef TRACE_BGFREEZER
 +				if (msg->pageDesc.rd_id > 16000)
 +					ereport(LOG,
-+						errmsg("BgFreezerMain for i = %d, nmsgs = %d, on block %d, relation %d (database %d), msg type = %d",
-+							   i, nmsgs, msg->pageDesc.blockNum, msg->pageDesc.rd_id, msg->pageDesc.relInfo.rd_locator.dbOid, (int)msg->msg_hdr.m_type));
++						errmsg("BgFreezerMain for i = %d, nmsgs = %d, xid %d, on block %d, relation %d (database %d), msg type = %d",
++							   i, nmsgs, msg->pageDesc.xid, msg->pageDesc.blockNum, msg->pageDesc.rd_id, msg->pageDesc.relInfo.rd_locator.dbOid, (int)msg->msg_hdr.m_type));
 +#endif
  				/* We accept this message. Process it. */
  				switch (msg->msg_hdr.m_type)

@@ -1290,7 +1290,7 @@ pids=($(sudo lsof -i "${udp}" 2>/dev/null | awk 'NR>1 {print $2}' | sort -u))
 :> ~/strace-udp.log
 for pid in "${pids[@]}"; do
  echo "=== Checking PID: ${pid} ==="
- sudo strace -s 0 -e trace=sendto -p ${pid} 2>&1 | ts "%Y-%m-%d %H:%M:%.S [${pid}]" >> ~/strace-udp.log &
+ sudo strace -s 65536 -e trace=sendto -p ${pid} 2>&1 | ts "%Y-%m-%d %H:%M:%.S [${pid}]" >> ~/strace-udp.log &
  strace_pid=$!
  echo "${strace_pid}" >> /tmp/strace.pid
 done
