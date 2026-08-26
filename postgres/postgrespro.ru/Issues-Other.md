@@ -730,14 +730,73 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
 
 #### Clean test
 
-/src/backend/postmaster/bgfreezer.c
+Отправка сообщений BF происходит через сокет UDP с использованием интерфейсов
+
+```c++
+/*
+* Public interface to send page changed message to background freezer.
+*/
+void
+bf_send_page_change(Relation relation, Buffer buffer)
+{  
+  ...
+  _bf_send(HeapPageChangedFreezerMsgType, &msg, sizeof(bf_Msg));
+  ...
+}
+```
+Интерфейс применяется: heap_insert_ext, heap_update_ext, heap_delete, ...
+
+```c++
+/*
+ * Public interface to inform background freezer about transaction finish.
+ */
+void
+bf_send_transaction_finished(void)
+{
+  ...
+  _bf_send(TransactionFinishedMsgType, &msg, sizeof(bf_MsgHdr));
+  ...
+}
+```
+Интерфейс применяется: finish_xact_command
+
+При получении сообщения через UDP сокет в BF происходит выбор действия, в зависимости от типа 
+сообщения - HeapPageChangedFreezerMsgType, TransactionFinishedMsgType
+
+```c++
+switch (msg->msg_hdr.m_type)
+{
+	case HeapPageChangedFreezerMsgType:
+		if (msg->msg_hdr.m_size == sizeof(bf_Msg))
+			_bf_addToPageCollection(&msg->pageDesc);
+		break;
+
+	case TransactionFinishedMsgType:
+		if (msg->msg_hdr.m_size == sizeof(bf_MsgHdr))
+			_bf_processCollectionsOfRelations();
+		break;
+
+	default:
+		elog(LOG, "background freezer cannot process message with type %d",
+			 (int) msg->msg_hdr.m_type);
+		break;
+}
+```
+
+Основные функции *background freezer*:
+* функция \_bf_addToPageCollection выполняет поиск элемента отношения 
+  в хэш-таблице pageCollections.rels_hashtable 
+  и добавление страницы в очередь страниц найденного элемента.
+* функция \_bf_processCollectionsOfRelations осуществляет очистку модифицированных страниц в памяти.
+
+src/backend/postmaster/bgfreezer.c
 
 ```bash
 # Main test
 {
   export sandbox=~/test/20270
-  # export checkout=origin/ent-master;
-  export checkout=origin/20270-ent-18.4.1-wip;
+  export checkout=origin/ent-master;
+  # export checkout=origin/20270-ent-18.4.1-wip;
   export master=5432
   export slave=54321
   
@@ -915,7 +974,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
-    patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
+    patch-pg ${notes}/patch/task/20270-v-fiv-1.patch
+    # patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${master}
     init-pg
     set-conf "log_min_messages:debug1"
@@ -942,7 +1002,7 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     kill-pg ${slave}
     env-pg ${sandbox}/slave1
     git-pg ${checkout}
-    patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
+    # patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${slave}
     init-pg
     rm -rf ${data}/*
@@ -994,11 +1054,25 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
       -n \
       -c 12 \
       -j 4 \
-      -T 86400 \
-      --max-tries="${MAX_TRIES}" \
+      -T 600 \
+      --max-tries=5 \
       -f <(echo "$(sql_insert)") \
       -f <(echo "$(sql_update)") &
     echo "$!" > /tmp/pgbench.pid
+    (
+      sleep 700
+      ${install}/bin/pgbench \
+        -p ${master} \
+        -d postgres \
+        -n \
+        -c 12 \
+        -j 4 \
+        -T 600 \
+        --max-tries=5 \
+        -f <(echo "$(sql_insert)") \
+        -f <(echo "$(sql_update)") &
+      echo "$!" > /tmp/pgbench2.pid
+    ) &
   }
   {
     echo "Slave #1, Count and Truncate."
@@ -1009,7 +1083,8 @@ $ git show --no-patch --pretty=format:"%H" ent-18.4.1-release
     while true; do
       if [ -f ~/test.stop ] || grep -q "PANIC:" ${log} 1>/dev/null 2>&1; then
         [ -f /tmp/pgbench.pid ] && kill -9 "$(cat /tmp/pgbench.pid)" 1>/dev/null 2>&1
-        rm -f ~/test.stop /tmp/pgbench.pid
+        [ -f /tmp/pgbench2.pid ] && kill -9 "$(cat /tmp/pgbench2.pid)" 1>/dev/null 2>&1
+        rm -f ~/test.stop /tmp/pgbench.pid /tmp/pgbench2.pid
         echo
         if grep -q "PANIC:" "${log}" 2>/dev/null; then
           echo "[Result]: PANIC : $(grep -n "PANIC:" "${log}" | head -1)"
