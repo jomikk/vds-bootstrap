@@ -956,7 +956,7 @@ src/backend/postmaster/bgfreezer.c
     echo "
       insert into test (value)
       select (10000 * random())::int
-        from generate_series(1, 500) as g;"
+        from generate_series(1, 50000) as g;"
   }
   sql_update() {
     echo "
@@ -1227,7 +1227,7 @@ if [ ${#pid_lines[@]} -gt 0 ]; then
         end=$conn_line
       fi
       
-      patterns="_bf_processCollectionsOfRelations cannot lock|_bf_processCollectionsOfRelations need lock|truncate|tuples deleted|573116"
+      patterns="_bf_processCollectionsOfRelations cannot lock|_bf_processCollectionsOfRelations need lock|truncate|tuples deleted"
 
       sed -n "${start},${end}p" "$log" | grep -n -E "${patterns}" | while IFS=: read n content; do
         actual=$((start + n - 1))
