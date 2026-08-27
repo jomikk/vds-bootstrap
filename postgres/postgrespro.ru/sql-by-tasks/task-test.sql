@@ -3341,3 +3341,158 @@ SHOW log_statement;
 
 copy (select pg_backend_pid()) to program 'cat > /tmp/trunc_pid' with (format text);
 
+
+-- =====================================================================================================================
+-- 20270
+-- ---------------------------------------------------------------------------------------------------------------------
+--1
+begin;
+
+create extension if not exists injection_points;
+
+drop table if exists test cascade;
+create table test (id serial, value int not null)
+  with (fillfactor = 70, autovacuum_enabled = false, vacuum_index_cleanup = off);
+create index test_val on test(value);
+
+select pg_relation_filepath('test'::regclass);
+
+--select injection_points_set_local();
+
+--select injection_points_attach('wait-truncate-test-2', 'wait');
+
+
+insert into test (value) select 1 from generate_series(1, 500000) as g;
+update test set value = 2 where id < 500000;
+
+-- 2
+commit;
+-- После этого коммита остановка на поинте
+
+--select injection_points_run('wait-truncate-test-2');
+
+
+begin;
+
+truncate test;
+
+select pg_relation_filepath('test'::regclass);
+
+commit;
+
+
+
+
+
+
+
+-- пробуждаем ожидание
+select injection_points_wakeup('wait-truncate-test-2');
+
+
+
+
+
+
+
+select regexp_replace(pg_relation_filepath('test'::regclass), '^.*/([0-9]+)$', '\1')::int as relfilenode;
+
+select injection_points_set_local();
+
+select injection_points_attach('wait-truncate-test-2', 'wait');
+
+
+
+-- запускаем инжекшен - c-код остановится, команда не завершится, пока не будет вызван wakeup
+select injection_points_run('wait-truncate-test-2');
+
+-- выполнится только после пробуждения
+select 'продолжаем после пробуждения!' as status;
+
+
+
+
+commit;
+
+-- В другой сессии выполняем TRUNCATE
+
+
+-- После этого разбудить wait-truncate-test
+
+
+
+
+
+select regexp_replace(pg_relation_filepath('test'::regclass), '^.*/([0-9]+)$', '\1')::int as num;
+
+-- тут поднять injection_points и переслать в точку где должно ждать значение:
+-- select regexp_replace(pg_relation_filepath('test'::regclass), '^.*/([0-9]+)$', '\1')::int as num;
+
+commit;
+
+-- когда в коде си будет выполнено условие и код си должен остановиться после этого как то получить ответ и запустить следующий sql
+
+begin;
+truncate test;
+commit;
+
+-- после отпустить код си
+
+
+-- truncate test;
+
+-- select pg_class.oid, pg_class.relname, pg_class.relfilenode, current_setting('data_directory'), pg_relation_filepath(pg_class.relname::text) as path from pg_class where pg_class.relname = 'test';
+
+-- В рамках транзакции, пока она длится, даже при транкейте холодильник не будет для нее вызван т.е.
+-- в логе не появится запись _bf_processCollectionsOfRelations need lock для relation pg_relation_filepath('test')
+-- Можем заполнить таблицу даже немного и обновить породив мертвые туплы
+
+
+
+-- в логе все еще не появится запись _bf_processCollectionsOfRelations need lock для relation pg_relation_filepath('test')
+-- так как длится наша транзакция и не вызван интерфейс холодильника, который будет позван в конце транзакции
+
+-- далее делаем коммит, после этого через udp отправляется сообщение холодильнику, как только
+-- в ходолильник пришло сообщение об очистки блоков на существующем файле таблице делаем паузу (инжекшен поинт)
+-- после получения лока и делаем транкейт таблицы и снимаем паузу.
+
+
+commit;
+
+begin;
+truncate test;
+
+select pg_class.oid, pg_class.relname, pg_class.relfilenode, current_setting('data_directory'), pg_relation_filepath(pg_class.relname::text) as path from pg_class where pg_class.relname = 'test';
+
+commit;
+
+--     # make -sj$(nproc) -C src/test/modules/injection_points install
+--
+
+
+select pg_class.oid, pg_class.relname, pg_class.relfilenode, current_setting('data_directory'),
+       pg_relation_filepath(pg_class.relname::text) as path,
+       regexp_replace(pg_relation_filepath('test'::regclass), '^.*/([0-9]+)$', '\1')::int as relfile
+from pg_class where pg_class.relname = 'test';
+
+select oid, relfilenode from pg_class where relname = 'test';
+
+после
+	rel = _bf_readHeapPageChanged(hpc);
+
+vistest = GlobalVisTestFor(NULL);
+
+#ifdef TRACE_BGFREEZER
+	ereport(LOG,
+			errmsg("_bf_cleanupPage reloid=%d, block=%u, xid=%llu",
+				   (int) hpc->rd_id, (uint32) hpc->blockNum, (unsigned long long) hpc->xid));
+#endif
+
+
+вставить инджекшен чтобы
+if (rel->rd_locator.relNumber == тому что пришло из sql сессии по инджекшену)
+ тут код начинает ждать
+
+
+
+
