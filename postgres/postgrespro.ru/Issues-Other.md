@@ -811,8 +811,8 @@ src/backend/postmaster/bgfreezer.c
 # Main test
 {
   export sandbox=~/test/20270
-  # export checkout=origin/ent-master;
-  export checkout=origin/20270-ent-18.4.1-wip;
+  export checkout=origin/ent-master;
+  # export checkout=origin/20270-ent-18.4.1-wip;
   export master=5432
   export slave=54321
   
@@ -956,7 +956,7 @@ src/backend/postmaster/bgfreezer.c
     echo "
       insert into test (value)
       select (10000 * random())::int
-        from generate_series(1, 50000) as g;"
+        from generate_series(1, 500) as g;"
   }
   sql_update() {
     echo "
@@ -987,17 +987,20 @@ src/backend/postmaster/bgfreezer.c
     env-pg ${sandbox}/master
     git-pg ${checkout}
     # patch-pg ${notes}/patch/task/20270-v-injec-1.patch
-    # patch-pg ${notes}/patch/task/20270-v-log-1.patch
+    patch-pg ${notes}/patch/task/20270-v-log-2.patch
     # patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${master}
     init-pg
     set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
-    set-conf "log_min_messages:debug1"
+    set-conf "log_min_messages:debug5"
+    set-conf "log_min_error_statement:debug5"
     set-conf "log_statement:'all'"
     set-conf "log_connections:on"
     set-conf "log_disconnections:on"
     set-conf "log_lock_waits:on"
+    set-conf "log_lock_failures:on"
     set-conf "wal_compression:on"
+    set-conf "log_replication_commands:on"
     # set-conf "ignore_invalid_pages:on"
     set-conf "autovacuum:off"
     set-conf "enable_background_freezer:on"
@@ -1110,11 +1113,12 @@ src/backend/postmaster/bgfreezer.c
         break
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
-      echo "$(date), count : ${count}" 
+      echo "$(date +"%Y-%m-%d %H:%M:%S.%3N), count test : ${count}" 
       [ ${count} -gt 300000 ] && (
         # psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
         # v1
-        psql-c ${master} "select pg_backend_pid(); select oid, relfilenode from pg_class where relname = 'test'; truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed"
+        psql-c ${master} "select pg_backend_pid(); select oid, relfilenode from pg_class where relname = 'test'; truncate test;" \
+          && echo "$(date +"%Y-%m-%d %H:%M:%S.%3N"), truncate test;" || echo "$(date +"%Y-%m-%d %H:%M:%S.%3N") ERROR - truncate test"
         # psql-c ${master} "select pg_backend_pid(); select f.line from ls('test') as f; truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed"
         # v2
         # psql-c ${master} "select pg_backend_pid(); copy (select pg_backend_pid()) to program 'cat > /tmp/trunc.pid' with (format text); select pg_sleep(5); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed" &
@@ -1227,7 +1231,7 @@ if [ ${#pid_lines[@]} -gt 0 ]; then
         end=$conn_line
       fi
       
-      patterns="_bf_processCollectionsOfRelations cannot lock|_bf_processCollectionsOfRelations need lock|truncate|tuples deleted"
+      patterns="_bf_processCollectionsOfRelations \[CANNOT LOCK\]|_bf_processCollectionsOfRelations \[NEED LOCK\] on|truncate|tuples deleted"
 
       sed -n "${start},${end}p" "$log" | grep -n -E "${patterns}" | while IFS=: read n content; do
         actual=$((start + n - 1))
