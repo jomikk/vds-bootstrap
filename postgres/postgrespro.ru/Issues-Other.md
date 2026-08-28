@@ -1180,9 +1180,11 @@ src/backend/postmaster/bgfreezer.c
 ```
 
 ```bash
-ss -xlp | grep .s.PGSQL.
-ps aux | grep -E "[b]ackground freezer"
-coredumpctl --no-pager --since="5 minutes ago"
+{
+  ss -xlp | grep .s.PGSQL.
+  ps aux | grep -E "[b]ackground freezer"
+  coredumpctl --no-pager --since="5 minutes ago"
+}
 ```
 
 ```bash
@@ -1559,7 +1561,7 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
     env-pg ${sandbox}/master
     git-pg ${checkout}
     # patch-pg ${notes}/patch/task/20270-v-injec-1.patch
-    patch-pg ${notes}/patch/task/20270-v-log-3.patch
+    # patch-pg ${notes}/patch/task/20270-v-log-3.patch
     # patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${master}
     init-pg
@@ -1648,7 +1650,7 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
       
       # Получаем выполнение тестов в один поток
       # echo "installcheck : src/test/* ... "
-      # make -s -C src/test/ installcheck
+      make -s -C src/test/ installcheck
     )
     cd ${home}
   }
