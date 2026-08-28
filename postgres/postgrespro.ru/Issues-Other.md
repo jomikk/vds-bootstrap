@@ -1113,12 +1113,12 @@ src/backend/postmaster/bgfreezer.c
         break
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
-      echo "$(date +"%Y-%m-%d %H:%M:%S.%3N), count test : ${count}" 
+      echo "$(date +'%Y-%m-%d %H:%M:%S.%3N'), count test : ${count}" 
       [ ${count} -gt 300000 ] && (
         # psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
         # v1
         psql-c ${master} "select pg_backend_pid(); select oid, relfilenode from pg_class where relname = 'test'; truncate test;" \
-          && echo "$(date +"%Y-%m-%d %H:%M:%S.%3N"), truncate test;" || echo "$(date +"%Y-%m-%d %H:%M:%S.%3N") ERROR - truncate test"
+          && echo "$(date +'%Y-%m-%d %H:%M:%S.%3N'), truncate test;" || echo "$(date +'%Y-%m-%d %H:%M:%S.%3N') ERROR - truncate test"
         # psql-c ${master} "select pg_backend_pid(); select f.line from ls('test') as f; truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed"
         # v2
         # psql-c ${master} "select pg_backend_pid(); copy (select pg_backend_pid()) to program 'cat > /tmp/trunc.pid' with (format text); select pg_sleep(5); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed" &
