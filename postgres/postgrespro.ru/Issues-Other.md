@@ -1371,10 +1371,10 @@ sudo strace -f -e trace=sendto,sendmsg,writev -p $(pgrep -f "BgFreezer" | head -
 
 
 ```bash
-prefix=ex-installcheck-1
+prefix=ex-panic-090dc698b1c
 dat=~/test/20270/upload
 log=~/test/20270/master/build/install/data/postgresql.log
-cp ${dat}/tuples_deleted.log ${dat}/${prefix}-tuples_deleted.log 
+# cp ${dat}/tuples_deleted.log ${dat}/${prefix}-tuples_deleted.log 
 cp ~/test/20270/master/build/install/data/postgresql.log ${dat}/${prefix}-master-postgresql.log
 cp ~/test/20270/master/build/install/data/postgresql.conf ${dat}/${prefix}-master-postgresql.conf
 cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1-postgresql.log
