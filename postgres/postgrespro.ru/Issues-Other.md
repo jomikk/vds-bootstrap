@@ -1516,7 +1516,7 @@ for item in $(seq 10); do
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
-    git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
+    git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
     install-pg ${master}
     init-pg
     set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
@@ -1573,7 +1573,7 @@ for item in $(seq 10); do
     # -------------------------------------------------------
     env-pg ${sandbox}/master
     psql-c ${master} "select application_name, sync_state, state FROM pg_stat_replication;"
-    echo "[Elapsed Create, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
+    echo "[Elapsed Create, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)." | tee -a ~/test.output
     echo
   }
   # -----------------------------------------------------------------------------
@@ -1617,7 +1617,7 @@ for item in $(seq 10); do
     cp ${sandbox}/slave1/build/install/data/postgresql.log ${upload}/test-${item}-slave1-postgresql.log
     wait
   }
-done  
+done
 }
 ```
 ```bash
