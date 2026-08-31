@@ -1389,7 +1389,9 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
   # export checkout=origin/ent-master;
   # export checkout=8321a665910ce4a2cbfd839332c905d69cbf20c6;
   # export checkout=7d687b737ff72887d18ffcf189e3a85b8737253c; 
-  export checkout=origin/20270-ent-18.4.1-wip;
+  # export checkout=origin/20270-ent-18.4.1-wip;
+  # export checkout=origin/20270-ent-18.6;
+  export checkout=origin/20270-ent-master;
   export master=5432
   export slave=54321
   
@@ -1453,12 +1455,15 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
          --with-pgport="${port}" \
          --enable-debug \
          --enable-cassert \
-         --enable-tap-tests \
+         --enable-svt5 --enable-pgpro-tune \
+         --enable-injection-points --enable-tap-tests \
          --quiet
-         # --enable-pgpro-tune \
+         # --enable-pgpro-tune --enable-svt5 \
+         # --enable-tap-tests \
          # --enable-injection-points \
       echo "install ..."
       make -sj$(nproc) install-world-bin
+      # make -sj$(nproc) install
     )
     cd ${home}
   }
@@ -1501,8 +1506,7 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
     export -f "${func}"
   done
   
-  :> ~/test.output
-for item in $(seq 10); do
+for item in $(seq 1); do
   echo "Test item : ${item}, [$(date +'%Y-%m-%d %H:%M:%S.%3N')]" | tee -a ~/test.output
   
   # -----------------------------------------------------------------------------
@@ -1587,8 +1591,14 @@ for item in $(seq 10); do
     token_time=$(date +%s.%6N)
     cd ${build} && (
       # Выполнение тестов в несколько потоков, выводы делает микс.
-      echo "installcheck : src/test/* ... "
-      make -sj$(nproc) -C src/test/ installcheck
+      # echo "installcheck : src/test/* ... "
+      # make -sj$(nproc) -C src/test/ installcheck
+      
+      echo "check : src/test/* ... "
+      # make -sj$(nproc) -C src/test/ check 
+      # make -s -C src/test/ check 
+      # make -s check 
+      make -s -C src/test/recovery check 
     )
     cd ${home} 
     since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
