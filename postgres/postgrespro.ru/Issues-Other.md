@@ -1516,7 +1516,7 @@ for item in $(seq 10); do
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
-    git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
+    git --no-pager -C ${repo} log -n 1 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
     install-pg ${master}
     init-pg
     set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
