@@ -1496,10 +1496,14 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
     cd ${home}
   }
 
-  for func in kill-pg env-pg git-pg patch-pg install-pg \
+  for func in kill-pg env-pg git-pg install-pg \
               start-pg stop-pg set-conf psql-c psql-tAq; do
     export -f "${func}"
   done
+  
+  :> ~/test.output
+for item in $(seq 10); do
+  echo "Test item : ${item}, [$(date +'%Y-%m-%d %H:%M:%S.%3N')]" | tee -a ~/test.output
   
   # -----------------------------------------------------------------------------
   # Create
@@ -1512,6 +1516,7 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
+    git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
     install-pg ${master}
     init-pg
     set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
@@ -1586,10 +1591,12 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
       make -sj$(nproc) -C src/test/ installcheck
     )
     cd ${home} 
-    echo "[Elapsed Test, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
-    echo
     since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
-    coredumpctl --no-pager --since="${since_time}" --until="now"
+    {
+      echo "[Elapsed Test, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
+      coredumpctl --no-pager --since="${since_time}" --until="now"
+      echo
+    } | tee -a ~/test.output
   }
 
   {
@@ -1602,7 +1609,15 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
     # -------------------------------------------------------  
     env-pg ${sandbox}/master
     stop-pg
+    
+    upload=~/test/20270/upload
+    cp ${sandbox}/master/build/install/data/postgresql.conf ${upload}/test-${item}-master-postgresql.conf
+    cp ${sandbox}/master/build/install/data/postgresql.log ${upload}/test-${item}-master-postgresql.log
+    wait
+    cp ${sandbox}/slave1/build/install/data/postgresql.log ${upload}/test-${item}-slave1-postgresql.log
+    wait
   }
+done  
 }
 ```
 ```bash
@@ -1610,12 +1625,17 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
   ss -xlp | grep .s.PGSQL.
   ps aux | grep -E "[b]ackground freezer"
   coredumpctl --no-pager --since="25 minutes ago"
-  coredumpctl --no-pager --since=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S') --until="now"
+  # coredumpctl --no-pager --since=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S') --until="now"
   ps ax -o pid,cmd | grep  "[b]ackground freezer" | sed 's/^ *\([0-9]*\).*/\1/' | xargs -I {} sh -c 'echo "PID: {}"; cat /proc/{}/status | grep -E "VmRSS|VmSize|VmPeak"'
 }
 ```
 
+```bash
+for item in $(seq 10); do
+  echo ${item}
 
+done
+```
 
 
 
