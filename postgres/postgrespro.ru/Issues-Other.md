@@ -1381,6 +1381,85 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
 ```
 
 ```bash
+# 1. Очистить кеш
+ccache --clear
+
+# 2. Проверить статистику (должна быть пустая)
+ccache -s
+
+# 3. После можно собрать PostgreSQL
+make clean && make -j$(nproc)
+
+# 4. Посмотреть статистику после сборки
+ccache -s
+
+
+# Очистить кеш и сбросить статистику
+ccache --clear --zero-stats
+# или
+ccache -C -z
+
+
+1 - +ERROR:  out of shared memory
+2 - ok
+3 - +ERROR:  out of shared memory
+4 - ok
+5 - ok
+6 - ok
+7 - ok
+8 - ok
+9 - https://jira.postgrespro.ru/browse/PGPRO-20502
+
+check : src/test/recovery ... t/027_stream_regress.pl
+# +++ tap check in src/test/recovery +++
+t/027_stream_regress.pl .. ok    
+All tests successful.
+Files=1, Tests=11, 58 wallclock secs ( 0.01 usr  0.01 sys +  2.92 cusr  3.69 csys =  6.63 CPU)
+Result: PASS
+# +++ tap check in src/test/recovery +++
+t/027_stream_regress.pl .. 2/? # WAIT FOR LSN returned 'timeout'
+# pg_stat_replication on upstream:
+# 570498|10|jomikk|standby_1|||-1|2026-09-01 11:28:08.839226+03||streaming|0/2FCCE3A0|0/2FCCE3A0|0/2FCCE3A0|0/06F1E6C8|00:00:00.000155|00:00:00.000156|00:03:33.501514|0|async|2026-09-01 11:31:50.234971+03
+# die: WAIT FOR LSN 'standby_replay' to '0/2D64EE48' returned 'timeout' at t/027_stream_regress.pl line 97.
+# Looks like your test exited with 29 just after 4.
+t/027_stream_regress.pl .. Dubious, test returned 29 (wstat 7424, 0x1d00)
+All 4 subtests passed 
+
+Test Summary Report
+-------------------
+t/027_stream_regress.pl (Wstat: 7424 (exited 29) Tests: 4 Failed: 0)
+  Non-zero exit status: 29
+Files=1, Tests=4, 229 wallclock secs ( 0.01 usr  0.00 sys +  2.41 cusr  3.06 csys =  5.48 CPU)
+Result: FAIL
+
+10 - ok
+
+
+1 -  ok
+2 -  ok
+3 -  out of shared memory
+4 -  out of shared memory
+5 -  ok
+6 -  ok
+7 -  ok
+8 -  https://jira.postgrespro.ru/browse/PGPRO-20502
+9 -  ok
+10 - ok
+11 - ok
+12 - ok
+13 - ok
+14 - ok
+15 - ok
+16 - ok
+17 - ok
+18 - ok
+19 - ok
+20 - ok
+
+
+```
+
+```bash
 # Main test
 # До коммита 090dc698b1cfdb62d5a6473174dc9578a7ae87a0 падение на origin/20270-ent-18.4.1-wip, 
 # например на 8321a665910ce4a2cbfd839332c905d69cbf20c6 или 7d687b737ff72887d18ffcf189e3a85b8737253c
@@ -1458,7 +1537,6 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
          --enable-tap-tests \
          --quiet
          # --enable-pgpro-tune --enable-svt5 \
-         # --enable-tap-tests \
          # --enable-injection-points \
       echo "install ..."
       make -sj$(nproc) install-world-bin
@@ -1522,7 +1600,12 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
     export -f "${func}"
   done
   
-for item in $(seq 1); do
+ccache --clear --zero-stats
+wait
+ccache -s | tee -a ~/test.output
+
+for item in $(seq 20); do
+  echo "# ============================================================ #"
   echo "Test item : ${item}, [$(date +'%Y-%m-%d %H:%M:%S.%3N')]" | tee -a ~/test.output
   
   # -----------------------------------------------------------------------------
@@ -1616,12 +1699,17 @@ for item in $(seq 1); do
       # make -sj$(nproc) -C src/test/ check 
       # make -s -C src/test/ check 
       # make -s check
-      echo "check : src/test/recovery ... "
-      make -s -C src/test/recovery check
+      # echo "check : src/test/recovery ... "
+      # make -s -C src/test/recovery check
+      
+      echo "check : src/test/recovery ... t/027_stream_regress.pl"
+      make -s -C src/test/recovery check PROVE_TESTS="t/027_stream_regress.pl" 2>&1 | tee -a ~/test.output
     )
     cd ${home} 
     since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
     {
+      ccache -s
+      echo
       echo "[Elapsed Test, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
       coredumpctl --no-pager --since="${since_time}" --until="now"
       echo
@@ -1630,7 +1718,7 @@ for item in $(seq 1); do
 
   {
     echo "Slave #1, Stop."
-    # -------------------------------------------------------  
+    # -------------------------------------------------------
     env-pg ${sandbox}/slave1
     stop-pg
   
@@ -1640,10 +1728,11 @@ for item in $(seq 1); do
     stop-pg
     
     upload=~/test/20270/upload
-    cp ${sandbox}/master/build/install/data/postgresql.conf ${upload}/test-${item}-master-postgresql.conf
-    cp ${sandbox}/master/build/install/data/postgresql.log ${upload}/test-${item}-master-postgresql.log
+    prefix_copy="${item}-$(date +%s)"
+    cp ${sandbox}/master/build/install/data/postgresql.conf ${upload}/test-${prefix_copy}-master-postgresql.conf
+    cp ${sandbox}/master/build/install/data/postgresql.log ${upload}/test-${prefix_copy}-master-postgresql.log
     wait
-    cp ${sandbox}/slave1/build/install/data/postgresql.log ${upload}/test-${item}-slave1-postgresql.log
+    cp ${sandbox}/slave1/build/install/data/postgresql.log ${upload}/test-${prefix_copy}-slave1-postgresql.log
     wait
   }
 done
