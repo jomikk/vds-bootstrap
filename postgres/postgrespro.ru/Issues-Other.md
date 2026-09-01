@@ -1455,8 +1455,7 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
          --with-pgport="${port}" \
          --enable-debug \
          --enable-cassert \
-         --enable-svt5 --enable-pgpro-tune \
-         --enable-injection-points --enable-tap-tests \
+         --enable-tap-tests \
          --quiet
          # --enable-pgpro-tune --enable-svt5 \
          # --enable-tap-tests \
@@ -1464,6 +1463,23 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
       echo "install ..."
       make -sj$(nproc) install-world-bin
       # make -sj$(nproc) install
+    )
+    cd ${home}
+  }
+  install-pg-O2() {
+    local port=${1:-5432}
+    cd ${build} && (
+      echo "build : $(pwd), port : ${port}"
+      echo "configure ..."
+      CFLAGS="-std=gnu17 -ggdb -O2 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+      CPPFLAGS="-D_GNU_SOURCE -DTRACE_BGFREEZER=1 -D_FORTIFY_SOURCE=3" \
+      $(realpath --relative-to=$(pwd) ${repo})/configure \
+         --prefix="${install}" \
+         --with-pgport="${port}" \
+         --enable-svt5 --enable-injection-points --enable-crash-info --enable-cassert --enable-debug --enable-tap-tests --disable-cassert --enable-pgpro-tune \
+         --quiet
+      echo "install ..."
+      make -sj$(nproc) install-world-bin
     )
     cd ${home}
   }
@@ -1501,7 +1517,7 @@ cp ~/test/20270/slave1/build/install/data/postgresql.log ${dat}/${prefix}-slave1
     cd ${home}
   }
 
-  for func in kill-pg env-pg git-pg install-pg \
+  for func in kill-pg env-pg git-pg install-pg install-pg-O2 \
               start-pg stop-pg set-conf psql-c psql-tAq; do
     export -f "${func}"
   done
@@ -1521,7 +1537,8 @@ for item in $(seq 1); do
     env-pg ${sandbox}/master
     git-pg ${checkout}
     git --no-pager -C ${repo} log -n 1 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
-    install-pg ${master}
+    # install-pg ${master}
+    install-pg-O2 ${master}
     init-pg
     set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
     set-conf "log_min_messages:debug5"
@@ -1551,7 +1568,8 @@ for item in $(seq 1); do
     kill-pg ${slave}
     env-pg ${sandbox}/slave1
     git-pg ${checkout}
-    install-pg ${slave}
+    # install-pg ${slave}
+    install-pg-O2 ${slave}
     init-pg
     rm -rf ${data}/*
     ${install}/bin/pg_basebackup \
@@ -1594,11 +1612,12 @@ for item in $(seq 1); do
       # echo "installcheck : src/test/* ... "
       # make -sj$(nproc) -C src/test/ installcheck
       
-      echo "check : src/test/* ... "
+      # echo "check : src/test/* ... "
       # make -sj$(nproc) -C src/test/ check 
       # make -s -C src/test/ check 
-      # make -s check 
-      make -s -C src/test/recovery check 
+      # make -s check
+      echo "check : src/test/recovery ... "
+      make -s -C src/test/recovery check
     )
     cd ${home} 
     since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
@@ -1647,7 +1666,10 @@ for item in $(seq 10); do
 done
 ```
 
+```bash
+if [ "${USE_CONFIGURE_FEATURES}" == "yes" ]; then CONFIGURE_OPTIONS="--enable-nls --with-gssapi --with-icu --with-ldap --with-libxml --with-libxslt --with-lz4 --with-perl --with-python --with-tcl --with-zstd ${CONFIGURE_OPTIONS}"; MESON_SETUP_OPTIONS="-Dnls=enabled -Dgssapi=enabled -Dicu=enabled -Dldap=enabled -Dlibxml=enabled -Dlibxslt=enabled -Dlz4=enabled -Dplperl=enabled -Dplpython=enabled -Dpltcl=enabled -Dzstd=enabled ${MESON_SETUP_OPTIONS}"; if [ "$PG_MAJOR" -lt 14 ]; then echo "Add ssl to CONFIGURE_OPTIONS"; CONFIGURE_OPTIONS="--with-openssl ${CONFIGURE_OPTIONS}"; else echo "Add ssl to CONFIGURE_OPTIONS and MESON_SETUP_OPTIONS"; CONFIGURE_OPTIONS="--with-ssl=openssl ${CONFIGURE_OPTIONS}"; MESON_SETUP_OPTIONS="-Dssl=openssl ${MESON_SETUP_OPTIONS}"; fi; if [ "$PG_MAJOR" -ge 17 ]; then echo "PG major version >= 17, adding injection points to CONFIGURE_OPTIONS and MESON_SETUP_OPTIONS"; CONFIGURE_OPTIONS="--enable-injection-points ${CONFIGURE_OPTIONS}"; MESON_SETUP_OPTIONS="-Dinjection_points=true ${MESON_SETUP_OPTIONS}"; fi; if [ -d src/bin/pgpro_tune ]; then echo "Add pgpro_tune to CONFIGURE_OPTIONS and MESON_SETUP_OPTIONS"; CONFIGURE_OPTIONS="${CONFIGURE_OPTIONS} --enable-pgpro-tune"; MESON_SETUP_OPTIONS="${MESON_SETUP_OPTIONS} -Dpgpro_tune=true"; fi; if [ -d src/test/certification ]; then echo "Add svt5 to CONFIGURE_OPTIONS"; CONFIGURE_OPTIONS="--enable-svt5 ${CONFIGURE_OPTIONS}"; fi; if [ "${CI_TDE_CHECK}" == "yes" ] && [ -f src/test/tde/Makefile ]; then echo "Add tde to PG_TEST_EXTRA"; export PG_TEST_EXTRA="${PG_TEST_EXTRA} tde"; echo "Add pgpro_tde to CI_EXTRA_MODULES"; CI_EXTRA_MODULES="${CI_EXTRA_MODULES} pgpro_tde"; fi; if [ -d contrib/pg_stat_kcache ]; then echo "Adding --enable-pg-stat-kcache to CONFIGURE_OPTIONS"; CONFIGURE_OPTIONS="${CONFIGURE_OPTIONS} --enable-pg-stat-kcache"; fi; fi
 
+```
 
 
 ```bash
