@@ -1604,7 +1604,7 @@ ccache --clear --zero-stats
 wait
 ccache -s | tee -a ~/test.output
 
-for item in $(seq 20); do
+for item in $(seq 1); do
   echo "# ============================================================ #"
   echo "Test item : ${item}, [$(date +'%Y-%m-%d %H:%M:%S.%3N')]" | tee -a ~/test.output
   
@@ -1702,8 +1702,10 @@ for item in $(seq 20); do
       # echo "check : src/test/recovery ... "
       # make -s -C src/test/recovery check
       
-      echo "check : src/test/recovery ... t/027_stream_regress.pl"
-      make -s -C src/test/recovery check PROVE_TESTS="t/027_stream_regress.pl" 2>&1 | tee -a ~/test.output
+      for item2 in $(seq 1000); do
+        echo "Item : ${item2}, check : src/test/recovery ... t/027_stream_regress.pl"
+        make -s -C src/test/recovery check PROVE_TESTS="t/027_stream_regress.pl" 2>&1 | tee -a ~/test.output
+      done
     )
     cd ${home} 
     since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
