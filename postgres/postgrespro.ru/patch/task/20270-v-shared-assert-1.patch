@@ -1,0 +1,19 @@
+diff --git a/src/backend/utils/hash/dynahash.c b/src/backend/utils/hash/dynahash.c
+index d9c779cdf07..d96780077a3 100644
+--- a/src/backend/utils/hash/dynahash.c
++++ b/src/backend/utils/hash/dynahash.c
+@@ -1021,10 +1021,12 @@ hash_search_with_hash_value(HTAB *hashp,
+ 				if (action == HASH_ENTER_NULL)
+ 					return NULL;
+ 				/* report a generic message */
+-				if (hashp->isshared)
++				if (hashp->isshared) {
++					Assert(false);
+ 					ereport(ERROR,
+ 							(errcode(ERRCODE_OUT_OF_MEMORY),
+-							 errmsg("out of shared memory")));
++							 errmsg("111 out of shared memory")));
++				}
+ 				else
+ 					ereport(ERROR,
+ 							(errcode(ERRCODE_OUT_OF_MEMORY),
