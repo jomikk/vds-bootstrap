@@ -1936,7 +1936,7 @@ done
       env-pg ${sandbox}/master
       git-pg ${checkout}
       git --no-pager -C ${repo} log -n 1 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
-      patch-pg ${notes}/patch/task/20270-v-shared-assert-1.patch
+      patch-pg ${notes}/patch/task/20270-v-shared-assert-2.patch
       install-pg ${master}
       # install-pg-O2 ${master}
       init-pg

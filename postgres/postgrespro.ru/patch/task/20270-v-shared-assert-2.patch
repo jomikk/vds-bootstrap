@@ -1,0 +1,30 @@
+diff --git a/src/backend/utils/hash/dynahash.c b/src/backend/utils/hash/dynahash.c
+index d9c779cdf07..0349864fae5 100644
+--- a/src/backend/utils/hash/dynahash.c
++++ b/src/backend/utils/hash/dynahash.c
+@@ -517,6 +517,10 @@ hash_create(const char *tabname, int64 nelem, const HASHCTL *info, int flags)
+ 		hashp->dir = NULL;
+ 		hashp->hcxt = hcxt;
+ 		hashp->isshared = false;
++		Assert(false);
++		ereport(ERROR,
++							(errcode(ERRCODE_OUT_OF_MEMORY),
++							 errmsg("Set - hashp->isshared = falsey")));
+ 	}
+ 
+ 	/*
+@@ -1021,10 +1025,12 @@ hash_search_with_hash_value(HTAB *hashp,
+ 				if (action == HASH_ENTER_NULL)
+ 					return NULL;
+ 				/* report a generic message */
+-				if (hashp->isshared)
++				if (hashp->isshared) {
++					Assert(false);
+ 					ereport(ERROR,
+ 							(errcode(ERRCODE_OUT_OF_MEMORY),
+-							 errmsg("out of shared memory")));
++							 errmsg("111 out of shared memory")));
++				}
+ 				else
+ 					ereport(ERROR,
+ 							(errcode(ERRCODE_OUT_OF_MEMORY),
