@@ -557,53 +557,53 @@ cd ${home}
 ## PGPRO-20015
 
 ```bash
-echo "PGPRO-20015"
-
-source ${notes}/bash/func-pg.sh
-killall postgres
-kill-pg 5432
-
 {
-  export repo=~/issue/20015/ent-master;
-  export branch=origin/20015-ent-master;
-  # export branch=effa2b767ca1412c79035a7b9e421fb74f1bf786;
+  echo "PGPRO-20015"
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    killall postgres
+    kill-pg 5432
+  }
+  {
+    env-pg ~/issue/20015/ent
+    git-pg origin/20015-ent-master;
+    patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
+  }
+  install-pg 5432
+  # install-valgrind
+
+  init-pg
+  start-pg
+  # restart-valgrind
+  
+  
+  psql-c "select * from pg_config;"
+
+  cd ${build} && (
+  #  echo "build : $(pwd)"
+  #
+  #  # make installcheck -sj$(nproc) -C contrib/postgres_fdw
+  #
+  #  # echo "installcheck : src/test/regress ... "
+  #  make -sj$(nproc) -C src/test/regress installcheck
+  #  #
+  #  # echo "installcheck : src/test/recovery ... "
+  #  make -sj$(nproc) -C src/test/recovery installcheck
+  #  
+  #  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+  echo "installcheck : src/test/* ... "
+  make -sj$(nproc) -C src/test/ installcheck
+  #  
+  #  # Получаем выполнение тестов в один поток
+  #  # echo "installcheck : src/test/* ... "
+  #  # make -s -C src/test/ installcheck
+  )
+  #count-VALGRINDERROR
+
+
 }
-
-env-pg ${repo}
-git-pg ${branch}
-patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
-# patch-pg ${notes}/patch/task/20015-v-test-2.patch
-install-pg 5432
-# install-valgrind
-
-init-pg
-start-pg
-# restart-valgrind
-  
-  
-psql-c "select * from pg_config;"
-
-#cd ${build} && (
-#  echo "build : $(pwd)"
-#
-#  # make installcheck -sj$(nproc) -C contrib/postgres_fdw
-#
-#  # echo "installcheck : src/test/regress ... "
-#  make -sj$(nproc) -C src/test/regress installcheck
-#  #
-#  # echo "installcheck : src/test/recovery ... "
-#  make -sj$(nproc) -C src/test/recovery installcheck
-#  
-#  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
-#  # echo "installcheck : src/test/* ... "
-#  # make -sj$(nproc) -C src/test/ installcheck
-#  
-#  # Получаем выполнение тестов в один поток
-#  # echo "installcheck : src/test/* ... "
-#  # make -s -C src/test/ installcheck
-#)
-#count-VALGRINDERROR
-
 ```
 
 ```text
@@ -811,7 +811,7 @@ src/backend/postmaster/bgfreezer.c
 # Main test
 {
   export sandbox=~/test/20270
-  export checkout=origin/ent-master;
+  export checkout=origin/20270-ent-master;
   # export checkout=origin/20270-ent-18.4.1-wip;
   export master=5432
   export slave=54321
@@ -934,7 +934,7 @@ src/backend/postmaster/bgfreezer.c
     echo "
       drop table if exists test cascade;
       create table test (id serial, value int not null)
-        with (fillfactor = 70, autovacuum_enabled = false, vacuum_index_cleanup = off);
+        with (fillfactor = 70);
       create index test_val on test(value);
       create or replace function ls(rel text) returns table(line text) as
       \$\$
@@ -1002,7 +1002,7 @@ src/backend/postmaster/bgfreezer.c
     set-conf "wal_compression:on"
     set-conf "log_replication_commands:on"
     # set-conf "ignore_invalid_pages:on"
-    set-conf "autovacuum:off"
+    # set-conf "autovacuum:off"
     set-conf "enable_background_freezer:on"
     set-conf "bgfreezer_log:1"
     set-conf "bgfreezer_pages_per_rel_to_clean:0"
@@ -2204,7 +2204,7 @@ done
     set-conf "wal_compression:on"
     set-conf "log_replication_commands:on"
     # set-conf "ignore_invalid_pages:on"
-    set-conf "autovacuum:off"
+    # set-conf "autovacuum:off"
     set-conf "enable_background_freezer:on"
     set-conf "bgfreezer_log:1"
     set-conf "bgfreezer_pages_per_rel_to_clean:0"
