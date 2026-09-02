@@ -1764,9 +1764,7 @@ done
 
 
 ```bash
-# Main test
-# До коммита 090dc698b1cfdb62d5a6473174dc9578a7ae87a0 падение на origin/20270-ent-18.4.1-wip, 
-# например на 8321a665910ce4a2cbfd839332c905d69cbf20c6 или 7d687b737ff72887d18ffcf189e3a85b8737253c
+# Test, without replication, loop 027_stream_regress.pl
 {
   export sandbox=~/test/20270
   # export checkout=origin/ent-master;
@@ -1920,6 +1918,7 @@ done
   wait
   ccache -s | tee -a ~/test.output
 
+  # if rebuilding is required
   for item in $(seq 1); do
     echo "# ============================================================ #"
     echo "Test item : ${item}, [$(date +'%Y-%m-%d %H:%M:%S.%3N')]" | tee -a ~/test.output
@@ -1936,7 +1935,7 @@ done
       env-pg ${sandbox}/master
       git-pg ${checkout}
       git --no-pager -C ${repo} log -n 1 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
-      patch-pg ${notes}/patch/task/20270-v-shared-assert-2.patch
+      # patch-pg ${notes}/patch/task/20270-v-shared-assert-2.patch
       install-pg ${master}
       # install-pg-O2 ${master}
       init-pg
@@ -1972,6 +1971,7 @@ done
       # -------------------------------------------------------
       env-pg ${sandbox}/master
       
+      # if repeating of test is required
       for item2 in $(seq 100); do
         {
           echo "Item : ${item2}, [$(date +'%Y-%m-%d %H:%M:%S.%3N')], installcheck : t/027_stream_regress.pl"
@@ -1997,22 +1997,23 @@ done
       env-pg ${sandbox}/master
       stop-pg
       
-      upload=~/test/20270/upload
-      prefix_copy="${item}-$(date +%s)"
-      cp ${sandbox}/master/build/install/data/postgresql.conf ${upload}/test-${prefix_copy}-master-postgresql.conf
-      cp ${sandbox}/master/build/install/data/postgresql.log ${upload}/test-${prefix_copy}-master-postgresql.log
-      wait
+#      upload=~/test/20270/upload
+#      prefix_copy="${item}-$(date +%s)"
+#      cp ${sandbox}/master/build/install/data/postgresql.conf ${upload}/test-${prefix_copy}-master-postgresql.conf
+#      cp ${sandbox}/master/build/install/data/postgresql.log ${upload}/test-${prefix_copy}-master-postgresql.log
+#      wait
     }
   done
 }
 ```
 
 ```bash
-# Main test
+# Main test, installcheck
 {
   export sandbox=~/test/20270
   # export checkout=origin/ent-master;
-  export checkout=origin/20270-ent-18.4.1-wip;
+  # export checkout=origin/20270-ent-18.4.1-wip;
+  export checkout=origin/20270-ent-master;
   export master=5432
   export slave=54321
   
@@ -2186,6 +2187,7 @@ done
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout}
+    git --no-pager -C ${repo} log -n 1 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
     # patch-pg ${notes}/patch/task/20270-v-injec-1.patch
     # patch-pg ${notes}/patch/task/20270-v-log-3.patch
     # patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
@@ -2246,7 +2248,7 @@ done
     # -------------------------------------------------------
     env-pg ${sandbox}/master
     psql-c ${master} "select application_name, sync_state, state FROM pg_stat_replication;"
-    echo "[Elapsed Create, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)."
+    echo "[Elapsed Create, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)." | tee -a ~/test.output
     echo
     echo "Need to run <inotifywait>, if necessary you have 15 seconds."
     sleep 20
@@ -2259,6 +2261,7 @@ done
     # -------------------------------------------------------
     env-pg ${sandbox}/master
     
+    token_time=$(date +%s.%6N)
     cd ${build} && (
       echo "build : $(pwd)"
     
@@ -2279,8 +2282,12 @@ done
       make -s -C src/test/ installcheck
     )
     cd ${home}
+    echo "[Elapsed Test, sec]: $(echo "scale=6; $(date +%s.%6N) - ${token_time}" | bc)." | tee -a ~/test.output
+    echo
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    coredumpctl --no-pager --since="${since_time}" --until="now" | tee -a ~/test.output
+    echo | tee -a ~/test.output
   }
-
   {
     echo "Slave #1, Stop."
     # -------------------------------------------------------  
@@ -2328,9 +2335,9 @@ bash
 
 ```bash
 # Копирование с хоста на ВМ
-sshpass -p 'packer' scp ${notes}/bash/20270-test-v1.sh packer@10.5.56.57:~/upload
+sshpass -p 'packer' scp ${notes}/bash/20270-main-installcheck-v1.sh packer@10.5.56.57:~/upload
 # Подготовка
-sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/20270-test-v1.sh; ls -la ~/upload;"
+sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/20270-main-installcheck-v1.sh; ls -la ~/upload;"
 ```
 ```bash
 # Погоняем тест на ВМ
