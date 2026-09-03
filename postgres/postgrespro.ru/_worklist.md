@@ -390,6 +390,8 @@ REINDEX, CREATE INDEX CONCURRENTLY, VACUUM, prepare-оператор (был н�
 ## In process ... issue 
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
+PGPRO-20627
+
 https://jira.postgrespro.ru/browse/PGPRO-19293
 
 #### PGPRO-19650 - Valgrind генерирует ошибки на ent-master
@@ -440,6 +442,7 @@ https://jira.postgrespro.ru/browse/PGPRO-19293
 <!-- --------------------------------------------------------------------------------------------------------------- -->
 
 [2026]
+20270, 20015
 
 #### PGPRO-19063 - Вернуть правки из PGPRO-15002
 [PGPRO-19063](https://jira.postgrespro.ru/browse/PGPRO-19063)

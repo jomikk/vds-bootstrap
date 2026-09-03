@@ -3139,18 +3139,48 @@ select f.line from ls2('base_temp/5/t1_16388') as f;
 select pg_backend_pid(), version();
 -- strace -f -e trace=write,open,openat,unlink,unlinkat,ftruncate,close -p 177551 2>&1 | tee ~/truncate.log
 
+
+-- -----------------------------------------
+-- contrib/fasttrun/README.fasttrun
+-- Warning: function isn't transaction safe!
 drop table if exists test;
 create temp table if not exists test as select generate_series(1, 1000000) as id;
+select pg_relation_filepath(t.tb), pg_relation_size(t.tb) from (values('test'::regclass)) as t(tb);
 
-select f.line, pg_relation_size('test') as size from ls('test') as f;
+insert into test select generate_series(1, 5000000);
+select pg_relation_filepath(t.tb), pg_relation_size(t.tb) from (values('test'::regclass)) as t(tb);
 
-
-insert into test select generate_series(1, 50000000);
-select f.line from ls('test') as f;
-
+commit;
 
 create extension if not exists fasttrun;
 select fasttruncate('test');
+
+rollback;
+select pg_relation_filepath(t.tb), pg_relation_size(t.tb) from (values('test'::regclass)) as t(tb);
+
+-- pg_relation_size is zero because `fasttruncate` function isn't transaction safe!
+
+-- -----------------------------------------
+drop table if exists test2;
+create table if not exists test2 as select generate_series(1, 1000000) as id;
+select pg_relation_filepath(t.tb), pg_relation_size(t.tb) from (values('test2'::regclass)) as t(tb);
+
+insert into test2 select generate_series(1, 5000000);
+select pg_relation_filepath(t.tb), pg_relation_size(t.tb) from (values('test2'::regclass)) as t(tb);
+
+commit;
+
+truncate test2;
+
+rollback;
+
+select pg_relation_filepath(t.tb), pg_relation_size(t.tb) from (values('test2'::regclass)) as t(tb);
+-- -----------------------------------------
+
+
+
+select f.line, pg_relation_size('test') as size from ls('test') as f;
+
 
 select f.line from ls('test') as f;
 
@@ -3493,6 +3523,62 @@ vistest = GlobalVisTestFor(NULL);
 if (rel->rd_locator.relNumber == тому что пришло из sql сессии по инджекшену)
  тут код начинает ждать
 
+
+
+-- =====================================================================================================================
+-- 20627
+-- ---------------------------------------------------------------------------------------------------------------------
+
+-- Подготовка:  mkdir -p /var/tmp/mre_tmp && chmod 700 /var/tmp/mre_tmp
+--              /opt/pgpro/ent-16/bin/createdb mre
+-- Запуск:      /opt/pgpro/ent-16/bin/psql -d mre -f min_repro.sql
+
+\set ON_ERROR_STOP on
+
+DROP TABLE IF EXISTS mre_t;
+DROP PROCEDURE IF EXISTS mre_auto(varchar, int);
+DROP TABLESPACE IF EXISTS mre_tmp;
+
+CREATE TABLESPACE mre_tmp LOCATION '/var/tmp/mre_tmp';
+SELECT oid AS real_oid FROM pg_tablespace WHERE spcname = 'mre_tmp';
+
+ALTER DATABASE mre SET temp_tablespaces = 'mre_tmp';
+\connect -
+SHOW temp_tablespaces;
+
+SET maintenance_work_mem = '1242MB';
+SET max_parallel_maintenance_workers = 4;
+SET min_parallel_table_scan_size = 0;
+SET log_temp_files = 0;
+
+CREATE TABLE mre_t (id bigint, grp int, pad text);
+INSERT INTO mre_t SELECT g, g % 1000, repeat('x', 50)
+FROM generate_series(1, 300000) g;
+ALTER TABLE mre_t SET (parallel_workers = 4);
+ANALYZE mre_t;
+
+CREATE PROCEDURE mre_auto(IN v_sql varchar, IN p_iter int)
+    LANGUAGE plpgsql AS $$
+DECLARE err_code text; msg_text text;
+BEGIN autonomous
+EXECUTE v_sql;
+RAISE NOTICE 'iter=% OK', p_iter;
+EXCEPTION WHEN others THEN
+    GET STACKED DIAGNOSTICS err_code = RETURNED_SQLSTATE, msg_text = MESSAGE_TEXT;
+    RAISE NOTICE 'iter=% % : %', p_iter, err_code, msg_text;
+END $$;
+
+\set ON_ERROR_STOP off
+DO $$
+    DECLARE v_sql varchar(1000);
+    BEGIN
+        FOR i IN 1..15 LOOP
+                v_sql := format('create index if not exists mre_t_%s_idx on mre_t(pad, id, grp)', i);
+                CALL mre_auto(v_sql, i);
+                v_sql := format('drop index if exists mre_t_%s_idx', i);
+                CALL mre_auto(v_sql, -i);
+            END LOOP;
+    END $$;
 
 
 

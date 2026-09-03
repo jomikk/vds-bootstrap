@@ -595,30 +595,30 @@ cd ${home}
     );
     
     # echo "build : $(pwd)"
-    #
     # make installcheck -sj$(nproc) -C contrib/postgres_fdw
     
     echo "installcheck : contrib/fasttrun ... "
     make installcheck -sj$(nproc) -C contrib/fasttrun
     log-token-pg
     
-    echo "installcheck : src/test/regress ... "
-    make -sj$(nproc) -C src/test/regress installcheck
-    log-token-pg
+    # echo "installcheck : src/test/regress ... "
+    # make -sj$(nproc) -C src/test/regress installcheck
+    # log-token-pg
     
     # echo "installcheck : src/test/recovery ... "
     # make -sj$(nproc) -C src/test/recovery installcheck
+    # log-token-pg
  
-    #  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+    # # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
     # echo "installcheck : src/test/* ... "
     # make -sj$(nproc) -C src/test/ installcheck
-    #  
-    #  # Получаем выполнение тестов в один поток
-    #  # echo "installcheck : src/test/* ... "
-    #  # make -s -C src/test/ installcheck
+
+    # # Получаем выполнение тестов в один поток
+    # echo "installcheck : src/test/* ... "
+    # make -s -C src/test/ installcheck
   )
   #count-VALGRINDERROR
-  
+  coredumpctl --no-pager --since="25 minutes ago"
   cd ${home}
 }
 ```
@@ -629,10 +629,6 @@ cd ${home}
   {
     source ${notes}/bash/func-pg.sh
   } 
-  {
-    killall postgres
-    kill-pg 5432
-  }
   {
     env-pg ~/issue/20015/ent
   
@@ -645,6 +641,7 @@ cd ${home}
       'ENTER'
     );
     log-token-pg
+    # stop-pg
   }
 }
 
@@ -3475,6 +3472,123 @@ cd ${home}
 ss -xlp | grep .s.PGSQL.
 coredumpctl list | grep $(date +%Y-%m-%d)
 ```
+
+## PGPRO-20627
+
+```bash
+{
+  echo "PGPRO-20627"
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    killall postgres
+    kill-pg 5432
+  }
+  {
+    env-pg ~/issue/20627/ent
+    git-pg origin/20627-ent-master;
+    # patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
+  }
+  {
+    install-pg 5432
+    # install-valgrind
+  
+    init-pg
+    start-pg
+    # restart-valgrind
+   
+    psql-c "select * from pg_config;"  
+  }
+  {
+    mkdir -p /tmp/postgres/test_tmp && chmod 700 /tmp/postgres/test_tmp
+    psql-f ${notes}/sql-by-tasks/20627-min_repro.sql
+  }
+  # 20627-min_repro.sql
+
+  cd ${build} && (
+    
+    # echo "installcheck : src/test/regress ... "
+    # make -sj$(nproc) -C src/test/regress installcheck
+    # log-token-pg
+    
+    # echo "installcheck : src/test/recovery ... "
+    # make -sj$(nproc) -C src/test/recovery installcheck
+    # log-token-pg
+ 
+    # # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+    # echo "installcheck : src/test/* ... "
+    # make -sj$(nproc) -C src/test/ installcheck
+
+    # # Получаем выполнение тестов в один поток
+    echo "installcheck : src/test/* ... "
+    make -s -C src/test/ installcheck
+  )
+  #count-VALGRINDERROR
+  coredumpctl --no-pager --since="25 minutes ago"
+  cd ${home}
+}
+```
+
+```bash
+{
+  echo "PGPRO-20015"
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    env-pg ~/issue/20015/ent
+  
+    tokens=(
+      'INTO : RelationTruncate'
+      'INTO : RelationTruncate : 1'
+      'INTO : RelationTruncate : 2'
+      'INTO : RelationTruncate : 3'
+      'INTO : RelationTruncate : 4'
+      'ENTER'
+    );
+    log-token-pg
+    # stop-pg
+  }
+}
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

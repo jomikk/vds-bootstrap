@@ -1,4 +1,12 @@
-https://confluence.postgrespro.ru/spaces/DEV/pages/43123269/PostgresPro+git-flow
+
+## Link
+
+[PostgresPro git-flow](https://confluence.postgrespro.ru/spaces/DEV/pages/43123269/PostgresPro+git-flow)
+[Инструкция по мёрджу задач и ваниллы](https://confluence.postgrespro.ru/spaces/DEV/pages/131203192)
+[GitLab CI в Postgres Pro](https://git.postgrespro.ru/pgpro-dev/ci)
+[Как найти коммиты, относящиеся к фиче](https://git.postgrespro.ru/a.kuzmenkov/docs)
+[Инструкция по вливанию ванильного master](https://confluence.postgrespro.ru/spaces/DEV/pages/366646179)
+
 
 ## Версии Postgres:
 
