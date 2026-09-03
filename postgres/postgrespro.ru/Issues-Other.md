@@ -568,18 +568,20 @@ cd ${home}
   }
   {
     env-pg ~/issue/20015/ent
-    git-pg origin/20015-ent-master;
+    git-pg origin/20015-ent-18;
     patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
   }
-  install-pg 5432
-  # install-valgrind
+  {
+    install-pg 5432
+    # install-valgrind
+  
+    init-pg
+    start-pg
+    # restart-valgrind
+   
+    psql-c "select * from pg_config;"  
+  }
 
-  init-pg
-  start-pg
-  # restart-valgrind
-  
-  
-  psql-c "select * from pg_config;"
 
   cd ${build} && (
   #  echo "build : $(pwd)"
@@ -601,7 +603,6 @@ cd ${home}
   #  # make -s -C src/test/ installcheck
   )
   #count-VALGRINDERROR
-
 
 }
 ```

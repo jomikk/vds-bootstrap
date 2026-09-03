@@ -1,0 +1,13 @@
+diff --git a/contrib/pgpro_gbtree/Makefile b/contrib/pgpro_gbtree/Makefile
+index fa3bfa895e4..abf602c0699 100644
+--- a/contrib/pgpro_gbtree/Makefile
++++ b/contrib/pgpro_gbtree/Makefile
+@@ -12,7 +12,7 @@ EXTENSION = pgpro_gbtree
+ DATA = pgpro_gbtree--1.0.sql
+ PGFILEDESC = "pgpro_gbtree - global B-tree index for partitioned tables"
+ 
+-REGRESS = gbtree_main_test gbtree_checking_fixes
++REGRESS = gbtree_main_test gbtree_checking_fixes gbtree_perf_insert gbtree_perf_test
+ ISOLATION = gbtree_unique gbtree_vacuum gbtree_parallel_modify \
+ 			gbtree_index_creating
+ 
