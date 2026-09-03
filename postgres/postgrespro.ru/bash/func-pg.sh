@@ -657,7 +657,7 @@ log-pg(){
   done
 }
 
-log-pg2(){
+log-token-pg(){
   logs=(
     ${log}
   );

@@ -568,7 +568,7 @@ cd ${home}
   }
   {
     env-pg ~/issue/20015/ent
-    git-pg origin/20015-ent-18;
+    git-pg origin/20015-ent-master;
     patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
   }
   {
@@ -584,28 +584,72 @@ cd ${home}
 
 
   cd ${build} && (
-  #  echo "build : $(pwd)"
-  #
-  #  # make installcheck -sj$(nproc) -C contrib/postgres_fdw
-  #
-  #  # echo "installcheck : src/test/regress ... "
-  #  make -sj$(nproc) -C src/test/regress installcheck
-  #  #
-  #  # echo "installcheck : src/test/recovery ... "
-  #  make -sj$(nproc) -C src/test/recovery installcheck
-  #  
-  #  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
-  echo "installcheck : src/test/* ... "
-  make -sj$(nproc) -C src/test/ installcheck
-  #  
-  #  # Получаем выполнение тестов в один поток
-  #  # echo "installcheck : src/test/* ... "
-  #  # make -s -C src/test/ installcheck
+ 
+    tokens=(
+      'INTO : RelationTruncate'
+      'INTO : RelationTruncate : 1'
+      'INTO : RelationTruncate : 2'
+      'INTO : RelationTruncate : 3'
+      'INTO : RelationTruncate : 4'
+      'ENTER'
+    );
+    
+    # echo "build : $(pwd)"
+    #
+    # make installcheck -sj$(nproc) -C contrib/postgres_fdw
+    
+    echo "installcheck : contrib/fasttrun ... "
+    make installcheck -sj$(nproc) -C contrib/fasttrun
+    log-token-pg
+    
+    echo "installcheck : src/test/regress ... "
+    make -sj$(nproc) -C src/test/regress installcheck
+    log-token-pg
+    
+    # echo "installcheck : src/test/recovery ... "
+    # make -sj$(nproc) -C src/test/recovery installcheck
+ 
+    #  # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+    # echo "installcheck : src/test/* ... "
+    # make -sj$(nproc) -C src/test/ installcheck
+    #  
+    #  # Получаем выполнение тестов в один поток
+    #  # echo "installcheck : src/test/* ... "
+    #  # make -s -C src/test/ installcheck
   )
   #count-VALGRINDERROR
-
+  
+  cd ${home}
 }
 ```
+
+```bash
+{
+  echo "PGPRO-20015"
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    killall postgres
+    kill-pg 5432
+  }
+  {
+    env-pg ~/issue/20015/ent
+  
+    tokens=(
+      'INTO : RelationTruncate'
+      'INTO : RelationTruncate : 1'
+      'INTO : RelationTruncate : 2'
+      'INTO : RelationTruncate : 3'
+      'INTO : RelationTruncate : 4'
+      'ENTER'
+    );
+    log-token-pg
+  }
+}
+
+```
+
 
 ```text
 
@@ -1461,7 +1505,7 @@ Result: FAIL
 ```
 
 ```bash
-# Main test
+# Main test, loop, installcheck
 # До коммита 090dc698b1cfdb62d5a6473174dc9578a7ae87a0 падение на origin/20270-ent-18.4.1-wip, 
 # например на 8321a665910ce4a2cbfd839332c905d69cbf20c6 или 7d687b737ff72887d18ffcf189e3a85b8737253c
 {
