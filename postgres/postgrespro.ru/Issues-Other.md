@@ -3487,7 +3487,8 @@ coredumpctl list | grep $(date +%Y-%m-%d)
   }
   {
     env-pg ~/issue/20627/ent
-    git-pg origin/20627-ent-master;
+    # git-pg origin/20627-ent-master;
+    git-pg '0ed03e2b4a2a8c94a600791152610c1ebab7ab6f';
     # patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
   }
   {

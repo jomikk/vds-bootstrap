@@ -41,7 +41,7 @@ end $$;
 do $$
 declare v_sql varchar(1000);
 begin
-    for i in 1..15 loop
+    for i in 1..1500 loop
         v_sql := format('create index if not exists test_%s_idx on test(pad, id, grp)', i);
         call test_auto(v_sql, i);
         v_sql := format('drop index if exists test_%s_idx', i);
