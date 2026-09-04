@@ -3568,6 +3568,34 @@ ss -xlp | grep .s.PGSQL.
 
 #### Biha
 
+Добрый вечер.
+Кто-то може подсказать рецепт успеха, что надо сделать
+
+Собираем
+
+git-pg origin/20623-ent-18.6
+git-biha origin/ent-18
+
+и получаем при  ./bihactl cluster init
+Flag --host has been deprecated, use --biha-listen-addresses instead
+  INFO    creating config
+  INFO    deploying config
+  DEBUG   checking "initdb" version
+  INFO    running "master/build/install/bin/initdb --pgdata=master/build/install/data --no-instructions --username=jomikk"
+  INFO    password for user "biha_replication_user" was taken from pgpass
+  ERROR   getting monitor password: getting password from pgpass: password not found: no entry for "biha_monitor_user" in pgpass
+  ERROR   getting monitor password: getting password from pgpass: password not found: no entry for "biha_monitor_user" in pgpass
+bihactl: error: running init: getting monitor password: getting password from pgpass: password not found: no entry for "biha_monitor_user" in pgpass
+RetVal : 1
+
+ранее и сейчас успешно собирали
+
+# (HEAD, tag: ent-18.4.1-release)
+git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
+git-biha origin/ent-18-2.2.1
+
+пассворд задавали:  echo '*:*:*:biha_replication_user:123456' > ~/.pgpass
+
 ```bash
 {
   # Master (Leader)
@@ -3583,14 +3611,18 @@ ss -xlp | grep .s.PGSQL.
     kill-pg 5432
     env-pg ~/issues/20740/master
     git-pg origin/20623-ent-18.6
+    # (HEAD, tag: ent-18.4.1-release)
+    # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
     install-pg 5432
  
     echo "Biha, Master"
-    git-biha origin/ent-18-2.2.1
+    # git-biha origin/ent-18-2.2.1
+    git-biha origin/ent-18
     build-biha
     install-biha
     
     echo '*:*:*:biha_replication_user:123456' > ~/.pgpass
+    echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     # rm -rf ${data}/*
     
     cd ${install}/bin && (
@@ -3604,7 +3636,6 @@ ss -xlp | grep .s.PGSQL.
       echo "RetVal : $?"
     )
     start-pg
-    psql-c "select * from biha.status_v;"
   }
   {
     # Slave 1
@@ -3613,11 +3644,12 @@ ss -xlp | grep .s.PGSQL.
     kill-pg 54321
     env-pg ~/issues/20740/slave1
     git-pg origin/20623-ent-18.6
+    # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
     install-pg 54321
 
     echo "Biha, Slave 1"
-    git-biha origin/ent-18-2.2.1
-    build-biha
+    # git-biha origin/ent-18-2.2.1
+    # build-biha
     install-biha
     
     cd ${install}/bin && (
@@ -3631,8 +3663,6 @@ ss -xlp | grep .s.PGSQL.
       echo "RetVal : $?"
     )
     start-pg
-    psql-c "select * from biha.status_v;"
-  }
   }
   {
     # Slave 2
@@ -3641,16 +3671,17 @@ ss -xlp | grep .s.PGSQL.
     kill-pg 54331
     env-pg ~/issues/20740/slave1
     git-pg origin/20623-ent-18.6
+    # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
     install-pg 54331
 
     echo "Biha, Slave 2"
-    git-biha origin/ent-18-2.2.1
-    build-biha
+    # git-biha origin/ent-18-2.2.1
+    # build-biha
     install-biha
     
     cd ${install}/bin && (
       ./bihactl node add \
-        --biha-node-id=2 \
+        --biha-node-id=3 \
         --host=localhost \
         --port=54331 \
         --biha-port=54332 \
@@ -3659,7 +3690,6 @@ ss -xlp | grep .s.PGSQL.
       echo "RetVal : $?"
     )
     start-pg
-    psql-c "select * from biha.status_v;"
   }
 }
 

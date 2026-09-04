@@ -1663,8 +1663,12 @@ mv .git/objects/pack/*.idx /tmp/merge-pack
 cat /tmp/merge-pack/*.pack | git unpack-objects
 # Unpacking objects: 100% (2366222/2366222), 1.18 GiB | 1.08 MiB/s, done.
 
-
-
+du -sh .git/*/
+# 64K     .git/hooks/
+# 1.9M    .git/info/
+# 7.1M    .git/logs/
+# 22G     .git/objects/
+# 4.0K    .git/refs/
 
 # Посчитать количество - blob|tree|commit|tag
 git verify-pack -v /tmp/merge-pack/*.idx | grep -E "^(blob|tree|commit|tag)" | wc -l
