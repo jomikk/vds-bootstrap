@@ -1671,8 +1671,30 @@ du -sh .git/*/
 # 4.0K    .git/refs/
 
 # Посчитать количество - blob|tree|commit|tag
-git verify-pack -v /tmp/merge-pack/*.idx | grep -E "^(blob|tree|commit|tag)" | wc -l
+# ? git verify-pack -v /tmp/merge-pack/*.idx | grep -E "^(blob|tree|commit|tag)" | wc -l
 
+
+find .git/objects -type f | head | sed 's#.git/objects/\(..\)/\([^/]*\)#\1\2#' | grep -E '^[0-9a-f]{40}$' > ~/merge-objects
+
+find .git/objects -type f | sed 's#.git/objects/\(..\)/\([^/]*\)#\1\2#' | grep -E '^[0-9a-f]{40}$' > ~/merge-objects
+git cat-file --batch-check='%(objectname) %(objecttype)' < ~/merge-objects > ~/merge-objects-names
+
+wc -l ~/merge-objects
+# 2366222 /home/jomikk/merge-objects
+
+wc -l ~/merge-objects-names
+
+{
+  echo "All: $(wc -l < ~/merge-objects-names)"
+  echo "blob:  $(grep -c "blob$" ~/merge-objects-names)"
+  echo "tree:  $(grep -c "tree$" ~/merge-objects-names)"
+  echo "commit: $(grep -c "commit$" ~/merge-objects-names)"
+  echo "tag:   $(grep -c "tag$" ~/merge-objects-names)"
+}
+# All: 2366222
+# blob:  745505
+# tree:  1381871
+# commit: 238820
 ```
 
 

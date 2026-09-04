@@ -998,7 +998,7 @@ src/backend/postmaster/bgfreezer.c
     echo "
       insert into test (value)
       select (10000 * random())::int
-        from generate_series(1, 500) as g;"
+        from generate_series(1, 5000000) as g;"
   }
   sql_update() {
     echo "
@@ -1156,7 +1156,7 @@ src/backend/postmaster/bgfreezer.c
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
       echo "$(date +'%Y-%m-%d %H:%M:%S.%3N'), count test : ${count}" 
-      [ ${count} -gt 300000 ] && (
+      [ ${count} -gt 30000000 ] && (
         # psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
         # v1
         psql-c ${master} "select pg_backend_pid(); select oid, relfilenode from pg_class where relname = 'test'; truncate test;" \
