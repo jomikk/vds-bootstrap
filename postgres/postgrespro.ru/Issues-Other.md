@@ -3669,7 +3669,7 @@ git-biha origin/ent-18-2.2.1
     # ---------------------------------------------------------------------------
     echo "Slave 2"
     kill-pg 54331
-    env-pg ~/issues/20740/slave1
+    env-pg ~/issues/20740/slave2
     git-pg origin/20623-ent-18.6
     # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
     install-pg 54331
@@ -3706,81 +3706,81 @@ git-biha origin/ent-18-2.2.1
   {
     echo "Biha, Master, check"
     env-pg ~/issues/20740/master
-    psql-c "select * from biha.status_v;"
+    psql-biha-c "select * from biha.status_v;"
     ss -xlp | grep .s.PGSQL.
   }
 }
 ```
 
 
-
 ```bash
-echo "Slave 1"
-
-source ${notes}/bash/func-pg.sh
-kill-pg 54321
-
 {
-  export repo=~/issue/20270/slave1;
-  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
+  # Master (Leader)
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    echo "Biha, Master, pgbench"
+    env-pg ~/issues/20740/master
+    while true; do
+
+      ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
+             target_session_attrs=read-write connect_timeout=3" \
+             -c 25 -j 32 -T 630 -P 1 --verbose-errors
+
+      echo "$(date -Is) next try"
+      sleep 1
+    done
+  }
 }
-
-env-pg ${repo}
-git-pg ${branch}
-install-pg 54321
-
-echo "Biha by Slave 1"
-git-biha origin/ent-18-2.2.1
-build-biha
-install-biha
-
-cd ${install}/bin && (
-  ./bihactl node add \
-    --biha-node-id=2 \
-    --host=localhost \
-    --port=54321 \
-    --biha-port=54322 \
-    --use-leader "host=localhost port=5432 biha-port=5433" \
-    --pgdata=${data}
-  echo "RetVal : $?"
-)
-
-start-pg
 ```
 
 ```bash
-echo "Slave 2"
-
-source ${notes}/bash/func-pg.sh
-kill-pg 54331
-
 {
-  export repo=~/issue/20270/slave2;
-  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
+  # Master (Leader)
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    echo "Biha, Master, pgbench"
+    env-pg ~/issues/20740/slave1
+    while true; do
+
+      ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
+             target_session_attrs=read-write connect_timeout=3" \
+             -c 25 -j 32 -T 630 -P 1 --verbose-errors
+
+      echo "$(date -Is) next try"
+      sleep 1
+    done
+  }
 }
-
-env-pg ${repo}
-git-pg ${branch}
-install-pg 54331
-
-echo "Biha by Slave 2"
-# git-biha origin/ent-18-2.2.1
-# build-biha
-install-biha
-
-cd ${install}/bin && (
-  ./bihactl node add \
-    --biha-node-id=3 \
-    --host=localhost \
-    --port=54331 \
-    --biha-port=54332 \
-    --use-leader "host=localhost port=5432 biha-port=5433" \
-    --pgdata=${data}
-  echo "RetVal : $?"
-)
-
-start-pg
 ```
+```bash
+{
+  # Master (Leader)
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    echo "Biha, Master, pgbench"
+    env-pg ~/issues/20740/slave2
+    while true; do
+
+      ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
+             target_session_attrs=read-write connect_timeout=3" \
+             -c 25 -j 32 -T 630 -P 1 --verbose-errors
+
+      echo "$(date -Is) next try"
+      sleep 1
+    done
+  }
+}
+```
+
 
 
 

@@ -3582,3 +3582,4 @@ DO $$
 
 
 
+select * from biha.status_v;

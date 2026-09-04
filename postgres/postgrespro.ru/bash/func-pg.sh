@@ -515,6 +515,14 @@ psql-c(){
   goto home
 }
 
+
+psql-biha-c(){
+  export sql="${1:-"select 1;"}"
+  goto install && ./bin/psql --pset=pager=off -d biha_db -q -c "${sql}"
+  goto home
+}
+
+
 psql-tAq(){
   export port="${1:-"select 1;"}"
   goto install && ./bin/psql --pset=pager=off -d postgres -t -A -q -c "$1"
