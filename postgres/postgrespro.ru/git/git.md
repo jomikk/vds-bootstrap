@@ -1575,3 +1575,110 @@ git -C ${repo} for-each-ref \
 | grep -E '/REL_[0-9]+_STABLE\s+'
 # посмотреть тег на коммите
 git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
+
+
+
+
+## Git internals
+
+```bash
+echo "my pub key 123456789-123456789" | git hash-object --stdin -w
+# 5c5aac4677e78c8ef1c1630ad99c241753e17c70
+git update-ref refs/tags/jmk-pub-key 5c5aac4677e78c8ef1c1630ad99c241753e17c70
+git cat-file blob jmk-pub-key
+# my pub key 123456789-123456789
+```
+
+```bash
+# -----------------------------------------------------------------------------
+# *.pack -> .git/objects/*
+# -----------------------------------------------------------------------------
+find . -type f
+# ...
+# ./.git/objects/pack/pack-6b7c17ee0b726e9efcc005b7ce292b3939f63599.pack
+# ./.git/objects/pack/pack-6b7c17ee0b726e9efcc005b7ce292b3939f63599.rev
+# ./.git/objects/pack/pack-6b7c17ee0b726e9efcc005b7ce292b3939f63599.idx
+# ./.git/objects/info/packs
+# ...
+
+mkdir -p /tmp/pack
+mv .git/objects/pack/*.pack /tmp/pack/
+mv .git/objects/pack/*.idx /tmp/pack/
+find . -type f
+# ...
+# ./.git/objects/pack/pack-6b7c17ee0b726e9efcc005b7ce292b3939f63599.rev
+# ./.git/objects/info/packs
+# ...
+
+cat /tmp/pack/*.pack | git unpack-objects
+# Unpacking objects: 100% (7/7), 445 bytes | 445.00 KiB/s, done.
+
+find . -type f
+# ...
+# ./.git/objects/1d/0ca01122dd97abecb57266d26912132fc4bd3a
+# ./.git/objects/a1/054efb78abd810c39d9d708cec7c6f4ba0d23c
+# ./.git/objects/5c/5aac4677e78c8ef1c1630ad99c241753e17c70
+# ./.git/objects/34/043c2c0d792f505827d2bc395e1fcee4693efb
+# ./.git/objects/57/b2f61a30ac9d8b867095f674cd93cb9b71ae51
+# ./.git/objects/19/426eaf20f9ef6f0942ade236234080da190d7f
+# ./.git/objects/74/689c87fb53b6d666de95efea667d99ba2fa52a
+# ...
+
+```
+
+```bash
+# -----------------------------------------------------------------------------
+# Postgres : *.pack -> .git/objects/*
+# -----------------------------------------------------------------------------
+cd ~/merge
+ls -la .git/objects/
+# total 0
+# drwxr-xr-x 1 jomikk jomikk   16 Sep  4 11:55 .
+# drwxr-xr-x 1 jomikk jomikk  188 Sep  4 11:55 ..
+# drwxr-xr-x 1 jomikk jomikk   36 Jul 24 15:55 info
+# drwxr-xr-x 1 jomikk jomikk 1216 Sep  4 11:55 pack
+
+ls -la .git/objects/pack
+# total 1582824
+# drwxr-xr-x 1 jomikk jomikk       1216 Sep  4 11:55 .
+# drwxr-xr-x 1 jomikk jomikk         16 Sep  4 11:55 ..
+# -rw-r--r-- 1 jomikk jomikk   66798740 Jul 24 15:55 multi-pack-index
+# -r--r--r-- 1 jomikk jomikk   66255288 Jul 13 23:02 pack-2b3294f5271c7811292138bc20fe2f2fdc9b975c.idx
+# -r--r--r-- 1 jomikk jomikk 1275543809 Jul 14 20:41 pack-2b3294f5271c7811292138bc20fe2f2fdc9b975c.pack
+# -r--r--r-- 1 jomikk jomikk    9464940 Jul 13 23:02 pack-2b3294f5271c7811292138bc20fe2f2fdc9b975c.rev
+# -r--r--r-- 1 jomikk jomikk     174532 Jul 24 15:55 pack-44c309e68e5dcb2d9195d6e68b79ab815754364c.idx
+# -r--r--r-- 1 jomikk jomikk   37408619 Jul 24 15:55 pack-44c309e68e5dcb2d9195d6e68b79ab815754364c.pack
+# -r--r--r-- 1 jomikk jomikk      24832 Jul 24 15:55 pack-44c309e68e5dcb2d9195d6e68b79ab815754364c.rev
+# -r--r--r-- 1 jomikk jomikk     415304 Jul 23 08:38 pack-60365e1b6e817cc38f66514eef69b7f62eb1aaae.idx
+# -r--r--r-- 1 jomikk jomikk   37513396 Jul 23 08:38 pack-60365e1b6e817cc38f66514eef69b7f62eb1aaae.pack
+# -r--r--r-- 1 jomikk jomikk      59228 Jul 23 08:38 pack-60365e1b6e817cc38f66514eef69b7f62eb1aaae.rev
+# -r--r--r-- 1 jomikk jomikk    1959336 Sep  4 11:55 pack-df5d7a867e6b7d40671ac250f47d3dfc1354c969.idx
+# -r--r--r-- 1 jomikk jomikk  124884052 Sep  4 11:55 pack-df5d7a867e6b7d40671ac250f47d3dfc1354c969.pack
+# -r--r--r-- 1 jomikk jomikk     279804 Sep  4 11:55 pack-df5d7a867e6b7d40671ac250f47d3dfc1354c969.rev
+
+mkdir -p /tmp/merge-pack
+mv .git/objects/pack/*.pack /tmp/merge-pack
+mv .git/objects/pack/*.idx /tmp/merge-pack
+
+cat /tmp/merge-pack/*.pack | git unpack-objects
+# Unpacking objects: 100% (2366222/2366222), 1.18 GiB | 1.08 MiB/s, done.
+
+
+
+
+# Посчитать количество - blob|tree|commit|tag
+git verify-pack -v /tmp/merge-pack/*.idx | grep -E "^(blob|tree|commit|tag)" | wc -l
+
+```
+
+
+
+
+
+
+
+
+
+
+
+

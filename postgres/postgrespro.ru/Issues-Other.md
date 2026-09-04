@@ -3556,7 +3556,258 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 
+## PGPRO-20740
 
+```bash
+coredumpctl --no-pager --since="12 minutes ago"
+```
+
+```bash
+ss -xlp | grep .s.PGSQL.
+```
+
+#### Biha
+
+```bash
+{
+  # Master (Leader)
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    echo "Master (Leader)"
+    kill-pg 5432
+    env-pg ~/issues/20740/master
+    git-pg origin/20623-ent-18.6
+    install-pg 5432
+ 
+    echo "Biha, Master"
+    git-biha origin/ent-18-2.2.1
+    build-biha
+    install-biha
+    
+    echo '*:*:*:biha_replication_user:123456' > ~/.pgpass
+    # rm -rf ${data}/*
+    
+    cd ${install}/bin && (
+      ./bihactl cluster init \
+        --biha-node-id=1 \
+        --host=localhost \
+        --port=5432 \
+        --biha-port=5433 \
+        --nquorum=2 \
+        --pgdata=${data} 
+      echo "RetVal : $?"
+    )
+    start-pg
+    psql-c "select * from biha.status_v;"
+  }
+  {
+    # Slave 1
+    # ---------------------------------------------------------------------------
+    echo "Slave 1"
+    kill-pg 54321
+    env-pg ~/issues/20740/slave1
+    git-pg origin/20623-ent-18.6
+    install-pg 54321
+
+    echo "Biha, Slave 1"
+    git-biha origin/ent-18-2.2.1
+    build-biha
+    install-biha
+    
+    cd ${install}/bin && (
+      ./bihactl node add \
+        --biha-node-id=2 \
+        --host=localhost \
+        --port=54321 \
+        --biha-port=54322 \
+        --use-leader "host=localhost port=5432 biha-port=5433" \
+        --pgdata=${data}
+      echo "RetVal : $?"
+    )
+    start-pg
+    psql-c "select * from biha.status_v;"
+  }
+  }
+  {
+    # Slave 2
+    # ---------------------------------------------------------------------------
+    echo "Slave 2"
+    kill-pg 54331
+    env-pg ~/issues/20740/slave1
+    git-pg origin/20623-ent-18.6
+    install-pg 54331
+
+    echo "Biha, Slave 2"
+    git-biha origin/ent-18-2.2.1
+    build-biha
+    install-biha
+    
+    cd ${install}/bin && (
+      ./bihactl node add \
+        --biha-node-id=2 \
+        --host=localhost \
+        --port=54331 \
+        --biha-port=54332 \
+        --use-leader "host=localhost port=5432 biha-port=5433" \
+        --pgdata=${data}
+      echo "RetVal : $?"
+    )
+    start-pg
+    psql-c "select * from biha.status_v;"
+  }
+}
+
+```
+
+
+```bash
+{
+  # Master (Leader)
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    echo "Biha, Master, check"
+    env-pg ~/issues/20740/master
+    psql-c "select * from biha.status_v;"
+    ss -xlp | grep .s.PGSQL.
+  }
+}
+```
+
+
+
+```bash
+echo "Slave 1"
+
+source ${notes}/bash/func-pg.sh
+kill-pg 54321
+
+{
+  export repo=~/issue/20270/slave1;
+  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 54321
+
+echo "Biha by Slave 1"
+git-biha origin/ent-18-2.2.1
+build-biha
+install-biha
+
+cd ${install}/bin && (
+  ./bihactl node add \
+    --biha-node-id=2 \
+    --host=localhost \
+    --port=54321 \
+    --biha-port=54322 \
+    --use-leader "host=localhost port=5432 biha-port=5433" \
+    --pgdata=${data}
+  echo "RetVal : $?"
+)
+
+start-pg
+```
+
+```bash
+echo "Slave 2"
+
+source ${notes}/bash/func-pg.sh
+kill-pg 54331
+
+{
+  export repo=~/issue/20270/slave2;
+  export branch=2a1f89e263218857de2d163f08d02ba9c394d58d;
+}
+
+env-pg ${repo}
+git-pg ${branch}
+install-pg 54331
+
+echo "Biha by Slave 2"
+# git-biha origin/ent-18-2.2.1
+# build-biha
+install-biha
+
+cd ${install}/bin && (
+  ./bihactl node add \
+    --biha-node-id=3 \
+    --host=localhost \
+    --port=54331 \
+    --biha-port=54332 \
+    --use-leader "host=localhost port=5432 biha-port=5433" \
+    --pgdata=${data}
+  echo "RetVal : $?"
+)
+
+start-pg
+```
+
+
+
+
+```bash
+echo "PGPRO-20270"
+
+source ${notes}/bash/func-pg.sh
+{
+  export repo=~/issue/20270/master;
+  
+  env-pg ${repo}
+  ${notes}/case-by-qa/autovacuum-test/run_setup.sh
+}
+```
+
+```bash
+echo "PGPRO-20270"
+
+source ${notes}/bash/func-pg.sh
+{
+  export repo=~/issue/20270/slave1;
+  
+  env-pg ${repo}
+  ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
+}
+```
+
+```bash
+echo "PGPRO-20270"
+
+source ${notes}/bash/func-pg.sh
+
+{
+  export repo=~/issue/20270/master;
+}
+env-pg ${repo}
+psql-c "select count(*) from xpress.msgarchivestore;"
+
+```
+
+
+```bash
+echo "PGPRO-20270"
+
+source ${notes}/bash/func-pg.sh
+{
+  export repo=~/issue/20270/slave2;
+  
+  env-pg ${repo}
+  ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
+}
+```
+
+```bash
+ss -xlp | grep .s.PGSQL.
+```
 
 
 
