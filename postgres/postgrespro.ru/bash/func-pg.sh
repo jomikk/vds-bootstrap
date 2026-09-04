@@ -522,6 +522,11 @@ psql-biha-c(){
   goto home
 }
 
+psql-pgbench-c(){
+  export sql="${1:-"select 1;"}"
+  goto install && ./bin/psql --pset=pager=off -d pgbench -q -c "${sql}"
+  goto home
+}
 
 psql-tAq(){
   export port="${1:-"select 1;"}"

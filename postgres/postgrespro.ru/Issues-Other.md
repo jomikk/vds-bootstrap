@@ -1029,7 +1029,7 @@ src/backend/postmaster/bgfreezer.c
     env-pg ${sandbox}/master
     git-pg ${checkout}
     # patch-pg ${notes}/patch/task/20270-v-injec-1.patch
-    patch-pg ${notes}/patch/task/20270-v-log-2.patch
+    # patch-pg ${notes}/patch/task/20270-v-log-2.patch
     # patch-pg ${notes}/patch/task/20270-v-fiv-2.patch
     install-pg ${master}
     init-pg
@@ -1161,6 +1161,7 @@ src/backend/postmaster/bgfreezer.c
         # v1
         psql-c ${master} "select pg_backend_pid(); select oid, relfilenode from pg_class where relname = 'test'; truncate test;" \
           && echo "$(date +'%Y-%m-%d %H:%M:%S.%3N'), truncate test;" || echo "$(date +'%Y-%m-%d %H:%M:%S.%3N') ERROR - truncate test"
+        psql-c ${master} "vacuum;"
         # psql-c ${master} "select pg_backend_pid(); select f.line from ls('test') as f; truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed"
         # v2
         # psql-c ${master} "select pg_backend_pid(); copy (select pg_backend_pid()) to program 'cat > /tmp/trunc.pid' with (format text); select pg_sleep(5); select f.line from ls('test') as f;truncate test;" && echo "$(date), truncate test;" || echo "$(date -Is) truncate failed" &
@@ -3788,6 +3789,47 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
       sleep 1
     done
   }
+}
+```
+
+
+#### Test 2
+
+
+```bash
+{
+  # Master (Leader)
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    echo "Biha, Master, pgbench"
+    env-pg ~/issues/20740/master
+    
+    psql-c "CREATE DATABASE pgbench"
+    ${install}/bin/pgbench -h localhost --initialize --scale 50 pgbench
+    while true; do
+
+      ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
+             target_session_attrs=read-write connect_timeout=3" \
+             -c 1 -j 1 -T 300 -P 1 --verbose-errors
+
+      echo "$(date -Is) next try"
+      sleep 1
+       while true; do
+         psql-pgbench-c "vacuum;"
+         sleep 1
+       done 
+    done
+  }
+}
+```
+
+```bash
+{
+  cd ${notes}/bash
+  ./20740-biha_rotate_leader_v2.sh
 }
 ```
 
