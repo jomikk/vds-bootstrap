@@ -3568,6 +3568,7 @@ ss -xlp | grep .s.PGSQL.
 
 #### Biha
 
+```text
 Добрый вечер.
 Кто-то може подсказать рецепт успеха, что надо сделать
 
@@ -3595,6 +3596,12 @@ git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
 git-biha origin/ent-18-2.2.1
 
 пассворд задавали:  echo '*:*:*:biha_replication_user:123456' > ~/.pgpass
+
+недоставало
+echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
+видимо доработка была.
+```
+
 
 ```bash
 {
@@ -3723,6 +3730,9 @@ git-biha origin/ent-18-2.2.1
   {
     echo "Biha, Master, pgbench"
     env-pg ~/issues/20740/master
+    
+    psql-c "CREATE DATABASE pgbench"
+    ${install}/bin/pgbench -h localhost --initialize --scale 50 pgbench
     while true; do
 
       ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
@@ -3746,8 +3756,8 @@ git-biha origin/ent-18-2.2.1
   {
     echo "Biha, Master, pgbench"
     env-pg ~/issues/20740/slave1
+    
     while true; do
-
       ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
              target_session_attrs=read-write connect_timeout=3" \
              -c 25 -j 32 -T 630 -P 1 --verbose-errors
@@ -3768,8 +3778,8 @@ git-biha origin/ent-18-2.2.1
   {
     echo "Biha, Master, pgbench"
     env-pg ~/issues/20740/slave2
+    
     while true; do
-
       ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
              target_session_attrs=read-write connect_timeout=3" \
              -c 25 -j 32 -T 630 -P 1 --verbose-errors

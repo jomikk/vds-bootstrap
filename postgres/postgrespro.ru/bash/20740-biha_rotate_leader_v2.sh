@@ -4,10 +4,10 @@ set -Eeuo pipefail
 # --- Manual test-stand configuration ---------------------------------------
 # Fill these values before running the script.
 
-PGUSER_OPT="postgres"
+PGUSER_OPT="jomikk"
 POSTGRES_DB="postgres"
 BIHA_DB="biha_db"
-PSQL="psql"
+PSQL="/home/jomikk/issues/20740/master/build/install/bin/psql"
 
 DURATION_SECONDS=600
 SLEEP_AFTER_SWITCH_SECONDS=30
@@ -24,17 +24,15 @@ LEADER_SEARCH_NODE_IDS=(1 2 3)
 PROMOTION_NODE_IDS=(1 2 3)
 
 declare -A NODE_HOST=(
-  [1]="ivan-tst-1"
-  [2]="ivan-tst-2"
-  [3]="ivan-tst-3"
-  [4]="ivan-tst-4"
+  [1]="localhost"
+  [2]="localhost"
+  [3]="localhost"
 )
 
 declare -A NODE_PORT=(
   [1]="5432"
-  [2]="5432"
-  [3]="5432"
-  [4]="5432"
+  [2]="54321"
+  [3]="54331"
 )
 
 # --- Script logic -----------------------------------------------------------
