@@ -22,9 +22,6 @@
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/commits" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/git/git.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/git/git.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/initdb.log" beforeDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -639,7 +636,7 @@
       <workItem from="1788413073846" duration="2671000" />
       <workItem from="1788420934815" duration="18591000" />
       <workItem from="1788496579748" duration="41716000" />
-      <workItem from="1788715976629" duration="4443000" />
+      <workItem from="1788715976629" duration="10772000" />
     </task>
     <servers />
   </component>

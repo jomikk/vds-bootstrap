@@ -3603,8 +3603,6 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
 
 ```bash
 {
-  # Master (Leader)
-  # ---------------------------------------------------------------------------
   {
     source ${notes}/bash/func-pg.sh
   }
@@ -3612,23 +3610,21 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     killall postgres
   }
   {
-    echo "Master (Leader)"
+    # ---------------------------------------------------------------------------
+    echo "Node #1 (Start leader)"
     kill-pg 5432
-    env-pg ~/issues/20740/master
+    env-pg ~/issues/20740/node_1
     git-pg origin/20623-ent-18.6
-    # (HEAD, tag: ent-18.4.1-release)
-    # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
+    # patch-pg ${notes}/patch/task/20740-v-fix-v1.patch
     install-pg 5432
  
-    echo "Biha, Master"
-    # git-biha origin/ent-18-2.2.1
+    echo "Biha, Node #1"
     git-biha origin/ent-18
     build-biha
     install-biha
     
     echo '*:*:*:biha_replication_user:123456' > ~/.pgpass
     echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
-    # rm -rf ${data}/*
     
     cd ${install}/bin && (
       ./bihactl cluster init \
@@ -3640,36 +3636,17 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
         --pgdata=${data} 
       echo "RetVal : $?"
     )
-    set-conf2 "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
-    set-conf2 "log_min_messages:debug5"
-    set-conf2 "log_min_error_statement:debug5"
-    set-conf2 "log_statement:'all'"
-    set-conf2 "log_connections:on"
-    set-conf2 "log_disconnections:on"
-    set-conf2 "log_lock_waits:on"
-    set-conf2 "log_lock_failures:on"
-    set-conf2 "wal_compression:on"
-    set-conf2 "log_replication_commands:on"
-    # set-conf2 "ignore_invalid_pages:on"
-    set-conf2 "autovacuum:off"
-    set-conf2 "enable_background_freezer:on"
-    set-conf2 "bgfreezer_log:1"
-    set-conf2 "bgfreezer_pages_per_rel_to_clean:0"
     start-pg
   }
   {
-    # Slave 1
     # ---------------------------------------------------------------------------
-    echo "Slave 1"
+    echo "Node #2"
     kill-pg 54321
-    env-pg ~/issues/20740/slave1
+    env-pg ~/issues/20740/node_2
     git-pg origin/20623-ent-18.6
-    # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
     install-pg 54321
 
-    echo "Biha, Slave 1"
-    # git-biha origin/ent-18-2.2.1
-    # build-biha
+    echo "Biha, Node #2"
     install-biha
     
     cd ${install}/bin && (
@@ -3685,18 +3662,14 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     start-pg
   }
   {
-    # Slave 2
     # ---------------------------------------------------------------------------
-    echo "Slave 2"
+    echo "Node #3"
     kill-pg 54331
-    env-pg ~/issues/20740/slave2
+    env-pg ~/issues/20740/node_3
     git-pg origin/20623-ent-18.6
-    # git-pg 2a1f89e263218857de2d163f08d02ba9c394d58d
     install-pg 54331
 
-    echo "Biha, Slave 2"
-    # git-biha origin/ent-18-2.2.1
-    # build-biha
+    echo "Biha, Node #3"
     install-biha
     
     cd ${install}/bin && (
@@ -3712,20 +3685,17 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     start-pg
   }
 }
-
 ```
 
 
 ```bash
 {
-  # Master (Leader)
-  # ---------------------------------------------------------------------------
   {
     source ${notes}/bash/func-pg.sh
   } 
   {
-    echo "Biha, Master, check"
-    env-pg ~/issues/20740/master
+    echo "Biha, Nodes, check"
+    env-pg ~/issues/20740/node_1
     psql-biha-c "select * from biha.status_v;"
     ss -xlp | grep .s.PGSQL.
   }
@@ -3754,10 +3724,6 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
         -c 1 -j 1 -T 300 -P 1 --verbose-errors
       echo "$(date -Is) next try"
       sleep 1
-#       while true; do
-#         psql-pgbench-c "vacuum;"
-#         sleep 1
-#       done 
     done
   }
 }
@@ -3770,6 +3736,44 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
 }
 ```
 
+#### Test 2
+
+
+```bash
+{
+  # Test 2
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    echo "Biha, Master"
+    env-pg ~/issues/20740/master
+    
+    psql-biha-c "select * from biha.status_v;"
+    psql-c "drop table if exists test cascade; create table test (id int not null) with (fillfactor = 70);"
+    psql-c "checkpoint;"
+
+    echo "Biha, Slave1"
+    env-pg ~/issues/20740/slave1
+        
+    psql-biha-c "select biha.set_leader(2);"
+    # дождитесь, пока назначенный узел изменит своё состояние на LEADER_RO/LEADER_RW или, 
+    # если повышение по какой-то причине не удалось, обратно на FOLLOWER.
+    sleep 15
+    psql-biha-c "select * from biha.status_v;"
+    psql-c "checkpoint;"
+    
+    echo "Biha, Master"
+    env-pg ~/issues/20740/master
+        
+    psql-biha-c "select biha.set_leader(1);"
+    sleep 15
+    psql-biha-c "select * from biha.status_v;"
+    psql-c "truncate test;"
+  }
+}
+```
 
 
 

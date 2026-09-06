@@ -1,0 +1,20 @@
+diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
+index f14386f71eb..22f5b2a907d 100644
+--- a/src/backend/postmaster/bgfreezer.c
++++ b/src/backend/postmaster/bgfreezer.c
+@@ -1544,8 +1544,14 @@ bf_add_skipped_table(Relation rel)
+ 	key.relId = RelationGetRelid(rel);
+ 	key.dbId = MyDatabaseId;
+ 
++#ifdef TRACE_BGFREEZER
++	elog(LOG, "bf_add_skipped_table: befor hash_search, skippedTablesHash = %p", skippedTablesHash);
++#endif
+ 	LWLockAcquire(BgfreezerLock, LW_EXCLUSIVE);
+-
++	BgFreezerShmemInit();
++#ifdef TRACE_BGFREEZER
++		elog(LOG, "bf_add_skipped_table: befor hash_search, BgFreezerShmemInit -> skippedTablesHash = %p", skippedTablesHash);
++#endif
+ 	hash_search(skippedTablesHash, &key, HASH_ENTER, NULL);
+ 
+ 	LWLockRelease(BgfreezerLock);
