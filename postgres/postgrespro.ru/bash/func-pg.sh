@@ -91,6 +91,19 @@ git-biha() {
   goto home
 }
 
+git-vanilla() {
+  # $1 - Switch branches or commits.
+  # $2 - Options of the additional action
+  # -------------------------------------------------------
+  goto repo && (
+    hub1='git@github.com:postgres/postgres.git'
+    hub2='https://github.com/postgres/postgres.git'
+    git-check ${1:-"origin/master"} ${2:-'-crf'}
+    git rev-parse --verify "${1:-"origin/master"}" >/dev/null 2>&1 && mkdir -p ${build}
+  )
+  goto home
+}
+
 build-biha(){
   goto biha_repo && (
     GO=/usr/local/bin/go PG_VERSION=$(${install}/bin/postgres --version | cut -d ' ' -f3) make build

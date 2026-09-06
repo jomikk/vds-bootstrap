@@ -3732,80 +3732,7 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
 }
 ```
 
-
-```bash
-{
-  # Master (Leader)
-  # ---------------------------------------------------------------------------
-  {
-    source ${notes}/bash/func-pg.sh
-  } 
-  {
-    echo "Biha, Master, pgbench"
-    env-pg ~/issues/20740/master
-    
-    psql-c "CREATE DATABASE pgbench"
-    ${install}/bin/pgbench -h localhost --initialize --scale 50 pgbench
-    while true; do
-
-      ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
-             target_session_attrs=read-write connect_timeout=3" \
-             -c 25 -j 32 -T 630 -P 1 --verbose-errors
-
-      echo "$(date -Is) next try"
-      sleep 1
-    done
-  }
-}
-```
-
-```bash
-{
-  # Master (Leader)
-  # ---------------------------------------------------------------------------
-  {
-    source ${notes}/bash/func-pg.sh
-  } 
-  {
-    echo "Biha, Master, pgbench"
-    env-pg ~/issues/20740/slave1
-    
-    while true; do
-      ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
-             target_session_attrs=read-write connect_timeout=3" \
-             -c 25 -j 32 -T 630 -P 1 --verbose-errors
-
-      echo "$(date -Is) next try"
-      sleep 1
-    done
-  }
-}
-```
-```bash
-{
-  # Master (Leader)
-  # ---------------------------------------------------------------------------
-  {
-    source ${notes}/bash/func-pg.sh
-  } 
-  {
-    echo "Biha, Master, pgbench"
-    env-pg ~/issues/20740/slave2
-    
-    while true; do
-      ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
-             target_session_attrs=read-write connect_timeout=3" \
-             -c 25 -j 32 -T 630 -P 1 --verbose-errors
-
-      echo "$(date -Is) next try"
-      sleep 1
-    done
-  }
-}
-```
-
-
-#### Test 2
+#### Test 1 
 
 
 ```bash
@@ -3823,11 +3750,8 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     ${install}/bin/pgbench -h localhost --initialize --scale 50 pgbench
     while true; do
       ${install}/bin/pgbench \
-        -h localhost -p 5432 -d pgbench \
-        -c 1 -j 1 -T 300 \
-        -P 1 --verbose-errors \
-        "target_session_attrs=read-write connect_timeout=3"
-
+        "port=5432 dbname=pgbench target_session_attrs=read-write connect_timeout=3" \
+        -c 1 -j 1 -T 300 -P 1 --verbose-errors
       echo "$(date -Is) next try"
       sleep 1
 #       while true; do

@@ -1581,6 +1581,40 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
 
 ## Git internals
 
+
+```bash
+{  
+  # ent
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+    git-pg origin/ent-master
+  }
+}
+```
+
+```bash
+{  
+  # ent
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+    git-vanilla origin/master
+  }
+}
+```
+
+
+
+
 ```bash
 echo "my pub key 123456789-123456789" | git hash-object --stdin -w
 # 5c5aac4677e78c8ef1c1630ad99c241753e17c70
@@ -1681,8 +1715,6 @@ git cat-file --batch-check='%(objectname) %(objecttype)' < ~/merge-objects > ~/m
 
 wc -l ~/merge-objects
 # 2366222 /home/jomikk/merge-objects
-
-wc -l ~/merge-objects-names
 
 {
   echo "All: $(wc -l < ~/merge-objects-names)"
