@@ -644,6 +644,18 @@ set-conf() {
   [[ ${action} > 1 ]] && get-guc ${input}
 }
 
+set-conf2() {
+  input="${1:-"error:off"}"
+  IFS=':' read -r guc value <<< ${input}
+  echo "Try set guc : ${guc} with value : ${value}"
+  if [[ "$(sed -n "/^#\?${guc}/{=;p}" ${conf})" == "" ]]
+  then
+    echo "${guc} = ${value}" >> ${conf}
+  else
+    sed -i "s/^#\?${guc} = .*$/${guc} = ${value}/" ${conf}
+  fi
+}
+
 log-pg(){
   tokens=(
     'background freezer'

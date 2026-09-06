@@ -998,7 +998,7 @@ src/backend/postmaster/bgfreezer.c
     echo "
       insert into test (value)
       select (10000 * random())::int
-        from generate_series(1, 5000000) as g;"
+        from generate_series(1, 500000) as g;"
   }
   sql_update() {
     echo "
@@ -1111,27 +1111,24 @@ src/backend/postmaster/bgfreezer.c
       -p ${master} \
       -d postgres \
       -n \
-      -c 12 \
-      -j 4 \
+      -c 1 \
+      -j 1 \
       -T 84600 \
       --max-tries=5 \
       -f <(echo "$(sql_insert)") \
       -f <(echo "$(sql_update)") &
     echo "$!" > /tmp/pgbench.pid
-    #  (
-    #    sleep 700
-    #    ${install}/bin/pgbench \
-    #      -p ${master} \
-    #      -d postgres \
-    #      -n \
-    #      -c 12 \
-    #      -j 4 \
-    #      -T 600 \
-    #      --max-tries=5 \
-    #      -f <(echo "$(sql_insert)") \
-    #      -f <(echo "$(sql_update)") &
-    #    echo "$!" > /tmp/pgbench2.pid
-    #  ) &
+    # ${install}/bin/pgbench \
+    #   -p ${master} \
+    #   -d postgres \
+    #   -n \
+    #   -c 12 \
+    #   -j 4 \
+    #   -T 84600 \
+    #   --max-tries=5 \
+    #   -f <(echo "$(sql_insert)") \
+    #   -f <(echo "$(sql_update)") &
+    # echo "$!" > /tmp/pgbench.pid
   }
   {
     echo "Slave #1, Count and Truncate."
@@ -1156,7 +1153,7 @@ src/backend/postmaster/bgfreezer.c
       fi
       count=$(psql-tAq ${master} "select count(*) from test;" | tr -d ' ')
       echo "$(date +'%Y-%m-%d %H:%M:%S.%3N'), count test : ${count}" 
-      [ ${count} -gt 30000000 ] && (
+      [ ${count} -gt 3000000 ] && (
         # psql-c ${master} "set lock_timeout = '60s';truncate test;" && echo "truncate table test;" || echo "$(date -Is) truncate failed"
         # v1
         psql-c ${master} "select pg_backend_pid(); select oid, relfilenode from pg_class where relname = 'test'; truncate test;" \
@@ -3643,6 +3640,21 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
         --pgdata=${data} 
       echo "RetVal : $?"
     )
+    set-conf2 "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
+    set-conf2 "log_min_messages:debug5"
+    set-conf2 "log_min_error_statement:debug5"
+    set-conf2 "log_statement:'all'"
+    set-conf2 "log_connections:on"
+    set-conf2 "log_disconnections:on"
+    set-conf2 "log_lock_waits:on"
+    set-conf2 "log_lock_failures:on"
+    set-conf2 "wal_compression:on"
+    set-conf2 "log_replication_commands:on"
+    # set-conf2 "ignore_invalid_pages:on"
+    set-conf2 "autovacuum:off"
+    set-conf2 "enable_background_freezer:on"
+    set-conf2 "bgfreezer_log:1"
+    set-conf2 "bgfreezer_pages_per_rel_to_clean:0"
     start-pg
   }
   {
@@ -3807,20 +3819,21 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     echo "Biha, Master, pgbench"
     env-pg ~/issues/20740/master
     
-    psql-c "CREATE DATABASE pgbench"
+    psql-c "create database pgbench"
     ${install}/bin/pgbench -h localhost --initialize --scale 50 pgbench
     while true; do
-
-      ${install}/bin/pgbench "host=localhost port=5432 user=jomikk dbname=pgbench \
-             target_session_attrs=read-write connect_timeout=3" \
-             -c 1 -j 1 -T 300 -P 1 --verbose-errors
+      ${install}/bin/pgbench \
+        -h localhost -p 5432 -d pgbench \
+        -c 1 -j 1 -T 300 \
+        -P 1 --verbose-errors \
+        "target_session_attrs=read-write connect_timeout=3"
 
       echo "$(date -Is) next try"
       sleep 1
-       while true; do
-         psql-pgbench-c "vacuum;"
-         sleep 1
-       done 
+#       while true; do
+#         psql-pgbench-c "vacuum;"
+#         sleep 1
+#       done 
     done
   }
 }
