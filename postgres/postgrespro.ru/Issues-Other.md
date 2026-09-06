@@ -3741,22 +3741,22 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
 
 ```bash
 {
-  # Test 2
-  # ---------------------------------------------------------------------------
   {
     source ${notes}/bash/func-pg.sh
   } 
   {
-    echo "Biha, Master"
-    env-pg ~/issues/20740/master
+    # ---------------------------------------------------------------------------
+    echo "Biha, Node #1"
+    env-pg ~/issues/20740/node_1
     
     psql-biha-c "select * from biha.status_v;"
     psql-c "drop table if exists test cascade; create table test (id int not null) with (fillfactor = 70);"
     psql-c "checkpoint;"
-
-    echo "Biha, Slave1"
-    env-pg ~/issues/20740/slave1
-        
+    
+    # ---------------------------------------------------------------------------
+    echo "Biha, Node #2"
+    env-pg ~/issues/20740/node_2
+      
     psql-biha-c "select biha.set_leader(2);"
     # дождитесь, пока назначенный узел изменит своё состояние на LEADER_RO/LEADER_RW или, 
     # если повышение по какой-то причине не удалось, обратно на FOLLOWER.
@@ -3764,9 +3764,10 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     psql-biha-c "select * from biha.status_v;"
     psql-c "checkpoint;"
     
-    echo "Biha, Master"
-    env-pg ~/issues/20740/master
-        
+    # ---------------------------------------------------------------------------
+    echo "Biha, Node #1"
+    env-pg ~/issues/20740/node_1
+    
     psql-biha-c "select biha.set_leader(1);"
     sleep 15
     psql-biha-c "select * from biha.status_v;"
