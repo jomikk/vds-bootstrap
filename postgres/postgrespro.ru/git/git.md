@@ -1619,15 +1619,19 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
   }
   cd ${home}
 }
+# 64K     .git/hooks/
+# 1.9M    .git/info/
+# 7.1M    .git/logs/
+# 22G     .git/objects/
+# 4.0K    .git/refs/
+
+# All: 2442668
+# blob:  765649
+# tree:  1429623
+# commit: 247369
+# tag:   27
 ```
 
-```bash
-{
-  f1="~/git-objects"
-  :> ${f1}
-}
-
-```
 
 ```bash
 {  
@@ -1666,6 +1670,18 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
   }
   cd ${home}
 }
+# 64K     .git/hooks/
+# 4.0K    .git/info/
+# 12K     .git/logs/
+# 10G     .git/objects/
+# 8.0K    .git/refs/
+
+# All: 1149521
+# blob:  397104
+# tree:  647858
+# commit: 104559
+# tag:   0
+
 ```
 
 
