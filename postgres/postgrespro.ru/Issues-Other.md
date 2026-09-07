@@ -3614,9 +3614,13 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     echo "Node #1 (Start leader)"
     kill-pg 5432
     env-pg ~/issues/20740/node_1
-    git-pg origin/20623-ent-18.6
+    ## git-pg origin/20623-ent-18.6
+    git-pg origin/20740-ent-17
+    # git-pg origin/20740-ent-18
+    # git-pg origin/ent-19
+    # git-pg origin/ent-maser 
     # patch-pg ${notes}/patch/task/20740-v-fix-v1.patch
-    patch-pg ${notes}/patch/task/20740-v-fix-v4.patch
+    # patch-pg ${notes}/patch/task/20740-v-fix-v4.patch
     install-pg 5432
     # Use valgrind :
     # install-valgrind 5432
@@ -3649,7 +3653,11 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     echo "Node #2"
     kill-pg 54321
     env-pg ~/issues/20740/node_2
-    git-pg origin/20623-ent-18.6
+    ## git-pg origin/20623-ent-18.6
+    git-pg origin/20740-ent-17
+    # git-pg origin/20740-ent-18
+    # git-pg origin/ent-19
+    # git-pg origin/ent-maser 
     install-pg 54321
 
     echo "Biha, Node #2"
@@ -3672,7 +3680,11 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     echo "Node #3"
     kill-pg 54331
     env-pg ~/issues/20740/node_3
-    git-pg origin/20623-ent-18.6
+    ## git-pg origin/20623-ent-18.6
+    git-pg origin/20740-ent-17
+    # git-pg origin/20740-ent-18
+    # git-pg origin/ent-19
+    # git-pg origin/ent-maser 
     install-pg 54331
 
     echo "Biha, Node #3"
