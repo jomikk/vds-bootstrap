@@ -1,0 +1,52 @@
+diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
+index f14386f71eb..618a728cdd8 100644
+--- a/src/backend/postmaster/bgfreezer.c
++++ b/src/backend/postmaster/bgfreezer.c
+@@ -1544,8 +1544,12 @@ bf_add_skipped_table(Relation rel)
+ 	key.relId = RelationGetRelid(rel);
+ 	key.dbId = MyDatabaseId;
+ 
++#ifdef TRACE_BGFREEZER
++	elog(LOG, "bf_add_skipped_table: befor hash_search, skippedTablesHash = %p", skippedTablesHash);
++#endif
+ 	LWLockAcquire(BgfreezerLock, LW_EXCLUSIVE);
+-
++	//skippedTablesHash = NULL;
++	//BgFreezerShmemInit();
+ 	hash_search(skippedTablesHash, &key, HASH_ENTER, NULL);
+ 
+ 	LWLockRelease(BgfreezerLock);
+diff --git a/src/backend/postmaster/postmaster.c b/src/backend/postmaster/postmaster.c
+index b257759c740..e52f9b9dde4 100644
+--- a/src/backend/postmaster/postmaster.c
++++ b/src/backend/postmaster/postmaster.c
+@@ -1471,7 +1471,7 @@ PostmasterMain(int argc, char *argv[])
+ 	 * Initialize cpumeter (registers on_proc_exit callback).
+ 	 */
+ 	cpumeter_init();
+-
++	elog(LOG, "PostmasterMain : 1474, biha_loaded = %d", (int)biha_loaded());
+ 	if (!biha_loaded())
+ 	{
+ 		/* Start bgwriter and checkpointer so they can help with recovery */
+diff --git a/src/backend/storage/ipc/ipci.c b/src/backend/storage/ipc/ipci.c
+index ae74c36fa47..50c0d37f423 100644
+--- a/src/backend/storage/ipc/ipci.c
++++ b/src/backend/storage/ipc/ipci.c
+@@ -278,6 +278,7 @@ CreateSharedMemoryAndSemaphores(void)
+ static void
+ CreateOrAttachShmemStructs(void)
+ {
++	elog(LOG, "src/backend/storage/ipc/ipci.c : CreateOrAttachShmemStructs");
+ 	/*
+ 	 * Now initialize LWLocks, which do shared memory allocation and are
+ 	 * needed for InitShmemIndex.
+@@ -360,6 +361,8 @@ CreateOrAttachShmemStructs(void)
+ 	InjectionPointShmemInit();
+ 	AioShmemInit();
+ 	EncryptionShmemInit();
++	if (enable_background_freezer_worker)
++		BgFreezerShmemInit();
+ }
+ 
+ /*

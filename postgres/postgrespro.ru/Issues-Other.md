@@ -3616,7 +3616,7 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     env-pg ~/issues/20740/node_1
     git-pg origin/20623-ent-18.6
     # patch-pg ${notes}/patch/task/20740-v-fix-v1.patch
-    patch-pg ${notes}/patch/task/20740-v-fix-v2.patch
+    patch-pg ${notes}/patch/task/20740-v-fix-v4.patch
     install-pg 5432
     # Use valgrind :
     # install-valgrind 5432
@@ -3710,7 +3710,6 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
 
 #### Test 1 
 
-
 ```bash
 {
   # Master (Leader)
@@ -3742,8 +3741,8 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
 }
 ```
 
-#### Test 2
 
+#### Test 2
 
 ```bash
 {
@@ -3802,7 +3801,7 @@ ss -xlp | grep .s.PGSQL.
 ```
 
 
-
+## PGPRO-
 
 
 

@@ -1,16 +1,8 @@
 diff --git a/src/backend/postmaster/bgfreezer.c b/src/backend/postmaster/bgfreezer.c
-index f14386f71eb..bc611d61dfc 100644
+index f14386f71eb..618a728cdd8 100644
 --- a/src/backend/postmaster/bgfreezer.c
 +++ b/src/backend/postmaster/bgfreezer.c
-@@ -439,6 +439,7 @@ retry2:
- 
- 	/* Now that we have a long-lived socket, tell fd.c about it. */
- 	ReserveExternalFD();
-+	BgFreezerShmemInit();
- 
- 	return;
- 
-@@ -1544,8 +1545,12 @@ bf_add_skipped_table(Relation rel)
+@@ -1544,8 +1544,12 @@ bf_add_skipped_table(Relation rel)
  	key.relId = RelationGetRelid(rel);
  	key.dbId = MyDatabaseId;
  
@@ -25,15 +17,16 @@ index f14386f71eb..bc611d61dfc 100644
  
  	LWLockRelease(BgfreezerLock);
 diff --git a/src/backend/postmaster/postmaster.c b/src/backend/postmaster/postmaster.c
-index b257759c740..d4b57bd97b8 100644
+index b257759c740..b291a30f4b8 100644
 --- a/src/backend/postmaster/postmaster.c
 +++ b/src/backend/postmaster/postmaster.c
-@@ -1399,7 +1399,7 @@ PostmasterMain(int argc, char *argv[])
- 	if (enable_background_freezer_worker)
- 	{
- 		BgFreezerInit();
--		BgFreezerShmemInit();
-+		//BgFreezerShmemInit();
- 	}
- 
- 	/*
+@@ -1479,7 +1479,8 @@ PostmasterMain(int argc, char *argv[])
+ 			CheckpointerPMChild = StartChildProcess(B_CHECKPOINTER);
+ 		if (BgWriterPMChild == NULL)
+ 			BgWriterPMChild = StartChildProcess(B_BG_WRITER);
+-
++		if (enable_background_freezer_worker)
++			BgFreezerShmemInit();
+ 		/*
+ 		 * We're ready to rock and roll...
+ 		 */
