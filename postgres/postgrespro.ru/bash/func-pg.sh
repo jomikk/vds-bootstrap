@@ -409,6 +409,7 @@ start-valgrind(){
   export SRC=${repo}
   export BIN=${install}/bin
   goto install && ./bin/pg_ctl start -D ${data} -l ${log} -p ${valgrind}
+  # goto install && ./bin/pg_ctl start -D ${data} -l ${log} -p valgrind
   goto home
 }
 

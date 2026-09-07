@@ -3616,8 +3616,11 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     env-pg ~/issues/20740/node_1
     git-pg origin/20623-ent-18.6
     # patch-pg ${notes}/patch/task/20740-v-fix-v1.patch
+    patch-pg ${notes}/patch/task/20740-v-fix-v2.patch
     install-pg 5432
- 
+    # Use valgrind :
+    # install-valgrind 5432
+
     echo "Biha, Node #1"
     git-biha origin/ent-18
     build-biha
@@ -3637,6 +3640,9 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
       echo "RetVal : $?"
     )
     start-pg
+    # Use valgrind :
+    # export valgrind=${notes}/bash/pg_valgrind[dot-ci-from-repo].sh
+    # start-valgrind
   }
   {
     # ---------------------------------------------------------------------------
@@ -3760,7 +3766,7 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     psql-biha-c "select biha.set_leader(2);"
     # дождитесь, пока назначенный узел изменит своё состояние на LEADER_RO/LEADER_RW или, 
     # если повышение по какой-то причине не удалось, обратно на FOLLOWER.
-    sleep 15
+    sleep 25
     psql-biha-c "select * from biha.status_v;"
     psql-c "checkpoint;"
     
@@ -3769,65 +3775,27 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     env-pg ~/issues/20740/node_1
     
     psql-biha-c "select biha.set_leader(1);"
-    sleep 15
+    sleep 25
     psql-biha-c "select * from biha.status_v;"
     psql-c "truncate test;"
+    
+    log-pg
+  }
+}
+```
+```bash
+# Вариант получения корки через Valgrind
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+     env-pg ~/issues/20740/node_1
+     gdb ${install}/bin/postgres ${data}/vgcore.110035
   }
 }
 ```
 
-
-
-
-```bash
-echo "PGPRO-20270"
-
-source ${notes}/bash/func-pg.sh
-{
-  export repo=~/issue/20270/master;
-  
-  env-pg ${repo}
-  ${notes}/case-by-qa/autovacuum-test/run_setup.sh
-}
-```
-
-```bash
-echo "PGPRO-20270"
-
-source ${notes}/bash/func-pg.sh
-{
-  export repo=~/issue/20270/slave1;
-  
-  env-pg ${repo}
-  ${notes}/case-by-qa/autovacuum-test/run_pgbench.sh
-}
-```
-
-```bash
-echo "PGPRO-20270"
-
-source ${notes}/bash/func-pg.sh
-
-{
-  export repo=~/issue/20270/master;
-}
-env-pg ${repo}
-psql-c "select count(*) from xpress.msgarchivestore;"
-
-```
-
-
-```bash
-echo "PGPRO-20270"
-
-source ${notes}/bash/func-pg.sh
-{
-  export repo=~/issue/20270/slave2;
-  
-  env-pg ${repo}
-  ${notes}/case-by-qa/autovacuum-test/run_truncate.sh
-}
-```
 
 ```bash
 ss -xlp | grep .s.PGSQL.
