@@ -3615,10 +3615,10 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     kill-pg 5432
     env-pg ~/issues/20740/node_1
     ## git-pg origin/20623-ent-18.6
-    git-pg origin/20740-ent-17
-    # git-pg origin/20740-ent-18
-    # git-pg origin/ent-19
-    # git-pg origin/ent-maser 
+    # git-pg origin/20740-ent-17 Ok
+    # git-pg origin/20740-ent-18 Ok
+    # git-pg origin/ent-19 Ok
+    git-pg origin/ent-master
     # patch-pg ${notes}/patch/task/20740-v-fix-v1.patch
     # patch-pg ${notes}/patch/task/20740-v-fix-v4.patch
     install-pg 5432
@@ -3654,10 +3654,10 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     kill-pg 54321
     env-pg ~/issues/20740/node_2
     ## git-pg origin/20623-ent-18.6
-    git-pg origin/20740-ent-17
+    # git-pg origin/20740-ent-17
     # git-pg origin/20740-ent-18
     # git-pg origin/ent-19
-    # git-pg origin/ent-maser 
+    git-pg origin/ent-master 
     install-pg 54321
 
     echo "Biha, Node #2"
@@ -3681,10 +3681,10 @@ echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
     kill-pg 54331
     env-pg ~/issues/20740/node_3
     ## git-pg origin/20623-ent-18.6
-    git-pg origin/20740-ent-17
+    # git-pg origin/20740-ent-17
     # git-pg origin/20740-ent-18
     # git-pg origin/ent-19
-    # git-pg origin/ent-maser 
+    git-pg origin/ent-master
     install-pg 54331
 
     echo "Biha, Node #3"

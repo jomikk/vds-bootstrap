@@ -1685,6 +1685,18 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
 ```
 
 
+Автоматическое создание локальных веток для всех удалённых (без переключения)
+for branch in $(git ls-remote --heads origin | awk '{print $2}' | sed 's#refs/heads/##'); do
+git branch --track "$branch" "origin/$branch" 2>/dev/null || true
+done
+
+Что делает этот скрипт:
+
+Получает список веток с сервера
+
+Для каждой ветки создаёт локальную ветку с тем же именем, настроенную на отслеживание origin/ветка
+
+Если ветка уже существует, команда игнорируется (2>/dev/null || true)
 
 
 ```bash
