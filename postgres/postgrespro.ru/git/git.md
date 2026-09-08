@@ -1595,27 +1595,19 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
     git-pg origin/ent-master
   }
   {
-    cd ${repo}
-    [ -d .git/objects/pack ] && (
-      tmp=$(mktemp -d /tmp/objects.XXXXXX)
-      echo "tmp : ${tmp}"
-      mv .git/objects/pack/*.pack ${tmp}
-      mv .git/objects/pack/*.idx ${tmp}
-      ls -l ${tmp}
-      cat ${tmp}/*.pack | git unpack-objects
-      du -sh .git/*/
-      f1=~/git-objects
-      f2=~/git-objects-names
-      find .git/objects -type f | sed 's#.git/objects/\(..\)/\([^/]*\)#\1\2#' | grep -E '^[0-9a-f]{40}$' > ${f1}
-      git cat-file --batch-check='%(objectname) %(objecttype)' < ${f1} > ${f2}
-      {
-        echo "All: $(wc -l < ${f2})"
-        echo "blob:  $(grep -c "blob$" ${f2})"
-        echo "tree:  $(grep -c "tree$" ${f2})"
-        echo "commit: $(grep -c "commit$" ${f2})"
-        echo "tag:   $(grep -c "tag$" ${f2})"
-      }
-    )
+    git-unpack
+    
+    f1=~/git-objects
+    f2=~/git-objects-names
+    find ${repo}/.git/objects -type f | sed 's#.git/objects/\(..\)/\([^/]*\)#\1\2#' | grep -E '^[0-9a-f]{40}$' > ${f1}
+    git cat-file --batch-check='%(objectname) %(objecttype)' < ${f1} > ${f2}
+    {
+      echo "All: $(wc -l < ${f2})"
+      echo "blob:  $(grep -c "blob$" ${f2})"
+      echo "tree:  $(grep -c "tree$" ${f2})"
+      echo "commit: $(grep -c "commit$" ${f2})"
+      echo "tag:   $(grep -c "tag$" ${f2})"
+    }
   }
   cd ${home}
 }
@@ -1646,27 +1638,19 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
     git-vanilla origin/master
   }
   {
-    cd ${repo}
-    [ -d .git/objects/pack ] && (
-      tmp=$(mktemp -d /tmp/objects.XXXXXX)
-      echo "tmp : ${tmp}"
-      mv .git/objects/pack/*.pack ${tmp}
-      mv .git/objects/pack/*.idx ${tmp}
-      ls -l ${tmp}
-      cat ${tmp}/*.pack | git unpack-objects
-      du -sh .git/*/
-      f1=~/git-objects
-      f2=~/git-objects-names
-      find .git/objects -type f | sed 's#.git/objects/\(..\)/\([^/]*\)#\1\2#' | grep -E '^[0-9a-f]{40}$' > ${f1}
-      git cat-file --batch-check='%(objectname) %(objecttype)' < ${f1} > ${f2}
-      {
-        echo "All: $(wc -l < ${f2})"
-        echo "blob:  $(grep -c "blob$" ${f2})"
-        echo "tree:  $(grep -c "tree$" ${f2})"
-        echo "commit: $(grep -c "commit$" ${f2})"
-        echo "tag:   $(grep -c "tag$" ${f2})"
-      }
-    )
+    git-unpack
+  
+    f1=~/git-objects
+    f2=~/git-objects-names
+    find .git/objects -type f | sed 's#.git/objects/\(..\)/\([^/]*\)#\1\2#' | grep -E '^[0-9a-f]{40}$' > ${f1}
+    git cat-file --batch-check='%(objectname) %(objecttype)' < ${f1} > ${f2}
+    {
+      echo "All: $(wc -l < ${f2})"
+      echo "blob:  $(grep -c "blob$" ${f2})"
+      echo "tree:  $(grep -c "tree$" ${f2})"
+      echo "commit: $(grep -c "commit$" ${f2})"
+      echo "tag:   $(grep -c "tag$" ${f2})"
+    }
   }
   cd ${home}
 }
@@ -1904,7 +1888,22 @@ wc -l ~/merge-objects
 ```
 
 
+```bash
+BLOB_HASH="7053a4efb2e9677920342ae1ebf895bb36b4be4e"
 
+git rev-list --all | while read commit; do
+    # Получить хеш дерева для этого коммита
+    tree_hash=$(git rev-parse ${commit}^{tree} 2>/dev/null)
+    if [ -n "$tree_hash" ]; then
+        # Искать blob в дереве (рекурсивно)
+        if git ls-tree -r $tree_hash | grep -q $BLOB_HASH; then
+            echo "Found in commit: $commit"
+            # Показать путь, по которому встречается blob
+            git ls-tree -r $tree_hash | grep $BLOB_HASH
+        fi
+    fi
+done
+```
 
 
 

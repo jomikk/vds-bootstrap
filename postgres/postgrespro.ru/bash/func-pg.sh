@@ -104,6 +104,21 @@ git-vanilla() {
   goto home
 }
 
+git-unpack() {
+  goto repo && (
+    [ -d .git/objects/pack ] && (
+        tmp=$(mktemp -d /tmp/objects.XXXXXX)
+        echo "tmp : ${tmp}"
+        mv .git/objects/pack/*.pack ${tmp}
+        mv .git/objects/pack/*.idx ${tmp}
+        ls -l ${tmp}
+        cat ${tmp}/*.pack | git unpack-objects
+        du -sh .git/*/
+    )
+  )
+  goto home
+}
+
 build-biha(){
   goto biha_repo && (
     GO=/usr/local/bin/go PG_VERSION=$(${install}/bin/postgres --version | cut -d ' ' -f3) make build
