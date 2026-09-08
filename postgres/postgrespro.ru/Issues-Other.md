@@ -3813,6 +3813,43 @@ ss -xlp | grep .s.PGSQL.
 ```
 
 
+```bash
+# https://jira.postgrespro.ru/browse/PGPRO-20749
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    echo "Ent ... "
+    kill-pg 5432
+    env-pg ~/issues/20740/ent
+    # git-pg origin/20740-ent-17
+    git-pg 87e5272014efbdf3bc923389bc852fd6212f4021
+    # patch-pg ${notes}/patch/task/20740-v-fix-v1.patch
+    # patch-pg ${notes}/patch/task/20740-v-fix-v4.patch
+    install-pg 5432
+    init-pg
+    start-pg
+  }
+}
+```
+
+
+```sql
+CREATE TABLE t(id int);
+select * from pg_backend_pid();
+
+-- kill -9 69464
+
+
+DROP TABLE t;
+select * from pg_backend_pid();
+```
+
+
 ## PGPRO-
 
 

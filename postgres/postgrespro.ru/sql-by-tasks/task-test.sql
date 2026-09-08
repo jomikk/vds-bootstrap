@@ -3583,3 +3583,16 @@ DO $$
 
 
 select * from biha.status_v;
+
+
+CREATE TABLE t(id int);
+select * from pg_backend_pid();
+
+kill -9 69464
+
+
+DROP TABLE t;
+select * from pg_backend_pid();
+
+
+

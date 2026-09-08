@@ -1694,11 +1694,9 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
   {
     # echo "ent ... "
     # env-pg ~/sandbox/merge/ent
-    # git-pg origin/ent-master 
     
     echo "vanilla ... "
     env-pg ~/sandbox/merge/vanilla
-    git-pg origin/master
   }
   {
     # Фактически клонируем ветки удаленного репозитория в локальные метки удалённых веток (origin/* в refs/remotes/origin/)
@@ -1722,13 +1720,11 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
     source ${notes}/bash/func-pg.sh
   }
   {
-    echo "ent ... "
-    env-pg ~/sandbox/merge/ent
-    git-pg origin/ent-master 
+    # echo "ent ... "
+    # env-pg ~/sandbox/merge/ent
     
-    # echo "vanilla ... "
-    # env-pg ~/sandbox/merge/vanilla
-    # git-pg origin/master
+    echo "vanilla ... "
+    env-pg ~/sandbox/merge/vanilla
   }
   {
     cd ${repo}
@@ -1747,6 +1743,36 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
 # ent
 # 51675 .git/packed-refs
 # 51675 .git/packed-refs
+```
+
+```bash
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "vanilla ... "
+    env-pg ~/sandbox/merge/vanilla
+  }
+  {
+    cd ${repo}
+  }
+}
+```
+
+```bash
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+  }
+  {
+    cd ${repo}
+  }
+}
 ```
 
 ```bash
