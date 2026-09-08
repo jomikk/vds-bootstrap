@@ -1743,6 +1743,7 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
   {
     cd ${repo}
   }
+
 }
 ```
 
@@ -1757,7 +1758,55 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
   }
   {
     cd ${repo}
+    echo "--- [page 1] ---"
+    grep '20740' .git/packed-refs
+      # 981c11fa1edbeab0892df0721a60d8b1863b766d refs/remotes/origin/20740-ent-17
+      # 51f7c264c6913b7271f97e66597c0521ba5e9d64 refs/remotes/origin/20740-ent-18
+    echo "--- [page 2] ---"
+    git cat-file -p 981c11fa1edbeab0892df0721a60d8b1863b766d
+      # tree aa8553b84a9d2b8c1e249b0f389623e27688ff8c
+      # parent 87e5272014efbdf3bc923389bc852fd6212f4021
+      # author Koval Dmitry <d.koval@postgrespro.ru> 1788780452 +0300
+      # ...
+    echo "--- [page 3] ---"
+    git cat-file -p aa8553b84a9d2b8c1e249b0f389623e27688ff8c
+    git cat-file -p 87e5272014efbdf3bc923389bc852fd6212f4021
+      # 100644 blob 7053a4efb2e9677920342ae1ebf895bb36b4be4e    .abi-compliance-history
+      # 040000 tree 2cb36a571dd746d41ff0f2d7f4cdce76fa3aa6b9    .ci
+      # 100644 blob 9018ad1e484622284047e150137512667aeb856b    .cirrus.star
+      # 100644 blob c0eb3afe78f4ae50ba26ae2774e36e4a6fc3ad28    .cirrus.tasks.yml
+      # 100644 blob f270f61241f81d5ef4fe39145e09bdf6aa505efe    .cirrus.yml
+      # 100644 blob ab6208b6983a5c58557c89076a30e396fb2800d0    .dir-locals.el
+      # 100644 blob 2d3f81fb89e7f4e52a6317d62d02f26473272363    .dockerignore
+      # 100644 blob d69a3d1dc4e0a4df6623348f92c81bdd93917dec    .editorconfig
+      # 100644 blob f7fa2b8a3e7f850cbdde707e5acffbcdc6782e8c    .git-blame-ignore-revs
+      # 100644 blob f300229d1459b68947b0566abb2efe7594808f00    .gitattributes
+      # 100644 blob c7cf9d8a5ebb6fd1234ae3277aa86935fd253d2d    .gitignore
+      # 100644 blob 340f53b6edc884159f4bf71537a4d583f2508cd3    COPYRIGHT
+      # 100644 blob 64beda10dce91656b06004b887f614aae175379c    COPYRIGHT.ru
+      # 100644 blob bbb3cd2d513799cea05e421487318bff505d45b2    Dockerfile
+      # 100644 blob 880210c5e305930492560b8983d3c78fda43f4fb    GNUmakefile.in
+      # 100644 blob b87be55abf4fb188fa15fa725fb57a66fb150cfd    HISTORY
+      # 100644 blob 7c53ef6518413faace6e65437b87f12a10496bca    Makefile
+      # 100644 blob 834ddb85c71b3d28f8df9cba89524c119b841ebd    README.md
+      # 100644 blob d05f8f9e3a80a38218f4e16e3dfe11037a34d0f9    aclocal.m4
+      # 040000 tree 3af2fabc42c293a9d2807f9c0f2f381cb33f923f    config
+      # 100755 blob 5d1142e08d47198d41af09365ba7181a8cf4e17f    configure
+      # 100644 blob 75ed5525f2b31dde3f20a12423bf4ab602cb4d3f    configure.ac
+      # 040000 tree 45133123820834e31623a5c5ca099aa92a4d6a7f    contrib
+      # 040000 tree 1d55af4f149c1fad9c10e4e5e0fdfc74121f8968    doc
+      # 100644 blob 1e787b4b5bf51a9fa3d77c198746af0396e9fbc4    meson.build
+      # 100644 blob a16a304191cdcc3b145c3b713aa6579405278bb4    meson_options.txt
+      # 040000 tree 5df82faa5967328f58f9a91492cfba965e2074e6    src
+      # tree a9cded780846c84105ff99beb846a84c37ba3456
+      # parent 2c9f7e7dfb3bce089082f360ee2cf8777e5a9672
+      # parent b1c102306f2e550d439b69b25ede634b791ba84b
+      # author Marina Polyakova <m.polyakova@postgrespro.ru> 1788453123 +0300
+    echo "--- [page 4] ---"
+    git cat-file -p a9cded780846c84105ff99beb846a84c37ba3456
+    
   }
+  cd ${home}
 }
 ```
 
