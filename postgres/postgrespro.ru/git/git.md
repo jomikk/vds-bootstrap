@@ -1584,7 +1584,7 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
 
 ```bash
 {  
-  # ent
+  # Ent : *.pack -> .git/objects/*
   # ---------------------------------------------------------------------------
   {
     source ${notes}/bash/func-pg.sh
@@ -1627,7 +1627,7 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
 
 ```bash
 {  
-  # vanilla
+  # Vanilla
   # ---------------------------------------------------------------------------
   {
     source ${notes}/bash/func-pg.sh
@@ -1670,6 +1670,41 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
 
 ```bash
 {  
+  # ent : Автоматическое загрузка всех веток и тегов.
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+    
+    # echo "vanilla ... "
+    # env-pg ~/sandbox/merge/vanilla
+  }
+  {
+    cd ${repo}
+    wc -l .git/packed-refs
+    git fetch --force origin
+    git fetch --tags --force origin
+      # Когда тегов или веток становится много, 
+      # Git в целях производительности объединяет их в один текстовый файл. 
+      # Вместо сотен мелких файлов в .git/refs/tags/ он создает один файл.
+    wc -l .git/packed-refs
+  }
+
+  # vanilla
+  # 771 .git/packed-refs
+  # 771 .git/packed-refs
+  # 
+  # ent
+  # 51675 .git/packed-refs
+  # 51675 .git/packed-refs
+}
+```
+
+```bash
+{  
   # ent : Автоматическое создание локальных веток для всех удалённых (без переключения)
   # ---------------------------------------------------------------------------
   {
@@ -1694,39 +1729,6 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
     done
   }
 }
-```
-
-```bash
-{  
-  # ent : Автоматическое загрузка всех тегов.
-  # ---------------------------------------------------------------------------
-  {
-    source ${notes}/bash/func-pg.sh
-  }
-  {
-    # echo "ent ... "
-    # env-pg ~/sandbox/merge/ent
-    
-    echo "vanilla ... "
-    env-pg ~/sandbox/merge/vanilla
-  }
-  {
-    cd ${repo}
-    wc -l .git/packed-refs
-    git fetch --tags --force origin
-    # Когда тегов становится много, 
-    # Git в целях производительности объединяет их в один текстовый файл. 
-    # Вместо сотен мелких файлов в .git/refs/tags/ он создает один файл.
-    wc -l .git/packed-refs
-  }
-}
-# vanilla
-# 771 .git/packed-refs
-# 771 .git/packed-refs
-# 
-# ent
-# 51675 .git/packed-refs
-# 51675 .git/packed-refs
 ```
 
 ```bash
