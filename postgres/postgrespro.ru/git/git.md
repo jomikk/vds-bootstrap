@@ -479,21 +479,63 @@ done
 
 
 ```bash
-source ${notes}/bash/func-pg.sh
-
 {
-  export repo=~/merge;
-  export branch=origin/ent-master;
+  # Поместим в БД историю master и ent-master 
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    kill-pg
+    env-pg ~/sandbox/merge/compare
+    git-pg origin/ent-master
+    install-pg
+    init-pg
+    start-pg
+    time { 
+      psql-c "
+        create table commits (
+          commit_branch text not null,
+          commit_hash text not null,
+          commit_date timestamp with time zone,
+          commit_author text,
+          commit_info text,
+          patch text,
+          hash text
+        );
+        create index idx_commit_branch on commits (commit_branch);
+        create index idx_commit_date on commits (commit_date);
+        create index idx_patch on commits (patch);"
+    }
+    for commit_branch in 'origin/ent-master' 'origin/master'; do
+      count=$(git -C ${repo} rev-list --count ${commit_branch})
+      time {
+      echo "commit_branch : ${commit_branch}"
+      git -C ${repo} rev-list ${commit_branch} | while read commit_hash; do
+        commit_date="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%cd")"
+        commit_author="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%an")"
+        commit_info="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%s")"
+        git --no-pager -C "${repo}" show ${commit_hash} | git -C ${repo} patch-id | while read patch hash; do
+          # output : patch-id, commit_hash
+          stmt="
+                insert into commits (commit_branch, commit_hash, commit_date, commit_author, commit_info, patch, hash ) 
+                values ('${commit_branch}','${commit_hash}','${commit_date}','${commit_author//\'/\'\'}','${commit_info//\'/\'\'}','${patch}','${hash}');
+               "
+          # echo "stmt : ${stmt}"
+          psql-c "${stmt}"
+        done
+        count=$((count - 1))
+        echo -ne "\rto do list : ${count}"
+        # [[ ${count} -gt 25 ]] && break
+      done
+      }
+    done
+  }
 }
-env-pg ${repo}
-stop-pg
-git-pg ${branch}
-ins-pg
-init-pg
-start-pg
+```
 
-time {
-  psql-h <<SQL
+
+```text
+      psql-h <<SQL
 create table commits (
     commit_branch text not null,
     commit_hash text not null,
@@ -508,35 +550,6 @@ create index idx_commit_branch on commits (commit_branch);
 create index idx_commit_date on commits (commit_date);
 create index idx_patch on commits (patch);
 SQL
-}
-
-
-for commit_branch in 'origin/ent-master' 'origin/master'; do
-  count=$(git -C ${repo} rev-list --count ${commit_branch})
-  time {
-  echo "commit_branch : ${commit_branch}"
-  git -C ${repo} rev-list ${commit_branch} | while read commit_hash; do
-    commit_date="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%cd")"
-    commit_author="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%an")"
-    commit_info="$(git --no-pager -C "${repo}" log ${commit_hash} -n 1 --date=iso --pretty=format:"%s")"
-    git --no-pager -C "${repo}" show ${commit_hash} | git -C ${repo} patch-id | while read patch hash; do
-      # output : patch-id, commit_hash
-      stmt="
-            insert into commits (commit_branch, commit_hash, commit_date, commit_author, commit_info, patch, hash ) 
-            values ('${commit_branch}','${commit_hash}','${commit_date}','${commit_author//\'/\'\'}','${commit_info//\'/\'\'}','${patch}','${hash}');
-           "
-      # echo "stmt : ${stmt}"
-      psql-c "${stmt}"
-    done
-    count=$((count - 1))
-    echo -ne "\rto do list : ${count}"
-    # [[ ${count} -gt 25 ]] && break
-  done
-  }
-done
-```
-
-```text
 commit_branch : origin/ent-master
 to do list : 00000
 real    25m55.043s
@@ -1804,7 +1817,38 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
       # author Marina Polyakova <m.polyakova@postgrespro.ru> 1788453123 +0300
     echo "--- [page 4] ---"
     git cat-file -p a9cded780846c84105ff99beb846a84c37ba3456
-    
+      # 100644 blob 7053a4efb2e9677920342ae1ebf895bb36b4be4e    .abi-compliance-history
+      # 040000 tree 2cb36a571dd746d41ff0f2d7f4cdce76fa3aa6b9    .ci
+      # 100644 blob 9018ad1e484622284047e150137512667aeb856b    .cirrus.star
+      # 100644 blob c0eb3afe78f4ae50ba26ae2774e36e4a6fc3ad28    .cirrus.tasks.yml
+      # 100644 blob f270f61241f81d5ef4fe39145e09bdf6aa505efe    .cirrus.yml
+      # 100644 blob ab6208b6983a5c58557c89076a30e396fb2800d0    .dir-locals.el
+      # 100644 blob 2d3f81fb89e7f4e52a6317d62d02f26473272363    .dockerignore
+      # 100644 blob d69a3d1dc4e0a4df6623348f92c81bdd93917dec    .editorconfig
+      # 100644 blob f7fa2b8a3e7f850cbdde707e5acffbcdc6782e8c    .git-blame-ignore-revs
+      # 100644 blob f300229d1459b68947b0566abb2efe7594808f00    .gitattributes
+      # 100644 blob c7cf9d8a5ebb6fd1234ae3277aa86935fd253d2d    .gitignore
+      # 100644 blob 340f53b6edc884159f4bf71537a4d583f2508cd3    COPYRIGHT
+      # 100644 blob 64beda10dce91656b06004b887f614aae175379c    COPYRIGHT.ru
+      # 100644 blob bbb3cd2d513799cea05e421487318bff505d45b2    Dockerfile
+      # 100644 blob 880210c5e305930492560b8983d3c78fda43f4fb    GNUmakefile.in
+      # 100644 blob b87be55abf4fb188fa15fa725fb57a66fb150cfd    HISTORY
+      # 100644 blob 7c53ef6518413faace6e65437b87f12a10496bca    Makefile
+      # 100644 blob 834ddb85c71b3d28f8df9cba89524c119b841ebd    README.md
+      # 100644 blob d05f8f9e3a80a38218f4e16e3dfe11037a34d0f9    aclocal.m4
+      # 040000 tree 3af2fabc42c293a9d2807f9c0f2f381cb33f923f    config
+      # 100755 blob 5d1142e08d47198d41af09365ba7181a8cf4e17f    configure
+      # 100644 blob 75ed5525f2b31dde3f20a12423bf4ab602cb4d3f    configure.ac
+      # 040000 tree 45133123820834e31623a5c5ca099aa92a4d6a7f    contrib
+      # 040000 tree 1d55af4f149c1fad9c10e4e5e0fdfc74121f8968    doc
+      # 100644 blob 1e787b4b5bf51a9fa3d77c198746af0396e9fbc4    meson.build
+      # 100644 blob a16a304191cdcc3b145c3b713aa6579405278bb4    meson_options.txt
+      # 040000 tree bd21bf4ee117788cb2409f8338e19196aa52d55a    src
+      # Одинаковые записи например для 
+      # 100644 blob 340f53b6edc884159f4bf71537a4d583f2508cd3    COPYRIGHT
+      # разные только хэши для дерева 
+      # 040000 tree bd21bf4ee117788cb2409f8338e19196aa52d55a    src
+      # 040000 tree 5df82faa5967328f58f9a91492cfba965e2074e6    src
   }
   cd ${home}
 }
@@ -1940,20 +1984,34 @@ wc -l ~/merge-objects
 
 
 ```bash
-BLOB_HASH="7053a4efb2e9677920342ae1ebf895bb36b4be4e"
+{
+  # Найти коммиты содержащие указанный хэш blob 
+    {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+  }
+  {
+    BLOB_HASH="340f53b6edc884159f4bf71537a4d583f2508cd3"
 
-git rev-list --all | while read commit; do
-    # Получить хеш дерева для этого коммита
-    tree_hash=$(git rev-parse ${commit}^{tree} 2>/dev/null)
-    if [ -n "$tree_hash" ]; then
+    cd ${repo}
+    git rev-list --all | while read commit; do
+      # Получить хеш дерева для этого коммита
+      tree_hash=$(git rev-parse ${commit}^{tree} 2>/dev/null)
+      if [ -n "$tree_hash" ]; then
         # Искать blob в дереве (рекурсивно)
         if git ls-tree -r $tree_hash | grep -q $BLOB_HASH; then
-            echo "Found in commit: $commit"
-            # Показать путь, по которому встречается blob
-            git ls-tree -r $tree_hash | grep $BLOB_HASH
+          echo "Found in commit: $commit"
+          # Показать путь, по которому встречается blob
+          # git ls-tree -r $tree_hash | grep $BLOB_HASH
         fi
-    fi
-done
+      fi
+    done
+  }
+  cd ${home}
+}
 ```
 
 
