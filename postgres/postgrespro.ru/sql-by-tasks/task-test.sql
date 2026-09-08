@@ -3000,7 +3000,7 @@ select hash, count(*) from commits group by hash having count(*) > 1;
 create index idx_commits_hash on commits (commit_hash);
 
 
-select * from commits m left join commits v on m.patch = v.patch
+select v.commit_branch, m.* from commits m left join commits v on m.patch = v.patch
 where m.commit_branch = 'origin/ent-master'
 and v.commit_branch = 'origin/master'
 --and m.commit_date < v.commit_date
@@ -3019,7 +3019,8 @@ select * from commits v
    and v.commit_branch = 'origin/master'
 
 
-select * from commits m left join commits v on m.commit_hash = v.commit_hash
+select m.commit_date, v.commit_branch, m.commit_branch, m.commit_hash, m.commit_author, m.commit_info
+ from commits m left outer join  commits v on m.commit_hash = v.commit_hash
 where m.commit_branch = 'origin/ent-master'
   and v.commit_branch = 'origin/master'
 order by v.commit_date desc;
@@ -3031,7 +3032,21 @@ where m.commit_branch = 'origin/ent-master'
   and v.commit_branch = 'origin/master';
 
 
-
+SELECT
+    m.commit_date,
+    v.commit_branch,
+    m.commit_branch,
+    m.commit_hash,
+    m.commit_author,
+    m.commit_info
+FROM
+    commits m
+        LEFT OUTER JOIN commits v
+                        ON m.commit_hash = v.commit_hash
+                            AND v.commit_branch = 'origin/master'
+WHERE
+    m.commit_branch = 'origin/ent-master'
+order by m.commit_date desc;
 
 
 
@@ -3595,4 +3610,4 @@ DROP TABLE t;
 select * from pg_backend_pid();
 
 
-
+select * from commits;
