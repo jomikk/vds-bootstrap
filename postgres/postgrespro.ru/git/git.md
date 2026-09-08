@@ -1684,20 +1684,84 @@ git -C ${repo} tag --points-at 665bf40a132a857f1790de2aebffb14f85da7b6a
 
 ```
 
+```bash
+{  
+  # ent : Автоматическое создание локальных веток для всех удалённых (без переключения)
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    # echo "ent ... "
+    # env-pg ~/sandbox/merge/ent
+    # git-pg origin/ent-master 
+    
+    echo "vanilla ... "
+    env-pg ~/sandbox/merge/vanilla
+    git-pg origin/master
+  }
+  {
+    # Фактически клонируем ветки удаленного репозитория в локальные метки удалённых веток (origin/* в refs/remotes/origin/)
+    #  Что делает скрипт:
+    #  Получает список веток с сервера
+    #  Для каждой ветки создаёт локальную ветку с тем же именем, настроенную на отслеживание origin/ветка
+    #  Если ветка уже существует, команда игнорируется (2>/dev/null || true)
+    cd ${repo}
+    for branch in $(git ls-remote --heads origin | sed -n 's#^[0-9a-f]*\trefs/heads/##p'); do
+      git branch --track "$branch" "origin/$branch" 2>/dev/null || true
+    done
+  }
+}
+```
 
-Автоматическое создание локальных веток для всех удалённых (без переключения)
-for branch in $(git ls-remote --heads origin | awk '{print $2}' | sed 's#refs/heads/##'); do
-git branch --track "$branch" "origin/$branch" 2>/dev/null || true
-done
+```bash
+{  
+  # ent : Автоматическое загрузка всех тегов.
+  # ---------------------------------------------------------------------------
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+    git-pg origin/ent-master 
+    
+    # echo "vanilla ... "
+    # env-pg ~/sandbox/merge/vanilla
+    # git-pg origin/master
+  }
+  {
+    cd ${repo}
+    wc -l .git/packed-refs
+    git fetch --tags --force origin
+    # Когда тегов становится много, 
+    # Git в целях производительности объединяет их в один текстовый файл. 
+    # Вместо сотен мелких файлов в .git/refs/tags/ он создает один файл.
+    wc -l .git/packed-refs
+  }
+}
+# vanilla
+# 771 .git/packed-refs
+# 771 .git/packed-refs
+# 
+# ent
+# 51675 .git/packed-refs
+# 51675 .git/packed-refs
+```
 
-Что делает этот скрипт:
+```bash
+{
+  # ts - timestamp (метка времени)
+  ts=1711975468
+  date -d @${ts} +'%Y-%m-%d %H:%M:%S' 
+}
 
-Получает список веток с сервера
-
-Для каждой ветки создаёт локальную ветку с тем же именем, настроенную на отслеживание origin/ветка
-
-Если ветка уже существует, команда игнорируется (2>/dev/null || true)
-
+# 1. Проверяем, находится ли скрипт внутри Git-репозитория
+if ! git rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+    echo "Ошибка: Текущая директория не является Git-репозиторием."
+    exit 1
+fi
+```
 
 ```bash
 echo "my pub key 123456789-123456789" | git hash-object --stdin -w
