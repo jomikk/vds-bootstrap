@@ -3481,16 +3481,16 @@ coredumpctl list | grep $(date +%Y-%m-%d)
   } 
   {
     killall postgres
-    kill-pg 5432
+    kill-pg
   }
   {
-    env-pg ~/issue/20627/ent
-    # git-pg origin/20627-ent-master;
-    git-pg '0ed03e2b4a2a8c94a600791152610c1ebab7ab6f';
+    env-pg ~/issues/20627/ent
+    git-pg origin/20627-ent-master;
+    # git-pg '0ed03e2b4a2a8c94a600791152610c1ebab7ab6f';
     # patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
   }
   {
-    install-pg 5432
+    install-pg
     # install-valgrind
   
     init-pg
@@ -3520,14 +3520,37 @@ coredumpctl list | grep $(date +%Y-%m-%d)
     # make -sj$(nproc) -C src/test/ installcheck
 
     # # Получаем выполнение тестов в один поток
-    echo "installcheck : src/test/* ... "
-    make -s -C src/test/ installcheck
+    # echo "installcheck : src/test/* ... "
+    # make -s -C src/test/ installcheck
+    
+    # # Получаем выполнение тестов в один поток
+    echo "installcheck : src/test/atx/t/007_atx_tempfiles ... "
+    make -s -C src/test/atx installcheck
   )
   #count-VALGRINDERROR
   coredumpctl --no-pager --since="25 minutes ago"
   cd ${home}
 }
 ```
+
+```bash
+{
+  echo "PGPRO-20627"
+  {
+    source ${notes}/bash/func-pg.sh
+  } 
+  {
+    env-pg ~/issues/20627/ent
+  }
+  cd ${build} && (
+    echo "installcheck : src/test/regress ... "
+    make -sj$(nproc) -C src/test/regress installcheck
+  )
+}
+```
+
+
+
 
 ```bash
 {

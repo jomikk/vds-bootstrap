@@ -1869,11 +1869,31 @@ fi
 ```
 
 ```bash
-echo "my pub key 123456789-123456789" | git hash-object --stdin -w
-# 5c5aac4677e78c8ef1c1630ad99c241753e17c70
-git update-ref refs/tags/jmk-pub-key 5c5aac4677e78c8ef1c1630ad99c241753e17c70
-git cat-file blob jmk-pub-key
-# my pub key 123456789-123456789
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+    cd ${repo}
+  }
+  {
+    echo "Test with tag"
+    hash=$(echo "my pub key1 123456789-123456789" | git hash-object --stdin -w)
+    echo "hash : ${hash}"
+    git update-ref refs/tags/jmk-pub-key1 ${hash}
+    git cat-file blob jmk-pub-key1
+  }
+  {
+    echo "Test with branch"
+    hash=$(echo "my pub key2 123456789-123456789" | git hash-object --stdin -w)
+    echo "hash : ${hash}"
+    git update-ref refs/heads/jmk-pub-key2 ${hash}
+    git cat-file blob jmk-pub-key2
+  }
+  cd ${home}
+}
 ```
 
 ```bash
