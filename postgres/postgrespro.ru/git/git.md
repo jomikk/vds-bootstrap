@@ -480,7 +480,7 @@ done
 
 ```bash
 {
-  # Поместим в БД историю master и ent-master 
+  # Поместиь в БД историю (git log) master и ent-master 
   {
     source ${notes}/bash/func-pg.sh
   }
@@ -1986,7 +1986,7 @@ wc -l ~/merge-objects
 ```bash
 {
   # Найти коммиты содержащие указанный хэш blob 
-    {
+  {
     source ${notes}/bash/func-pg.sh
   }
   {
@@ -2014,8 +2014,147 @@ wc -l ~/merge-objects
 }
 ```
 
+```bash
+{
+  # БД истории (git log) master и ent-master 
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    env-pg ~/sandbox/merge/compare
+    start-pg
+  }
+}
+```
+
+```bash
+# Показать корень (файлы и папки т.е. blob и tree на 1 уровне)
+git ls-tree $TREE
+# Все файлы дерева рекурсивно (без папок)
+git ls-tree -r $TREE
+# Все объекты рекурсивно (и файлы, и папки)
+git ls-tree -t -r $TREE
+# Извлечь файлы снепшота коммита
+git archive --format=tar "a44b8bd714896bf06fc0180f83f07e3147637ab9" | tar -x -C ~/output
+
+git verify-pack -v .git/objects/pack/*.idx 2>/dev/null | grep "359e2c15264b2a979f1dd4612b70c84b0038997a" | head -1 | awk '{print $1}'
+
+git cat-file -p "359e2c15264b2a979f1dd4612b70c84b0038997a" | git hash-object -w --stdin
+```
 
 
+```bash
+{
+  # Создание репозитория снепшот по коммиту.
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+  }
+  {
+    COMMIT_HASH=a44b8bd714896bf06fc0180f83f07e3147637ab9
+    SNAPSHOT=~/sandbox/merge/snapshot
+
+    echo -e "\U0001F4E6 Create repo by commit (${COMMIT_HASH}) as snapshot."
+
+    # 1. Создаём новый пустой репозиторий
+    # mkdir -p "${SNAPSHOT}"
+    # cd ${SNAPSHOT}
+    # --bare создание репозитория без рабочей директории
+    # git init --bare
+    
+    cd ${repo}
+    # Получаем дерево из исходного коммита
+    TREE_HASH=$(git rev-parse "${COMMIT_HASH}^{tree}")
+    echo -e "\U0002387 tree of commit (${TREE_HASH})."
+    
+    # 4. Копируем все объекты дерева рекурсивно
+    git ls-tree -t -r "$TREE_HASH" | while read -r mode type hash path; do
+       PREFIX="${hash:0:2}"
+       SUFFIX="${hash:2}"
+       mkdir -p "$SNAPSHOT/.git/objects/$PREFIX"
+      if [ -f .git/objects/$PREFIX/$SUFFIX ]; then
+        echo "t"
+        cp ".git/objects/$PREFIX/$SUFFIX" "$SNAPSHOT/.git/objects/$PREFIX/$SUFFIX"
+      else 
+        echo "f"
+        # не работает надо извлекать из архива.
+        git cat-file ${type} ${hash} > "$SNAPSHOT/.git/objects/$PREFIX/$SUFFIX"
+        # Извлекаем .git/objects/$PREFIX/$SUFFIX из pack и делаем cp
+      fi
+      
+       echo "$mode $type $hash $path"
+    done
+
+  }
+  
+}
+
+
+
+
+```
+
+
+```bash
+{
+  # Создание репозитория снепшот по коммиту.
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+  }
+  {
+    COMMIT_HASH=a44b8bd714896bf06fc0180f83f07e3147637ab9
+    SNAPSHOT=~/sandbox/merge/snapshot
+
+    echo -e "\U0001F4E6 Create repo by commit (${COMMIT_HASH}) as snapshot."
+
+    # 1. Создаём новый пустой репозиторий
+    # mkdir -p "${SNAPSHOT}"
+    # cd ${SNAPSHOT}
+    # --bare создание репозитория без рабочей директории
+    # git init --bare
+
+# 2. Копируем объекты коммита в новый репозиторий
+# Получаем все объекты, достижимые из коммита
+git cat-file --batch-check='%(objectname)' <<< "$COMMIT_HASH" | while read -r obj; do
+    git cat-file -p "$obj" | git hash-object -w --stdin > /dev/null 2>&1
+done
+
+# 3. Создаём дерево и коммит в новом репозитории
+# Получаем дерево из исходного коммита
+TREE_HASH=$(git rev-parse "$COMMIT_HASH^{tree}")
+
+# 4. Копируем все объекты дерева рекурсивно
+git ls-tree -t -r "$TREE_HASH" | while read -r mode type hash path; do
+    echo "$mode $type $hash $path"
+    # Сохраняем blob в новый репозиторий
+    git cat-file -p "$hash" | git hash-object -w --stdin > /dev/null
+done
+
+# 5. Создаём коммит в новом репозитории
+COMMIT_MSG=$(git log -1 --format=%B "$COMMIT_HASH")
+git commit-tree "$TREE_HASH" -m "$COMMIT_MSG" > /tmp/commit_hash
+
+# 6. Обновляем ссылки
+git update-ref refs/heads/main $(cat /tmp/commit_hash)
+
+echo "✅ Готово! Репозиторий создан в $OUTPUT_DIR"
+echo "📂 Перейдите в папку: cd $OUTPUT_DIR"
+echo "🔗 Исходный коммит: $COMMIT_HASH"
+  }
+  
+}
+
+
+
+
+```
 
 
 
