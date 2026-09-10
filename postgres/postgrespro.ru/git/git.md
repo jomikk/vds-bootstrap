@@ -2063,9 +2063,78 @@ git cat-file -p "359e2c15264b2a979f1dd4612b70c84b0038997a" | git hash-object -w 
 ```
 
 
+
 ```bash
 {
-  # Создание репозитория снепшот по коммиту.
+  # По двум коммитам, найти общую разницу в блобах.
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    env-pg ~/sandbox/merge/ent
+  }
+  {
+    echo -e "\U0001F4E6 Ent ... "
+    cd ${repo}
+    
+    commits=(
+      "a44b8bd714896bf06fc0180f83f07e3147637ab9"
+      "d0a3e45f24c9529a6b02450dd2ca3911d73dbd52"
+    )
+
+    trees=($(for c in "${commits[@]}"; do git rev-parse "${c}^{tree}"; done))
+
+    echo -e "\U00025C6 commits : ${commits[@]}."
+    echo -e "\U0002387 trees   : ${trees[@]}."
+    
+    # Version #1
+    declare -A tree1
+    while read -r mode type hash path; do
+        tree1["$path"]="$hash"
+    done < <(git ls-tree -t -r "${trees[0]}")
+    
+    declare -A tree2
+    while read -r mode type hash path; do
+        tree2["$path"]="$hash"
+    done < <(git ls-tree -t -r "${trees[1]}")
+    
+    for path in "${!tree1[@]}"; do
+        if [[ -n "${tree2[$path]}" ]]; then
+            if [[ "${tree1[$path]}" != "${tree2[$path]}" ]]; then
+                echo "$path"
+                # echo "   🔖 ${tree1[$path]:0:8} → ${tree2[$path]:0:8}"
+            fi
+        else
+            echo "$path"
+        fi
+    done
+    
+    for path in "${!tree2[@]}"; do
+        if [[ -z "${tree1[$path]}" ]]; then
+          echo "$path"
+            # echo "$path (${tree2[$path]:0:8})"
+        fi
+    done
+    
+    # Version #2
+    git diff --no-renames --raw "${trees[0]}" "${trees[1]}" | while read -r line; do
+      echo "$line"
+    done
+  }
+}
+
+
+
+
+```
+
+
+
+
+
+```bash
+{
+  # ? Создание репозитория снепшот по коммиту.
   {
     source ${notes}/bash/func-pg.sh
   }

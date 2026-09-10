@@ -3472,6 +3472,9 @@ coredumpctl list | grep $(date +%Y-%m-%d)
 ```
 
 ## PGPRO-20627
+группа управления репозиторием
+группа интеграции репозиторием
+группа интеграции систем контроля версий исходного кода.
 
 ```bash
 {
@@ -3485,7 +3488,7 @@ coredumpctl list | grep $(date +%Y-%m-%d)
   }
   {
     env-pg ~/issues/20627/ent
-    git-pg origin/20627-ent-master;
+    git-pg origin/20627-ent-14;
     # git-pg '0ed03e2b4a2a8c94a600791152610c1ebab7ab6f';
     # patch-pg ${notes}/patch/task/20015-v-add-log-enter-1.patch
   }
@@ -3499,11 +3502,10 @@ coredumpctl list | grep $(date +%Y-%m-%d)
    
     psql-c "select * from pg_config;"  
   }
-  {
-    mkdir -p /tmp/postgres/test_tmp && chmod 700 /tmp/postgres/test_tmp
-    psql-f ${notes}/sql-by-tasks/20627-min_repro.sql
-  }
-  # 20627-min_repro.sql
+  # {
+  #   mkdir -p /tmp/postgres/test_tmp && chmod 700 /tmp/postgres/test_tmp
+  #   psql-f ${notes}/sql-by-tasks/20627-min_repro.sql
+  # }
 
   cd ${build} && (
     
@@ -3526,6 +3528,23 @@ coredumpctl list | grep $(date +%Y-%m-%d)
     # # Получаем выполнение тестов в один поток
     echo "installcheck : src/test/atx/t/007_atx_tempfiles ... "
     make -s -C src/test/atx installcheck
+    
+    for f in `find ${repo}/src/test/regress \( -name *.source -o -name *.sql -o -name *.out \)`; do 
+      echo $f; 
+      perl -pe 's/BEGIN TRANSACTION;/BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION;/i; s/BEGIN TRANSACTION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION /i; s/BEGIN ISOLATION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION ISOLATION /i; s/BEGIN WORK;/BEGIN WORK;\nBEGIN AUTONOMOUS;/i; s/BEGIN;/BEGIN;\nBEGIN AUTONOMOUS;/i; s/START TRANSACTION /START TRANSACTION;\nSTART AUTONOMOUS TRANSACTION /; s/COMMIT TRANSACTION;/COMMIT AUTONOMOUS;\nCOMMIT TRANSACTION;/i; s/\bCOMMIT;/COMMIT AUTONOMOUS;\nCOMMIT;/i; s/ABORT;/ABORT AUTONOMOUS;\nABORT;/i; s/ROLLBACK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i; s/ROLLBACK WORK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i' -i $f; 
+    done
+
+    for f in `find ${repo}/src/test/regress \( -name abstime.* -o -name create_index.* -o -name portals.* -o -name transactions.* -o -name hash_index.* -o -name privileges.* -o -name tablesample.* -o -name largeobject.* \)`; do 
+      echo $f; perl -i -pe 's/END;$/COMMIT AUTONOMOUS;\nEND;/;' $f; 
+    done
+
+    for f in `find ${repo}/src/test/regress \( -name plpgsql.* \)`; do 
+      echo $f; 
+      perl -0777 -i -pe 's/(end \$\$;\s+)end;/$1COMMIT AUTONOMOUS;\nEND;/gms' $f;
+    done
+
+    make -s installcheck 
+    
   )
   #count-VALGRINDERROR
   coredumpctl --no-pager --since="25 minutes ago"
