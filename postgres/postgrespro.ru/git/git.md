@@ -74,6 +74,27 @@ sudo dnf install git-subtree -y
   echo "repo : ${repo_normal_pro}" | tee -a ~/sandbox/merge/log
   git --no-pager -C "${repo_normal_pro}" log -n 5 --date=iso --pretty=format:"${gitmsg}" origin/master | tee -a ~/sandbox/merge/log
 
+  {
+    echo "fetch, upstream, begin"
+    git --no-pager -C "${repo_normal_up}" log --since="40 minutes ago"  --date=iso --pretty=format:"${gitmsg}"
+    
+    git --no-pager -C "${repo_normal_up}" log -n 5 --date=iso --pretty=format:"${gitmsg}" origin/master
+    git --no-pager -C "${repo_mirror_up}" fetch origin
+    git --no-pager -C "${repo_normal_up}" fetch --all
+    echo "fetch, upstream, end"
+    git --no-pager -C "${repo_normal_up}" log -n 5 --date=iso --pretty=format:"${gitmsg}" origin/master
+    
+    for branch in $(git -C "${repo_normal_up}" branch -r); do
+      git --no-pager -C "${repo_normal_up}" log -n 1 --date=iso --pretty=format:"${gitmsg}" "$branch"
+    done
+    
+    date -d "2026-09-11 13:42:45 +0200" +%s
+    
+    TZ='Europe/Moscow' date -d @1789126965
+    
+    TZ='Europe/Moscow' date -d @$(date -d "2026-09-11 13:42:45 +0200" +%s)
+  }
+
 }
 ```
 
