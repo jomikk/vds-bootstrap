@@ -8,6 +8,76 @@
 [Инструкция по вливанию ванильного master](https://confluence.postgrespro.ru/spaces/DEV/pages/366646179)
 
 
+## Emoji
+
+```bash
+echo -e "\U0001F914, \U0001F615, \U0001F928, \U0001F635, \U0001F92F, \U0001F937, \U0001F937\u200D\u2642\uFE0F, \
+         \U0001F937\u200D\u2640\uFE0F, \U0001F610, \U0001F641, \U0001FAE0, \u2753, \u2754, \u2049"
+# 🤔, 😕, 🤨, 😵, 🤯, 🤷, 🤷‍♂️, 🤷‍♀️, 😐, 🙁, 🫠, ❓, ❔, ⁉
+```
+
+## Как upstream PostgreSQL попадает в Pro репозиторий
+
+```bash
+# для git subtree pull требуется установить
+sudo dnf install git-subtree -y
+```
+
+```bash
+{
+  # Повторим на локальной машине.
+  export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+  
+  # hub1='git@github.com:postgres/postgres.git'
+  # hub2='https://github.com/postgres/postgres.git'
+  #   
+  # hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+  # hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+  
+  # row_mirror_repo === repo_mirror_up, normal_repo === repo_normal_up
+ 
+  cd ~/sandbox/merge/
+  repo_mirror_up=~/sandbox/merge/upstream_mirror
+  repo_normal_up=~/sandbox/merge/upstream_normal
+  repo_mirror_pro=~/sandbox/merge/pgpro_mirror
+  repo_normal_pro=~/sandbox/merge/pgpro_normal
+  
+  # source === upstream
+  source='git@github.com:postgres/postgres.git'
+  git clone --mirror "${source}" ${repo_mirror_up}
+  git clone ${repo_mirror_up} ${repo_normal_up}
+  
+  echo "repo : ${repo_normal_up}" | tee -a ~/sandbox/merge/log
+  git --no-pager -C "${repo_normal_up}" log -n 5 --date=iso --pretty=format:"${gitmsg}" origin/master | tee -a ~/sandbox/merge/log
+  
+  # target === pgpro
+  target='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+  git clone --mirror "${target}" ${repo_mirror_pro}
+  git clone ${repo_mirror_pro} ${repo_normal_pro}
+  
+  echo "repo : ${repo_normal_pro}" | tee -a ~/sandbox/merge/log
+  git --no-pager -C "${repo_normal_pro}" log -n 5 --date=iso --pretty=format:"${gitmsg}" origin/master | tee -a ~/sandbox/merge/log
+  
+  git -C ${repo_mirror_up} remote add --mirror=fetch mirrorrepo "${repo_normal_pro}"
+  
+  cd ${repo_mirror_up}
+  for reftype in remotes merge-requests pipelines; do
+    sed -i "/refs\\/$reftype\\//d" packed-refs
+    for remote in refs/$reftype/*; do
+      rm -rf "$remote"
+    done
+  done
+
+  git -C ${repo_mirror_up}  push mirrorrepo --mirror
+  git --no-pager -C "${repo_normal_pro}" fetch --all
+  
+  echo "repo : ${repo_normal_pro}" | tee -a ~/sandbox/merge/log
+  git --no-pager -C "${repo_normal_pro}" log -n 5 --date=iso --pretty=format:"${gitmsg}" origin/master | tee -a ~/sandbox/merge/log
+
+}
+```
+
+
 ## Версии Postgres:
 
 PostgreSQL - созданная в 1996 году СУБД с открытым исходным кодом 
@@ -2063,6 +2133,32 @@ git cat-file -p "359e2c15264b2a979f1dd4612b70c84b0038997a" | git hash-object -w 
 ```
 
 
+```bash
+{
+    # Найти коммиты содержащие указанный хэш blob 
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "ent ... "
+    env-pg ~/sandbox/merge/ent
+  }
+  cd ${repo}
+  # git subtree add --prefix=. https://github.com/postgres/postgres.git master --squash
+  echo -e "\U001F928"
+}
+
+```
+
+... не плачь – все в порядке в тайге,
+Выигран матч СССР-ФРГ,
+Сто негодяев захвачены в плен,
+И Магомаев поет в КВН.
+
+Ну а действительность еще шикарней –
+Два телевизора – крути-верти:
+«А ну-ка, девушки!» – «А ну-ка, парни!»,–
+За них не боязно с ума сойти! (с)
 
 ```bash
 {
@@ -2122,9 +2218,6 @@ git cat-file -p "359e2c15264b2a979f1dd4612b70c84b0038997a" | git hash-object -w 
     done
   }
 }
-
-
-
 
 ```
 
