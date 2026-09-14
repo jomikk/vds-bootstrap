@@ -414,7 +414,9 @@ git --no-pager diff 83c19ecefde7d9f4480d3f9684ad4c47450df61b 36f7330b8b2238c2093
 покажет содержимое всех мердж клммитов
 git --no-pager log --merges 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e02954522db971fb4520571843196f31fd0
 
-На одной ветке, и на ней есть мердж-коммит и предшествующий ему коммит (до вливания), то посмотреть коммиты, которые пришли из влитой ветки.
+На одной ветке, и на ней есть мердж-коммит fe252e02954522db971fb4520571843196f31fd0 
+и предшествующий ему коммит (до вливания 83c19ecefde7d9f4480d3f9684ad4c47450df61b), 
+то посмотреть коммиты, которые пришли из влитой ветки.
 git --no-pager log --oneline 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e02954522db971fb4520571843196f31fd0^2
 
 Диапазон A..B означает: все коммиты, достижимые из B, но не из A.
@@ -438,6 +440,57 @@ git rev-parse <хеш>^@ | wc -l
 git rev-parse <хеш>^@
 
 git --no-pager -C "${repo_normal_pro}" log -n 500 --date=iso --pretty=format:"${gitmsg}" ${c} --graph
+
+```text
+Задачка
+
+git --no-pager log --oneline origin/ent-master..origin/master | wc -l
+-> 108
+т.е. последний недостижимый коммит 2a2dab67dc40a41a003545308423c1d3def02dea
+git --no-pager log --date=iso --pretty=format:"${gitmsg}" origin/ent-master..origin/master
+-> 2a2dab67dc40a41a003545308423c1d3def02dea 
+     --> commit date: 2026-09-01 12:05:01 +0200, author date: 2026-09-01 11:58:20 +0200
+     --> Peter Eisentraut: Fix memset invocation
+
+т.е. его родитель 5313fc415d90d435b91f7c0786a1630e05440759
+git cat-file -p 2a2dab67dc40a41a003545308423c1d3def02dea
+-> tree 32ba182e696c9545578fab8138d57661ad3f3b24
+   parent 5313fc415d90d435b91f7c0786a1630e05440759
+
+в ветке upstream уже достижим...
+
+Как узнать два подряд идущих коммита на origin/ent-master 
+таких, что какой то указанный коммит на одном достижим а на другом родителе еще нет
+
+# 1. Получить все коммиты ветки в порядке от старых к новым
+git rev-list --reverse origin/ent-master > /tmp/commits.txt
+
+# 2. Пройти по ним и найти первый, из которого X достижим
+c=5313fc415d90d435b91f7c0786a1630e05440759
+i=0
+while read -r commit; do
+    i=$((i + 1))
+    printf "\r${i}"
+    if git merge-base --is-ancestor ${c} "${commit}"; then
+      if [ "${c}" != "${commit}" ]; then
+        echo "commit ${commit}"
+        echo "parent $(git rev-parse ${commit}^)"
+        break
+      fi
+    fi
+done < /tmp/commits.txt
+
+
+
+Но если посмотереть на граф от ветки ent-master
+git --no-pager log -n 200 --date=iso --pretty=format:"${gitmsg}" origin/ent-master --graph
+
+ 
+git --no-pager log -n 200 --date=iso --pretty=format:"${gitmsg}" origin/master
+
+```
+
+
 
 
 ```text
