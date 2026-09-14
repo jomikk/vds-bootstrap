@@ -120,6 +120,17 @@ sudo dnf install git-subtree -y
 }
 ```
 
+#### Привет мерджа
+
+С помощью команды:
+
+```bash
+git --no-pager -C "${repo_normal_pro}" log -n 65 --date=iso --pretty=format:"${gitmsg}" ${c} --graph
+```
+
+Получаем граф от коммита на основной ветке ent-master, на котором хорошо видно
+процесс мерджа комиттов из upstream.
+
 ```text
 * | | | | | | | | | | | 61629cb98dc6e996d313b73aa86c28c4e2ff8fc2  (tag: MM-ent-master-01.09.2026-36f7330b)
 | | | | | | | | | | | |    --> commit date: 2026-09-01 13:58:54 +0300, author date: 2026-07-29 17:12:46 +0300
@@ -370,6 +381,44 @@ sudo dnf install git-subtree -y
 | | | | | | | | | | | |    --> e.karavaeva: [DOC][PGPRO-20565] Add --list-cfm-orphans flag for pgpro_validate
 | | | | | | | | | | | |
 ```
+
+Можно увидеть, что на ветке upstream произошли значительные изменения, которые необходимо втащить
+в основную ветку ent-master.
+
+Количество изменений меджу двумя коммитами upstream, которые требуется влить в основную ветку ent-master
+
+```bash
+git --no-pager diff 36f7330b8b2238c2093d7eac521f996b33e66121 2cad308cb8f1c88f97f617ef9281f08c2f722277 | wc -l
+# -> 5375
+```
+
+Финальные изменения, которые произошли между двумя коммитами на основной ветке ent-master
+
+```bash
+git --no-pager diff 61629cb98dc6e996d313b73aa86c28c4e2ff8fc2 83c19ecefde7d9f4480d3f9684ad4c47450df61b | wc -l
+# -> 5409
+```
+
+Соль мерджа в том, чтобы изменения из upstream оказались в ent-master, следующим коммитом,
+после 83c19ecefde7d9f4480d3f9684ad4c47450df61b, сейчас это уже свершившийся процесс
+зафиксированный в коммите 61629cb98dc6e996d313b73aa86c28c4e2ff8fc2
+
+Если найти разницу в коде между коммитом 83c19ecefde7d9f4480d3f9684ad4c47450df61b
+и 36f7330b8b2238c2093d7eac521f996b33e66121, возникнет удивление, которое легко
+объясняется тем, что код ветки ent-master очень далеко ушел от исходного кода upstream
+
+```bash
+git --no-pager diff 83c19ecefde7d9f4480d3f9684ad4c47450df61b 36f7330b8b2238c2093d7eac521f996b33e66121 | wc -l
+# -> 1922863
+```
+покажет содержимое всех мердж клммитов
+git --no-pager log --merges 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e02954522db971fb4520571843196f31fd0
+
+На одной ветке, и на ней есть мердж-коммит и предшествующий ему коммит (до вливания), то посмотреть коммиты, которые пришли из влитой ветки.
+git --no-pager log --oneline 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e02954522db971fb4520571843196f31fd0^2
+
+
+git --no-pager log --oneline origin/ent-master..origin/master
 
 
 
