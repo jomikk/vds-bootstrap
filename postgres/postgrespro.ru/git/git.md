@@ -417,9 +417,27 @@ git --no-pager log --merges 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e0295
 На одной ветке, и на ней есть мердж-коммит и предшествующий ему коммит (до вливания), то посмотреть коммиты, которые пришли из влитой ветки.
 git --no-pager log --oneline 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e02954522db971fb4520571843196f31fd0^2
 
-
+Диапазон A..B означает: все коммиты, достижимые из B, но не из A.
+В этом случае интерпретация будет - покажут коммиты еще не влитые из origin/master в origin/ent-master
 git --no-pager log --oneline origin/ent-master..origin/master
+git --no-pager log --oneline origin/ent-master..origin/master | wc -l
 
+git --no-pager log --date=iso --pretty=format:"${gitmsg}" origin/ent-master..origin/master
+
+git --no-pager log -n 200 --date=iso --pretty=format:"${gitmsg}" origin/master
+
+узнать, достижим ли конкретный коммит из вершины ветки, так как он может быть не влит в ветку но достижим.
+git merge-base --is-ancestor 5313fc415d90d435b91f7c0786a1630e05440759 origin/ent-master && echo "Достижим" || echo "Не достижим"
+
+Показать ветки, содержащие коммит
+git branch --contains 5313fc415d90d435b91f7c0786a1630e05440759
+
+Количество родителей
+git cat-file -p <хеш> | grep -c "^parent"
+git rev-parse <хеш>^@ | wc -l
+git rev-parse <хеш>^@
+
+git --no-pager -C "${repo_normal_pro}" log -n 500 --date=iso --pretty=format:"${gitmsg}" ${c} --graph
 
 
 ```text
