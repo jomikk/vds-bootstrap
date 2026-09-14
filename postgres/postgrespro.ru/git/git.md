@@ -26,21 +26,23 @@ sudo dnf install git-subtree -y
 ```bash
 {
   # Повторим на локальной машине.
-  export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+  {
+    export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
   
-  # hub1='git@github.com:postgres/postgres.git'
-  # hub2='https://github.com/postgres/postgres.git'
-  #   
-  # hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
-  # hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
-  
-  # row_mirror_repo === repo_mirror_up, normal_repo === repo_normal_up
- 
-  cd ~/sandbox/merge/
-  repo_mirror_up=~/sandbox/merge/upstream_mirror
-  repo_normal_up=~/sandbox/merge/upstream_normal
-  repo_mirror_pro=~/sandbox/merge/pgpro_mirror
-  repo_normal_pro=~/sandbox/merge/pgpro_normal
+    # hub1='git@github.com:postgres/postgres.git'
+    # hub2='https://github.com/postgres/postgres.git'
+    #   
+    # hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+    # hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+    
+    # row_mirror_repo === repo_mirror_up, normal_repo === repo_normal_up
+    
+    cd ~/sandbox/merge/
+    repo_mirror_up=~/sandbox/merge/upstream_mirror
+    repo_normal_up=~/sandbox/merge/upstream_normal
+    repo_mirror_pro=~/sandbox/merge/pgpro_mirror
+    repo_normal_pro=~/sandbox/merge/pgpro_normal
+  }
   
   # source === upstream
   source='git@github.com:postgres/postgres.git'
@@ -96,7 +98,505 @@ sudo dnf install git-subtree -y
   }
 
 }
+
+{
+  {
+    export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+    
+    cd ~/sandbox/merge/
+    repo_mirror_up=~/sandbox/merge/upstream_mirror
+    repo_normal_up=~/sandbox/merge/upstream_normal
+    repo_mirror_pro=~/sandbox/merge/pgpro_mirror
+    repo_normal_pro=~/sandbox/merge/pgpro_normal
+  }
+  
+  cd ${repo_normal_pro}
+  for c in $(git --no-pager log -n 5 --date=iso --pretty=format:"%H"); do
+    echo "commit ${c}"
+    git cat-file -p ${c}
+  done
+  
+  
+}
 ```
+
+```text
+* | | | | | | | | | | | 61629cb98dc6e996d313b73aa86c28c4e2ff8fc2  (tag: MM-ent-master-01.09.2026-36f7330b)
+| | | | | | | | | | | |    --> commit date: 2026-09-01 13:58:54 +0300, author date: 2026-07-29 17:12:46 +0300
+| | | | | | | | | | | |    --> Sofia Kopikova: PGPRO-20119, PGPRO-20662, PGPRO-19592 change injection point in gbtree tests following vanilla
+| | | | | | | | | | | | 
+* | | | | | | | | | | | fe252e02954522db971fb4520571843196f31fd0 
+|\| | | | | | | | | | |    --> commit date: 2026-09-01 13:52:19 +0300, author date: 2026-09-01 13:51:13 +0300
+| | | | | | | | | | | |    --> Marina Polyakova: Merge tag 'MM-std-master-01.09.2026-36f7330b' into 20119-ent-master
+| | | | | | | | | | | | 
+| * | | | | | | | | | | a659038e7ca91517a92d0c475d2225aa58e14950  (tag: MM-std-master-01.09.2026-36f7330b)
+| |\| | | | | | | | | |    --> commit date: 2026-09-01 09:32:54 +0300, author date: 2026-09-01 09:32:54 +0300
+| | | | | | | | | | | |    --> Karina Litskevich: Merge tag 'MM-1c-master-28.08.2026-36f7330b' into 20119-std-master
+| | | | | | | | | | | | 
+| | * | | | | | | | | | 39f27b0dbb551ce196d2da2766ae22609e82ea73  (tag: MM-1c-master-28.08.2026-36f7330b)
+| | |\| | | | | | | | |    --> commit date: 2026-08-28 10:36:20 +0300, author date: 2026-08-28 10:36:20 +0300
+| | | | | | | | | | | |    --> Karina Litskevich: Merge commit '36f7330b' into 20119-1c-master
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 36f7330b8b2238c2093d7eac521f996b33e66121 
+| | | | | | | | | | | |    --> commit date: 2026-08-03 13:52:41 +0200, author date: 2026-08-03 13:52:41 +0200
+| | | | | | | | | | | |    --> Álvaro Herrera: Remove unused arg and dead code in set_attnotnull()
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 762e329e83f2194969a6ea859ddd08361a18ac98 
+| | | | | | | | | | | |    --> commit date: 2026-08-03 20:05:23 +0900, author date: 2026-08-03 20:05:23 +0900
+| | | | | | | | | | | |    --> Michael Paquier: Add dshash_get_dsa_area(), able to retrieve the DSA area of a dshash table
+| | | | | | | | | | | | 
+| | | * | | | | | | | | f4898759c5c311b7a3d2801e6363a62f51cd8671 
+| | | | | | | | | | | |    --> commit date: 2026-08-03 19:03:40 +0900, author date: 2026-08-03 19:03:40 +0900
+| | | | | | | | | | | |    --> Fujii Masao: doc: Clarify VERBOSE output for ANALYZE and VACUUM
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 780fa49746d57403b871f4ef4c92499b324df32c 
+| | | | | | | | | | | |    --> commit date: 2026-08-03 10:20:43 +0200, author date: 2026-08-03 10:14:30 +0200
+| | | | | | | | | | | |    --> Peter Eisentraut: Fix missing space before WHERE in GRAPH_TABLE deparse
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 0d99579320d075eba5733517463d81a2231e373b 
+| | | | | | | | | | | |    --> commit date: 2026-08-03 15:51:59 +0900, author date: 2026-08-03 15:51:59 +0900
+| | | | | | | | | | | |    --> Richard Guo: Fix nullability check for a sub-select's upper-level Vars
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 4e68b7e291d39bc778f867e08f2741e63417fc2e 
+| | | | | | | | | | | |    --> commit date: 2026-08-02 16:49:17 -0400, author date: 2026-08-02 16:49:17 -0400
+| | | | | | | | | | | |    --> Tom Lane: Tighten up TS dictionary cache entry creation.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 330a72052cd166894557eff8b4e30e96174b205f 
+| | | | | | | | | | | |    --> commit date: 2026-08-02 13:22:39 -0400, author date: 2026-08-02 13:22:39 -0400
+| | | | | | | | | | | |    --> Tom Lane: Fix memory-safety bugs in the ispell/hunspell dictionary loader.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 6ca405938d4d65d1979460421ac3327a98a42d44 
+| | | | | | | | | | | |    --> commit date: 2026-08-02 11:26:30 -0400, author date: 2026-08-02 11:26:30 -0400
+| | | | | | | | | | | |    --> Tom Lane: Update time zone data files to tzdata release 2026c.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 7a0299a1348b563c72a57a2a40462e90af9dfbac 
+| | | | | | | | | | | |    --> commit date: 2026-08-01 21:35:51 +0200, author date: 2026-08-01 21:35:51 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: Add a comment to distinguish backend types
+| | | | | | | | | | | | 
+| | | * | | | | | | | | c5ad377da7437f44628e3c4cc2e6fceb98cdcec5 
+| | | | | | | | | | | |    --> commit date: 2026-08-01 21:35:19 +0200, author date: 2026-08-01 21:35:19 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: doc: Fix glossary entry for data checksums workers
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 355814931141537e51418a276c74e91283da9631 
+| | | | | | | | | | | |    --> commit date: 2026-08-01 19:21:46 +0900, author date: 2026-08-01 19:21:46 +0900
+| | | | | | | | | | | |    --> Michael Paquier: pg_verifybackup: Improve some error handling around strtoul() calls
+| | | | | | | | | | | | 
+| | | * | | | | | | | | c9a669492719db2fe45cd17259ae0fc3bc4d91c5 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 17:46:36 -0400, author date: 2026-07-31 17:45:45 -0400
+| | | | | | | | | | | |    --> Melanie Plageman: Allow IO time to be counted without a matching IO operation in pg_stat_io
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 481052c7754013d44a89f50912ba6845398f88df 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 14:39:37 -0400, author date: 2026-07-31 14:39:29 -0400
+| | | | | | | | | | | |    --> Tom Lane: On Windows, make link(2) report ENOTSUP when appropriate.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | b738f7b679672ced054efc36e8da21c24d3a033b 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 11:08:23 -0700, author date: 2026-07-31 11:08:23 -0700
+| | | | | | | | | | | |    --> Jacob Champion: libpq-oauth: Avoid overflow for very large intervals
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 3e8a0c1b02c3d8b96cd5febacab8aaba4869431f 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 11:55:54 -0400, author date: 2026-07-31 11:55:54 -0400
+| | | | | | | | | | | |    --> Robert Haas: Prevent walsummarizer from getting stuck at a timeline switch.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | baab3268cc275277ee923c0d2fcaf62a61707eea 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 10:34:40 -0500, author date: 2026-07-31 10:34:40 -0500
+| | | | | | | | | | | |    --> Nathan Bossart: Fix autovacuum's database sorting.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | a71825973acddde12c24501d5fe203d8214e82fa 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 09:57:24 -0500, author date: 2026-07-31 09:57:24 -0500
+| | | | | | | | | | | |    --> Nathan Bossart: Remove code for pre-v10 servers from AdjustUpgrade.pm.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 60826a352d497b15a30de29b7796d0c2d097a0e3 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 23:23:21 +1200, author date: 2026-07-31 23:23:21 +1200
+| | | | | | | | | | | |    --> David Rowley: Fix Hash Join performance issue when hashing NULL values
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 00b3e50054dad648e74d19cc199555381ab366d2 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 09:58:46 +0530, author date: 2026-07-31 09:58:46 +0530
+| | | | | | | | | | | |    --> Amit Kapila: Improve wording of sequence origin warning in logical replication.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 745becce3321267a4530af286433d1dc6f043360 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 12:44:51 +0900, author date: 2026-07-31 12:44:51 +0900
+| | | | | | | | | | | |    --> Michael Paquier: Fix error handling in port's getopt_long() for missing argument
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 709dfd27f14f07ee87fd9707dc765d0338752b5a 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 15:36:31 +1200, author date: 2026-07-31 15:36:31 +1200
+| | | | | | | | | | | |    --> David Rowley: Fix issue with RANGE's DEFAULT partition pruning
+| | | | | | | | | | | | 
+| | | * | | | | | | | | d64c805dea27d189904394ece7576762bece278c 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 11:48:18 +0900, author date: 2026-07-31 11:48:18 +0900
+| | | | | | | | | | | |    --> Michael Paquier: Use [re]palloc_array() in buffile.c and fd.c
+| | | | | | | | | | | | 
+| | | * | | | | | | | | d6eac691747499645f21398c9e305d7a671e0229 
+| | | | | | | | | | | |    --> commit date: 2026-07-31 13:15:52 +1200, author date: 2026-07-31 13:15:52 +1200
+| | | | | | | | | | | |    --> David Rowley: Fix incorrect Result node flattening logic
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 18f9785e0b3aa75b5c61fb3dd35d9f4fd6723d49 
+| | | | | | | | | | | |    --> commit date: 2026-07-30 16:17:10 -0700, author date: 2026-07-30 16:17:10 -0700
+| | | | | | | | | | | |    --> Masahiko Sawada: Fix background psql session cleanup in 051_effective_wal_level.pl.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 6aba42c660cc6634c1c49197b0730f5343ff2589 
+| | | | | | | | | | | |    --> commit date: 2026-07-30 12:47:06 -0700, author date: 2026-07-30 12:47:06 -0700
+| | | | | | | | | | | |    --> Masahiko Sawada: Fix races between deactivation of logical decoding and slot creation.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 7cb9060dcde08ca63df1f0d701b0674e0e8ae811 
+| | | | | | | | | | | |    --> commit date: 2026-07-30 16:33:24 +0200, author date: 2026-07-30 15:30:19 +0200
+| | | | | | | | | | | |    --> Tomas Vondra: Reject non-finite reltuples when restoring stats
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 1232f7a08365619a720dd4c9f35a8fb299b5ea08 
+| | | | | | | | | | | |    --> commit date: 2026-07-30 14:59:12 +0200, author date: 2026-07-30 14:06:20 +0200
+| | | | | | | | | | | |    --> Tomas Vondra: Initialize bs_reltuples in parallel GIN builds
+| | | | | | | | | | | | 
+| | | * | | | | | | | | ca7709f78f205d9e6685dee47b92dfadbc1b0ac7 
+| | | | | | | | | | | |    --> commit date: 2026-07-30 12:41:40 +0200, author date: 2026-07-30 12:41:40 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: Make sure to detach injection points for re-attaching
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 28511528aea3cc319c72a59b559a0d3a06fe061b 
+| | | | | | | | | | | |    --> commit date: 2026-07-30 09:21:31 +0200, author date: 2026-07-30 09:21:31 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: Add a couple of commits to .git-blame-ignore-revs
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 02decf9a9abc76f04a8117aba524dbe561cb720e 
+| | | | | | | | | | | |    --> commit date: 2026-07-30 11:53:06 +0530, author date: 2026-07-30 11:53:06 +0530
+| | | | | | | | | | | |    --> Amit Kapila: Skip SUBSCRIPTION TABLE TOC entries with --no-subscriptions.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 8f191a79617d906e34d041382e6ecfbf78166a65 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 20:25:54 -0400, author date: 2026-07-29 20:25:54 -0400
+| | | | | | | | | | | |    --> Tom Lane: Fix SystemTap dtrace warning about smgr probe argument types.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | b43e8f4b3dc5b361e78f237b136c9c1f817e13c4 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 22:02:57 +0200, author date: 2026-07-29 22:02:57 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: pgindent fix for a84eca6627f
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 1ce49fab6026ba53dbe29576a53e67fe9e1557f7 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 21:14:31 +0200, author date: 2026-07-29 21:14:31 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: ssl: Use the correct feature macros for TLS protocol support
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 54dee94e6a71817877dfdeb2c2c811330e58e754 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 21:14:18 +0200, author date: 2026-07-29 21:14:18 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: ssl: Replace deprecated API to get commonName
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 05d6b5afdf0fbd0b114534081f05f072584bec8c 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 21:14:08 +0200, author date: 2026-07-29 21:14:08 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: ssl: Use TLS_method instead of deprecated SSLv23_method
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 9e526a14d7cb36c24d6faebf32df31251a97edc9 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 21:13:25 +0200, author date: 2026-07-29 21:13:25 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: ssl: Remove static var tracking tls_init_hook warnings
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 07374f7fa1a0b1ee09c5ec91d7dc8b2732f330bf 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 14:20:35 -0400, author date: 2026-07-29 14:20:35 -0400
+| | | | | | | | | | | |    --> Bruce Momjian: doc:  remove added space within synopsis replaceable tags
+| | | | | | | | | | | | 
+| | | * | | | | | | | | a84eca6627fe02d1e299b9a80dc4cb82a0b557ff 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 09:52:07 -0700, author date: 2026-07-29 09:52:07 -0700
+| | | | | | | | | | | |    --> Masahiko Sawada: Fix stale comment in parallel_vacuum_main().
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 23a6e25593729feaafb6f3491a1222247f6e0125 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 11:17:32 -0400, author date: 2026-07-29 11:17:32 -0400
+| | | | | | | | | | | |    --> Peter Geoghegan: Fix autovacuum-induced flakiness in backwards scan test.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | b614de4876bb4e4264a99ec4c6f2582ad4e0ca8d 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 17:15:45 +0200, author date: 2026-07-29 17:15:45 +0200
+| | | | | | | | | | | |    --> Álvaro Herrera: Fix cascading standby reconnect failure after archive fallback
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 9fa2c1ebd1757db6032cf81b53f973941be77747 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 12:37:02 +0200, author date: 2026-07-29 12:37:02 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: doc: Add getdatabaseencoding to function docs
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 33b392eaabdd1c563d40388784df051821e03c6b 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 17:39:37 +0900, author date: 2026-07-29 17:39:37 +0900
+| | | | | | | | | | | |    --> Michael Paquier: Protect PGPROC lookup when terminating background workers
+| | | | | | | | | | | | 
+| | | * | | | | | | | | c12c101b0846b1e6488f2dc986a852fbc6bf2e3b 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 09:46:53 +0530, author date: 2026-07-29 09:46:53 +0530
+| | | | | | | | | | | |    --> Amit Kapila: Avoid accumulating relation locks during sequence synchronization.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | dd50eb9145eead17ebd62db2e43a6de7c53102c0 
+| | | | | | | | | | | |    --> commit date: 2026-07-29 08:54:11 +0900, author date: 2026-07-29 08:54:11 +0900
+| | | | | | | | | | | |    --> Michael Paquier: Use more strlcpy() in two-phase transaction code
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 239eabda41e39de73c376000ba74bbeb8fe32a5c 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 16:09:03 -0400, author date: 2026-07-28 16:08:46 -0400
+| | | | | | | | | | | |    --> Tom Lane: Fix planner's nullability/strictness logic for ScalarArrayOpExpr.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 51f55b13a4d3621244b3645a506b006decca0ec2 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 21:52:27 +0200, author date: 2026-07-28 21:52:27 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: Handle invalid and dropped databases during checksum enable
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 153ca22a3a71ccaa55f27a4686202bce8f8de759 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 21:52:24 +0200, author date: 2026-07-28 21:52:24 +0200
+| | | | | | | | | | | |    --> Daniel Gustafsson: Recheck checksum state before file_copy during CREATE DATABASE
+| | | | | | | | | | | | 
+| | | * | | | | | | | | acaa100f9a0c8dbd20ef48b3ce8b94bb773d6acc 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 12:33:28 -0700, author date: 2026-07-28 12:33:28 -0700
+| | | | | | | | | | | |    --> Masahiko Sawada: Fix logical decoding of empty prepared transactions.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 63e7a0d2c3c7f80e52ddf216707ccc1d466453a4 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 10:39:36 -0700, author date: 2026-07-28 10:39:36 -0700
+| | | | | | | | | | | |    --> Masahiko Sawada: Fix pg_get_publication_tables() failure with concurrent DROP TABLE.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 8a045f760f67c8aa72881511add869d3d275a431 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 10:50:22 +0200, author date: 2026-07-28 10:50:13 +0200
+| | | | | | | | | | | |    --> Alexander Korotkov: Restore vacuum_delay_point() in GIN posting-tree leaf vacuum
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 62d1a5f8be836faa5547789fe19d34bac1b908f4 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 09:44:23 +0100, author date: 2026-07-28 09:44:23 +0100
+| | | | | | | | | | | |    --> Dean Rasheed: Avoid RETURNING side effects for FOR PORTION OF leftovers.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 5713b437abed7085e7d59849c6e9e0f4f469633d 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 10:49:26 +0900, author date: 2026-07-28 10:49:26 +0900
+| | | | | | | | | | | |    --> Michael Paquier: Fix portability issue in authentication test 003_peer
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 74276e685dd01a8834f05f7d8b29a140a264e127 
+| | | | | | | | | | | |    --> commit date: 2026-07-28 08:33:23 +0900, author date: 2026-07-28 08:33:23 +0900
+| | | | | | | | | | | |    --> Michael Paquier: Fix propagation of indimmediate flag in index_create_copy()
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 5a3b22eb304806d5e492e6b62a34e77d6e060573 
+| | | | | | | | | | | |    --> commit date: 2026-07-27 16:19:24 -0400, author date: 2026-07-27 16:19:24 -0400
+| | | | | | | | | | | |    --> Tom Lane: Further improve the names generated for indexes on expressions.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 0fd30e2119ede879080cef426abf4f9b304e3f51 
+| | | | | | | | | | | |    --> commit date: 2026-07-27 09:10:45 -0700, author date: 2026-07-27 09:10:45 -0700
+| | | | | | | | | | | |    --> Masahiko Sawada: Fix race condition when enabling logical decoding concurrently.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 7090c696cc9ea96a278e679e8bbfe9b051740105 
+| | | | | | | | | | | |    --> commit date: 2026-07-27 09:37:04 -0400, author date: 2026-07-27 09:37:04 -0400
+| | | | | | | | | | | |    --> Tom Lane: Deparse FOR PORTION OF using the range column's current name.
+| | | | | | | | | | | | 
+| | | * | | | | | | | | 2cad308cb8f1c88f97f617ef9281f08c2f722277 
+| | | | | | | | | | | |    --> commit date: 2026-07-27 15:29:51 +0300, author date: 2026-07-27 15:29:51 +0300
+| | | | | | | | | | | |    --> Heikki Linnakangas: pg_resetwal: do not allow zero next multixact offset
+| | | | | | | | | | | | 
+* | | | | | | | | | | | 83c19ecefde7d9f4480d3f9684ad4c47450df61b 
+| | | | | | | | | | | |    --> commit date: 2026-09-01 12:58:27 +0300, author date: 2026-08-31 15:43:21 +0300
+| | | | | | | | | | | |    --> e.karavaeva: [DOC][PGPRO-20565] Add --list-cfm-orphans flag for pgpro_validate
+| | | | | | | | | | | |
+```
+
+
+
+```text
+61629cb98dc6e996d313b73aa86c28c4e2ff8fc2 
+fe252e02954522db971fb4520571843196f31fd0  
+a659038e7ca91517a92d0c475d2225aa58e14950  
+39f27b0dbb551ce196d2da2766ae22609e82ea73  
+36f7330b8b2238c2093d7eac521f996b33e66121 
+762e329e83f2194969a6ea859ddd08361a18ac98 
+f4898759c5c311b7a3d2801e6363a62f51cd8671 
+780fa49746d57403b871f4ef4c92499b324df32c 
+0d99579320d075eba5733517463d81a2231e373b 
+4e68b7e291d39bc778f867e08f2741e63417fc2e 
+330a72052cd166894557eff8b4e30e96174b205f 
+6ca405938d4d65d1979460421ac3327a98a42d44 
+7a0299a1348b563c72a57a2a40462e90af9dfbac 
+c5ad377da7437f44628e3c4cc2e6fceb98cdcec5 
+355814931141537e51418a276c74e91283da9631 
+c9a669492719db2fe45cd17259ae0fc3bc4d91c5 
+481052c7754013d44a89f50912ba6845398f88df 
+b738f7b679672ced054efc36e8da21c24d3a033b 
+3e8a0c1b02c3d8b96cd5febacab8aaba4869431f 
+baab3268cc275277ee923c0d2fcaf62a61707eea 
+a71825973acddde12c24501d5fe203d8214e82fa 
+60826a352d497b15a30de29b7796d0c2d097a0e3 
+00b3e50054dad648e74d19cc199555381ab366d2 
+745becce3321267a4530af286433d1dc6f043360 
+709dfd27f14f07ee87fd9707dc765d0338752b5a 
+d64c805dea27d189904394ece7576762bece278c 
+d6eac691747499645f21398c9e305d7a671e0229 
+18f9785e0b3aa75b5c61fb3dd35d9f4fd6723d49 
+6aba42c660cc6634c1c49197b0730f5343ff2589 
+7cb9060dcde08ca63df1f0d701b0674e0e8ae811 
+1232f7a08365619a720dd4c9f35a8fb299b5ea08 
+ca7709f78f205d9e6685dee47b92dfadbc1b0ac7 
+28511528aea3cc319c72a59b559a0d3a06fe061b 
+02decf9a9abc76f04a8117aba524dbe561cb720e 
+8f191a79617d906e34d041382e6ecfbf78166a65 
+b43e8f4b3dc5b361e78f237b136c9c1f817e13c4 
+1ce49fab6026ba53dbe29576a53e67fe9e1557f7 
+54dee94e6a71817877dfdeb2c2c811330e58e754 
+05d6b5afdf0fbd0b114534081f05f072584bec8c 
+9e526a14d7cb36c24d6faebf32df31251a97edc9 
+07374f7fa1a0b1ee09c5ec91d7dc8b2732f330bf 
+a84eca6627fe02d1e299b9a80dc4cb82a0b557ff 
+23a6e25593729feaafb6f3491a1222247f6e0125 
+b614de4876bb4e4264a99ec4c6f2582ad4e0ca8d 
+9fa2c1ebd1757db6032cf81b53f973941be77747 
+33b392eaabdd1c563d40388784df051821e03c6b 
+c12c101b0846b1e6488f2dc986a852fbc6bf2e3b 
+dd50eb9145eead17ebd62db2e43a6de7c53102c0 
+239eabda41e39de73c376000ba74bbeb8fe32a5c 
+51f55b13a4d3621244b3645a506b006decca0ec2 
+153ca22a3a71ccaa55f27a4686202bce8f8de759 
+acaa100f9a0c8dbd20ef48b3ce8b94bb773d6acc 
+63e7a0d2c3c7f80e52ddf216707ccc1d466453a4 
+8a045f760f67c8aa72881511add869d3d275a431 
+62d1a5f8be836faa5547789fe19d34bac1b908f4 
+5713b437abed7085e7d59849c6e9e0f4f469633d 
+74276e685dd01a8834f05f7d8b29a140a264e127 
+5a3b22eb304806d5e492e6b62a34e77d6e060573 
+0fd30e2119ede879080cef426abf4f9b304e3f51 
+7090c696cc9ea96a278e679e8bbfe9b051740105 
+2cad308cb8f1c88f97f617ef9281f08c2f722277 
+83c19ecefde7d9f4480d3f9684ad4c47450df61b 
+```
+
+```bash
+{
+  {
+    export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+    
+    cd ~/sandbox/merge/
+    repo_mirror_up=~/sandbox/merge/upstream_mirror
+    repo_normal_up=~/sandbox/merge/upstream_normal
+    repo_mirror_pro=~/sandbox/merge/pgpro_mirror
+    repo_normal_pro=~/sandbox/merge/pgpro_normal
+  }
+  
+  cd ${repo_normal_pro}
+  c=61629cb98dc6e996d313b73aa86c28c4e2ff8fc2
+#  for c1 in $(git --no-pager log -n 62 --date=iso --pretty=format:"%H" ${c}); do
+#    for c2 in $(git --no-pager log -n 62 --date=iso --pretty=format:"%H" ${c1}); do
+#      echo "${c1} vs ${c2}: $(git --no-pager diff ${c1} ${c2} | wc -l)"
+#    done
+#  done  
+#  for c1 in $(git --no-pager log -n 62 --date=iso --pretty=format:"%H" ${c}); do
+#    echo "${c} vs ${c1}: $(git --no-pager diff ${c} ${c1} | wc -l)"
+#  done
+  
+  commits=(
+61629cb98dc6e996d313b73aa86c28c4e2ff8fc2 
+fe252e02954522db971fb4520571843196f31fd0  
+a659038e7ca91517a92d0c475d2225aa58e14950  
+39f27b0dbb551ce196d2da2766ae22609e82ea73  
+36f7330b8b2238c2093d7eac521f996b33e66121 
+762e329e83f2194969a6ea859ddd08361a18ac98 
+f4898759c5c311b7a3d2801e6363a62f51cd8671 
+780fa49746d57403b871f4ef4c92499b324df32c 
+0d99579320d075eba5733517463d81a2231e373b 
+4e68b7e291d39bc778f867e08f2741e63417fc2e 
+330a72052cd166894557eff8b4e30e96174b205f 
+6ca405938d4d65d1979460421ac3327a98a42d44 
+7a0299a1348b563c72a57a2a40462e90af9dfbac 
+c5ad377da7437f44628e3c4cc2e6fceb98cdcec5 
+355814931141537e51418a276c74e91283da9631 
+c9a669492719db2fe45cd17259ae0fc3bc4d91c5 
+481052c7754013d44a89f50912ba6845398f88df 
+b738f7b679672ced054efc36e8da21c24d3a033b 
+3e8a0c1b02c3d8b96cd5febacab8aaba4869431f 
+baab3268cc275277ee923c0d2fcaf62a61707eea 
+a71825973acddde12c24501d5fe203d8214e82fa 
+60826a352d497b15a30de29b7796d0c2d097a0e3 
+00b3e50054dad648e74d19cc199555381ab366d2 
+745becce3321267a4530af286433d1dc6f043360 
+709dfd27f14f07ee87fd9707dc765d0338752b5a 
+d64c805dea27d189904394ece7576762bece278c 
+d6eac691747499645f21398c9e305d7a671e0229 
+18f9785e0b3aa75b5c61fb3dd35d9f4fd6723d49 
+6aba42c660cc6634c1c49197b0730f5343ff2589 
+7cb9060dcde08ca63df1f0d701b0674e0e8ae811 
+1232f7a08365619a720dd4c9f35a8fb299b5ea08 
+ca7709f78f205d9e6685dee47b92dfadbc1b0ac7 
+28511528aea3cc319c72a59b559a0d3a06fe061b 
+02decf9a9abc76f04a8117aba524dbe561cb720e 
+8f191a79617d906e34d041382e6ecfbf78166a65 
+b43e8f4b3dc5b361e78f237b136c9c1f817e13c4 
+1ce49fab6026ba53dbe29576a53e67fe9e1557f7 
+54dee94e6a71817877dfdeb2c2c811330e58e754 
+05d6b5afdf0fbd0b114534081f05f072584bec8c 
+9e526a14d7cb36c24d6faebf32df31251a97edc9 
+07374f7fa1a0b1ee09c5ec91d7dc8b2732f330bf 
+a84eca6627fe02d1e299b9a80dc4cb82a0b557ff 
+23a6e25593729feaafb6f3491a1222247f6e0125 
+b614de4876bb4e4264a99ec4c6f2582ad4e0ca8d 
+9fa2c1ebd1757db6032cf81b53f973941be77747 
+33b392eaabdd1c563d40388784df051821e03c6b 
+c12c101b0846b1e6488f2dc986a852fbc6bf2e3b 
+dd50eb9145eead17ebd62db2e43a6de7c53102c0 
+239eabda41e39de73c376000ba74bbeb8fe32a5c 
+51f55b13a4d3621244b3645a506b006decca0ec2 
+153ca22a3a71ccaa55f27a4686202bce8f8de759 
+acaa100f9a0c8dbd20ef48b3ce8b94bb773d6acc 
+63e7a0d2c3c7f80e52ddf216707ccc1d466453a4 
+8a045f760f67c8aa72881511add869d3d275a431 
+62d1a5f8be836faa5547789fe19d34bac1b908f4 
+5713b437abed7085e7d59849c6e9e0f4f469633d 
+74276e685dd01a8834f05f7d8b29a140a264e127 
+5a3b22eb304806d5e492e6b62a34e77d6e060573 
+0fd30e2119ede879080cef426abf4f9b304e3f51 
+7090c696cc9ea96a278e679e8bbfe9b051740105 
+2cad308cb8f1c88f97f617ef9281f08c2f722277 
+83c19ecefde7d9f4480d3f9684ad4c47450df61b      
+  )
+  for c1 in "${commits[@]}"; do
+    echo "--- [${c1}] ------------------------------------------"
+    for c2 in "${commits[@]}"; do
+      echo "${c1} vs ${c2}: $(git --no-pager diff ${c1} ${c2} | wc -l)"
+    done
+  done
+
+}
+
+
+{
+  c=61629cb98dc6e996d313b73aa86c28c4e2ff8fc2
+  git --no-pager -C "${repo_normal_pro}" log -n 65 --date=iso --pretty=format:"${gitmsg}" ${c} --graph
+  # tree ec593e067e3ac39bb0a0e4ec64406501eb237546
+  # parent fe252e02954522db971fb4520571843196f31fd0
+  # author Sofia Kopikova <s.kopikova@postgrespro.ru> 1785334366 +0300
+}
+
+# git cat-file -p fe252e02954522db971fb4520571843196f31fd0
+# tree 3cb5df41b503159d88f4503191805a5e4541ae1a
+# parent 83c19ecefde7d9f4480d3f9684ad4c47450df61b
+# parent a659038e7ca91517a92d0c475d2225aa58e14950
+# author Marina Polyakova <m.polyakova@postgrespro.ru> 1788259873 +0300
+
+git diff ec593e067e3ac39bb0a0e4ec64406501eb237546 3cb5df41b503159d88f4503191805a5e4541ae1a 
+
+# pg upstream
+git cat-file -p  36f7330b8b2238c2093d7eac521f996b33e66121
+tree 1c1289afed067159572cdd69114ffc7ad3896e76
+parent 762e329e83f2194969a6ea859ddd08361a18ac98
+author Álvaro Herrera <alvherre@kurilemu.de> 1785757961 +0200
+committer Álvaro Herrera <alvherre@kurilemu.de> 1785757961 +0200
+   
+git cat-file -p  2cad308cb8f1c88f97f617ef9281f08c2f722277
+tree 3aba94161f2fb881fe9b111a55a7dd6160094ae7
+parent b8d9cf512c1259f97f9896593cc1c8352c1118ac
+author Heikki Linnakangas <heikki.linnakangas@iki.fi> 1785155391 +0300
+committer Heikki Linnakangas <heikki.linnakangas@iki.fi> 1785155391 +0300
+
+git --no-pager diff 1c1289afed067159572cdd69114ffc7ad3896e76 3aba94161f2fb881fe9b111a55a7dd6160094ae7 | wc -l
+git --no-pager diff 3cb5df41b503159d88f4503191805a5e4541ae1a a11e221bf231a5822f85ea6548f9507679d81240 | wc -l
+
+git --no-pager diff 1c1289afed067159572cdd69114ffc7ad3896e76 3aba94161f2fb881fe9b111a55a7dd6160094ae7 > ~/diff-master
+git --no-pager diff 3cb5df41b503159d88f4503191805a5e4541ae1a a11e221bf231a5822f85ea6548f9507679d81240 > ~/diff-ent
+
+diff ~/diff-master ~/diff-ent
+
+
+git cat-file -p 83c19ecefde7d9f4480d3f9684ad4c47450df61b
+tree a11e221bf231a5822f85ea6548f9507679d81240
+parent 1ca775521bfd6708769be563add4b5c530f08d92
+author e.karavaeva <e.karavaeva@postgrespro.ru> 1788180201 +0300
+committer e.karavaeva <e.karavaeva@postgrespro.ru> 1788256707 +0300
+
+[DOC][PGPRO-20565] Add --list-cfm-orphans flag for pgpro_validate
+
+git --no-pager diff 3cb5df41b503159d88f4503191805a5e4541ae1a a11e221bf231a5822f85ea6548f9507679d81240 > ~/compare-trees-2
+
+git --no-pager diff 3cb5df41b503159d88f4503191805a5e4541ae1a a11e221bf231a5822f85ea6548f9507679d81240 | wc -l
+
+
+git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278e679e8bbfe9b051740105 | wc -l
+
+
+```
+
+
+
+
+
+
+
 
 
 ## Версии Postgres:
