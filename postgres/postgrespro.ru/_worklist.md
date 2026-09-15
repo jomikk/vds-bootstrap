@@ -248,6 +248,11 @@ IBS Старший инженер по нагрузочному тестиров
 
 > [Еженедельная встреча QA, описание, артефакты](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=249676099)
 
+Добрый вечер! 
+Завтра в 14 часов пройдёт общая планёрка технического департамента, 
+на которой руководители отделов поделятся новостями по своим отделам и направлениям и расскажут о планах на следующую неделю. 
+Подключиться можно будет по ссылке - https://jitsi.postgrespro.ru/TechDep
+https://confluence.postgrespro.ru/display/TechDep/calendars
 
 [Офис в БЦ Геолог](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=298799619)
 

@@ -617,6 +617,11 @@ acaa100f9a0c8dbd20ef48b3ce8b94bb773d6acc
       #> author Heikki Linnakangas <heikki.linnakangas@iki.fi> 1785155391 +0300
       #> committer Heikki Linnakangas <heikki.linnakangas@iki.fi> 1785155391 +0300
   }
+  
+  # Получается интересны TED для файлов с кодом, которые изменились в двух коммитах:
+  # 36f7330b8b2238c2093d7eac521f996b33e66121 vs 2cad308cb8f1c88f97f617ef9281f08c2f722277
+  
+  
 }
 
 # Можно ли считать основной разработкой ent-master, 
@@ -656,8 +661,135 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
 
 ```
 
+```bash
+{
+  {
+    export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+    
+    cd ~/sandbox/merge/
+    repo_mirror_up=~/sandbox/merge/upstream_mirror
+    repo_normal_up=~/sandbox/merge/upstream_normal
+    repo_mirror_pro=~/sandbox/merge/pgpro_mirror
+    repo_normal_pro=~/sandbox/merge/pgpro_normal
+  }
+  {
+    echo -e "\U0001F4E6 Ent ... "
+    cd ${repo_normal_pro}
+    
+    commits=(
+      '36f7330b8b2238c2093d7eac521f996b33e66121'
+      '2cad308cb8f1c88f97f617ef9281f08c2f722277'
+    )
 
+    trees=($(for c in "${commits[@]}"; do git rev-parse "${c}^{tree}"; done))
 
+    echo -e "\U00025C6 commits : ${commits[@]}."
+    echo -e "\U0002387 trees   : ${trees[@]}."
+    
+    # Version #1
+    declare -A tree1
+    while read -r mode type hash path; do
+        tree1["$path"]="$hash"
+    done < <(git ls-tree -t -r "${trees[0]}")
+    
+    declare -A tree2
+    while read -r mode type hash path; do
+        tree2["$path"]="$hash"
+    done < <(git ls-tree -t -r "${trees[1]}")
+    
+    for path in "${!tree1[@]}"; do
+        if [[ -n "${tree2[$path]}" ]]; then
+            if [[ "${tree1[$path]}" != "${tree2[$path]}" ]]; then
+                echo "$path"
+                # echo "   🔖 ${tree1[$path]:0:8} → ${tree2[$path]:0:8}"
+            fi
+        else
+            echo "$path"
+        fi
+    done
+    
+    for path in "${!tree2[@]}"; do
+        if [[ -z "${tree1[$path]}" ]]; then
+          echo "$path"
+            # echo "$path (${tree2[$path]:0:8})"
+        fi
+    done
+    
+    # Version #2
+    git diff --no-renames --raw "${trees[0]}" "${trees[1]}" | while read -r line; do
+      echo "$line"
+    done
+  }
+}
+```
+```bash
+{
+  {
+    export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+    
+    cd ~/sandbox/merge/
+    repo_mirror_up=~/sandbox/merge/upstream_mirror
+    repo_normal_up=~/sandbox/merge/upstream_normal
+    repo_mirror_pro=~/sandbox/merge/pgpro_mirror
+    repo_normal_pro=~/sandbox/merge/pgpro_normal
+    cd ${repo_normal_pro}
+  }
+  {
+    code1=~/code1.c
+    code2=~/code2.c
+    code3=~/code3.c
+    code4=~/code4.c
+    # git cat-file -p 3da2a90417f > ${code1}
+    # git cat-file -p f2cffce3ff6 > ${code2}
+    # 1->2
+    git cat-file -p $(git rev-parse 2cad308cb8f1c88f97f617ef9281f08c2f722277:src/backend/postmaster/bgworker.c) > ${code1}
+    git cat-file -p $(git rev-parse 36f7330b8b2238c2093d7eac521f996b33e66121:src/backend/postmaster/bgworker.c) > ${code2}
+    # 3->4
+    git cat-file -p $(git rev-parse 83c19ecefde7d9f4480d3f9684ad4c47450df61b:src/backend/postmaster/bgworker.c) > ${code3}
+    git cat-file -p $(git rev-parse fe252e02954522db971fb4520571843196f31fd0:src/backend/postmaster/bgworker.c) > ${code4}
+  
+    gumtree=/home/jomikk/repo/github.com/GumTreeDiff/gumtree/dist/build/install/gumtree/bin/
+    cd ${gumtree} && (
+    # Available Options:
+    # -C <2>  Set system property (-c property value). 
+    # -v      Verbose mode
+    # --help  Display help (this screen).
+    # 
+    # Available Commands:
+    # * webdiff: Web diff client
+    # * cluster: Extract action clusters
+    # * dotdiff: A dot diff client
+    # * htmldiff: Dump diff as HTML in stdout
+    # * list: List matchers, generators, clients and properties
+    # * parse: Parse file and dump result.
+    # * swingdiff: A swing diff client
+    # * textdiff: Dump actions in a textual format.
+    # * axmldiff: Dump annotated xml tree
+    
+    # Делаем денрево изменений 3->1 и 3->2 а затем отбрасываем общие изменения деревьев и оставляем только различия и именно они и применяются к 3
+    ./gumtree webdiff ${code3} ${code1}
+    #./gumtree webdiff ${code3} ${code2}
+    
+    #./gumtree webdiff ${code3} ${code4}
+    #./gumtree webdiff ${code1} ${code2}
+    # ./gumtree swingdiff ${code1} ${code2}
+    #./gumtree textdiff ${code1} ${code2} > ~/textdiff.txt
+    # ./gumtree axmldiff ${code1} ${code2} > ~/axmldiff.xml
+    
+    #echo "dump-file : ${code1}" >> ~/metric.txt
+    #echo "diff-file : ${file}" >> ~/metric.txt
+    #
+    #last_line=$(grep -n "^match$" ~/textdiff.txt | tail -1 | cut -d: -f1)
+    #
+    #if [[ -n "$last_line" ]]; then
+    #  tail -n +$((last_line + 1)) ~/textdiff.txt | tee -a ~/metric.txt
+    #fi
+  
+    # sed -n '/match/h; ${g; s/.*match//; p}' ~/textdiff.txt
+    )
+  }
+}
+```
 
 
 
