@@ -382,10 +382,10 @@ git --no-pager -C "${repo_normal_pro}" log -n 65 --date=iso --pretty=format:"${g
 | | | | | | | | | | | |
 ```
 
-Можно увидеть, что на ветке upstream произошли значительные изменения, которые необходимо втащить
+Можно увидеть, что на ветке upstream произошли значительные изменения, которые необходимо влить
 в основную ветку ent-master.
 
-Количество изменений меджу двумя коммитами upstream, которые требуется влить в основную ветку ent-master
+Количество изменений между двумя коммитами upstream, которые требуется влить в основную ветку ent-master
 
 ```bash
 git --no-pager diff 36f7330b8b2238c2093d7eac521f996b33e66121 2cad308cb8f1c88f97f617ef9281f08c2f722277 | wc -l
@@ -404,14 +404,14 @@ git --no-pager diff 61629cb98dc6e996d313b73aa86c28c4e2ff8fc2 83c19ecefde7d9f4480
 зафиксированный в коммите 61629cb98dc6e996d313b73aa86c28c4e2ff8fc2
 
 Если найти разницу в коде между коммитом 83c19ecefde7d9f4480d3f9684ad4c47450df61b
-и 36f7330b8b2238c2093d7eac521f996b33e66121, возникнет удивление, которое легко
-объясняется тем, что код ветки ent-master очень далеко ушел от исходного кода upstream
-
+и 36f7330b8b2238c2093d7eac521f996b33e66121, возникнет удивление от количества строк
 ```bash
 git --no-pager diff 83c19ecefde7d9f4480d3f9684ad4c47450df61b 36f7330b8b2238c2093d7eac521f996b33e66121 | wc -l
 # -> 1922863
 ```
-покажет содержимое всех мердж клммитов
+Такоая разница, объясняется тем, что код ветки ent-master очень далеко ушел от исходного кода upstream
+
+Посмотреть содержимое всех мердж клммитов
 git --no-pager log --merges 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e02954522db971fb4520571843196f31fd0
 
 На одной ветке, и на ней есть мердж-коммит fe252e02954522db971fb4520571843196f31fd0 
@@ -420,10 +420,10 @@ git --no-pager log --merges 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e0295
 git --no-pager log --oneline 83c19ecefde7d9f4480d3f9684ad4c47450df61b..fe252e02954522db971fb4520571843196f31fd0^2
 
 Диапазон A..B означает: все коммиты, достижимые из B, но не из A.
-В этом случае интерпретация будет - покажут коммиты еще не влитые из origin/master в origin/ent-master
+
+В этом случае интерпретация команд ниже будет - покажут коммиты еще не влитые из origin/master в origin/ent-master
 git --no-pager log --oneline origin/ent-master..origin/master
 git --no-pager log --oneline origin/ent-master..origin/master | wc -l
-
 git --no-pager log --date=iso --pretty=format:"${gitmsg}" origin/ent-master..origin/master
 
 git --no-pager log -n 200 --date=iso --pretty=format:"${gitmsg}" origin/master
@@ -441,29 +441,28 @@ git rev-parse <хеш>^@
 
 git --no-pager -C "${repo_normal_pro}" log -n 500 --date=iso --pretty=format:"${gitmsg}" ${c} --graph
 
-```text
-Задачка
-
+```bash
+# Находим коммиты upstream недостижимые с вершмны origin/ent-master
 git --no-pager log --oneline origin/ent-master..origin/master | wc -l
--> 108
-т.е. последний недостижимый коммит 2a2dab67dc40a41a003545308423c1d3def02dea
+  #> 108
+
+# И последний недостижимый коммит 2a2dab67dc40a41a003545308423c1d3def02dea из origin/ent-master
 git --no-pager log --date=iso --pretty=format:"${gitmsg}" origin/ent-master..origin/master
--> 2a2dab67dc40a41a003545308423c1d3def02dea 
-     --> commit date: 2026-09-01 12:05:01 +0200, author date: 2026-09-01 11:58:20 +0200
-     --> Peter Eisentraut: Fix memset invocation
-
-т.е. его родитель 5313fc415d90d435b91f7c0786a1630e05440759
+  #> 2a2dab67dc40a41a003545308423c1d3def02dea 
+  #>   --> commit date: 2026-09-01 12:05:01 +0200, author date: 2026-09-01 11:58:20 +0200
+  #>   --> Peter Eisentraut: Fix memset invocation
+# Т.е. его родитель 5313fc415d90d435b91f7c0786a1630e05440759 из ветки upstream уже достижим...
 git cat-file -p 2a2dab67dc40a41a003545308423c1d3def02dea
--> tree 32ba182e696c9545578fab8138d57661ad3f3b24
-   parent 5313fc415d90d435b91f7c0786a1630e05440759
+  #> tree 32ba182e696c9545578fab8138d57661ad3f3b24
+  #> parent 5313fc415d90d435b91f7c0786a1630e05440759
 
-в ветке upstream уже достижим...
+# Хотим, узнать два подряд идущих коммита на origin/ent-master 
+# таких, что какой то указанный коммит на одном достижим а на другом родителе еще нет
 
-Как узнать два подряд идущих коммита на origin/ent-master 
-таких, что какой то указанный коммит на одном достижим а на другом родителе еще нет
-
-# 1. Получить все коммиты ветки в порядке от старых к новым
-git rev-list --reverse origin/ent-master > /tmp/commits.txt
+# 1. Получить все коммиты ветки в порядке от старых к новым на первородной ветке
+# Почему на первородной ветке - трудность так как на пути встают еще мердж коммиты с других веток,
+# которые в силу мерджа ( как второй родитель в коммите) доступны из origin/ent-master
+git rev-list --first-parent --reverse origin/ent-master > /tmp/commits.txt
 
 # 2. Пройти по ним и найти первый, из которого X достижим
 c=5313fc415d90d435b91f7c0786a1630e05440759
@@ -480,83 +479,12 @@ while read -r commit; do
     fi
 done < /tmp/commits.txt
 
-
-
 Но если посмотереть на граф от ветки ent-master
 git --no-pager log -n 200 --date=iso --pretty=format:"${gitmsg}" origin/ent-master --graph
-
- 
 git --no-pager log -n 200 --date=iso --pretty=format:"${gitmsg}" origin/master
 
 ```
 
-
-
-
-```text
-61629cb98dc6e996d313b73aa86c28c4e2ff8fc2 
-fe252e02954522db971fb4520571843196f31fd0  
-a659038e7ca91517a92d0c475d2225aa58e14950  
-39f27b0dbb551ce196d2da2766ae22609e82ea73  
-36f7330b8b2238c2093d7eac521f996b33e66121 
-762e329e83f2194969a6ea859ddd08361a18ac98 
-f4898759c5c311b7a3d2801e6363a62f51cd8671 
-780fa49746d57403b871f4ef4c92499b324df32c 
-0d99579320d075eba5733517463d81a2231e373b 
-4e68b7e291d39bc778f867e08f2741e63417fc2e 
-330a72052cd166894557eff8b4e30e96174b205f 
-6ca405938d4d65d1979460421ac3327a98a42d44 
-7a0299a1348b563c72a57a2a40462e90af9dfbac 
-c5ad377da7437f44628e3c4cc2e6fceb98cdcec5 
-355814931141537e51418a276c74e91283da9631 
-c9a669492719db2fe45cd17259ae0fc3bc4d91c5 
-481052c7754013d44a89f50912ba6845398f88df 
-b738f7b679672ced054efc36e8da21c24d3a033b 
-3e8a0c1b02c3d8b96cd5febacab8aaba4869431f 
-baab3268cc275277ee923c0d2fcaf62a61707eea 
-a71825973acddde12c24501d5fe203d8214e82fa 
-60826a352d497b15a30de29b7796d0c2d097a0e3 
-00b3e50054dad648e74d19cc199555381ab366d2 
-745becce3321267a4530af286433d1dc6f043360 
-709dfd27f14f07ee87fd9707dc765d0338752b5a 
-d64c805dea27d189904394ece7576762bece278c 
-d6eac691747499645f21398c9e305d7a671e0229 
-18f9785e0b3aa75b5c61fb3dd35d9f4fd6723d49 
-6aba42c660cc6634c1c49197b0730f5343ff2589 
-7cb9060dcde08ca63df1f0d701b0674e0e8ae811 
-1232f7a08365619a720dd4c9f35a8fb299b5ea08 
-ca7709f78f205d9e6685dee47b92dfadbc1b0ac7 
-28511528aea3cc319c72a59b559a0d3a06fe061b 
-02decf9a9abc76f04a8117aba524dbe561cb720e 
-8f191a79617d906e34d041382e6ecfbf78166a65 
-b43e8f4b3dc5b361e78f237b136c9c1f817e13c4 
-1ce49fab6026ba53dbe29576a53e67fe9e1557f7 
-54dee94e6a71817877dfdeb2c2c811330e58e754 
-05d6b5afdf0fbd0b114534081f05f072584bec8c 
-9e526a14d7cb36c24d6faebf32df31251a97edc9 
-07374f7fa1a0b1ee09c5ec91d7dc8b2732f330bf 
-a84eca6627fe02d1e299b9a80dc4cb82a0b557ff 
-23a6e25593729feaafb6f3491a1222247f6e0125 
-b614de4876bb4e4264a99ec4c6f2582ad4e0ca8d 
-9fa2c1ebd1757db6032cf81b53f973941be77747 
-33b392eaabdd1c563d40388784df051821e03c6b 
-c12c101b0846b1e6488f2dc986a852fbc6bf2e3b 
-dd50eb9145eead17ebd62db2e43a6de7c53102c0 
-239eabda41e39de73c376000ba74bbeb8fe32a5c 
-51f55b13a4d3621244b3645a506b006decca0ec2 
-153ca22a3a71ccaa55f27a4686202bce8f8de759 
-acaa100f9a0c8dbd20ef48b3ce8b94bb773d6acc 
-63e7a0d2c3c7f80e52ddf216707ccc1d466453a4 
-8a045f760f67c8aa72881511add869d3d275a431 
-62d1a5f8be836faa5547789fe19d34bac1b908f4 
-5713b437abed7085e7d59849c6e9e0f4f469633d 
-74276e685dd01a8834f05f7d8b29a140a264e127 
-5a3b22eb304806d5e492e6b62a34e77d6e060573 
-0fd30e2119ede879080cef426abf4f9b304e3f51 
-7090c696cc9ea96a278e679e8bbfe9b051740105 
-2cad308cb8f1c88f97f617ef9281f08c2f722277 
-83c19ecefde7d9f4480d3f9684ad4c47450df61b 
-```
 
 ```bash
 {
@@ -571,16 +499,7 @@ acaa100f9a0c8dbd20ef48b3ce8b94bb773d6acc
   }
   
   cd ${repo_normal_pro}
-  c=61629cb98dc6e996d313b73aa86c28c4e2ff8fc2
-#  for c1 in $(git --no-pager log -n 62 --date=iso --pretty=format:"%H" ${c}); do
-#    for c2 in $(git --no-pager log -n 62 --date=iso --pretty=format:"%H" ${c1}); do
-#      echo "${c1} vs ${c2}: $(git --no-pager diff ${c1} ${c2} | wc -l)"
-#    done
-#  done  
-#  for c1 in $(git --no-pager log -n 62 --date=iso --pretty=format:"%H" ${c}); do
-#    echo "${c} vs ${c1}: $(git --no-pager diff ${c} ${c1} | wc -l)"
-#  done
-  
+
   commits=(
 61629cb98dc6e996d313b73aa86c28c4e2ff8fc2 
 fe252e02954522db971fb4520571843196f31fd0  
@@ -653,36 +572,62 @@ acaa100f9a0c8dbd20ef48b3ce8b94bb773d6acc
   done
 
 }
+```
 
-
+```bash
 {
-  c=61629cb98dc6e996d313b73aa86c28c4e2ff8fc2
-  git --no-pager -C "${repo_normal_pro}" log -n 65 --date=iso --pretty=format:"${gitmsg}" ${c} --graph
+  {
+    export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+    
+    cd ~/sandbox/merge/
+    repo_mirror_up=~/sandbox/merge/upstream_mirror
+    repo_normal_up=~/sandbox/merge/upstream_normal
+    repo_mirror_pro=~/sandbox/merge/pgpro_mirror
+    repo_normal_pro=~/sandbox/merge/pgpro_normal
+  }
+  
+  cd ${repo_normal_pro}
+  {
+    c=61629cb98dc6e996d313b73aa86c28c4e2ff8fc2
+    git --no-pager -C "${repo_normal_pro}" log -n 65 --date=iso --pretty=format:"${gitmsg}" ${c} --graph
   # tree ec593e067e3ac39bb0a0e4ec64406501eb237546
   # parent fe252e02954522db971fb4520571843196f31fd0
   # author Sofia Kopikova <s.kopikova@postgrespro.ru> 1785334366 +0300
+  }
+  {
+    git cat-file -p fe252e02954522db971fb4520571843196f31fd0
+      #> tree 3cb5df41b503159d88f4503191805a5e4541ae1a
+      #> parent 83c19ecefde7d9f4480d3f9684ad4c47450df61b
+      #> parent a659038e7ca91517a92d0c475d2225aa58e14950
+      #> author Marina Polyakova <m.polyakova@postgrespro.ru> 1788259873 +0300
+    git cat-file -p 83c19ecefde7d9f4480d3f9684ad4c47450df61b 
+      #> tree a11e221bf231a5822f85ea6548f9507679d81240
+      #> parent 1ca775521bfd6708769be563add4b5c530f08d92
+      #> author e.karavaeva <e.karavaeva@postgrespro.ru> 1788180201 +0300
+
+    # Коммиты влитые/вливаемые из upstream - origin/master
+    git cat-file -p  36f7330b8b2238c2093d7eac521f996b33e66121
+      #> tree 1c1289afed067159572cdd69114ffc7ad3896e76
+      #> parent 762e329e83f2194969a6ea859ddd08361a18ac98
+      #> author Álvaro Herrera <alvherre@kurilemu.de> 1785757961 +0200
+      #> committer Álvaro Herrera <alvherre@kurilemu.de> 1785757961 +0200
+    git cat-file -p  2cad308cb8f1c88f97f617ef9281f08c2f722277
+      #> tree 3aba94161f2fb881fe9b111a55a7dd6160094ae7
+      #> parent b8d9cf512c1259f97f9896593cc1c8352c1118ac
+      #> author Heikki Linnakangas <heikki.linnakangas@iki.fi> 1785155391 +0300
+      #> committer Heikki Linnakangas <heikki.linnakangas@iki.fi> 1785155391 +0300
+  }
 }
 
-# git cat-file -p fe252e02954522db971fb4520571843196f31fd0
-# tree 3cb5df41b503159d88f4503191805a5e4541ae1a
-# parent 83c19ecefde7d9f4480d3f9684ad4c47450df61b
-# parent a659038e7ca91517a92d0c475d2225aa58e14950
-# author Marina Polyakova <m.polyakova@postgrespro.ru> 1788259873 +0300
+# Можно ли считать основной разработкой ent-master, 
+# историю только по основным родителям (first-parent), исключая коммиты из влитых веток
+# git --no-pager log -n 65 --date=iso --pretty=format:"${gitmsg}" --graph --first-parent origin/ent-master
+
+
 
 git diff ec593e067e3ac39bb0a0e4ec64406501eb237546 3cb5df41b503159d88f4503191805a5e4541ae1a 
 
-# pg upstream
-git cat-file -p  36f7330b8b2238c2093d7eac521f996b33e66121
-tree 1c1289afed067159572cdd69114ffc7ad3896e76
-parent 762e329e83f2194969a6ea859ddd08361a18ac98
-author Álvaro Herrera <alvherre@kurilemu.de> 1785757961 +0200
-committer Álvaro Herrera <alvherre@kurilemu.de> 1785757961 +0200
-   
-git cat-file -p  2cad308cb8f1c88f97f617ef9281f08c2f722277
-tree 3aba94161f2fb881fe9b111a55a7dd6160094ae7
-parent b8d9cf512c1259f97f9896593cc1c8352c1118ac
-author Heikki Linnakangas <heikki.linnakangas@iki.fi> 1785155391 +0300
-committer Heikki Linnakangas <heikki.linnakangas@iki.fi> 1785155391 +0300
+
 
 git --no-pager diff 1c1289afed067159572cdd69114ffc7ad3896e76 3aba94161f2fb881fe9b111a55a7dd6160094ae7 | wc -l
 git --no-pager diff 3cb5df41b503159d88f4503191805a5e4541ae1a a11e221bf231a5822f85ea6548f9507679d81240 | wc -l
