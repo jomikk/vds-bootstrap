@@ -748,7 +748,7 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
     git cat-file -p $(git rev-parse 83c19ecefde7d9f4480d3f9684ad4c47450df61b:src/backend/postmaster/bgworker.c) > ${code3}
     git cat-file -p $(git rev-parse fe252e02954522db971fb4520571843196f31fd0:src/backend/postmaster/bgworker.c) > ${code4}
   
-    gumtree=/home/jomikk/repo/github.com/GumTreeDiff/gumtree/dist/build/install/gumtree/bin/
+     gumtree=/home/jomikk/repo/github.com/GumTreeDiff/gumtree/dist/build/install/gumtree/bin/
     cd ${gumtree} && (
     # Available Options:
     # -C <2>  Set system property (-c property value). 
@@ -797,7 +797,247 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
 python3 ./../bash/clean_diff.py ~/textdiff31.txt ~/textdiff32.txt
 ```
 
+```markdown
+Теперь понял задачу! Вам нужна **топологическая разность** — то, что изменилось между `c1` и `c2`, но **спроецированное на состояние `c3`**. То есть: какие изменения из `c1 → c2` **применимы к `c3`**, и какие из них **уже есть в `c3`** (общие, неинтересные).
 
+## 🧠 Формализация
+
+Дано:
+- `c1`, `c2`, `c3` — три коммита.
+- `diff31 = git diff c3 c1` — изменения от `c3` к `c1`.
+- `diff32 = git diff c3 c2` — изменения от `c3` к `c2`.
+
+Нужно:
+- **Топологическая разность** — изменения, которые есть в `diff32`, но которых нет в `diff31` (или наоборот).
+- Или: изменения `c1 → c2`, **отфильтрованные** по тому, что уже учтено в `diff31`.
+
+## 📌 Ключевая идея
+
+`diff31` и `diff32` — это **два независимых взгляда** на `c3`. Общие фрагменты в них — это то, что **уже есть в `c3`** (или то, что не изменилось относительно `c3`). Различающиеся фрагменты — это то, что **уникально для `c1` или `c2`**.
+
+**Топологическая разность** = фрагменты `diff32`, которых **нет** в `diff31`.
+
+## 🛠️ Решение
+
+### Шаг 1: Получить diff'ы
+```bash
+git diff c3 c1 > diff31.txt
+git diff c3 c2 > diff32.txt
+```
+
+### Шаг 2: Найти топологическую разность
+
+Нужно найти **строки/блоки**, которые есть в `diff32`, но отсутствуют в `diff31`. Но просто `comm` или `diff` не сработают, потому что diff'ы структурированы (заголовки, ханки, контекст).
+
+**Правильный подход** — разбить diff'ы на **отдельные изменения** (hunks) и сравнивать их.
+
+## 🐍 Python-скрипт для топологической разности
+
+```python
+#!/usr/bin/env python3
+"""
+Топологическая разность двух diff-файлов.
+Находит изменения, которые есть в diff32, но отсутствуют в diff31.
+"""
+
+import sys
+import re
+
+def parse_diff(text):
+    """
+    Разбирает unified diff на отдельные изменения (hunks).
+    Возвращает список hunks, каждый hunk — это словарь:
+    {
+        'header': заголовок @@ ... @@,
+        'lines': список строк (включая +, -, пробел),
+        'file': имя файла
+    }
+    """
+    hunks = []
+    current_file = None
+    current_hunk = None
+    
+    for line in text.split('\n'):
+        # Заголовок файла: diff --git a/... b/...
+        if line.startswith('diff --git'):
+            match = re.search(r'b/(.+)$', line)
+            if match:
+                current_file = match.group(1)
+        # Заголовок hunk: @@ -N,M +N,M @@
+        elif line.startswith('@@'):
+            if current_hunk:
+                hunks.append(current_hunk)
+            current_hunk = {
+                'file': current_file,
+                'header': line,
+                'lines': []
+            }
+        # Строки внутри hunk
+        elif current_hunk is not None and (line.startswith('+') or line.startswith('-') or line.startswith(' ')):
+            current_hunk['lines'].append(line)
+        # Пустая строка или конец hunk
+        elif current_hunk is not None and line == '':
+            pass
+    
+    if current_hunk:
+        hunks.append(current_hunk)
+    
+    return hunks
+
+def normalize_hunk(hunk):
+    """
+    Нормализует hunk для сравнения — убирает позиции строк,
+    оставляя только файл и содержимое изменений.
+    """
+    # Убираем заголовок @@ (позиции строк), оставляем только файл и строки
+    return (hunk['file'], tuple(hunk['lines']))
+
+def topological_difference(diff31_text, diff32_text):
+    """
+    Возвращает hunks из diff32, которых нет в diff31.
+    """
+    hunks31 = parse_diff(diff31_text)
+    hunks32 = parse_diff(diff32_text)
+    
+    # Нормализуем для сравнения
+    set31 = set(normalize_hunk(h) for h in hunks31)
+    
+    # Находим hunks из diff32, которых нет в diff31
+    unique_hunks = []
+    for hunk in hunks32:
+        norm = normalize_hunk(hunk)
+        if norm not in set31:
+            unique_hunks.append(hunk)
+    
+    return unique_hunks
+
+def format_diff(hunks):
+    """
+    Форматирует hunks обратно в unified diff.
+    """
+    result = []
+    current_file = None
+    for hunk in hunks:
+        if hunk['file'] != current_file:
+            current_file = hunk['file']
+            result.append(f"diff --git a/{current_file} b/{current_file}")
+            result.append(f"--- a/{current_file}")
+            result.append(f"+++ b/{current_file}")
+        result.append(hunk['header'])
+        result.extend(hunk['lines'])
+    return '\n'.join(result)
+
+def main():
+    if len(sys.argv) != 3:
+        print(f"Использование: {sys.argv[0]} diff31.txt diff32.txt")
+        sys.exit(1)
+    
+    diff31_file, diff32_file = sys.argv[1], sys.argv[2]
+    
+    with open(diff31_file) as f:
+        diff31_text = f.read()
+    with open(diff32_file) as f:
+        diff32_text = f.read()
+    
+    hunks31 = parse_diff(diff31_text)
+    hunks32 = parse_diff(diff32_text)
+    
+    print(f"diff31: {len(hunks31)} hunks")
+    print(f"diff32: {len(hunks32)} hunks")
+    
+    unique = topological_difference(diff31_text, diff32_text)
+    
+    print(f"\nУникальных hunks (есть в diff32, нет в diff31): {len(unique)}")
+    
+    # Сохраняем результат
+    output = format_diff(unique)
+    with open('topological_diff.txt', 'w') as f:
+        f.write(output)
+    
+    print("Результат записан в topological_diff.txt")
+    
+    # Показываем примеры
+    print("\nПримеры уникальных hunks:")
+    for i, hunk in enumerate(unique[:5]):
+        print(f"\n--- Hunk {i+1} (файл: {hunk['file']}) ---")
+        print(hunk['header'])
+        for line in hunk['lines'][:5]:
+            print(line)
+
+if __name__ == "__main__":
+    main()
+```
+
+## 🚀 Использование
+
+```bash
+# 1. Создать diff'ы
+git diff c3 c1 > diff31.txt
+git diff c3 c2 > diff32.txt
+
+# 2. Найти топологическую разность
+python3 topo_diff.py diff31.txt diff32.txt
+
+# 3. Посмотреть результат
+cat topological_diff.txt
+```
+
+## 📊 Что получится
+
+- **Hunks, которые есть в обоих diff'ах** — это «общие изменения», они **неинтересны** (уже учтены в `c3`).
+- **Hunks, которые есть только в `diff32`** — это **топологическая разность** (изменения, уникальные для `c2` относительно `c1` через призму `c3`).
+
+## 🔍 Альтернативный подход через `git range-diff`
+
+Если ваша цель — **сравнить два набора изменений** (например, две ветки), используйте `git range-diff`:
+
+```bash
+# Сравнить два набора изменений
+git range-diff c3..c1 c3..c2
+```
+
+`range-diff` показывает:
+- Какие коммиты **соответствуют** друг другу.
+- Какие **уникальны** для каждого набора.
+- Какие **изменились**.
+
+Это **встроенный** инструмент Git для именно таких задач!
+
+### Пример
+
+```bash
+git range-diff c3..c1 c3..c2
+```
+
+**Вывод:**
+```
+1:  abc1234 ! 1:  def5678 Some commit
+    @@ ...
+2:  ghi9012 = 2:  jkl3456 Another commit
+3:  mno3456 < -:  ------- Unique to c1
+-:  ------- > 3:  pqr6789 Unique to c2
+```
+
+Где:
+- `!` — коммит изменился.
+- `=` — коммит идентичен.
+- `<` — только в первом наборе.
+- `>` — только во втором наборе.
+
+## 💡 Краткий ответ
+
+**Для топологической разности diff'ов:**
+
+```bash
+# Вариант 1: Через range-diff (встроенный Git)
+git range-diff c3..c1 c3..c2
+
+# Вариант 2: Через Python-скрипт (если нужен именно diff-файл)
+python3 topo_diff.py diff31.txt diff32.txt
+```
+
+**`git range-diff`** — это **правильный инструмент** для вашей задачи. Он создан именно для сравнения двух наборов изменений и показывает, что уникально для каждого.
+```
 
 
 
