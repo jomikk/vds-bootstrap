@@ -766,8 +766,8 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
     # * textdiff: Dump actions in a textual format.
     # * axmldiff: Dump annotated xml tree
     
-    # Делаем денрево изменений 3->1 и 3->2 а затем отбрасываем общие изменения деревьев и оставляем только различия и именно они и применяются к 3
-    ./gumtree webdiff ${code3} ${code1}
+    # Делаем дерево изменений 3->1 и 3->2 а затем отбрасываем общие изменения деревьев и оставляем только различия и именно они и применяются к 3
+    # ./gumtree webdiff ${code3} ${code1}
     #./gumtree webdiff ${code3} ${code2}
     
     #./gumtree webdiff ${code3} ${code4}
@@ -775,6 +775,9 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
     # ./gumtree swingdiff ${code1} ${code2}
     #./gumtree textdiff ${code1} ${code2} > ~/textdiff.txt
     # ./gumtree axmldiff ${code1} ${code2} > ~/axmldiff.xml
+    
+    ./gumtree textdiff ${code3} ${code1} > ~/textdiff31.txt
+    ./gumtree textdiff ${code3} ${code2} > ~/textdiff32.txt
     
     #echo "dump-file : ${code1}" >> ~/metric.txt
     #echo "diff-file : ${file}" >> ~/metric.txt
@@ -790,7 +793,9 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
   }
 }
 ```
-
+```bash
+python3 ./../bash/clean_diff.py ~/textdiff31.txt ~/textdiff32.txt
+```
 
 
 
