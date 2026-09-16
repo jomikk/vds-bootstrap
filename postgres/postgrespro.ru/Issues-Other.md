@@ -3896,10 +3896,152 @@ select * from pg_backend_pid();
 
 
 
+## PGPRO-20912
 
 
+```bash
+# https://jira.postgrespro.ru/browse/PGPRO-20749
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    echo "Ent ... "
+    kill-pg 5432
+    env-pg ~/issues/20912/ent
+    # git-pg origin/20912-ent-master
+    git-pg origin/20912-ent-19.1
+    install-pg
+    init-pg
+    start-pg
+  }
+  cd ${build} && (
+    echo "build : $(pwd)"
+
+    # make installcheck -sj$(nproc) -C contrib/postgres_fdw
+
+    # echo "installcheck : src/test/regress ... "
+    make -sj$(nproc) -C src/test/regress installcheck
+  
+    # echo "installcheck : src/test/recovery ... "
+    # make -sj$(nproc) -C src/test/recovery installcheck
+  
+    # Получаем выполнение тестов в несколько потоков, выводы об успехе делают микс.
+    # echo "installcheck : src/test/* ... "
+    # make -sj$(nproc) -C src/test/ installcheck
+  
+    # Получаем выполнение тестов в один поток
+    # echo "installcheck : src/test/* ... "
+    # make -s -C src/test/ installcheck
+  )
+
+  cd ${install} && (
+
+    # Этап 1: Инициализация (создание таблиц)
+    ./bin/pgbench -i postgres --fillfactor=10
+  
+    # Этап 2: Запуск теста
+    # ./bin/pgbench -j$(nproc) -c 10 -t 50 -P 10 postgres
+    ./bin/pgbench -j$(nproc) -c 10 -T 360 -P 60 postgres
+  )
+
+  psql-c "VACUUM;"
+
+  stop-pg
+  cd ${home}
+}
+```
+
+## PGPRO-20933
 
 
+```bash
+{
+  {
+    sudo ls -l ~
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    echo "Ent ... "
+    kill-pg
+    env-pg ~/issues/20933/ent
+    git-pg fe50a2c6083eaf09c5c62c9d3f7e24f5192267f0
+    install-pg
+  }
+  {
+    i=0
+    while true; do
+      token_time=$(date +%s.%6N)
+      stop-pg-v2
+      rm -rf ${data} || true
+      init-pg
+      cat >> ${data}/postgresql.auto.conf <<'EOF'
+lock_timeout = '5s'
+enable_async_append = 'off'
+enable_bitmapscan = 'off'
+enable_distinct_reordering = 'on'
+enable_gathermerge = 'off'
+enable_group_by_reordering = 'off'
+enable_hashagg = 'on'
+enable_hashjoin = 'on'
+enable_incremental_sort = 'off'
+enable_indexonlyscan = 'off'
+enable_indexscan = 'off'
+enable_material = 'on'
+enable_mergejoin = 'on'
+enable_nestloop = 'off'
+enable_parallel_append = 'off'
+enable_parallel_hash = 'off'
+enable_partitionwise_aggregate = 'on'
+enable_partitionwise_join = 'off'
+enable_partition_pruning = 'off'
+enable_presorted_aggregate = 'on'
+enable_self_join_elimination = 'on'
+enable_seqscan = 'on'
+enable_sort = 'on'
+enable_tidscan = 'on'
+escape_string_warning = 'on'
+extra_float_digits = '-2'
+full_page_writes = 'on'
+geqo = 'off'
+geqo_effort = '8'
+geqo_generations = '6445'
+geqo_pool_size = '32438'
+geqo_seed = '0.122021'
+geqo_selection_bias = '1.561011'
+geqo_threshold = '7257'
+jit = 'on'
+jit_above_cost = '21935629555903669922116727820329931800881483196827845323733036659180950121378418253218871777369135100228341375386094082479902424738015000447729915511681667345966412598187309889109631927567117074560165431301155437646519724597747283421413525454862285941901797618954339340894594793492535936293071230271039209472.000000'
+jit_dump_bitcode = 'off'
+jit_expressions = 'off'
+jit_inline_above_cost = '21935629555903669922116727820329931800881483196827845323733036659180950121378418253218871777369135100228341375386094082479902424738015000447729915511681667345966412598187309889109631927567117074560165431301155437646519724597747283421413525454862285941901797618954339340894594793492535936293071230271039209472.000000'
+jit_optimize_above_cost = '21935629555903669922116727820329931800881483196827845323733036659180950121378418253218871777369135100228341375386094082479902424738015000447729915511681667345966412598187309889109631927567117074560165431301155437646519724597747283421413525454862285941901797618954339340894594793492535936293071230271039209472.000000'
+jit_profiling_support = 'off'
+jit_provider = 'llvmjit'
+jit_tuple_deforming = 'off'
+join_collapse_limit = '13220'
+EOF    
+      start-pg
+      
+      i=$((i + 1))
+      since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+      echo "step : ${i}, time : ${since_time}"
+      coredumpctl --no-pager --since="${since_time}" --until="now"
+      if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
+        echo "coredump found"
+        break
+      fi
+    done
+  }
+  cd ${home}
+}
+```
 
 
 

@@ -433,6 +433,11 @@ stop-pg(){
   goto home
 }
 
+stop-pg-v2(){
+  goto install && ./bin/pg_ctl stop -D ${data} -m immediate || true
+  goto home
+}
+
 psql-c(){
   export port="${1:-"select 1;"}"
   goto install && ./bin/psql --pset=pager=off -d postgres -q -c "$1"

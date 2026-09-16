@@ -801,3 +801,13 @@ FSM страниц (Page Free Space Map) — это механизм в СУБД
 В PostgreSQL эта информация доступна через расширение pg_freespacemap:
 CREATE EXTENSION pg_freespacemap;
 SELECT * FROM pg_freespacemap_relations('ваша_таблица');
+
+```bash
+time PROVE_TESTS=t/008_vacuum.pl make check -C src/test/xid-64
+```
+
+
+
+
+
+
