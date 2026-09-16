@@ -3961,7 +3961,6 @@ select * from pg_backend_pid();
 ```bash
 {
   {
-    sudo ls -l ~
     source ${notes}/bash/func-pg.sh
   }
   {
@@ -3981,7 +3980,30 @@ select * from pg_backend_pid();
       stop-pg-v2
       rm -rf ${data} || true
       init-pg
-      cat >> ${data}/postgresql.auto.conf <<'EOF'
+
+      start-pg
+      
+      i=$((i + 1))
+      since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+      echo "step : ${i}, time : ${since_time}"
+      coredumpctl --no-pager --since="${since_time}" --until="now"
+      if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
+        echo "coredump found"
+        break
+      fi
+      sleep 5
+    done
+  }
+  cd ${home}
+}
+```
+
+
+
+
+
+```text
+cat >> ${data}/postgresql.auto.conf <<'EOF'
 lock_timeout = '5s'
 enable_async_append = 'off'
 enable_bitmapscan = 'off'
@@ -4026,28 +4048,8 @@ jit_profiling_support = 'off'
 jit_provider = 'llvmjit'
 jit_tuple_deforming = 'off'
 join_collapse_limit = '13220'
-EOF    
-      start-pg
-      
-      i=$((i + 1))
-      since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
-      echo "step : ${i}, time : ${since_time}"
-      coredumpctl --no-pager --since="${since_time}" --until="now"
-      if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
-        echo "coredump found"
-        break
-      fi
-    done
-  }
-  cd ${home}
-}
+EOF
 ```
-
-
-
-
-
-
 
 
 

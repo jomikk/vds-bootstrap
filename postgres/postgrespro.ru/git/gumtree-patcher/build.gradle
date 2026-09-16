@@ -1,0 +1,42 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.example.gumtree'
+version = '1.0'
+
+dependencies {
+    // Подключаем ВСЕ .jar файлы из вашей локальной директории GumTree.
+    // Замените путь ниже на ваш абсолютный или относительный путь к папке lib/
+    implementation fileTree(dir: '/home/jomikk/repo/github.com/GumTreeDiff/gumtree/dist/build/install/gumtree/lib', include: ['*.jar'])
+
+      // 2. ВАЖНО: Подключаем все плагины (включая tree-sitter и парсеры языков)
+    implementation fileTree(dir: '/home/jomikk/repo/://github.com', include: ['*.jar'])
+}
+application {
+    mainClass = 'com.example.gumtree.GumTreePatcher'
+    applicationDefaultJvmArgs = ['--enable-native-access=ALL-UNNAMED']
+}
+
+jar {
+    manifest {
+        attributes 'Main-Class': 'com.example.gumtree.GumTreePatcher'
+    }
+    from {
+        // Упаковываем локальные JAR-файлы внутрь вашего результирующего архива
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+run {
+    // Автоматически передаем системные аргументы файлов в Java-приложение
+    args = [
+        '/home/jomikk/code3.c',
+        '/home/jomikk/actions.xml',
+        '/home/jomikk/output.c'
+    ]
+
+    // Пробрасываем нативные библиотеки из вашей папки GumTree
+    systemProperty "java.library.path", "/home/jomikk/repo/github.com/GumTreeDiff/gumtree/dist/build/install/gumtree/lib"
+}

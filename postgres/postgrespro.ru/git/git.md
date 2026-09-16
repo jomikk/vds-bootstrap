@@ -768,7 +768,8 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
     
     # Делаем дерево изменений 3->1 и 3->2 а затем отбрасываем общие изменения деревьев и оставляем только различия и именно они и применяются к 3
     # ./gumtree webdiff ${code3} ${code1}
-    #./gumtree webdiff ${code3} ${code2}
+    # ./gumtree webdiff ${code3} ${code2}
+    ./gumtree webdiff ${code3} ~/output.c
     
     #./gumtree webdiff ${code3} ${code4}
     #./gumtree webdiff ${code1} ${code2}
@@ -776,8 +777,9 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
     #./gumtree textdiff ${code1} ${code2} > ~/textdiff.txt
     # ./gumtree axmldiff ${code1} ${code2} > ~/axmldiff.xml
     
-    ./gumtree textdiff ${code3} ${code1} > ~/textdiff31.txt
-    ./gumtree textdiff ${code3} ${code2} > ~/textdiff32.txt
+    # ./gumtree textdiff ${code3} ${code1} -f XML > ~/textdiff31.txt
+    # ./gumtree textdiff ${code3} ${code2} -f XML > ~/textdiff32.txt
+    # ./gumtree textdiff ${code3} ${code4} -f XML > ~/textdiff34.txt
     
     #echo "dump-file : ${code1}" >> ~/metric.txt
     #echo "diff-file : ${file}" >> ~/metric.txt
@@ -796,6 +798,199 @@ git --no-pager diff 2cad308cb8f1c88f97f617ef9281f08c2f722277 7090c696cc9ea96a278
 ```bash
 python3 ./../bash/clean_diff.py ~/textdiff31.txt ~/textdiff32.txt
 ```
+
+
+```text
+<actions>
+  <move-tree tree=",: , [5262,5263]" parent="initializer_list [5044,5978]" at="7"/>
+  <move-tree tree=",: , [5346,5347]" parent="initializer_list [5044,5978]" at="9"/>
+  <move-tree tree=",: , [5420,5421]" parent="initializer_list [5044,5978]" at="13"/>
+  <move-tree tree=",: , [5494,5495]" parent="initializer_list [5044,5978]" at="17"/>
+  <move-tree tree=",: , [5564,5565]" parent="initializer_list [5044,5978]" at="19"/>
+  <move-tree tree=",: , [5634,5635]" parent="initializer_list [5044,5978]" at="21"/>
+  <insert-node tree="declaration [42997,43013]" parent="compound_statement [43482,43768]" at="1"/>
+  <insert-tree tree="expression_statement [43045,43085]" parent="compound_statement [43482,43768]" at="3"/>
+  <insert-tree tree="expression_statement [43089,43127]" parent="compound_statement [43482,43768]" at="4"/>
+  <insert-tree tree="expression_statement [43354,43383]" parent="compound_statement [43482,43768]" at="6"/>
+  <insert-node tree="type_identifier: PGPROC [42997,43003]" parent="declaration [42997,43013]" at="0"/>
+  <move-tree tree="pointer_declarator [43497,43502]" parent="declaration [42997,43013]" at="1"/>
+  <insert-node tree=";: ; [43012,43013]" parent="declaration [42997,43013]" at="2"/>
+  <update-node tree="type_identifier: PGPROC [43487,43493]" label="pid_t"/>
+  <insert-node tree="identifier: pid [43024,43027]" parent="init_declarator [43497,43533]" at="0"/>
+  <move-tree tree="field_expression [43523,43532]" parent="init_declarator [43497,43533]" at="2"/>
+  <insert-node tree="identifier: pid [43328,43331]" parent="cast_expression [43730,43745]" at="3"/>
+  <delete-tree tree="preproc_include [471,494]"/>
+  <delete-tree tree="preproc_include [764,802]"/>
+  <delete-tree tree="preproc_include [1028,1053]"/>
+  <delete-tree tree="preproc_include [1053,1080]"/>
+  <delete-tree tree="initializer_list [5187,5262]"/>
+  <delete-tree tree="initializer_list [5423,5494]"/>
+  <delete-tree tree="initializer_list [5567,5634]"/>
+  <delete-node tree=",: , [5716,5717]"/>
+  <delete-node tree=",: , [5792,5793]"/>
+  <delete-node tree=",: , [5892,5893]"/>
+  <delete-tree tree="expression_statement [23282,23308]"/>
+  <delete-tree tree="expression_statement [23311,23339]"/>
+  <delete-tree tree="if_statement [24266,24358]"/>
+  <delete-node tree="identifier: BackendPidGetProc [43505,43522]"/>
+  <delete-node tree="(: ( [43522,43523]"/>
+  <delete-node tree="): ) [43532,43533]"/>
+  <delete-node tree="argument_list [43522,43533]"/>
+  <delete-node tree="call_expression [43505,43533]"/>
+  <delete-tree tree="field_expression [43736,43745]"/>
+</actions>
+
+<actions>
+  <move-tree tree=",: , [5262,5263]" parent="initializer_list [5044,5978]" at="7"/>
+  <move-tree tree=",: , [5346,5347]" parent="initializer_list [5044,5978]" at="9"/>
+  <move-tree tree=",: , [5420,5421]" parent="initializer_list [5044,5978]" at="13"/>
+  <move-tree tree=",: , [5494,5495]" parent="initializer_list [5044,5978]" at="17"/>
+  <move-tree tree=",: , [5564,5565]" parent="initializer_list [5044,5978]" at="19"/>
+  <move-tree tree=",: , [5634,5635]" parent="initializer_list [5044,5978]" at="21"/>
+  <delete-tree tree="preproc_include [471,494]"/>
+  <delete-tree tree="preproc_include [764,802]"/>
+  <delete-tree tree="preproc_include [1028,1053]"/>
+  <delete-tree tree="preproc_include [1053,1080]"/>
+  <delete-tree tree="initializer_list [5187,5262]"/>
+  <delete-tree tree="initializer_list [5423,5494]"/>
+  <delete-tree tree="initializer_list [5567,5634]"/>
+  <delete-node tree=",: , [5716,5717]"/>
+  <delete-node tree=",: , [5792,5793]"/>
+  <delete-node tree=",: , [5892,5893]"/>
+  <delete-tree tree="expression_statement [23282,23308]"/>
+  <delete-tree tree="expression_statement [23311,23339]"/>
+  <delete-tree tree="if_statement [24266,24358]"/>
+</actions>
+
+то чего нет в первом
+  <insert-node tree="declaration [42997,43013]" parent="compound_statement [43482,43768]" at="1"/>
+  <insert-tree tree="expression_statement [43045,43085]" parent="compound_statement [43482,43768]" at="3"/>
+  <insert-tree tree="expression_statement [43089,43127]" parent="compound_statement [43482,43768]" at="4"/>
+  <insert-tree tree="expression_statement [43354,43383]" parent="compound_statement [43482,43768]" at="6"/>
+  <insert-node tree="type_identifier: PGPROC [42997,43003]" parent="declaration [42997,43013]" at="0"/>
+  <move-tree tree="pointer_declarator [43497,43502]" parent="declaration [42997,43013]" at="1"/>
+  <insert-node tree=";: ; [43012,43013]" parent="declaration [42997,43013]" at="2"/>
+  <update-node tree="type_identifier: PGPROC [43487,43493]" label="pid_t"/>
+  <insert-node tree="identifier: pid [43024,43027]" parent="init_declarator [43497,43533]" at="0"/>
+  <move-tree tree="field_expression [43523,43532]" parent="init_declarator [43497,43533]" at="2"/>
+  <insert-node tree="identifier: pid [43328,43331]" parent="cast_expression [43730,43745]" at="3"/>
+  <delete-node tree="identifier: BackendPidGetProc [43505,43522]"/>
+  <delete-node tree="(: ( [43522,43523]"/>
+  <delete-node tree="): ) [43532,43533]"/>
+  <delete-node tree="argument_list [43522,43533]"/>
+  <delete-node tree="call_expression [43505,43533]"/>
+  <delete-tree tree="field_expression [43736,43745]"/>
+
+сравним с итоговым 3->4,
+<actions>
+  <insert-node tree="declaration [43487,43503]" parent="compound_statement [43482,43768]" at="1"/>
+  <insert-tree tree="expression_statement [43535,43575]" parent="compound_statement [43482,43768]" at="3"/>
+  <insert-tree tree="expression_statement [43579,43617]" parent="compound_statement [43482,43768]" at="4"/>
+  <insert-tree tree="expression_statement [43844,43873]" parent="compound_statement [43482,43768]" at="6"/>
+  <insert-node tree="type_identifier: PGPROC [43487,43493]" parent="declaration [43487,43503]" at="0"/>
+  <move-tree tree="pointer_declarator [43497,43502]" parent="declaration [43487,43503]" at="1"/>
+  <insert-node tree=";: ; [43502,43503]" parent="declaration [43487,43503]" at="2"/>
+  <update-node tree="type_identifier: PGPROC [43487,43493]" label="pid_t"/>
+  <insert-node tree="identifier: pid [43514,43517]" parent="init_declarator [43497,43533]" at="0"/>
+  <move-tree tree="field_expression [43523,43532]" parent="init_declarator [43497,43533]" at="2"/>
+  <insert-node tree="identifier: pid [43818,43821]" parent="cast_expression [43730,43745]" at="3"/>
+  <delete-node tree="identifier: BackendPidGetProc [43505,43522]"/>
+  <delete-node tree="(: ( [43522,43523]"/>
+  <delete-node tree="): ) [43532,43533]"/>
+  <delete-node tree="argument_list [43522,43533]"/>
+  <delete-node tree="call_expression [43505,43533]"/>
+  <delete-tree tree="field_expression [43736,43745]"/>
+</actions>
+
+  
+Применяем
+postgres/postgrespro.ru/git/gumtree-actions.py
+
+
+
+и сравниваем дифы.
+
+diff ~/code3.c ~/code2.c >  ~/diff1.txt
+diff ~/code3.c ~/output.c >  ~/diff2.txt
+
+diff ~/diff1.txt ~/diff2.txt
+```
+
+```bash
+{
+  # ===========================================================================
+  # https://github.com/GumTreeDiff/gumtree
+  # ===========================================================================
+  
+  # 1. Перейдите в корневую директорию репозитория GumTree
+  cd ~/repo/github.com/GumTreeDiff/gumtree/ && (
+    # 2. Скачайте все актуальные теги с удаленного сервера (на всякий случай)
+    git fetch --all
+    git fetch --tags
+    
+    # 3. Переключитесь на конкретный тег v4.0.0
+    git checkout v4.0.0
+    
+    # 4. Пересоберите локальный дистрибутив GumTree, чтобы обновить ваш gumtree.jar
+    ./gradlew build
+    # ./gradlew installDist
+  )
+}
+{
+  cd ${notes}/git/gumtree-patcher && (
+    ./gradlew clean build
+  )
+  java -jar build/libs/gumtree-patcher-1.0.jar /home/jomikk/code3.c /home/jomikk/actions.xml /home/jomikk/output.c
+  java -Djava.library.path="/home/jomikk/repo/github.com/GumTreeDiff/gumtree/dist/build/install/gumtree/lib" \
+     -cp "build/libs/gumtree-patcher-1.0.jar:/home/jomikk/repo/://github.com*" \
+     com.example.gumtree.GumTreePatcher /home/jomikk/code3.c patch.xml utput.c
+./gradlew run
+}
+
+найти точное имя класса
+jar tf /home/jomikk/repo/github.com/GumTreeDiff/gumtree/dist/build/install/gumtree/lib/gumtree.jar | grep treesitterng
+
+
+
+
+
+
+
+```
+
+Вот ваш файл:
+Внутри архива находится готовый Java-проект, структурированный под автоматическую сборку Gradle. Программа использует официальное Java API GumTree для разбора вашего XML, сопоставления AST-нод по исходным смещениям байт [start, end] и корректного применения операций в памяти.
+## Как собрать и запустить проект:
+
+1. Распакуйте архив в удобную директорию.
+2. Откройте терминал в папке проекта и скомпилируйте исполняемый JAR-файл:
+
+./gradlew build
+
+(Команда сама загрузит нужный Gradle-wrapper, зависимости GumTree Core и парсеры кода Tree-sitter).
+3. Запустите утилиту с вашими аргументами из собранной папки build/libs:
+
+java -jar build/libs/gumtree-patcher-1.0.jar <исходный_код.c> <patch.xml> <выходной_код.c>
+
+
+## Особенности логики патчера:
+
+*
+* Адаптивность атрибутов: Код парсит как атрибуты at="...", так и position="..." (встречающиеся в разных версиях вывода GumTree XML).
+* Безопасность индексов: Операции Insert, Move, Update и Delete выполняются прямо над коллекцией объектов Tree в памяти, за счет чего динамические сдвиги веток дерева рассчитываются нативно и не ломают соседние элементы.
+*
+
+Если при выполнении ./gradlew build возникнут конфликты сборки, напишите:
+
+*
+* Какая версия JDK установлена в вашей системе (java -version)?
+* Требуется ли сгенерировать скрипты автоматического запуска (например, .sh или .bat файлы) прямо внутри архива?
+*
+
+
+
+
+
 
 ```markdown
 Теперь понял задачу! Вам нужна **топологическая разность** — то, что изменилось между `c1` и `c2`, но **спроецированное на состояние `c3`**. То есть: какие изменения из `c1 → c2` **применимы к `c3`**, и какие из них **уже есть в `c3`** (общие, неинтересные).
