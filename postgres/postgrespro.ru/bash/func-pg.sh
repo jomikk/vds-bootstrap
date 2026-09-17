@@ -573,7 +573,7 @@ set-conf() {
   [[ ${action} > 1 ]] && get-guc ${input}
 }
 
-set-conf2() {
+set-conf-v2() {
   input="${1:-"error:off"}"
   IFS=':' read -r guc value <<< ${input}
   echo "Try set guc : ${guc} with value : ${value}"

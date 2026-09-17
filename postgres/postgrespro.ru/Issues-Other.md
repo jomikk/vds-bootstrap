@@ -3974,24 +3974,88 @@ select * from pg_backend_pid();
     install-pg
   }
   {
+    mkdir -p ${repo}/../pgreplay
+    cd ${repo}/../pgreplay && (
+      hub1='git@github.com:laurenz/pgreplay.git'
+      hub2='https://github.com/laurenz/pgreplay.git'
+      (ls -A . 1>/dev/null 2>&1) && (
+        test -z "$(ls -A . )" && (
+          git clone ${hub1} . || git clone ${hub2} .
+        )
+      )
+      ./configure --prefix=$(pwd)/pgreplay --quiet
+      make -sj$(nproc)
+      make -sj$(nproc) install
+    )
+  }
+  {
     i=0
     while true; do
       token_time=$(date +%s.%6N)
       stop-pg-v2
       rm -rf ${data} || true
       init-pg
+      set-conf-v2 "log_statement:'all'"
+      set-conf-v2 "log_line_prefix:'%m|%u|%d|%c|'"
+      set-conf-v2 "lock_timeout:'5s'"
+      set-conf-v2 "enable_async_append:'off'"
+      set-conf-v2 "enable_bitmapscan:'off'"
+      set-conf-v2 "enable_distinct_reordering:'on'"
+      set-conf-v2 "enable_gathermerge:'off'"
+      set-conf-v2 "enable_group_by_reordering:'off'"
+      set-conf-v2 "enable_hashagg:'on'"
+      set-conf-v2 "enable_hashjoin:'on'"
+      set-conf-v2 "enable_incremental_sort:'off'"
+      set-conf-v2 "enable_indexonlyscan:'off'"
+      set-conf-v2 "enable_indexscan:'off'"
+      set-conf-v2 "enable_material:'on'"
+      set-conf-v2 "enable_mergejoin:'on'"
+      set-conf-v2 "enable_nestloop:'off'"
+      set-conf-v2 "enable_parallel_append:'off'"
+      set-conf-v2 "enable_parallel_hash:'off'"
+      set-conf-v2 "enable_partitionwise_aggregate:'on'"
+      set-conf-v2 "enable_partitionwise_join:'off'"
+      set-conf-v2 "enable_partition_pruning:'off'"
+      set-conf-v2 "enable_presorted_aggregate:'on'"
+      set-conf-v2 "enable_self_join_elimination:'on'"
+      set-conf-v2 "enable_seqscan:'on'"
+      set-conf-v2 "enable_sort:'on'"
+      set-conf-v2 "enable_tidscan:'on'"
+      set-conf-v2 "escape_string_warning:'on'"
+      set-conf-v2 "extra_float_digits:'-2'"
+      set-conf-v2 "full_page_writes:'on'"
+      set-conf-v2 "geqo:'off'"
+      set-conf-v2 "geqo_effort:'8'"
+      set-conf-v2 "geqo_generations:'6445'"
+      set-conf-v2 "geqo_pool_size:'32438'"
+      set-conf-v2 "geqo_seed:'0.122021'"
+      set-conf-v2 "geqo_selection_bias:'1.561011'"
+      set-conf-v2 "geqo_threshold:'7257'"
+      set-conf-v2 "jit:'on'"
+      set-conf-v2 "jit_above_cost:'21935629555903669922116727820329931800881483196827845323733036659180950121378418253218871777369135100228341375386094082479902424738015000447729915511681667345966412598187309889109631927567117074560165431301155437646519724597747283421413525454862285941901797618954339340894594793492535936293071230271039209472.000000'"
+      set-conf-v2 "jit_dump_bitcode:'off'"
+      set-conf-v2 "jit_expressions:'off'"
+      set-conf-v2 "jit_inline_above_cost:'21935629555903669922116727820329931800881483196827845323733036659180950121378418253218871777369135100228341375386094082479902424738015000447729915511681667345966412598187309889109631927567117074560165431301155437646519724597747283421413525454862285941901797618954339340894594793492535936293071230271039209472.000000'"
+      set-conf-v2 "jit_optimize_above_cost:'21935629555903669922116727820329931800881483196827845323733036659180950121378418253218871777369135100228341375386094082479902424738015000447729915511681667345966412598187309889109631927567117074560165431301155437646519724597747283421413525454862285941901797618954339340894594793492535936293071230271039209472.000000'"
+      set-conf-v2 "jit_profiling_support:'off'"
+      set-conf-v2 "jit_provider:'llvmjit'"
+      set-conf-v2 "jit_tuple_deforming:'off'"
+      set-conf-v2 "join_collapse_limit:'13220'"
 
       start-pg
-      
+      for j in `seq 1`;do  
+        LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/pgreplay ${log};
+      done
+
       i=$((i + 1))
       since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+      sleep 5
       echo "step : ${i}, time : ${since_time}"
-      coredumpctl --no-pager --since="${since_time}" --until="now"
+      # coredumpctl --no-pager --since="${since_time}" --until="now"
       if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
         echo "coredump found"
         break
       fi
-      sleep 5
     done
   }
   cd ${home}
@@ -4003,6 +4067,7 @@ select * from pg_backend_pid();
 
 
 ```text
+
 cat >> ${data}/postgresql.auto.conf <<'EOF'
 lock_timeout = '5s'
 enable_async_append = 'off'
@@ -4049,6 +4114,12 @@ jit_provider = 'llvmjit'
 jit_tuple_deforming = 'off'
 join_collapse_limit = '13220'
 EOF
+
+
+переделать по примеру: 
+    
+set-conf-v2 "lock_timeout:'5s'"
+
 ```
 
 
