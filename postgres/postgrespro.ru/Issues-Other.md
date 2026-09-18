@@ -4056,6 +4056,9 @@ sudo dnf install lcov -y
       set-conf-v2 "jit_provider:'llvmjit'"
       set-conf-v2 "jit_tuple_deforming:'off'"
       set-conf-v2 "join_collapse_limit:'13220'"
+      # set-conf-v2 "enable_background_freezer:off"
+      # set-conf-v2 "bgfreezer_log:1"
+      # set-conf-v2 "bgfreezer_pages_per_rel_to_clean:0"
 
       start-pg
       cd ${build} && (
@@ -4064,20 +4067,25 @@ sudo dnf install lcov -y
         psql-c "select version();"
         # psql-c "select * from pg_config;"
       )
-      for j in `seq 1`;do  
+      for j in `seq 1`;do
+        # Запуск сервера должен быть под тем пользователем/ролью под которой писался лог для реплая
+        # либо заменить пользователя в повторяемых логах на пользователя созданного по умолчанию при создании сервера
         LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/bin/pgreplay -h localhost -p 5432 -D postgres -U jomikk ${repo}/../logfile;
       done
 
       i=$((i + 1))
       since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
       sleep 5
-      echo "step : ${i}, time : ${since_time}"
       # coredumpctl --no-pager --since="${since_time}" --until="now"
       # if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
       if coredumpctl --no-pager --since="${since_time}" --until="now" ; then
         echo "coredump found"
         break
       fi
+      echo ">"
+      echo "step : ${i}, time : ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
+      echo "------------------------------------------------------------"
+      echo
     done
   }
   cd ${home}
@@ -4092,9 +4100,52 @@ print plansource->search_path
 ```
 
 
+```text
+Replay statistics
+=================
 
+Speed factor for replay: 1.000
+Total run time: 1 minutes 4.136 seconds
+Maximum lag behind schedule: 51 seconds
+Calls to the server: 532
+(8.295 calls per second)
+Total number of connections: 18
+Maximum number of concurrent connections: 7
+Average number of concurrent connections: 0.907
+Average session idle percentage: 4.103%
+SQL statements executed: 380
+(67 or 17.632% of these completed with error)
+Maximum number of concurrent SQL statements: 6
+Average number of concurrent SQL statements: 0.870
+Average SQL statement duration: 0.113 seconds
+Maximum SQL statement duration: 55.205 seconds
+Statement duration histogram:
+  0    to 0.02 seconds: 98.790%
+  0.02 to 0.1  seconds: 1.008%
+  0.1  to 0.5  seconds: 0.000%
+  0.5  to 2    seconds: 0.000%
+     over 2    seconds: 0.202%
+step : 2, time : 2026-09-18 13:21:50
+
+```
 
 ```text
+background freezer
+    set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
+    set-conf "log_min_messages:debug5"
+    set-conf "log_min_error_statement:debug5"
+    set-conf "log_statement:'all'"
+    set-conf "log_connections:on"
+    set-conf "log_disconnections:on"
+    set-conf "log_lock_waits:on"
+    set-conf "log_lock_failures:on"
+    set-conf "wal_compression:on"
+    set-conf "log_replication_commands:on"
+    # set-conf "ignore_invalid_pages:on"
+    # set-conf "autovacuum:off"
+    set-conf "enable_background_freezer:on"
+    set-conf "bgfreezer_log:1"
+    set-conf "bgfreezer_pages_per_rel_to_clean:0"
 
 cat >> ${data}/postgresql.auto.conf <<'EOF'
 lock_timeout = '5s'

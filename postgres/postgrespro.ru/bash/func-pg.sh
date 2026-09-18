@@ -289,7 +289,7 @@ install-pg2-template(){
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -fPIC -pie -fno-omit-frame-pointer -g -fstack-protector-strong -Wformat -Werror=format-security" \
-    CPPFLAGS="-D_GNU_SOURCE -Wdate-time -D_FORTIFY_SOURCE=2" \
+    CPPFLAGS="-D_GNU_SOURCE  -DTRACE_BGFREEZER=1 -Wdate-time -D_FORTIFY_SOURCE=2" \
     LDFLAGS="-Wl,--as-needed -Wl,-rpath,--enable-new-dtags -Wl,-z,relro -Wl,-z,now" \
     LIBS="-lzstd -llz4 -lxslt -lxml2 -lpam -lssl -lcrypto -lgssapi_krb5 -lz -lreadline -lm -lnuma" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
