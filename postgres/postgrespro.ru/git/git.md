@@ -7,6 +7,7 @@
 [Как найти коммиты, относящиеся к фиче](https://git.postgrespro.ru/a.kuzmenkov/docs)
 [Инструкция по вливанию ванильного master](https://confluence.postgrespro.ru/spaces/DEV/pages/366646179)
 
+[Compare your trees with ease](https://tree-edit-distance.dbresearch.uni-salzburg.at/)
 
 ## Emoji
 

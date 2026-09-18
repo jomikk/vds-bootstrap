@@ -1,0 +1,34 @@
+diff --git a/src/backend/executor/spi.c b/src/backend/executor/spi.c
+index 2f884795686..c43e06c2014 100644
+--- a/src/backend/executor/spi.c
++++ b/src/backend/executor/spi.c
+@@ -2121,7 +2121,7 @@ SPI_plan_get_cached_plan(SPIPlanPtr plan)
+ 
+ 	/* Pop the error context stack */
+ 	error_context_stack = spierrcontext.previous;
+-
++	//Assert(SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 	return cplan;
+ }
+ 
+diff --git a/src/backend/utils/cache/plancache.c b/src/backend/utils/cache/plancache.c
+index 4ce65127a67..a8323030fe4 100644
+--- a/src/backend/utils/cache/plancache.c
++++ b/src/backend/utils/cache/plancache.c
+@@ -1236,6 +1236,7 @@ RevalidateCachedQuery(CachedPlanSource *plansource,
+ 
+ 	plansource->is_valid = true;
+ 	plansource->atxLevel = getNestLevelATX();
++	Assert(SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 
+ 	/* Return transient copy of querytrees for possible use in planning */
+ 	return tlist;
+@@ -1712,7 +1713,7 @@ GetCachedPlan(CachedPlanSource *plansource, ParamListInfo boundParams,
+ 	}
+ 
+ 	PullPlanInLRU(plansource);
+-
++	Assert(SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 	return plan;
+ }
+ 

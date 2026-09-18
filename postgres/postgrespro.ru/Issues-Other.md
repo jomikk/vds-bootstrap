@@ -3957,6 +3957,12 @@ select * from pg_backend_pid();
 
 ## PGPRO-20933
 
+```text
+Option
+ --enable-coverage \
+need
+sudo dnf install lcov -y
+```
 
 ```bash
 {
@@ -3970,12 +3976,17 @@ select * from pg_backend_pid();
     echo "Ent ... "
     kill-pg
     env-pg ~/issues/20933/ent
-    git-pg fe50a2c6083eaf09c5c62c9d3f7e24f5192267f0
-    install-pg
+    # git-pg fe50a2c6083eaf09c5c62c9d3f7e24f5192267f0
+    git-pg origin/ent-master
+    patch-pg ${notes}/patch/task/20933-v-assert-v4.patch
+    # git-pg origin/std-master
+    # patch-pg ${notes}/patch/task/20933-v-assert-v5.patch
+    install-pg-v2
   }
   {
     mkdir -p ${repo}/../pgreplay
     cd ${repo}/../pgreplay && (
+      echo "repo pgreplay : $(pwd)"
       hub1='git@github.com:laurenz/pgreplay.git'
       hub2='https://github.com/laurenz/pgreplay.git'
       (ls -A . 1>/dev/null 2>&1) && (
@@ -3983,7 +3994,11 @@ select * from pg_backend_pid();
           git clone ${hub1} . || git clone ${hub2} .
         )
       )
-      ./configure --prefix=$(pwd)/pgreplay --quiet
+      git clean -dfxq
+      git reset --hard
+      echo "configure ..."
+      ./configure --prefix=$(pwd) --quiet
+      echo "make ..."
       make -sj$(nproc)
       make -sj$(nproc) install
     )
@@ -3996,7 +4011,7 @@ select * from pg_backend_pid();
       rm -rf ${data} || true
       init-pg
       set-conf-v2 "log_statement:'all'"
-      set-conf-v2 "log_line_prefix:'%m|%u|%d|%c|'"
+      # set-conf-v2 "log_line_prefix:'%m|%u|%d|%c|'"
       set-conf-v2 "lock_timeout:'5s'"
       set-conf-v2 "enable_async_append:'off'"
       set-conf-v2 "enable_bitmapscan:'off'"
@@ -4043,8 +4058,14 @@ select * from pg_backend_pid();
       set-conf-v2 "join_collapse_limit:'13220'"
 
       start-pg
+      cd ${build} && (
+        # make -sj$(nproc) -C src/test/regress installcheck
+        # psql-f ${repo}/src/test/regress/sql/temp.sql
+        psql-c "select version();"
+        # psql-c "select * from pg_config;"
+      )
       for j in `seq 1`;do  
-        LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/pgreplay ${log};
+        LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/bin/pgreplay -h localhost -p 5432 -D postgres -U jomikk ${repo}/../logfile;
       done
 
       i=$((i + 1))
@@ -4052,7 +4073,8 @@ select * from pg_backend_pid();
       sleep 5
       echo "step : ${i}, time : ${since_time}"
       # coredumpctl --no-pager --since="${since_time}" --until="now"
-      if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
+      # if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
+      if coredumpctl --no-pager --since="${since_time}" --until="now" ; then
         echo "coredump found"
         break
       fi
@@ -4060,8 +4082,14 @@ select * from pg_backend_pid();
   }
   cd ${home}
 }
+# coredumpctl --no-pager --since="20 minutes ago" --until="now"
 ```
-
+```text
+frame <n>
+print *plansource
+print plansource->is_valid
+print plansource->search_path
+```
 
 
 

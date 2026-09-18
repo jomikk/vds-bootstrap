@@ -247,6 +247,42 @@ install-pg(){
   goto home
 }
 
+install-pg-v2(){
+  local port=${1:-5432}
+  goto build && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CPPFLAGS="-DTRACE_BGFREEZER=1" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug \
+      --enable-cassert \
+      --enable-depend \
+      --enable-tap-tests \
+      --enable-nls \
+      --with-perl \
+      --with-icu \
+      --with-libxml \
+      --with-libxslt \
+      --with-gssapi \
+      --with-openssl \
+      --with-zstd \
+      --with-lz4 \
+      --with-ldap \
+      --with-python \
+      --enable-crash-info \
+      --enable-pgpro-tune  \
+      --enable-injection-points \
+      --enable-coverage \
+      --enable-dtrace \
+      --prefix="${install}" --with-pgport="${port}" \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+  )
+  goto home
+}
+
 install-pg2-template(){
   local port=${1:-5432}
   goto build && (
@@ -576,7 +612,7 @@ set-conf() {
 set-conf-v2() {
   input="${1:-"error:off"}"
   IFS=':' read -r guc value <<< ${input}
-  echo "Try set guc : ${guc} with value : ${value}"
+  # echo "Try set guc : ${guc} with value : ${value}"
   if [[ "$(sed -n "/^#\?${guc}/{=;p}" ${conf})" == "" ]]
   then
     echo "${guc} = ${value}" >> ${conf}
