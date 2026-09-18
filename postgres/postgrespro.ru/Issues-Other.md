@@ -3977,10 +3977,10 @@ sudo dnf install lcov -y
     kill-pg
     env-pg ~/issues/20933/ent
     # git-pg fe50a2c6083eaf09c5c62c9d3f7e24f5192267f0
+    # patch-pg ${notes}/patch/task/20933-v-assert-v4.patch    
     git-pg origin/ent-master
-    patch-pg ${notes}/patch/task/20933-v-assert-v4.patch
     # git-pg origin/std-master
-    # patch-pg ${notes}/patch/task/20933-v-assert-v5.patch
+    patch-pg ${notes}/patch/task/20933-v-assert-v5.patch
     install-pg-v2
   }
   {
@@ -4076,10 +4076,14 @@ sudo dnf install lcov -y
       i=$((i + 1))
       since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
       sleep 5
-      # coredumpctl --no-pager --since="${since_time}" --until="now"
       # if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
       if coredumpctl --no-pager --since="${since_time}" --until="now" ; then
-        echo "coredump found"
+        {
+          echo ">"
+          git -C ${repo} --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
+          coredumpctl --no-pager --since="${since_time}" --until="now"
+          echo "step : ${i}, time : ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
+        } >> ~/20933.log
         break
       fi
       echo ">"
