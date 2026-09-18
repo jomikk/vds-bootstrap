@@ -416,6 +416,11 @@ init-pg(){
   goto home
 }
 
+init-pg-v2(){
+  goto install && ./bin/initdb -D ${data} -k --no-locale 2> initdb.log
+  goto home
+}
+
 start-pg(){
   goto install && ./bin/pg_ctl start -D ${data} -l ${log}
   goto home
