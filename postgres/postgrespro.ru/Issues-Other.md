@@ -3979,8 +3979,8 @@ sudo dnf install lcov -y
     # git-pg fe50a2c6083eaf09c5c62c9d3f7e24f5192267f0
     # patch-pg ${notes}/patch/task/20933-v-assert-v4.patch    
     # git-pg origin/ent-master
-    # git-pg origin/std-master
-    git-pg origin/master
+    git-pg origin/std-master
+    # git-pg origin/master
     patch-pg ${notes}/patch/task/20933-v-assert-v5.patch
     install-pg-v2
   }
