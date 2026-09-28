@@ -133,10 +133,10 @@
     # -------------------------------------------------------
     kill-pg ${master}
     env-pg ${sandbox}/master
-    git-pg ${checkout}
-    git --no-pager -C ${repo} log -n 1 --date=iso --pretty=format:"${gitmsg}"
+    git-pg ${checkout} -
     # patch-pg ${notes}/patch/task/21172-v-assert-v1.patch
     install-pg ${master}
+    token_time=$(date +%s.%6N)
     init-pg
     set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
     set-conf "wal_level:logical"
@@ -149,5 +149,15 @@
       alter table test_replica_identity6 add constraint id_nn not null id not valid;
       create unique index test_replica_identity6_idx on test_replica_identity6 (id);
       delete from test_replica_identity6 where id is null;"
+
+    sleep 5
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    if coredumpctl --no-pager --since="${since_time}" --until="now" ; then
+      echo "exit 1"
+      exit 1
+    else
+      echo "exit 0"
+      exit 0
+    fi
   }
 }

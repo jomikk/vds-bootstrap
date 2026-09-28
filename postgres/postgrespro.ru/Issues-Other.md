@@ -4588,12 +4588,493 @@ set-conf-v2 "lock_timeout:'5s'"
 }
 ```
 
+
+```text
+
+ + d40366398ec (HEAD) Merge remote-tracking branch 'origin/ent-18.6' into ent-18.7.0
+7d30208a8c3 (origin/20623-ent-18.7.0) Merge remote-tracking branch 'origin/20623-ent-18.6' into 20623-ent-18.7.0
+00ffba68c48 Merge remote-tracking branch 'origin/std-18.7.0' into 20623-ent-18.7.0
+6395a6d25ae Merge remote-tracking branch 'origin/20623-ent-18.6' into 20623-ent-18.7.0
+2b297d4643d Merge remote-tracking branch 'origin/20623-std-18.7.0' into 20623-ent-18.7.0
+a4a18038f2d Merge remote-tracking branch 'origin/20623-ent-18.6' into 20623-ent-18.7.0
+  cdc3f55df7a (origin/20270-ent-18.7.0) Merge remote-tracking branch 'origin/20270-ent-18.6' into 20270-ent-18.7.0
+da7b21bf476 Merge remote-tracking branch 'origin/20270-ent-18.6' into 20270-ent-18.7.0
+3de78005ae4 Merge remote-tracking branch 'origin/20270-ent-18.6' into 20270-ent-18.7.0
+ ? 4fe70b104f8 Merge remote-tracking branch 'origin/ent-18.6' into ent-18.7.0
+a2e2e2ebdcf [PGPRO-20558] Merge branch '20558-ent-18.6' into 20558-ent-18.7.0
+e491a09fcdf (origin/20516-ent-18.7.0) Merge remote-tracking branch 'origin/20516-ent-18.6' into 20516-ent-18.7.0
+cf383a71195 (origin/17780-ent-18.7.0-merge) [PGPRO-17780] Merge branch '17780-ent-18.6-merge' into 17780-ent-18.7.0-merge
+378c809b68b (origin/20337-ent-18.7.0-merge) Merge branch '20337-ent-18.6-merge' into 20337-ent-18.7.0-merge
+b5b5991cbe3 (origin/20540-ent-18.7.0) Merge remote-tracking branch 'origin/20540-std-18.7.0' into 20540-ent-18.7.0
+f335079651b Merge remote-tracking branch 'origin/std-18.6' into ent-18.6
+6c48de8f00e [DOC][PGPRO-20033] Update the biha-solution doc in accordance with the new config
+eaf10926892 (origin/19250-ent-18.6-merge) [PGPRO-19250] Fix CREATE PACKAGE wrapping
+ + c2ac6304a25 (origin/20293-ent-18.6) Merge remote-tracking branch 'origin/ent-18.6' into 20293-ent-18.6
+30c522bd579 Merge remote-tracking branch 'origin/19630-ent-18' into 20293-ent-18.6
+3973efdd572 Merge remote-tracking branch 'origin/19316-ent-18' into 20293-ent-18.6
+2284a14549e Merge remote-tracking branch 'origin/17351-ent-18' into 20293-ent-18.6
+1035d53abf7 Merge remote-tracking branch 'origin/19841-ent-18' into 20293-ent-18.6
+0a556bbe57a Merge remote-tracking branch 'origin/19054-ent-18.5' into 20293-ent-18.6
+0a8caa06fe2 Merge remote-tracking branch 'origin/std-18.6' into 20293-ent-18.6
+46d2c2826f1 [DOC][PGPRO-20043] Update mysql_fdw Wording and Titles
+8b10e045be4 (origin/18888-ent-18.6-08-merge-request) Merge remote-tracking branch 'origin/18888-std-18.6-07-merge-16677-18926-pgws-queryenv' into 18888-ent-18.6-08-merge-request
+511fdc398f5 [PGPRO-18888] Turn some tests off
+382e07504f9 Merge branch '18888-std-18.6-07-merge-16677-18926-pgws-queryenv' into 18888-ent-18.6-08-merge-request
+820bbe5bee1 [DOC][PGPRO-19205]Describe using aqo with AQE
+89dab4c3db3 [DOC][PGPRO-20146]Fix name in pgpro_temp_stats example
+85c86320840 [DOC][PGPRO-20146]Update pgpro_temp_stats example
+9ec659d998a (origin/2026-08-20-ent-18.6) Merge remote-tracking branch 'origin/ent-18.6' into 2026-08-20-ent-18.6
+737ee05a736 Merge branch '2026-08-20-std-18.6' into 2026-08-20-ent-18.6
+19734cf0762 (origin/20207-ent-18.6) Merge remote-tracking branch 'origin/20207-std-18.6' into 20207-ent-18.6
+aa2e7b77867 Merge remote-tracking branch 'origin/ent-18.6' into 20207-ent-18.6
+117e606a1fd Merge remote-tracking branch 'origin/ent-18.6.0' into 20207-ent-18.6
+826d755d506 Merge remote-tracking branch 'origin/20347-ent-18.6' into 20207-ent-18.6
+63af127aed5 Merge remote-tracking branch 'origin/19293-ent-18.5' into 20207-ent-18.6
+47f277018f6 Merge remote-tracking branch 'origin/18123-ent-18' into 20207-ent-18.6
+17690e619a7 Merge remote-tracking branch 'origin/18450-ent-18' into 20207-ent-18.6
+ba5e5835968 Merge remote-tracking branch 'origin/19338-ent-18.5' into 20207-ent-18.6
+60d4e506251 Merge remote-tracking branch 'origin/19337-ent-18' into 20207-ent-18.6
+0ac0ef8a964 Merge remote-tracking branch 'origin/18968-ent-18.5' into 20207-ent-18.6
+e365565501b [DOC][PGPRO-19616] Update product version in release notes for 18.6
+1f550129ae5 [DOC][PGPRO-18868]Update aqo.dsm_size_max parameter
+10c214e413f [DOC][PGPRO-19075]Add info about using pgpro_multiplan for queries with hints
+d5dc9180357 [DOC][PGPRO-18453]Add example of using pgpro_multiplan template plans
+7d41e2bfbe9 [DOC][PGPRO-20080]Add info to pgpro_multiplan about storing and using plans
+31b2b081bfc (origin/20073-ent-18.6) Merge remote-tracking branch 'origin/20073-std-18.6' into 20073-ent-18.6
+bdebfcdb970 Merge remote-tracking branch 'origin/19927-ent-18' into 20073-ent-18.6
+8af99b96f1b PGPRO-20073, PGPRO-5348: fix copy2.notemp.*diffs for 023_regress_notemp.pl
+6a252893e11 Merge remote-tracking branch 'origin/18241-ent-18' into 20073-ent-18.6
+e44ff6f79f3 Merge remote-tracking branch 'origin/19816-ent-18' into 20073-ent-18.6
+3cfe9e6dc8b Merge remote-tracking branch 'origin/19534-ent-18' into 20073-ent-18.6
+260e9713c73 Merge remote-tracking branch 'origin/PGPRO-17801-ent-18.5-merge' into 20073-ent-18.6
+debdaa33d4e Merge remote-tracking branch 'origin/5348-ent-18' into 20073-ent-18.6
+357ba64f8fb Merge remote-tracking branch 'origin/19468-ent-18' into 20073-ent-18.6
+652a93cebc5 (origin/18025-ent-18) PGPRO-18025: Support a list of relations in multi_segment_relname
+a5e34811208 [DOC][PGPRO-19442] Fix duplicate descriptions for biha_monitor_user and pg_monitor
+971a4108eaa [DOC][PGPRO-18596] Add information about new KVik counters and update release notes
+b5b3ed71059 [DOC][PGPRO-19566] Add information about proxima and remove duplicate BiHA description in the High Availability section
+d711d7066c9 [DOC][PGPRO-16876][PGPRO-18540][PGPRO-19285]Update pgpro_temp_stats docs
+73208f0c041 [DOC][PGPRO-18453]Add example of using pgpro_multiplan template plans
+974e2acfcee (origin/20327-ent-18.6-doc-fix) PGPRO-20327: remove conflict marker from biha doc
+e582ad73a78 Merge remote-tracking branch 'origin/std-18.6' into ent-18.6
+fc9e94a6321 (origin/18747-ent-18.6) [PGPRO-18747]: add TDE, In-Memory Catalog GUC groups
+549dbfe16ef PGPRO-19580 fix autoprepare_memory_limit
+cc2573440c7 (origin/PGPRO-19600-ent-18.6) [PGPRO-19600] Improve joinsel calculation in case of subqueries with distinctness
+efe81fa02d1 [PGPRO-19600] Refactor use_multicolumn_statistic
+d2a4e2ac9f1 [DOC][PGPRO-20043] Add mysql_fdw documentation
+adc6363b90c (origin/20073-ent-18.6-2026-08-12) Merge remote-tracking branch 'origin/20073-std-18.6-2026-08-12' into 20073-ent-18.6-2026-08-12
+81ed3ab5e3c Merge remote-tracking branch 'origin/ent-18.6' into 20073-ent-18.6-2026-08-12
+abd58043a36 Merge remote-tracking branch 'origin/20073-std-18.6-2026-08-12' into 20073-ent-18.6-2026-08-12
+b5ab460ece4 Merge remote-tracking branch 'origin/20073-ent-18.6.0-2026-08-12' into 20073-ent-18.6-2026-08-12
+ff58b1ea6f1 (origin/ent-18.5, origin/20073-ent-18.5-2026-08-11) Merge remote-tracking branch 'origin/20073-std-18.5-2026-08-11' into 20073-ent-18.5-2026-08-11
+da63382bc30 PGPRO-20073: add "\." after "COPY FROM STDIN" commands that we expect to fail
+01305f7fe28 Merge remote-tracking branch 'origin/20073-ent-18.5.0-2026-08-11' into 20073-ent-18.5-2026-08-11
+4f5ee00d66e Merge branch '20073-std-18.5-2026-08-11' into 20073-ent-18.5-2026-08-11
+3523580c2b3 Merge remote-tracking branch 'origin/20073-ent-18.5.0-2026-08-11' into 20073-ent-18.5-2026-08-11
+8561ad02062 [DOC][PGPRO-16524]Describe pulling up EXISTS subqueries
+209b34f001b (origin/20073-ent-18.5-2026-08-10) Merge remote-tracking branch 'origin/20073-std-18.5-2026-08-10' into 20073-ent-18.5-2026-08-10
+d18cc610a0b Merge remote-tracking branch 'origin/ent-18.5' into 20073-ent-18.5-2026-08-10
+3e9ba6575a0 Merge branch '20073-std-18.5-2026-08-10' into 20073-ent-18.5-2026-08-10
+c6d4daaec38 Merge remote-tracking branch 'origin/20073-ent-18.5.0-2026-08-10' into 20073-ent-18.5-2026-08-10
+1d9a367882a [DOC][PGPRO-19163]Update info about OS and add RN
+bba6a4f0174 (origin/19784-ent-18.5) Merge remote-tracking branch 'origin/ent-18.5.0' into 19784-ent-18.5
+9ad7b8aade6 Merge remote-tracking branch 'origin/19784-std-18.5' into 19784-ent-18.5
+b3e8c372af1 Merge remote-tracking branch 'origin/ent-18.5' into 19784-ent-18.5
+1bd65239e33 PGPRO-19784, PGPRO-18827: fix _mdfd_lazyopenseg function after merge
+c3523eee921 Merge remote-tracking branch 'origin/19784-std-18.5' into 19784-ent-18.5
+39bd89f5cba Merge branch '19784-std-18.5' into 19784-ent-18.5
+7aef3e13afa Merge remote-tracking branch 'origin/19784-ent-18.5.0' into 19784-ent-18.5
+b65ef97bacd Merge remote-tracking branch 'origin/18149-ent-18.5-merge' into 19784-ent-18.5
+0753e70f210 Merge remote-tracking branch 'origin/17919-ent-18.5-merge' into 19784-ent-18.5
+71eefccb039 Merge remote-tracking branch 'origin/19063-ent-18' into 19784-ent-18.5
+bdbb42c6f8a Merge remote-tracking branch 'origin/19651-ent-18' into 19784-ent-18.5
+ff87dfec49e Merge remote-tracking branch 'origin/20049-ent-18.5' into 19784-ent-18.5
+a2eace0e1a3 [DOC] [PGPRO-19653] Update installation instructions for 1C Enterprise
+dd82e892719 [DOC] [PGPRO-18066] Add release notes for PGPRO-18065
+50ba1907abb [DOC][PGPRO-19625]Remove note about end of support for OS
+372a88c4e1c [DOC] [PGPRO-18066] Describe the bgfreezer_max_msg_size and bgfreezer_min_send_size configuration parameters
+d1210aeb6f8 (origin/19592-ent-18.5) PGPRO-19592 Merge remote-tracking branch 'origin/19592-std-18.5' into 19592-ent-18.5
+a2af343917b PGPRO-19592 Merge remote-tracking branch 'origin/ent-18.5' into 19592-ent-18.5
+192f133a5fd PGPRO-19592 Merge remote-tracking branch 'origin/19592-std-18.5' into 19592-ent-18.5
+b52411bd5ed PGPRO-19592 Merge remote-tracking branch 'origin/19592-ent-18.5.0' into 19592-ent-18.5
+c695c8cbfa3 PGPRO-19592 Merge remote-tracking branch 'origin/ent-18.5' into 19592-ent-18.5
+6822e705780 PGPRO-19592 Merge remote-tracking branch 'origin/19370-ent-18' into 19592-ent-18.5
+8793d904d42 PGPRO-19592 Merge remote-tracking branch 'origin/12050-ent-18' into 19592-ent-18.5
+ca1ff22a7d9 PGPRO-19592 Merge remote-tracking branch 'origin/18938-ent-18' into 19592-ent-18.5
+dcf9495e932 (origin/18145-ent-18.5-merge) [PGPRO-18145] Add GUC enable_security_officer (true by default) Tags:sec_officer
+0072a9f5ca0 [PGPRO-19310] Stabilize pgpro_queue tests.
+6554c6fec9e [PGPRO-19310] Make pgpro_queue.database_with_managed_retry parameter deprecated.
+e154049126b (origin/PGPRO-18946-ent-18.5) [PGPRO-18946] Consider processed_groupClause and processed_distinctClause while checking joins uniqueness with subqueries
+90ac29454bb [DOC][PGPRO-18499] Add release notes for proxima.kvik_ssl_port
+bf378560034 [DOC][PGPRO-18499] Document the proxima.kvik_ssl_port guc
+4ef632b65a7 (origin/PGPRO-19907-ent-18.5) Merge remote-tracking branch 'origin/PGPRO-19907-ent-18.5.0' into PGPRO-19907-ent-18.5
+852f5126167 [DOC][PGPRO-18872] Document the proxima.add_ip_to_application_name parameter
+cabc163e6c8 [DOC][PGPRO-19936] Amend a limitation about replication support in proxima
+1c64b655656 (origin/PGPRO-16512-ent-18.5) [PGPRO-16512] Pull-up EXISTS subqueries with INNER JOINs
+838f6c9d617 [PGPRO-16782] Filter catcache invals using TempRelOidCache
+92500f5f936 (origin/19479-ent-18.5) Merge remote-tracking branch 'origin/ent-18.5' into 19479-ent-18.5
+246f3dae648 Merge remote-tracking branch 'origin/19479-std-18.5' into 19479-ent-18.5
+508e23af619 Merge remote-tracking branch 'origin/19479-ent-18.5.0' into 19479-ent-18.5
+626f9de7050 Merge remote-tracking branch 'origin/19335-ent-18' into 19479-ent-18.5
+cb3823be357 Merge remote-tracking branch 'origin/19108-ent-18' into 19479-ent-18.5
+acba48c90f5 Merge remote-tracking branch 'origin/19584-ent-18' into 19479-ent-18.5
+d82d40ba76e Merge remote-tracking branch 'origin/19260-ent-18' into 19479-ent-18.5
+ca3d25d7291 Merge remote-tracking branch 'origin/18666-ent-18' into 19479-ent-18.5
+b7c46a7d9d0 Merge remote-tracking branch 'origin/14540-ent-18.5-merge' into 19479-ent-18.5
+120c65aae97 Merge remote-tracking branch 'origin/19274-ent-18.5' into 19479-ent-18.5
+7fa8b3d1034 PGPRO-19612 autoprepare rework
+5ca23dbc8b2 PGPRO-18150: add GUC pgpro_wrap
+4cf1c313545 Merge branch 'PGPRO-19530-19195-std-18.5' into PGPRO-19530-19195-ent-18.5
+56c00d92f00 (origin/PGPRO-19438-ent-18.5) [PGPRO-19438] Fix ambiguous sort ordering in join_predicate_pushdown tests
+c1aafe5b3e5 [PGPRO-18614]: Add some adapted regression tests which use savepoints.
+49b258e6330 [PGPRO-18614]: Add subtransactions support to the tempcat.
+6b63ddb3670 [DOC][PGPRO-19616]Add dummy RN text for Enterprise 18.5.1
+582e87c3633 Merge remote-tracking branch 'origin/ent-18.5.0' into ent-18.5
+36b7c1bffd8 (origin/19590-ent-18.5) Merge remote-tracking branch 'origin/19590-std-18.5' into 19590-ent-18.5
+b5abfc0b684 Merge remote-tracking branch 'origin/19590-ent-18.5.0' into 19590-ent-18.5
+d277696e00f [PGPRO-18306] Add statistic views into the test_temp_memory_catalog extension.
+961c9f5223f [PGPRO-18306, BENCH-976] Disable stats collector for temp tables if enable_temp_memory_catalog is enabled.
+996f4aa1ef4 Merge remote-tracking branch 'origin/std-18.5' into ent-18.5
+706f281fc29 (origin/19290-ent-18.5) Merge remote-tracking branch 'origin/19290-std-18.5' into 19290-ent-18.5
+fcc356b7fcd Merge remote-tracking branch 'origin/19291-ent-18' into 19290-ent-18.5
+ce96426438d Merge remote-tracking branch 'origin/18574-ent-18' into 19290-ent-18.5
+289f71763a2 Merge remote-tracking branch 'origin/ent-18.4' into ent-18.5
+5735efbbaba Merge remote-tracking branch 'origin/ent-18.4' into ent-18.5
+74cfa306830 Merge remote-tracking branch 'origin/std-18.5' into ent-18.5
+6c9d1e81665 [DOC] [PGPRO-19493] Edit description of the bgfreezer_log configuration parameter
+8ab0d82a8ca [PGPRO-14385] Use AVX2 for calculating page checksums where available
+6b28ad9e766 Merge remote-tracking branch 'origin/ent-18.4' into ent-18.5
+1065af201b6 Merge remote-tracking branch 'origin/ent-18.4' into ent-18.5
+fa9ce844437 Merge remote-tracking branch 'origin/std-18.5' into ent-18.5
+a137f67d98c PGPRO-19417: Remove unstable and unwanted tests.
+ac0139aa759 (origin/19179-ent-18.5) Merge remote-tracking branch 'origin/ent-18.5' into 19179-ent-18.5
+309d969a4db Merge remote-tracking branch 'origin/19179-std-18.5' into 19179-ent-18.5
+a9903ef6888 Merge remote-tracking branch 'origin/18065-ent-18' into 19179-ent-18.5
+35acae03529 Merge remote-tracking branch 'origin/18463-ent-18' into 19179-ent-18.5
+d303442e408 Merge remote-tracking branch 'origin/19099-ent-18.5' into 19179-ent-18.5
+10abb6024aa (origin/18813-ent-18) Merge remote-tracking branch 'origin/ent-18.5' into 18813-ent-18
+07377437bda Merge remote-tracking branch 'origin/ent-18.5' into 18813-ent-18
+b0f6da15ece [PGPRO-18813] Added GUC-variable enable_atx
+e1207a5cd3f (origin/18879-ent-18) [PGPRO-18879] Fix typo in pg_waldump help
+6f5293c65e3 PGPRO-14244: Allow to use temporary tables on standbyes
+501c3e9a79c [PGPRO-13696] Share temp memory catalog between leader and parallel workers.
+48bd8dd094b [PGPRO-13696, PGPRO-17924]: Allow to create temporary composite types.
+ce4fa25845f [PGPRO-13696, PGPRO-17924]: Remove the pgstat_count_heap_delete() function extra call
+ea9f996bb92 (origin/18558-ent-18.4) [PGPRO-18558] Merge remote-tracking branch 'origin/ent-18.4' into 18558-ent-18.4
+934ed8e8502 [PGPRO-18558] Merge remote-tracking branch 'origin/15507-ent-18' into 18558-ent-18.4
+92febc6203c [PGPRO-18558] Merge remote-tracking branch 'origin/18398-ent-18' into 18558-ent-18.4
+3c5702b4ce5 [PGPRO-18558] Merge remote-tracking branch 'origin/18507-ent-18' into 18558-ent-18.4
+f35955c907b [PGPRO-18558] Merge remote-tracking branch 'origin/18356-ent-18' into 18558-ent-18.4
+8379bdaddec [PGPRO-18558] Merge remote-tracking branch 'origin/17384-ent-18' into 18558-ent-18.4
+23bbfde15e2 [PGPRO-18558] Merge remote-tracking branch 'origin/17891-ent-18' into 18558-ent-18.4
+e399303268e [PGPRO-18558] Merge remote-tracking branch 'origin/PGPRO-11224-ent-18' into 18558-ent-18.4
+a5a5ad3f7bc [PGPRO-18558] Merge remote-tracking branch 'origin/15002-ent-18' into 18558-ent-18.4
+c0b9bfe46e3 [PGPRO-18558] Merge remote-tracking branch 'origin/17868-ent-18' into 18558-ent-18.4
+255ba08921f [PGPRO-18558] Merge remote-tracking branch 'origin/PGPRO-16493-ent-18' into 18558-ent-18.4
+bf5f580e4d2 [DOC][PGPRO-18093] Fix the SSL Configuration procedures in the  proxima doc
+4bf362493cb [DOC][PGPRO-18093] Document support for the certificate authentication method in proxima
+b2ce75220ba [DOC][PGPRO-18699] Remove workaround for using pg_probackup with biha
+ec61218cf42 [DOC] Revert "[DOC][PGPRO-18093] Document support for the certificate authentication method in proxima"
+a042938d75e [DOC][PGPRO-18093] Document support for the certificate authentication method in proxima
+c43937e7cd5 [DOC][PGPRO-18424] Add information about the prepared statement storage functionality of proxima
+e9937b6d6ac [DOC] [PGPRO-16835] Add release notes for PGPRO-14365
+e89df4455fe [DOC] [PGPRO-17581] Add release notes for PGPRO-17504
+4210c50194b (origin/2026-05-19-ent-18) Merge branch '2026-05-19-std-18' into 2026-05-19-ent-18
+80dd29f6f5b Merge remote-tracking branch 'origin/18726-ent-18' into 2026-05-19-ent-18
+d48a65ab56a Merge remote-tracking branch 'origin/std-18.4' into ent-18.4
+e4f4d7d7a95 [REL] Set version to 18.4.1
+167ad5f3742 (origin/18432-ent-18.4) Merge remote-tracking branch 'origin/18432-std-18.4' into 18432-ent-18.4
+15fdab2a875 Merge remote-tracking branch 'origin/ent-18.4' into 18432-ent-18.4
+b6384614a68 [PGPRO-18432] remove duplications in doc/src/sgml/ref/bihactl.sgml after merge
+6c81433c7d1 Merge remote-tracking branch 'origin/18432-std-18.4' into 18432-ent-18.4
+6509a18d753 Merge remote-tracking branch 'origin/18417-ent-18' into 18432-ent-18.4
+855cd305afd Merge remote-tracking branch 'origin/17427-ent-18' into 18432-ent-18.4
+03e7b7f8ee0 Merge remote-tracking branch 'origin/18335-ent-18' into 18432-ent-18.4
+bd2264262bd Merge remote-tracking branch 'origin/17436-pg_proaudit-ent-18.4' into 18432-ent-18.4
+de401665f3d [DOC][PGPRO-17970] Add information about new balancing algorithms and system metrics
+20acc15164a [DOC][PGPRO-18692] Update Postgres Pro versions in the migration section of BiHA
+3b6ebd11e87 [DOC][PGPRO-18603] Add an optional step to delete biha_replication_user during major migration
+38e941e9318 [DOC][PGPRO-17823] Add release notes for pg_proaudit set of improvements
+2aa738f381b [DOC][PGPRO-17922]Add RN for removed pgpro_multiplan global prepared statements
+5e28d67c18a [DOC][PGPRO-17447] Add RN for pg_proaudit.log_file_mode
+72c99a68656 [DOC][PGPRO-17746]Update info for packages not available in certified edition
+25739b3e716 [DOC] [PGPRO-18386] Fix the in_memory extension docs
+115d1eea984 [DOC][PGPRO-18435] Minor fix of the redis-cli command example
+d4e66e84d0f [DOC][PGPRO-17922]Remove pgpro_multiplan prepared statements functionality
+39157af6523 [DOC][PGPRO-18548] Fix a command example to enable proxima in a BiHA cluster
+5fbd5334514 [DOC][PGPRO-18316] Add information about minimum requirements for referee
+aa85123f52c [DOC][PGPRO-18028] Amend the proxima troubleshooting section
+f810e1e68f6 (origin/18320-ent-18) Merge remote-tracking branch 'origin/18320-std-18' into 18320-ent-18
+6e9735d716c Merge remote-tracking branch 'origin/18320-std-18' into 18320-ent-18
+2bba057fc98 Merge remote-tracking branch 'origin/ent-18.4' into 18320-ent-18
+63d902519d2 Merge remote-tracking branch 'origin/18320-std-18' into 18320-ent-18
+7e7a7c19ef5 Merge remote-tracking branch 'origin/ent-18-17929-squashed-params' into 18320-ent-18
+09d34a21d5f Merge remote-tracking branch 'origin/15648-ent-18' into 18320-ent-18
+512a79861f7 Merge remote-tracking branch 'origin/16679-ent-18' into 18320-ent-18
+bed6300d60b Merge remote-tracking branch 'origin/PGPRO-15645-ent-18' into 18320-ent-18
+068c2e59413 Merge remote-tracking branch 'origin/18139-ent-18.4' into 18320-ent-18
+29d0deeefca Merge remote-tracking branch 'origin/18189-ent-18' into 18320-ent-18
+2c1581ee5ec Merge remote-tracking branch 'origin/18057_ent-18.4' into 18320-ent-18
+d02ff4041c8 [DOC] [PGPRO-16235] Add release notes for PGPRO-14392
+6ca76dd543d [DOC] [PGPRO-16235] Add a sentence about checkpoints and pg_dump
+65413990338 (origin/18226-ent-18) Merge remote-tracking branch 'origin/18226-std-18' into 18226-ent-18
+a509bf6d521 Merge remote-tracking branch 'origin/ent-18.4' into 18226-ent-18
+2a38a805380 [PGPRO-18226] Restoring efficiency of test contrib/mmts/t/001_regress.pl after upstream Tags: multimaster
+e4a003fec51 [PGPRO-18226] Merge remote-tracking branch 'origin/18226-std-18' into 18226-ent-18
+9372250fdf8 [PGPRO-18226] Merge remote-tracking branch 'origin/16206-ent-18' into 18226-ent-18
+a562a5f37ef [PGPRO-18226] Merge remote-tracking branch 'origin/18052-ent-18' into 18226-ent-18
+ec92790bd4d [PGPRO-18226] Merge remote-tracking branch 'origin/17798-ent-18' into 18226-ent-18
+c473e1fa2fd [PGPRO-18226] Merge remote-tracking branch 'origin/14980-ent-18' into 18226-ent-18
+130351ccdcb [PGPRO-18226] Merge remote-tracking branch 'origin/PGPRO-17958_ent-18.4' into 18226-ent-18
+3c4cabe571d Merge remote-tracking branch 'origin/2026-04-28-ent-18.4' into ent-18.4
+8d8f7267f1e [DOC][PGPRO-18232] Remove the proxima.kvik_address GUC and update release notes
+e38e6ef9fdb [DOC][PGPRO-16741]Add RN for aqo_storage_usage view
+93dffbed684 [DOC][PGPRO-16741]Update info on aqo_storage_usage view
+9f30beae5ee (origin/18117-ent-18.4) Merge remote-tracking branch 'origin/18117-std-18.4' into 18117-ent-18.4
+089235ffcb1 Merge remote-tracking branch 'origin/ent-18.4' into 18117-ent-18.4
+5cefb0e489e Merge remote-tracking branch 'origin/18117-std-18.4' into 18117-ent-18.4
+057166130c9 Merge remote-tracking branch 'origin/18193-craft-ent-18' into 18117-ent-18.4
+e7279404f91 Merge remote-tracking branch 'origin/14501_ent-18' into 18117-ent-18.4
+d66e0c3a8a6 Merge remote-tracking branch 'origin/17912-ent-18' into 18117-ent-18.4
+b04f6d2eb91 Merge remote-tracking branch 'origin/17274-ent-18' into 18117-ent-18.4
+51bb7a2b0b2 Merge remote-tracking branch 'origin/16973-ent-18' into 18117-ent-18.4
+880a5a40da4 Merge remote-tracking branch 'origin/PGPRO-17796_ent-18.4' into 18117-ent-18.4
+9ff0765342e Merge remote-tracking branch 'origin/17401-ent-18' into 18117-ent-18.4
+fe3f963acf3 Merge remote-tracking branch 'origin/18073-ent-18-autoprepare-hints' into 18117-ent-18.4
+365f6d67072 Merge remote-tracking branch 'origin/17960-ent-18' into 18117-ent-18.4
+0e12e321864 [DOC][PGPRO-16700]Rewrite pgpro_multiplan info on freezing and approving
+83b06179555 [DOC][PGPRO-17799] Add details to the BiHA documentation and make terminilogical fixes
+257d307e354 [DOC][PGPRO-17966]Add RN for pg_hint_plan multiple blocks of comments
+6f7bbe885ec [DOC][PGPRO-16104]Add RN for optimized join selectivity estimation
+14a7b5c13b8 [DOC][PGPRO-17615]Remove redundant link from aqo docs
+54aa9a12152 [DOC][PGPRO-16790] Amend the proxima.address description
+5d43e5f4364 (origin/17858-ent-18) Merge remote-tracking branch 'origin/17858-std-18' into 17858-ent-18
+8788f0a8e37 [DOC] fix indentation etc. in doc/src/sgml/aqo.sgml to reduce merge conflicts
+23b01399087 Merge remote-tracking branch 'origin/ent-18.4' into 17858-ent-18
+f0452577834 Merge remote-tracking branch 'origin/17538-ent-18' into 17858-ent-18
+1055f32c227 Merge remote-tracking branch 'origin/16034-ent-18' into 17858-ent-18
+93f62145856 Merge remote-tracking branch 'origin/15208-ent-18' into 17858-ent-18
+2ab2d6acf42 Merge remote-tracking branch 'origin/17230-ent-18' into 17858-ent-18
+7fbe7e359f4 Merge remote-tracking branch 'origin/PGPRO-17464-ent-18' into 17858-ent-18
+a6fbec2cd52 Merge remote-tracking branch 'origin/17221-ent-18' into 17858-ent-18
+287641d2aa0 Merge remote-tracking branch 'origin/17858-std-18' into 17858-ent-18
+815f94fb384 [DOC][PGPRO-16874]Add RN for pgpro_multiplan plan backups
+dedcdabdc30 [DOC][PGPRO-16874]Update pgpro_multiplan docs about plan backups
+7132ec2f39f [DOC][PGPRO-17156]Update pgpro_multiplan docs and RN to remove/rename certain entities
+cfae34d22b9 [DOC][PGPRO-16701]Add RN for pgpro_multiplan enable/disable features
+9f3742f22de [DOC][PGPRO-16701]Add disable/enable features to pgpro_multiplan docs
+7b4dd6f72a7 [DOC] [PGPRO-17906] Add info on pgbouncer_exporter to Release Notes
+9c26799e9a3 Merge remote-tracking branch 'origin/std-18' into ent-18
+50da655c488 (origin/17782-ent-18) Merge remote-tracking branch 'origin/ent-18' into 17782-ent-18
+664a6dc617c Merge remote-tracking branch 'origin/17782-std-18' into 17782-ent-18
+4019c1c9273 Merge remote-tracking branch 'origin/17420-ent-18' into 17782-ent-18
+4ca3f8cec0a Merge remote-tracking branch 'origin/16596-ent-18' into 17782-ent-18
+599cdb82af6 Merge remote-tracking branch 'origin/17335-ent-18' into 17782-ent-18
+549aab94f54 Merge remote-tracking branch 'origin/16785-ent-18' into 17782-ent-18
+6b1cc2eebec Merge remote-tracking branch 'origin/16744-ent-18' into 17782-ent-18
+eb02753fefd Merge remote-tracking branch 'origin/15513-ent-18' into 17782-ent-18
+c35cd979b91 Merge remote-tracking branch 'origin/ent-18.3' into 17782-ent-18
+dd1392ce692 Merge remote-tracking branch 'origin/ent-18.3' into ent-18
+c4862a6c9a5 Merge remote-tracking branch 'origin/std-18' into ent-18
+6d83c1d4e68 [DOC][PGPRO-17957]Add dummy RN text for Enterprise 18.4.1
+51d34145dfa Merge remote-tracking branch 'origin/std-18' into ent-18
+1267bb5ddab (origin/17632-ent-18) Merge remote-tracking branch 'origin/ent-18.3' into 17632-ent-18
+612fae3bffc Merge remote-tracking branch 'origin/17632-std-18' into 17632-ent-18
+fe0a1a90d9a Merge remote-tracking branch 'origin/ent-18' into 17632-ent-18
+de1d9b8efd0 [PGPRO-17632] Merge remote-tracking branch 'origin/17632-std-18' into 17632-ent-18
+278ca179695 [PGPRO-17632] Merge remote-tracking branch 'origin/17454-ent-18' into 17632-ent-18
+848fe23b820 [PGPRO-17632] Merge remote-tracking branch 'origin/16868-ent-18-squashed' into 17632-ent-18
+c8feb472c0d [PGPRO-17632] Merge remote-tracking branch 'origin/ent-18.3' into 17632-ent-18
+80e87b0103e (origin/17774-ent-18) Merge remote-tracking branch 'origin/17774-ent-18.3' into 17774-ent-18
+c502aa61f62 Merge remote-tracking branch 'origin/ent-18.3' into ent-18
+b8014c454f9 (origin/17532-ent-18) Merge remote-tracking branch 'origin/ent-18.3' into 17532-ent-18
+9c2e7d5650e Merge remote-tracking branch 'origin/ent-18' into 17532-ent-18
+03b08916e22 Merge remote-tracking branch 'origin/17532-std-18' into 17532-ent-18
+6aa8eb4fad4 Merge remote-tracking branch 'origin/14860-ent-18' into 17532-ent-18
+66418cab622 Merge remote-tracking branch 'origin/PGPRO-14205_ent-18' into 17532-ent-18
+7daec1d5e0d Merge remote-tracking branch 'origin/16646-ent-18' into 17532-ent-18
+d379563f98b Merge remote-tracking branch 'origin/16645-ent-18' into 17532-ent-18
+05cd8f3edfa Merge remote-tracking branch 'origin/ent-18.3' into 17532-ent-18
+f6879264038 (origin/17060-ent-18) Merge remote-tracking branch 'origin/ent-18.3' into 17060-ent-18
+df54d0861ec PGPRO-17060: Use atomic OldestMemberMXactId and OldestVisibleMXactId with new vanilla array indexing.
+168e3b8dc22 PGPRO-17060: Move newly added macro HEAPBLK_TO_MAPBLOCK_LIMIT to the src/include/access/visibilitymap.h header.
+f7f624957f1 Merge remote-tracking branch 'origin/17060-std-18' into 17060-ent-18
+337ef02a66c Merge remote-tracking branch 'origin/11697-ent-18' into 17060-ent-18
+0c1114f7256 Merge remote-tracking branch 'origin/17205-ent-18' into 17060-ent-18
+8737f8277db Merge remote-tracking branch 'origin/17133-ent-18' into 17060-ent-18
+7212b883491 Merge remote-tracking branch 'origin/16948-ent-18' into 17060-ent-18
+112eeddc06d Merge remote-tracking branch 'origin/14392-ent-18' into 17060-ent-18
+879bb58d5d7 Merge remote-tracking branch 'origin/11040-ent-18' into 17060-ent-18
+30d2efd6e1a [DOC][PGPRO-10237]Update pljava docs
+27ae08dac0c [DOC][PGPRO-12656]Revert "[DOC][PGPRO-12656]Describe pgpro_temp_stats extension"
+19282089940 [DOC][PGPRO-16702][PGPRO-16603]Update aqo docs
+0a34333c656 [DOC][PGPRO-16779] Add a note about impact of no_wal_on_follower on replication in a cascading BiHA cluster
+1d6a8c3e2a6 [DOC][PGPRO-17577] Fix configuration parameter names in biha-solution
+d0ee5c3f269 [DOC] Replace node with host in bihactl command examples
+cf52c428f7f [DOC][PGPRO-17300] Update information about cascading replication in BiHA and add more diagrams
+d4a0abbb067 [DOC][PGPRO-16759] Add info about background workers calculation to pgpro-scheduler.sgml
+d0df7ff98c2 [DOC][PGPRO-14725] Add a note about proxima to the pgbouncer doc
+33ffa936f7e [DOC][PGPRO-17543] Add info about temporary objects support in the in-memory system catalog
+2ef91c54334 [DOC][PGPRO-17271] Remove mentions of watchdog from biha-solution and release notes
+a97fa2c1b05 [DOC] [PGPRO-16914] Edit docs to allow creating temporary objects in permanent tablespaces
+56659bd47d3 [DOC][PGPRO-17121]Add small fixes to pgpro_multiplan docs
+956fe40f9b4 [DOC] [PGPRO-16821] Describe the bgfreezer_log configuration parameter
+d1438825201 [DOC][PGPRO-10237]Add more updates to pljava docs
+1eca3362fec [DOC][PGPRO-16721] Add information about configuring SSL for user authenticaiton
+c54ee8c815a [DOC][PGPRO-15944] Add CREATE STATISTICS to the list of objects for automatic dynamic dedicated session
+cf05a05e2a6 [DOC][PGPRO-16959] Add new client connection counters and remove incorrect statement
+e63ae87e865 [DOC] Add the updated GDBiHA diagram
+ce81b40607a (origin/17267-ent-18) Merge remote-tracking branch 'origin/ent-18.3' into 17267-ent-18
+5bfc51a5310 Merge remote-tracking branch 'origin/12552-ent-18.3' into 17267-ent-18
+57010e4116f Merge remote-tracking branch 'origin/17318-ent-18' into 17267-ent-18
+7a163c57053 Merge remote-tracking branch 'origin/17383-ent-18' into 17267-ent-18
+47037c5ebec Merge remote-tracking branch 'origin/15685-ent-18' into 17267-ent-18
+b76b4858388 Merge remote-tracking branch 'origin/13010-ent-18' into 17267-ent-18
+dc1c3b3f86d Merge remote-tracking branch 'origin/15767-ent-18' into 17267-ent-18
+e943529e6d5 Merge remote-tracking branch 'origin/PGPRO-16416-ent-18' into 17267-ent-18
+2338731fb6e Merge remote-tracking branch 'origin/16857-ent-18' into 17267-ent-18
+8521a99007a Merge remote-tracking branch 'origin/17337-ent-18.3' into 17267-ent-18
+ce57a1cc6e5 Merge remote-tracking branch 'origin/17234-ent-18' into 17267-ent-18
+7a6f377c71b Merge remote-tracking branch 'origin/16958-ent-18' into 17267-ent-18
+fadef737173 Merge remote-tracking branch 'origin/16988-ent-18' into 17267-ent-18
+ee869802e6e (origin/17267-ent-18-1) PGPRO-17267: Use protection of the global variables from SPI_datumTransfer more spreadly in the exec_eval_datum()
+54e9c15e31e Merge remote-tracking branch 'origin/17267-std-18' into 17267-ent-18
+2d46ff3ca1c [DOC][PGPRO-14613] Fix a typo
+6ef55758906 [DOC][PGPRO-17121]Update pgpro_multiplan info related to plan types and identification
+41955c389c7 Merge remote-tracking branch 'origin/std-18.3' into ent-18.3
+d9d55a4484c [DOC][PGPRO-16158] Add missing features of Postgres Pro Enterprise
+6427c930e30 [DOC][PGPRO-17353] Update command examples when setting up the BiHA cluster
+19378ffa86c [DOC][PGPRO-16051] Edit the extension name
+b3b23d98ccb [DOC][PGPRO-16051] Revert "[DOC][PGPRO-15265] Revert "[DOC][PGPRO-13893] Add minor fixes after translation review""
+a9d538365d2 [DOC][PGPRO-16051] Revert "[DOC][PGPRO-15265] Revert "[DOC][PGPRO-13893] Add the pgpro_rp_stat_sleep_view and pgpro_rp_session_plans descriptions + correct the pgpro_rp_roles_plans_view description in pgpro-rp.sgml""
+2de5e1da9d3 [DOC][PGPRO-17148] Make multiple updates and amendments across the BiHA documentation
+e1ad2ac4b06 [DOC] Import pg_probackup documentation
+67ba9adc95a [DOC][PGPRO-14613] Update pgpro_datactl documentation
+60e3329d3fc (origin/17056-ent-18) Merge remote-tracking branch 'origin/ent-18.3' into 17056-ent-18
+6f82f18b2ed Merge remote-tracking branch 'origin/PGPRO-15870-ent-18' into 17056-ent-18
+7ae00a3c000 Merge remote-tracking branch 'origin/16923-ent-18.2' into 17056-ent-18
+7b9e3da4f78 Merge remote-tracking branch 'origin/11679-ent-18' into 17056-ent-18
+4cf9d3d3c1c Merge remote-tracking branch 'origin/16196-ent-18.2' into 17056-ent-18
+8a02f30f413 Merge remote-tracking branch 'origin/ent-18-15133-sql-hash-v2' into 17056-ent-18
+2a138d9541f Merge remote-tracking branch 'origin/16770-ent-18' into 17056-ent-18
+72a6dbfe3f6 Merge remote-tracking branch 'origin/16608-ent-18' into 17056-ent-18
+78bf7178058 Merge remote-tracking branch 'origin/15899-ent-18' into 17056-ent-18
+6609f4cd939 Merge remote-tracking branch 'origin/15269-ent-18' into 17056-ent-18
+436cad7d826 Merge remote-tracking branch 'origin/16913-ent-18' into 17056-ent-18
+d2e67699882 Merge remote-tracking branch 'origin/PGPRO-16065-ent-18' into 17056-ent-18
+9f4cba7ea92 Merge remote-tracking branch 'origin/16925-ent-18' into 17056-ent-18
+8bb34204c53 Merge remote-tracking branch 'origin/14758-ent-18.2' into 17056-ent-18
+936b3abe0b5 Merge remote-tracking branch 'origin/16962-ent-18' into 17056-ent-18
+500c0e24c55 Merge remote-tracking branch 'origin/PGPRO-16751-ent-18' into 17056-ent-18
+10419d8b4c8 Merge remote-tracking branch 'origin/16635-ent-18-v2' into 17056-ent-18
+bb08eb60750 Merge remote-tracking branch 'origin/16540-ent-18' into 17056-ent-18
+033c8a83eb5 Merge remote-tracking branch 'origin/16942-ent-18' into 17056-ent-18
+af341449331 [DOC][PGPRO-10237]Add pljava documentation
+5a16a9cb47e Merge remote-tracking branch 'origin/std-18.2' into ent-18.2
+7fe3a414fa0 [DOC][PGPRO-17176] Fix error in tde.sgml
+9c42b5a5594 [DOC][PGPRO-15184] Add info about callback functionality
+7ec6ae068ba (origin/2026-02-13-ent-18.2) Merge remote-tracking branch 'origin/16289-ent-18' into 2026-02-13-ent-18.2
+4404e9b0dc6 (origin/16826-ent-18.2-merge-2026-01-29) Merge remote-tracking branch 'origin/16826-std-18.2-merge-2026-01-29' into 16826-ent-18.2-merge-2026-01-29
+eea38c7b9ff Merge remote-tracking branch 'origin/ent-18.2' into 16826-ent-18.2-merge-2026-01-29
+1f095feac2d PGPRO-16826: fix contrib/mmts/expected/regression_ee[_dom].diffs
+478de7d74f7 Merge remote-tracking branch 'origin/16826-std-18.2-merge-2026-01-29' into 16826-ent-18.2-merge-2026-01-29
+3dd9bd3b901 Merge remote-tracking branch 'origin/PGPRO-16208-ent-18' into 16826-ent-18.2-merge-2026-01-29
+1b00978e42a Merge remote-tracking branch 'origin/15635-ent-18' into 16826-ent-18.2-merge-2026-01-29
+bf4795001bb Merge remote-tracking branch 'origin/PGPRO-16201-ent-18' into 16826-ent-18.2-merge-2026-01-29
+f47665b8c53 Merge remote-tracking branch 'origin/15433-ent-18' into 16826-ent-18.2-merge-2026-01-29
+4f853c6805c Merge remote-tracking branch 'origin/16548-ent-18' into 16826-ent-18.2-merge-2026-01-29
+a03bfb5810c Merge remote-tracking branch 'origin/13623-ent-18' into 16826-ent-18.2-merge-2026-01-29
+f5c2f76ae11 Merge remote-tracking branch 'origin/pg_proaudit-ent-18.2' into 16826-ent-18.2-merge-2026-01-29
+1412a5166ef Merge remote-tracking branch 'origin/16633-ent-18' into 16826-ent-18.2-merge-2026-01-29
+c1c9de74a37 Merge remote-tracking branch 'origin/16500-ent-18' into 16826-ent-18.2-merge-2026-01-29
+edc09305319 Merge remote-tracking branch 'origin/16209-ent-18' into 16826-ent-18.2-merge-2026-01-29
+71ffc893ee1 Merge remote-tracking branch 'origin/14551-ent-18' into 16826-ent-18.2-merge-2026-01-29
+d45fac335ee (origin/16752-ent-18.2) [DOC] [PGPRO-16211] Describe the aggressive value of the append_optimized storage parameter
+3eb221e8612 (origin/16761-ent-18) Merge remote-tracking branch 'origin/ent-18.2' into 16761-ent-18
+7e93f4cc491 Merge remote-tracking branch 'origin/16761-std-18' into 16761-ent-18
+dc0fc8e0c79 PGPRO-16761: Refactor the ignoring of "parent" rowmarks and ones belonging to child tables that have been pruned in case of global indexes using due to vanilla changes.
+7a4360b8aa0 Merge remote-tracking branch 'origin/16761-std-18' into 16761-ent-18
+db9c0fc2c7b Merge remote-tracking branch 'origin/pgpro_queue_ent-18' into 16761-ent-18
+fe9a5e39155 Merge remote-tracking branch 'origin/14524-ent-18' into 16761-ent-18
+9286e72b4b7 Merge remote-tracking branch 'origin/16545-ent-18.1' into 16761-ent-18
+654a8aacf5a Merge remote-tracking branch 'origin/16502-ent-18-2' into 16761-ent-18
+c64bce7886a Merge remote-tracking branch 'origin/PGPRO-14187-ent-18' into 16761-ent-18
+a03c0c6a81f Merge remote-tracking branch 'origin/14139-ent-18' into 16761-ent-18
+a586ac444d7 Merge remote-tracking branch 'origin/12252-ent-18' into 16761-ent-18
+3ffd6c9c78f Merge remote-tracking branch 'origin/16341-ent-18-2' into 16761-ent-18
+c42b49f7248 [DOC][PGPRO-16166] Add information about the adaptive-cpu balancing algorithm and the system.cpu_load counter in proxima
+e28863a1e9d [DOC][PGPRO-16278]Add small fixes for pgpro_multiplan docs
+5ede43c6870 [DOC][PGPRO-16631] Make terminological fixes in the high-availablility doc
+242c27ab47e (origin/16529-ent-18) Merge remote-tracking branch 'origin/16529-std-18' into 16529-ent-18
+fe03594ee7c PGPRO-16529: fix new 64xid message
+048b87f21c7 Merge remote-tracking branch 'origin/16529-std-18' into 16529-ent-18
+f49be1c31f9 Merge remote-tracking branch 'origin/PGPRO-14343-ent-master' into 16529-ent-18
+36b55a3ecfb Merge remote-tracking branch 'origin/PGPRO-14434_ent-18' into 16529-ent-18
+b92a21bda4f Merge remote-tracking branch 'origin/12747-ent-master' into 16529-ent-18
+c7fb954c3de Merge remote-tracking branch 'origin/PGPRO-15044-ent-master' into 16529-ent-18
+315f0448896 Merge remote-tracking branch 'origin/15800-ent-master' into 16529-ent-18
+d69ac7c9524 Merge remote-tracking branch 'origin/15508-ent-18.1' into 16529-ent-18
+117e4f44dc3 Merge remote-tracking branch 'origin/15974-merge-ent-18' into 16529-ent-18
+ca30732fefc Merge remote-tracking branch 'origin/16041-ent-master' into 16529-ent-18
+f5c4fb1ba8b Merge remote-tracking branch 'origin/14821-ent-master' into 16529-ent-18
+aaeeea1b84e Merge remote-tracking branch 'origin/14886-ent-18' into 16529-ent-18
+1b723df7ff0 Merge remote-tracking branch 'origin/14650-ent-18' into 16529-ent-18
+d40da763ccf (origin/pgpro_queue_ent-18-ref) Merge remote-tracking branch 'origin/std-18.2' into ent-18.2
+60d50e83757 Merge remote-tracking branch 'origin/std-18.2' into ent-18.2
+bd7b11e8786 [DOC] [PGPRO-10292] Add documentation for plpgsql_check
+4386be9360a [DOC][PGPRO-12656]Update pgpro_tde info in intro
+f991e0fcab7 Merge remote-tracking branch 'origin/ent-18.1' into ent-18.2
+eaf1b9ed86c [DOC][PGPRO-12656]Describe pgpro_temp_stats extension
+077b9d9ea88 [DOC][PGPRO-16352]Describe pgpro_multiplan_baseline_cost_update function
+da453c5e6ea [DOC][PGPRO-16612]Describe pgpro_multiplan.show_hint_string parameter
+15733e8edda [DOC][PGPRO-16278]Update pgpro_multiplan functions for removing plans and updating hint sets
+b4f320bb191 [DOC] [PGPRO-14957] Revert "[DOC] [PGPRO-14957] Revert "[DOC] [PGPRO-14957] Remove the limitation about external links from pgpro-gbtree.sgml""
+2581e867b5d [DOC] [PGPRO-14841] Revert "[DOC] [PGPRO-14841] Revert "[DOC] [PGPRO-14841] Add the WHERE CURRENT OF limitation for pgpro_gbtree""
+130064f7590 (origin/ent-18-13797) Merge remote-tracking branch 'origin/ent-18.2' into ent-18-13797
+407c0a88f81 [PGPRO-13797] Core patch for pgpro_planner_extra.
+3fe820a8e24 Merge remote-tracking branch 'origin/std-18' into ent-18
+080917bb170 Merge remote-tracking branch 'origin/ent-18.1' into ent-18
+08e952f47cd (origin/2025-12-23-ent-18) Merge remote-tracking branch 'origin/2025-12-23-ent-18.1' into 2025-12-23-ent-18
+cda413c57f6 Merge remote-tracking branch 'origin/2025-12-23-ent-18.1' into 2025-12-23-ent-18
+757f8be2088 (origin/2025-12-22-ent-18) Merge remote-tracking branch 'origin/2025-12-22-ent-18.1' into 2025-12-22-ent-18
+ca84e326892 (origin/16576-ent-18.2) Merge remote-tracking branch 'origin/16576-ent-18' into 16576-ent-18.2
+b48f231ee0c [DOC][PGPRO-15937] Revert "[DOC][PGPRO-15937] Revert "[DOC][PGPRO-15937] Add description of the cfs_is_relation_compressed function""
+a3d043aecf9 (origin/2025-12-19-ent-18-5) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-5' into 2025-12-19-ent-18-5
+fc3354f36b5 (origin/2025-12-19-ent-18-4) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-4' into 2025-12-19-ent-18-4
+22c0312cfe4 (origin/2025-12-19-ent-18-3) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-3' into 2025-12-19-ent-18-3
+8aad06eb3c5 (origin/2025-12-19-ent-18-2) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-2' into 2025-12-19-ent-18-2
+f4129744189 (origin/2025-12-19-ent-18) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1' into 2025-12-19-ent-18
+d83d492a7d2 (origin/2025-12-18-ent-18) Merge remote-tracking branch 'origin/2025-12-18-ent-18.1' into 2025-12-18-ent-18
+f10d838579b (origin/2025-12-17-ent-18) Merge remote-tracking branch 'origin/2025-12-17-ent-18.1' into 2025-12-17-ent-18
+76e86c9183b (origin/2025-12-16-ent-18) Merge remote-tracking branch 'origin/2025-12-16-ent-18.1' into 2025-12-16-ent-18
+bec88597e3f (origin/2025-12-15-ent-18) Merge remote-tracking branch 'origin/2025-12-15-ent-18.1' into 2025-12-15-ent-18
+a8656551c3a Merge remote-tracking branch 'origin/ent-18.1' into ent-18
+830a1f64994 (origin/16390-ent-18) Merge branch '16390-std-18' into 16390-ent-18
+65a5fdbf8ab Merge remote-tracking branch 'origin/16389-ent-18' into 16390-ent-18
+dad994dfe46 Merge remote-tracking branch 'origin/std-18' into ent-18
+27af9a409fc Merge remote-tracking branch 'origin/ent-18.1' into ent-18
+26c17be8184 Merge remote-tracking branch 'origin/std-18' into ent-18
+13d6fc2fe57 Merge remote-tracking branch 'origin/ent-18.1' into ent-18
+1e685ed4028 (origin/16261-ent-18) Merge remote-tracking branch 'origin/16261-std-18' into 16261-ent-18
+b027b61683f Merge remote-tracking branch 'origin/ent-18' into 16261-ent-18
+539f356f836 PGPRO-16261, PGPRO-16342: temporarily skip test-mxid in 001_initdb.pl
+ac0f4d9b282 PGPRO-16261: fix new 64xid message
+e00f2f51ef2 Merge remote-tracking branch 'origin/16261-std-18' into 16261-ent-18
+869dbaf6c49 Merge remote-tracking branch 'origin/16260-ent-18' into 16261-ent-18
+b48470b5848 (origin/15125-ent-18) Merge remote-tracking branch 'origin/15125-ent-18.1' into 15125-ent-18
+2f9b68c4f10 PGPRO-15125, PGPRO-15941: Patially revert changes from 8747b969f
+ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
+
+```
+
+
 ```bash
 # Master test PGPRO-21172
 {
   export sandbox=~/test/20270
   # err
-  export checkout=d40366398ec24edc04f533ab5f1ad77f3982688b;
+  # export checkout=d40366398ec24edc04f533ab5f1ad77f3982688b;
+  export checkout=cdc3f55df7a;
   # ok
   # export checkout=e13bd441923d8aa7b29270ced3917377dfa55c2d;
   # export checkout=origin/master;
@@ -4731,7 +5212,6 @@ set-conf-v2 "lock_timeout:'5s'"
     kill-pg ${master}
     env-pg ${sandbox}/master
     git-pg ${checkout} -
-    git --no-pager -C ${repo} log -n 1 --date=iso --pretty=format:"${gitmsg}" | tee -a ~/test.output
     # patch-pg ${notes}/patch/task/21172-v-assert-v1.patch
     install-pg ${master}
     token_time=$(date +%s.%6N)
@@ -4762,6 +5242,9 @@ set-conf-v2 "lock_timeout:'5s'"
 ```
 
 ```bash
+# $ git --no-pager log --oneline --first-parent e13bd441923d8aa7b29270ced3917377dfa55c2d..d40366398ec24edc04f533ab5f1ad77f3982688b | wc -l
+# 473
+
 cd ~/test/20270/master/ && (
   git bisect start
   git bisect bad 'd40366398ec24edc04f533ab5f1ad77f3982688b'
