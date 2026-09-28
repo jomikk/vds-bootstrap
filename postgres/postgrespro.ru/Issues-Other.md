@@ -5074,7 +5074,7 @@ ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
   export sandbox=~/test/20270
   # err
   # export checkout=d40366398ec24edc04f533ab5f1ad77f3982688b;
-  export checkout=cdc3f55df7a;
+  export checkout=d40366398ec;
   # ok
   # export checkout=e13bd441923d8aa7b29270ced3917377dfa55c2d;
   # export checkout=origin/master;
@@ -5237,7 +5237,7 @@ ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
       # exit 0     
     fi
   }
-  coredumpctl --no-pager --since="25 minutes ago"
+  # coredumpctl --no-pager --since="25 minutes ago"
 }
 ```
 
@@ -5255,8 +5255,7 @@ cd ~/test/20270/master/ && (
 
 
 
-
-
+cd ~/test/20270/master/ && git bisect stop
 
 
 
