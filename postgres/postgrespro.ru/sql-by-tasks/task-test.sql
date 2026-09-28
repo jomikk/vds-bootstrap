@@ -3621,6 +3621,7 @@ select * from commits;
 select * from version();
 
 select * from pg_proc where proname = 'ap_enable_automatic_partition_creation';
+select * from pg_proc where proname = '_ap_register_automatic_partition_table';
 
 /*
 
@@ -3685,9 +3686,12 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
 
 */
 
+drop view user_schema.t_month;
 
+/*+ Set(parallel_tuple_cost 0.523) NoIndexScan(user_schema.t_month) Rows(user_schema.t_month *653) */
+CREATE TABLE user_schema.t_month (dt date PRIMARY KEY, t text) PARTITION BY RANGE (dt);
 
-
+SELECT autopart_schema.ap_disable_automatic_partition_creation('t_month', 'user_schema');
 DO $$
 BEGIN
   FOR i IN 1..15 LOOP
@@ -3696,11 +3700,91 @@ BEGIN
 END $$;
 
 
+SELECT count(*)  FROM autopart_schema.ap_tables;
+SELECT *  FROM autopart_schema.ap_tables;
+
+SELECT * FROM autopart_schema.ap_tables WHERE 't_month' IN (apt_relname, 'real_' || apt_relname) AND apt_relschema = 'user_schema';
+
+SELECT count(*) INTO v_count FROM autopart_schema.ap_tables WHERE a_relname IN (apt_relname, 'real_' || apt_relname) AND apt_relschema = a_relschema;
+IF v_count > 0 THEN
 
 
 
 
+CREATE SCHEMA test_schema;
+CREATE TABLE test_schema.test_table (id int);
+
+insert into test_schema.test_table select g FROM generate_series(1, 300000) g;;
+
+-- 2. Создаём функцию, которая меняет search_path и выполняет запрос
+CREATE OR REPLACE FUNCTION test_schema.change_search_path_and_query()
+    RETURNS void AS $$
+BEGIN
+
+
+    -- Меняем search_path внутри функции
+    PERFORM set_config('search_path', 'test_schema', false);
 
 
 
+    -- Выполняем запрос, который будет кэширован
+    PERFORM * FROM test_table;
+END;
+$$ LANGUAGE plpgsql;
 
+
+-- 2. Создаём функцию, которая меняет search_path и выполняет запрос
+CREATE OR REPLACE FUNCTION test_schema.change_search_path_and_query2()
+    RETURNS void AS $$
+BEGIN
+    PERFORM set_config('search_path', 'public', false);
+
+
+
+    -- Выполняем запрос, который будет кэширован
+    PERFORM * FROM test_schema.test_table;
+END;
+$$ LANGUAGE plpgsql;
+
+begin;
+-- 3. Вызываем функцию первый раз, чтобы план закэшировался
+-- В этот момент search_path будет 'test_schema', и план сохранится с этим путём.
+SELECT test_schema.change_search_path_and_query();
+
+-- 4. Теперь меняем search_path в самой сессии
+SET search_path TO public;
+commit;
+-- 5. Снова вызываем функцию.
+-- PL/pgSQL попытается использовать кэшированный план из шага 3,
+-- но обнаружит, что текущий search_path ('public') не совпадает с сохранённым ('test_schema').
+-- Это должно вызвать Assert-падение.
+SELECT test_schema.change_search_path_and_query2();
+
+
+commit;
+
+select set_config('search_path', 'test_schema', false);
+do $$
+    begin
+        for i in 1..1 loop
+                perform * from generate_series(1, 1);
+            end loop;
+    end $$;
+select count(*) from test_table;
+
+
+SET search_path TO public;
+
+DO $$
+    BEGIN
+        FOR i IN 1..15 LOOP
+                PERFORM * FROM test_schema.test_table;
+            END LOOP;
+        FOR i IN 1..15 LOOP
+                PERFORM * FROM test_schema.test_table;
+            END LOOP;
+    END $$;
+
+
+
+create table test_replica_identity6 (id int identyty );
