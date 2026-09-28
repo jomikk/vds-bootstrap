@@ -3980,6 +3980,7 @@ sudo dnf install lcov -y
     # patch-pg ${notes}/patch/task/20933-v-assert-v4.patch    
     # git-pg origin/ent-master
     git-pg origin/std-master
+    # git-pg 92690262927699e893fed310fe26621d4e0f1e37
     # git-pg origin/master
     patch-pg ${notes}/patch/task/20933-v-assert-v5.patch
     install-pg-v2
@@ -4011,8 +4012,15 @@ sudo dnf install lcov -y
       stop-pg-v2
       rm -rf ${data} || true
       init-pg-v2
-      set-conf-v2 "log_statement:'all'"
-       set-conf-v2 "log_line_prefix:'%m|%u|%d|%c|'"
+       set-conf-v2 "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
+       set-conf-v2 "log_min_messages:debug5"
+       set-conf-v2 "log_min_error_statement:debug5"
+       set-conf-v2 "log_statement:'all'"
+       set-conf-v2 "log_connections:on"
+       set-conf-v2 "log_disconnections:on"
+       set-conf-v2 "log_lock_waits:on"
+       set-conf-v2 "log_lock_failures:on"
+       # set-conf-v2 "log_line_prefix:'%m|%u|%d|%c|'"
        set-conf-v2 "lock_timeout:'5s'"
        set-conf-v2 "enable_async_append:'off'"
        set-conf-v2 "enable_bitmapscan:'off'"
@@ -4061,22 +4069,89 @@ sudo dnf install lcov -y
        # set-conf-v2 "bgfreezer_log:1"
        # set-conf-v2 "bgfreezer_pages_per_rel_to_clean:0"
       start-pg
-      # sleep 15
+      
+      
       cd ${build} && (
+        echo "_"
         # make -sj$(nproc) -C src/test/regress installcheck
         # psql-f ${repo}/src/test/regress/sql/temp.sql
-        psql-c "select version();"
-        # psql-c "select * from pg_config;"
-      )
+      )  
+        
+      # v1  
+      psql-c "select version();"
       for j in `seq 1`;do
         # Запуск сервера должен быть под тем пользователем/ролью под которой писался лог для реплая
         # либо заменить пользователя в повторяемых логах на пользователя созданного по умолчанию при создании сервера
         LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/bin/pgreplay -h localhost -p 5432 -D postgres -U jomikk ${repo}/../logfile;
       done
-
+      psql-c "
+        DO  \$\$
+        BEGIN
+          FOR i IN 1..15 LOOP
+            SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+          END LOOP;
+        END  \$\$;" &
+      psql-c "
+        DO  \$\$
+        BEGIN
+          FOR i IN 1..15 LOOP
+            SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+          END LOOP;
+        END  \$\$;" &
+      wait 
+      
+      cp ${data}/postgresql.log ${repo}/../upload/postgresql_${token_time}.log
+      
+        # v2   
+        # psql-c "select * from pg_config;"
+        # psql-f "${notes}/upload/20933/20933_init"
+        # for ((count=1; count <= 1; count++))
+        # do
+        #   echo "Step ${count}"
+        #   psql-f "${notes}/upload/20933/20933_2" &
+        #   psql-f "${notes}/upload/20933/20933_1" &
+        #   psql-f "${notes}/upload/20933/20933_2" &
+        #   psql-f "${notes}/upload/20933/20933_2" &
+        #   wait
+        # done
+        # echo "End of test"
+ 
+      # v3
+      # cd ${build} && (
+      #   psql-c "
+      #     /*+ Set(cpu_tuple_cost 0.013) Set(cpu_operator_cost 0.01) */
+      #     CREATE SCHEMA autopart_schema;
+      #     CREATE SCHEMA user_schema;
+      #     /*+ Set(min_parallel_table_scan_size 1GB) Set(enable_indexscan on) */
+      #     CREATE EXTENSION pgpro_autopart SCHEMA autopart_schema;"
+      #   
+      #   psql-c "
+      #     /*+ Set(parallel_tuple_cost 0.523) NoIndexScan(user_schema.t_month) Rows(user_schema.t_month *653) */
+      #     CREATE TABLE user_schema.t_month (dt date PRIMARY KEY, t text) PARTITION BY RANGE (dt);"
+      #           
+      #   psql-c "
+      #     DO  \$\$
+      #     BEGIN
+      #       FOR i IN 1..15 LOOP
+      #         SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+      #       END LOOP;
+      #     END  \$\$;" &
+      #     
+      #   psql-c "
+      #     DO  \$\$
+      #     BEGIN
+      #       FOR i IN 1..15 LOOP
+      #         SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+      #       END LOOP;
+      #     END  \$\$;" &
+      #     
+      #   wait  
+      # )
+      
+      sleep 5
+      
       i=$((i + 1))
       since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
-      sleep 5
       # if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
       if coredumpctl --no-pager --since="${since_time}" --until="now" ; then
         {

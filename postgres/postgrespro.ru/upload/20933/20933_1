@@ -1,0 +1,6 @@
+CREATE TABLE t_month (dt date PRIMARY KEY, t text) PARTITION BY RANGE (dt);
+
+SELECT ap_enable_automatic_partition_creation('t_month', 'public', 'month');
+SELECT ap_disable_automatic_partition_creation('t_month', 'public');
+
+DROP TABLE t_month;

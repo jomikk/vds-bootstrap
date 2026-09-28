@@ -1,0 +1,218 @@
+CREATE OR REPLACE FUNCTION _ap_check_new_partition_parameters(
+  a_relname text,
+  a_relschema text,
+  a_interval text,
+  a_firstval text,
+  a_isdate bool
+) RETURNS void AS
+$BODY$
+DECLARE
+  v_partkey text;
+  v_partkeytype text;
+  v_parttype text;
+  v_pos int;
+BEGIN
+  -- Get the partition key, type of partitioning (LIST, RANGE, etc.)
+  -- and comma position (> 0 for composite partition key)
+  BEGIN
+    SELECT
+      substring(k similar '%#(#"%#"#)%' escape '#'),
+      upper(substring(k similar '#"%#" #(%' escape '#')),
+      position(',' IN k)
+    FROM
+      (SELECT pg_catalog.pg_get_partkeydef((quote_ident(a_relschema) || '.' || quote_ident(a_relname))::regclass) AS k)
+    INTO STRICT
+      v_partkey, v_parttype, v_pos;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        RAISE EXCEPTION 'table %.% is not partitioned', quote_ident(a_relschema), quote_ident(a_relname);
+  END;
+
+  IF v_partkey IS NULL THEN
+    RAISE EXCEPTION 'table %.% is not partitioned', quote_ident(a_relschema), quote_ident(a_relname);
+  END IF;
+
+  RAISE DEBUG 'partition key "%"', v_partkey;
+  RAISE DEBUG 'partitioning type "%"', v_parttype;
+
+  IF v_pos > 0 THEN
+    RAISE EXCEPTION 'composite partition keys are not supported';
+  END IF;
+
+  IF v_parttype != 'RANGE' THEN
+    RAISE EXCEPTION 'only RANGE partitioning is supported';
+  END IF;
+
+  -- Get type of partition key column
+  BEGIN
+    SELECT
+      upper(format_type(atttypid, atttypmod))
+    FROM
+      pg_attribute
+    WHERE
+      attrelid = (quote_ident(a_relschema) || '.' || quote_ident(a_relname))::regclass AND attname = v_partkey
+    INTO STRICT
+      v_partkeytype;
+    EXCEPTION
+      WHEN NO_DATA_FOUND THEN
+        RAISE EXCEPTION 'attribute % of table % is not found', quote_ident(v_partkey), quote_ident(a_relname);
+  END;
+
+  RAISE DEBUG 'partition key type "%"', v_partkeytype;
+
+  IF a_isdate THEN
+    -- Partition key is date/timestamp column
+    IF v_partkeytype != 'DATE' AND substring(v_partkeytype FOR 9) != 'TIMESTAMP' THEN
+      RAISE EXCEPTION 'only partition key of types DATE, TIMESTAMP, TIMESTAMPTZ is supported';
+    END IF;
+
+    IF (a_interval != 'month' AND a_interval != 'year' AND a_interval != 'day' AND a_interval != 'quarter') THEN
+      RAISE EXCEPTION 'invalid interval %', quote_literal(a_interval);
+    END IF;
+  ELSE
+    -- Partition key is bigint/integer column
+    IF v_partkeytype != 'SMALLINT' AND v_partkeytype != 'INTEGER' AND v_partkeytype != 'BIGINT' THEN
+      RAISE EXCEPTION 'only partition key of types SMALLINT, INT, BIGINT is supported';
+    END IF;
+  END IF;
+END
+$BODY$
+LANGUAGE plpgsql;
+
+
+CREATE OR REPLACE FUNCTION _ap_enable_automatic_partition_creation(
+  a_relname text,
+  a_relschema text,
+  a_interval text,
+  a_firstval text,
+  a_isdate bool
+) RETURNS void AS
+$BODY$
+DECLARE
+  v_funcname text;
+  v_q text;
+  v_vname text = a_relname;
+  v_tname text = 'real_' || v_vname;
+  v_interval text;
+BEGIN
+
+--  PERFORM _ap_register_automatic_partition_table(a_relname, a_relschema, 1);
+
+  -- Make interval case insensitive.
+  v_interval = lower(a_interval);
+
+  -- Check parameters of a new partition
+  PERFORM _ap_check_new_partition_parameters(a_relname, a_relschema, v_interval, a_firstval, a_isdate);
+
+  -- Rename partitioned table.
+  v_q = 'ALTER TABLE ' || quote_ident(a_relschema) || '.' || quote_ident(a_relname) || ' RENAME TO ' || quote_ident(v_tname) || ';';
+  RAISE DEBUG 'ALTER TABLE query: "%"', v_q;
+  EXECUTE v_q;
+
+  -- Create view with the same name.
+  v_q = 'CREATE VIEW ' || quote_ident(a_relschema) || '.' || quote_ident(v_vname) || ' AS SELECT * FROM ' || quote_ident(a_relschema) || '.' || quote_ident(v_tname) || ';';
+  RAISE DEBUG 'CREATE VIEW query: "%"', v_q;
+  EXECUTE v_q;
+
+  -- Create INSTEAD OF INSERT trigger function.
+--  v_funcname = v_vname || '_insert_autopart_func';
+--  RAISE DEBUG 'function name "%"', v_funcname;
+
+  -- Create INSTREAD OF INSERT trigger for VIEW (using of internal C function).
+--  v_q = 'CREATE TRIGGER ' || quote_ident(v_funcname || '_trigger') || chr(10) ||
+--        '  INSTEAD OF INSERT ON ' || quote_ident(a_relschema) || '.' || quote_ident(v_vname) || chr(10) ||
+--        '  FOR EACH ROW EXECUTE PROCEDURE ' || chr(10) ||
+--        '    ap_instead_of_insert_trigger_func(' || quote_literal(v_tname) || ', ' || quote_literal(a_relschema) || ', ' || quote_literal(v_interval) || ', ' || chr(10) ||
+--        '      ' || quote_literal(a_firstval) || ', ''' || CASE WHEN a_isdate THEN '1' ELSE '0' END || ''');';
+
+--  RAISE DEBUG 'CREATE TRIGGER query: %', chr(10) || v_q;
+--  EXECUTE v_q;
+
+  -- Create INSTEAD OF UPDATE trigger function.
+--  v_funcname = v_vname || '_update_autopart_func';
+--  RAISE DEBUG 'function name "%"', v_funcname;
+
+  -- Create INSTREAD OF UPDATE trigger for VIEW (using of internal C function).
+--  v_q = 'CREATE TRIGGER ' || quote_ident(v_funcname || '_trigger') || chr(10) ||
+--        '  INSTEAD OF UPDATE ON ' || quote_ident(a_relschema) || '.' || quote_ident(v_vname) || chr(10) ||
+--        '  FOR EACH ROW EXECUTE PROCEDURE ' || chr(10) ||
+--        '    ap_instead_of_update_trigger_func(' || quote_literal(v_tname) || ', ' || quote_literal(a_relschema) || ', ' || quote_literal(v_interval) || ', ' || chr(10) ||
+--        '      ' || quote_literal(a_firstval) || ', ''' || CASE WHEN a_isdate THEN '1' ELSE '0' END || ''');';
+
+--  RAISE DEBUG 'CREATE TRIGGER query: %', chr(10) || v_q;
+--  EXECUTE v_q;
+END
+$BODY$
+LANGUAGE plpgsql;
+
+
+CREATE OR REPLACE FUNCTION ap_enable_automatic_partition_creation(
+  a_relname text,
+  a_relschema text,
+  a_interval text
+) RETURNS void AS
+$BODY$
+BEGIN
+  IF a_relname IS NULL THEN
+    RAISE EXCEPTION 'null table name';
+  END IF;
+
+  IF a_relschema IS NULL THEN
+    RAISE EXCEPTION 'null table schema';
+  END IF;
+
+  IF a_interval IS NULL THEN
+    RAISE EXCEPTION 'null interval';
+  END IF;
+
+  PERFORM _ap_enable_automatic_partition_creation(a_relname, a_relschema, a_interval, '', true);
+END
+$BODY$
+LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION ap_disable_automatic_partition_creation(
+  a_relname text,
+  a_relschema text
+) RETURNS void AS
+$BODY$
+DECLARE
+  v_funcname text;
+  v_relschema text;
+  v_q text;
+BEGIN
+  IF a_relname IS NULL THEN
+    RAISE EXCEPTION 'null table name';
+  END IF;
+
+  IF a_relschema IS NULL THEN
+    RAISE EXCEPTION 'null table schema';
+  END IF;
+
+--  PERFORM @extschema@._ap_unregister_automatic_partition_table(a_relname, a_relschema, 1);
+
+  -- Drop INSTEAD OF INSERT trigger.
+--  v_funcname = a_relname || '_insert_autopart_func';
+
+--  v_q = 'DROP TRIGGER ' || quote_ident(v_funcname || '_trigger') || ' ON ' || quote_ident(a_relschema) || '.'  || quote_ident(a_relname) || ';';
+--  RAISE DEBUG 'DROP TRIGGER query: "%"', v_q;
+--  EXECUTE v_q;
+
+  -- Drop INSTEAD OF UPDATE trigger.
+--  v_funcname = a_relname || '_update_autopart_func';
+
+--  v_q = 'DROP TRIGGER ' || quote_ident(v_funcname || '_trigger') || ' ON ' || quote_ident(a_relschema) || '.'  || quote_ident(a_relname) || ';';
+--  RAISE DEBUG 'DROP TRIGGER query: "%"', v_q;
+--  EXECUTE v_q;
+
+  -- Drop view.
+  v_q = 'DROP VIEW ' || quote_ident(a_relschema) || '.'  || quote_ident(a_relname) || ';';
+  RAISE DEBUG 'DROP VIEW query: "%"', v_q;
+  EXECUTE v_q;
+
+  -- Rename table.
+  v_q = 'ALTER TABLE ' || quote_ident(a_relschema) || '.' || quote_ident('real_' || a_relname) || ' RENAME TO ' || quote_ident(a_relname) || ';';
+  RAISE DEBUG 'ALTER TABLE query: "%"', v_q;
+  EXECUTE v_q;
+END
+$BODY$
+LANGUAGE plpgsql;

@@ -1,0 +1,3 @@
+RESET search_path;
+SELECT set_config('search_path', current_setting('search_path') || ', test', false);
+RESET search_path;

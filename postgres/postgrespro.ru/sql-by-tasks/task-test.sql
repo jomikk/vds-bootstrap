@@ -3611,3 +3611,96 @@ select * from pg_backend_pid();
 
 
 select * from commits;
+
+
+
+-- =====================================================================================================================
+-- 20933
+-- ---------------------------------------------------------------------------------------------------------------------
+
+select * from version();
+
+select * from pg_proc where proname = 'ap_enable_automatic_partition_creation';
+
+/*
+
+2026-09-28 11:28:11.423 MSK [126331] XID:[(0)] VTXID:14/7 LOG:  SPI_plan_get_cached_plan : 1 : 1
+2026-09-28 11:28:11.423 MSK [126331] XID:[(0)] VTXID:14/7 CONTEXT:  PL/pgSQL expression "v_count > 0"
+	PL/pgSQL function autopart_schema._ap_register_automatic_partition_table(text,text,integer) line 6 at IF
+	SQL statement "SELECT autopart_schema._ap_register_automatic_partition_table(a_relname, a_relschema, 1)"
+	PL/pgSQL function autopart_schema._ap_enable_automatic_partition_creation(text,text,text,text,boolean) line 10 at PERFORM
+	SQL statement "SELECT autopart_schema._ap_enable_automatic_partition_creation(a_relname, a_relschema, a_interval, '', true)"
+	PL/pgSQL function autopart_schema.ap_enable_automatic_partition_creation(text,text,text) line 15 at PERFORM
+2026-09-28 11:28:11.423 MSK [126331] XID:[(0)] VTXID:14/7 STATEMENT:  /*+ Set(generic_plan_fuzz_factor 0.569) Set(write_page_cost 8.458) Set(cpu_tuple_cost 0.085) */
+	SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+2026-09-28 11:28:11.423 MSK [126331] XID:[(0)] VTXID:14/7 LOG:  SPI_plan_get_cached_plan : 2 : 1
+2026-09-28 11:28:11.423 MSK [126331] XID:[(0)] VTXID:14/7 CONTEXT:  PL/pgSQL expression "v_count > 0"
+	PL/pgSQL function autopart_schema._ap_register_automatic_partition_table(text,text,integer) line 6 at IF
+	SQL statement "SELECT autopart_schema._ap_register_automatic_partition_table(a_relname, a_relschema, 1)"
+	PL/pgSQL function autopart_schema._ap_enable_automatic_partition_creation(text,text,text,text,boolean) line 10 at PERFORM
+	SQL statement "SELECT autopart_schema._ap_enable_automatic_partition_creation(a_relname, a_relschema, a_interval, '', true)"
+	PL/pgSQL function autopart_schema.ap_enable_automatic_partition_creation(text,text,text) line 15 at PERFORM
+2026-09-28 11:28:11.423 MSK [126331] XID:[(0)] VTXID:14/7 STATEMENT:  /*+ Set(generic_plan_fuzz_factor 0.569) Set(write_page_cost 8.458) Set(cpu_tuple_cost 0.085) */
+	SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+2026-09-28 11:28:11.424 MSK [126333] XID:[(0)] VTXID:16/7 LOG:  SPI_plan_get_cached_plan : 1 : 1
+2026-09-28 11:28:11.424 MSK [126333] XID:[(0)] VTXID:16/7 CONTEXT:  PL/pgSQL expression "v_count > 0"
+	PL/pgSQL function autopart_schema._ap_register_automatic_partition_table(text,text,integer) line 6 at IF
+	SQL statement "SELECT autopart_schema._ap_register_automatic_partition_table(a_relname, a_relschema, 1)"
+	PL/pgSQL function autopart_schema._ap_enable_automatic_partition_creation(text,text,text,text,boolean) line 10 at PERFORM
+	SQL statement "SELECT autopart_schema._ap_enable_automatic_partition_creation(a_relname, a_relschema, a_interval, '', true)"
+	PL/pgSQL function autopart_schema.ap_enable_automatic_partition_creation(text,text,text) line 15 at PERFORM
+2026-09-28 11:28:11.424 MSK [126333] XID:[(0)] VTXID:16/7 STATEMENT:  /*+ Set(generic_plan_fuzz_factor 0.569) Set(write_page_cost 8.458) Set(cpu_tuple_cost 0.085) */
+	SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op invalid|target invalid|state IDLE            : updating state to HANDED_OUT at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op invalid|target invalid|state HANDED_OUT      : adding cb #1, id 2/aio_shared_buffer_readv_cb at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op invalid|target smgr|state HANDED_OUT      : adding cb #2, id 1/aio_md_readv_cb at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op readv|target smgr|state HANDED_OUT      : updating state to DEFINED at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op readv|target smgr|state DEFINED         : calling cb #1 2/aio_shared_buffer_readv_cb->stage(8) at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op readv|target smgr|state DEFINED         : updating state to STAGED at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op readv|target smgr|state STAGED          : staged (synchronous: 1, in_batch: 0) at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op readv|target smgr|state STAGED          : updating state to SUBMITTED at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op readv|target smgr|state SUBMITTED       : updating state to COMPLETED_IO at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+2026-09-28 11:28:11.424 MSK [126333] XID:[(0)] VTXID:16/7 LOG:  SPI_plan_get_cached_plan : 2 : 0
+2026-09-28 11:28:11.424 MSK [126333] XID:[(0)] VTXID:16/7 CONTEXT:  PL/pgSQL expression "v_count > 0"
+	PL/pgSQL function autopart_schema._ap_register_automatic_partition_table(text,text,integer) line 6 at IF
+	SQL statement "SELECT autopart_schema._ap_register_automatic_partition_table(a_relname, a_relschema, 1)"
+	PL/pgSQL function autopart_schema._ap_enable_automatic_partition_creation(text,text,text,text,boolean) line 10 at PERFORM
+	SQL statement "SELECT autopart_schema._ap_enable_automatic_partition_creation(a_relname, a_relschema, a_interval, '', true)"
+	PL/pgSQL function autopart_schema.ap_enable_automatic_partition_creation(text,text,text) line 15 at PERFORM
+2026-09-28 11:28:11.424 MSK [126333] XID:[(0)] VTXID:16/7 STATEMENT:  /*+ Set(generic_plan_fuzz_factor 0.569) Set(write_page_cost 8.458) Set(cpu_tuple_cost 0.085) */
+	SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 DEBUG:  io 896       |op readv|target smgr|state COMPLETED_IO    : calling cb #2, id 1/aio_md_readv_cb->complete_shared(0) with distilled result: (status OK, id 0, error_data 0, result 8192) at character 14
+2026-09-28 11:28:11.424 MSK [126331] XID:[(741)] VTXID:14/7 QUERY:  v_interval = lower(a_interval)
+TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path)"), File: "/home/jomikk/issues/20933/ent/build/../src/backend/executor/spi.c", Line: 2109, PID: 126333
+
+
+*/
+
+
+
+
+DO $$
+BEGIN
+  FOR i IN 1..15 LOOP
+    SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+  END LOOP;
+END $$;
+
+
+
+
+
+
+
+
+
+
