@@ -4591,7 +4591,7 @@ set-conf-v2 "lock_timeout:'5s'"
 
 ```text
 
- + d40366398ec (HEAD) Merge remote-tracking branch 'origin/ent-18.6' into ent-18.7.0
+ - d40366398ec (HEAD) Merge remote-tracking branch 'origin/ent-18.6' into ent-18.7.0
 7d30208a8c3 (origin/20623-ent-18.7.0) Merge remote-tracking branch 'origin/20623-ent-18.6' into 20623-ent-18.7.0
 00ffba68c48 Merge remote-tracking branch 'origin/std-18.7.0' into 20623-ent-18.7.0
 6395a6d25ae Merge remote-tracking branch 'origin/20623-ent-18.6' into 20623-ent-18.7.0
@@ -4609,7 +4609,7 @@ b5b5991cbe3 (origin/20540-ent-18.7.0) Merge remote-tracking branch 'origin/20540
 f335079651b Merge remote-tracking branch 'origin/std-18.6' into ent-18.6
 6c48de8f00e [DOC][PGPRO-20033] Update the biha-solution doc in accordance with the new config
 eaf10926892 (origin/19250-ent-18.6-merge) [PGPRO-19250] Fix CREATE PACKAGE wrapping
- + c2ac6304a25 (origin/20293-ent-18.6) Merge remote-tracking branch 'origin/ent-18.6' into 20293-ent-18.6
+ - c2ac6304a25 (origin/20293-ent-18.6) Merge remote-tracking branch 'origin/ent-18.6' into 20293-ent-18.6
 30c522bd579 Merge remote-tracking branch 'origin/19630-ent-18' into 20293-ent-18.6
 3973efdd572 Merge remote-tracking branch 'origin/19316-ent-18' into 20293-ent-18.6
 2284a14549e Merge remote-tracking branch 'origin/17351-ent-18' into 20293-ent-18.6
@@ -4655,7 +4655,7 @@ a5e34811208 [DOC][PGPRO-19442] Fix duplicate descriptions for biha_monitor_user 
 b5b3ed71059 [DOC][PGPRO-19566] Add information about proxima and remove duplicate BiHA description in the High Availability section
 d711d7066c9 [DOC][PGPRO-16876][PGPRO-18540][PGPRO-19285]Update pgpro_temp_stats docs
 73208f0c041 [DOC][PGPRO-18453]Add example of using pgpro_multiplan template plans
-974e2acfcee (origin/20327-ent-18.6-doc-fix) PGPRO-20327: remove conflict marker from biha doc
+ - 974e2acfcee (origin/20327-ent-18.6-doc-fix) PGPRO-20327: remove conflict marker from biha doc
 e582ad73a78 Merge remote-tracking branch 'origin/std-18.6' into ent-18.6
 fc9e94a6321 (origin/18747-ent-18.6) [PGPRO-18747]: add TDE, In-Memory Catalog GUC groups
 549dbfe16ef PGPRO-19580 fix autoprepare_memory_limit
@@ -4747,7 +4747,7 @@ ce96426438d Merge remote-tracking branch 'origin/18574-ent-18' into 19290-ent-18
 1065af201b6 Merge remote-tracking branch 'origin/ent-18.4' into ent-18.5
 fa9ce844437 Merge remote-tracking branch 'origin/std-18.5' into ent-18.5
 a137f67d98c PGPRO-19417: Remove unstable and unwanted tests.
-ac0139aa759 (origin/19179-ent-18.5) Merge remote-tracking branch 'origin/ent-18.5' into 19179-ent-18.5
+ - ac0139aa759 (origin/19179-ent-18.5) Merge remote-tracking branch 'origin/ent-18.5' into 19179-ent-18.5
 309d969a4db Merge remote-tracking branch 'origin/19179-std-18.5' into 19179-ent-18.5
 a9903ef6888 Merge remote-tracking branch 'origin/18065-ent-18' into 19179-ent-18.5
 35acae03529 Merge remote-tracking branch 'origin/18463-ent-18' into 19179-ent-18.5
@@ -4895,7 +4895,7 @@ b8014c454f9 (origin/17532-ent-18) Merge remote-tracking branch 'origin/ent-18.3'
 7daec1d5e0d Merge remote-tracking branch 'origin/16646-ent-18' into 17532-ent-18
 d379563f98b Merge remote-tracking branch 'origin/16645-ent-18' into 17532-ent-18
 05cd8f3edfa Merge remote-tracking branch 'origin/ent-18.3' into 17532-ent-18
-f6879264038 (origin/17060-ent-18) Merge remote-tracking branch 'origin/ent-18.3' into 17060-ent-18
+ - f6879264038 (origin/17060-ent-18) Merge remote-tracking branch 'origin/ent-18.3' into 17060-ent-18
 df54d0861ec PGPRO-17060: Use atomic OldestMemberMXactId and OldestVisibleMXactId with new vanilla array indexing.
 168e3b8dc22 PGPRO-17060: Move newly added macro HEAPBLK_TO_MAPBLOCK_LIMIT to the src/include/access/visibilitymap.h header.
 f7f624957f1 Merge remote-tracking branch 'origin/17060-std-18' into 17060-ent-18
@@ -4973,7 +4973,7 @@ af341449331 [DOC][PGPRO-10237]Add pljava documentation
 5a16a9cb47e Merge remote-tracking branch 'origin/std-18.2' into ent-18.2
 7fe3a414fa0 [DOC][PGPRO-17176] Fix error in tde.sgml
 9c42b5a5594 [DOC][PGPRO-15184] Add info about callback functionality
-7ec6ae068ba (origin/2026-02-13-ent-18.2) Merge remote-tracking branch 'origin/16289-ent-18' into 2026-02-13-ent-18.2
+ - 7ec6ae068ba (origin/2026-02-13-ent-18.2) Merge remote-tracking branch 'origin/16289-ent-18' into 2026-02-13-ent-18.2
 4404e9b0dc6 (origin/16826-ent-18.2-merge-2026-01-29) Merge remote-tracking branch 'origin/16826-std-18.2-merge-2026-01-29' into 16826-ent-18.2-merge-2026-01-29
 eea38c7b9ff Merge remote-tracking branch 'origin/ent-18.2' into 16826-ent-18.2-merge-2026-01-29
 1f095feac2d PGPRO-16826: fix contrib/mmts/expected/regression_ee[_dom].diffs
@@ -5034,22 +5034,22 @@ b4f320bb191 [DOC] [PGPRO-14957] Revert "[DOC] [PGPRO-14957] Revert "[DOC] [PGPRO
 407c0a88f81 [PGPRO-13797] Core patch for pgpro_planner_extra.
 3fe820a8e24 Merge remote-tracking branch 'origin/std-18' into ent-18
 080917bb170 Merge remote-tracking branch 'origin/ent-18.1' into ent-18
-08e952f47cd (origin/2025-12-23-ent-18) Merge remote-tracking branch 'origin/2025-12-23-ent-18.1' into 2025-12-23-ent-18
+ - 08e952f47cd (origin/2025-12-23-ent-18) Merge remote-tracking branch 'origin/2025-12-23-ent-18.1' into 2025-12-23-ent-18
 cda413c57f6 Merge remote-tracking branch 'origin/2025-12-23-ent-18.1' into 2025-12-23-ent-18
 757f8be2088 (origin/2025-12-22-ent-18) Merge remote-tracking branch 'origin/2025-12-22-ent-18.1' into 2025-12-22-ent-18
 ca84e326892 (origin/16576-ent-18.2) Merge remote-tracking branch 'origin/16576-ent-18' into 16576-ent-18.2
 b48f231ee0c [DOC][PGPRO-15937] Revert "[DOC][PGPRO-15937] Revert "[DOC][PGPRO-15937] Add description of the cfs_is_relation_compressed function""
 a3d043aecf9 (origin/2025-12-19-ent-18-5) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-5' into 2025-12-19-ent-18-5
 fc3354f36b5 (origin/2025-12-19-ent-18-4) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-4' into 2025-12-19-ent-18-4
-22c0312cfe4 (origin/2025-12-19-ent-18-3) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-3' into 2025-12-19-ent-18-3
+ - 22c0312cfe4 (origin/2025-12-19-ent-18-3) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-3' into 2025-12-19-ent-18-3
 8aad06eb3c5 (origin/2025-12-19-ent-18-2) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1-2' into 2025-12-19-ent-18-2
 f4129744189 (origin/2025-12-19-ent-18) Merge remote-tracking branch 'origin/2025-12-19-ent-18.1' into 2025-12-19-ent-18
-d83d492a7d2 (origin/2025-12-18-ent-18) Merge remote-tracking branch 'origin/2025-12-18-ent-18.1' into 2025-12-18-ent-18
-f10d838579b (origin/2025-12-17-ent-18) Merge remote-tracking branch 'origin/2025-12-17-ent-18.1' into 2025-12-17-ent-18
-76e86c9183b (origin/2025-12-16-ent-18) Merge remote-tracking branch 'origin/2025-12-16-ent-18.1' into 2025-12-16-ent-18
+ + d83d492a7d2 (origin/2025-12-18-ent-18) Merge remote-tracking branch 'origin/2025-12-18-ent-18.1' into 2025-12-18-ent-18
+ + f10d838579b (origin/2025-12-17-ent-18) Merge remote-tracking branch 'origin/2025-12-17-ent-18.1' into 2025-12-17-ent-18
+ + 76e86c9183b (origin/2025-12-16-ent-18) Merge remote-tracking branch 'origin/2025-12-16-ent-18.1' into 2025-12-16-ent-18
 bec88597e3f (origin/2025-12-15-ent-18) Merge remote-tracking branch 'origin/2025-12-15-ent-18.1' into 2025-12-15-ent-18
 a8656551c3a Merge remote-tracking branch 'origin/ent-18.1' into ent-18
-830a1f64994 (origin/16390-ent-18) Merge branch '16390-std-18' into 16390-ent-18
+ + 830a1f64994 (origin/16390-ent-18) Merge branch '16390-std-18' into 16390-ent-18
 65a5fdbf8ab Merge remote-tracking branch 'origin/16389-ent-18' into 16390-ent-18
 dad994dfe46 Merge remote-tracking branch 'origin/std-18' into ent-18
 27af9a409fc Merge remote-tracking branch 'origin/ent-18.1' into ent-18
@@ -5063,7 +5063,7 @@ e00f2f51ef2 Merge remote-tracking branch 'origin/16261-std-18' into 16261-ent-18
 869dbaf6c49 Merge remote-tracking branch 'origin/16260-ent-18' into 16261-ent-18
 b48470b5848 (origin/15125-ent-18) Merge remote-tracking branch 'origin/15125-ent-18.1' into 15125-ent-18
 2f9b68c4f10 PGPRO-15125, PGPRO-15941: Patially revert changes from 8747b969f
-ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
+ + ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
 
 ```
 
@@ -5071,10 +5071,12 @@ ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
 ```bash
 # Master test PGPRO-21172
 {
-  export sandbox=~/test/20270
+  export sandbox=~/issues/21172
+  # test
+  export checkout='f4129744189'
   # err
   # export checkout=d40366398ec24edc04f533ab5f1ad77f3982688b;
-  export checkout=d40366398ec;
+  # export checkout=d40366398ec;
   # ok
   # export checkout=e13bd441923d8aa7b29270ced3917377dfa55c2d;
   # export checkout=origin/master;
@@ -5202,6 +5204,10 @@ ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
     export -f "${func}"
   done
 
+  # ccache --clear --zero-stats
+  # wait
+  # ccache -s
+  
   # -----------------------------------------------------------------------------
   # Create
   # -----------------------------------------------------------------------------
@@ -5211,7 +5217,7 @@ ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
     # -------------------------------------------------------
     kill-pg ${master}
     env-pg ${sandbox}/master
-    git-pg ${checkout} -
+    git-pg ${checkout} -cr
     # patch-pg ${notes}/patch/task/21172-v-assert-v1.patch
     install-pg ${master}
     token_time=$(date +%s.%6N)
@@ -5242,11 +5248,18 @@ ee14154f057 Merge remote-tracking branch 'origin/std-18' into 15125-ent-18
 ```
 
 ```bash
+
+# можно ли в бисект внести тренарную логику т.е. допустим есть коммиты которые не собираются так как 
+# не исправлены ошибки мерджа и хотелось бы такие пропускать с какой нибудь exit 100 которая как нейтроаль но не успех
+# -> Да, именно так и нужно делать. Специальный код выхода 125 в git bisect run — это и есть та самая «нейтральная» логика, 
+# которая заставляет Git пропустить коммит, а не считать его хорошим или плохим 
+
+
 # $ git --no-pager log --oneline --first-parent e13bd441923d8aa7b29270ced3917377dfa55c2d..d40366398ec24edc04f533ab5f1ad77f3982688b | wc -l
 # 473
 
 cd ~/test/20270/master/ && (
-  git bisect start
+  git bisect start --first-parent
   git bisect bad 'd40366398ec24edc04f533ab5f1ad77f3982688b'
   git bisect good 'e13bd441923d8aa7b29270ced3917377dfa55c2d'
   git bisect run ${notes}/bash/21172-bisect.sh

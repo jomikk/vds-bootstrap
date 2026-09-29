@@ -1,6 +1,6 @@
 #!/bin/bash
 {
-  export sandbox=~/test/20270
+  export sandbox=~/issues/21172
   export checkout=$(git rev-parse HEAD);
   export master=5432
 
@@ -133,7 +133,7 @@
     # -------------------------------------------------------
     kill-pg ${master}
     env-pg ${sandbox}/master
-    git-pg ${checkout} -
+    git-pg ${checkout} -cr
     # patch-pg ${notes}/patch/task/21172-v-assert-v1.patch
     install-pg ${master}
     token_time=$(date +%s.%6N)
