@@ -254,6 +254,21 @@ IBS Старший инженер по нагрузочному тестиров
 Подключиться можно будет по ссылке - https://jitsi.postgrespro.ru/TechDep
 https://confluence.postgrespro.ru/display/TechDep/calendars
 
+
+Найднен Assert на расширении plpython3u когда отсутвовал вызов exit, т.е. после выполнения блока plpgsql остаётся активный snapshot.
+Продолжаем исследовать пгпро-стат 2-ноль.
+Нашли утечку памяти в atx, задачу еще не завели. 
+Продолжаем модифицировать pgpro_rp для нужд pgpro_axe.
+Закончили пару задач по gbtree. 
+Продолжаем перенимать pgpro_pwr, рефакторили CI. 
+В планах ещё один подход к предотвращению поломок ABI (у Ильи)
+Выяснили падение теста replica_identity.sql при включенном wal_level=logical
+от старого коммита commit date: 2025-12-16 07:00:37 +0300, author date: 2023-01-11 16:55:52 +0700
+Продолжаем разбираться с assert во время pgplsql, на SELECT autopart..., есть на стандарте, есть подозрение на ванильный код, но 
+там нет нашего расширения на котором нашли.
+На подходе - convert_page после переосмысления архитектуры и добавления AIO в ent-master.
+
+
 [Офис в БЦ Геолог](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=298799619)
 
 [Общий обзор для непрограммистов](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=176788197)
