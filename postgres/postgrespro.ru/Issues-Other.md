@@ -3981,6 +3981,7 @@ sudo dnf install lcov -y
   {
     source ${notes}/bash/func-pg.sh
   }
+for repeat in $(seq 5);do
   {
     killall postgres
   }
@@ -4018,6 +4019,8 @@ sudo dnf install lcov -y
     )
   }
   {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    # ------------------------------------------------------
     i=0
     while true; do
       token_time=$(date +%s.%6N)
@@ -4098,10 +4101,10 @@ sudo dnf install lcov -y
       # if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
       if coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1; then
         {
-          echo ">"
+          echo "> ${repeat}"
           git -C ${repo} --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
           coredumpctl --no-pager --since="${since_time}" --until="now"
-          echo "step : ${i}, time : ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
+          echo "step : ${i}, time (begin,since,end) : ${begin_time} - ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
           echo "------------------------------------------------------------"
           echo
         } | tee -a ~/20933.log
@@ -4114,6 +4117,7 @@ sudo dnf install lcov -y
     done
   }
   cd ${home}
+done
 }
 # coredumpctl --no-pager --since="20 minutes ago" --until="now"
 ```
