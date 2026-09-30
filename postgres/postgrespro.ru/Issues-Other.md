@@ -3973,6 +3973,47 @@ sudo dnf install lcov -y
 9629: 65: 2026-09-29 11:41:34.593 MSK [553131] XID:[(0)] VTXID:15/7 LOG:  SPI_plan_get_cached_plan : 2 : 0
 9630: 69: 2026-09-29 11:41:34.593 MSK [553131] XID:[(0)] VTXID:15/7 CONTEXT:  PL/pgSQL expression "v_count > 0"
 9675: 45: postgres: jomikk postgres ::1(32850) SELECT(SPI_plan_get_cached_plan+0x34e) [0xa58bd6]
+
+
+
+
+
+
+
+2026-09-30 08:20:27.681 MSK [30806] XID:[(0)] VTXID:8/19 ERROR:  table "jomikk" does not exist
+2026-09-30 08:20:27.681 MSK [30806] XID:[(0)] VTXID:8/19 STATEMENT:  DROP TABLE jomikk CASCADE;
+2026-09-30 08:20:27.681 MSK [30799] XID:[(0)] VTXID: DEBUG:  proc_exit(0): 3 callbacks to make
+2026-09-30 08:20:27.681 MSK [30799] XID:[(0)] VTXID: LOG:  disconnection: session time: 0:00:00.221 user=jomikk database=postgres host=[local]
+2026-09-30 08:20:27.681 MSK [30799] XID:[(0)] VTXID: DEBUG:  exit(0)
+2026-09-30 08:20:27.681 MSK [30799] XID:[(0)] VTXID: DEBUG:  shmem_exit(-1): 0 before_shmem_exit callbacks to make
+2026-09-30 08:20:27.681 MSK [30799] XID:[(0)] VTXID: DEBUG:  shmem_exit(-1): 0 on_shmem_exit callbacks to make
+2026-09-30 08:20:27.681 MSK [30799] XID:[(0)] VTXID: DEBUG:  proc_exit(-1): 0 callbacks to make
+2026-09-30 08:20:27.678 MSK [30795] XID:[(0)] VTXID:1/8 LOG:  SPI_plan_get_cached_plan : 1 : 1
+2026-09-30 08:20:27.678 MSK [30795] XID:[(0)] VTXID:1/8 CONTEXT:  PL/pgSQL expression "v_count > 0"
+	PL/pgSQL function autopart_schema._ap_register_automatic_partition_table(text,text,integer) line 6 at IF
+	SQL statement "SELECT autopart_schema._ap_register_automatic_partition_table(a_relname, a_relschema, 1)"
+	PL/pgSQL function autopart_schema._ap_enable_automatic_partition_creation(text,text,text,text,boolean) line 10 at PERFORM
+	SQL statement "SELECT autopart_schema._ap_enable_automatic_partition_creation(a_relname, a_relschema, a_interval, '', true)"
+	PL/pgSQL function autopart_schema.ap_enable_automatic_partition_creation(text,text,text) line 15 at PERFORM
+2026-09-30 08:20:27.678 MSK [30795] XID:[(0)] VTXID:1/8 STATEMENT:  SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+2026-09-30 08:20:27.681 MSK [30807] XID:[(0)] VTXID:10/9 DEBUG:  StartTransaction(1) name: unnamed; blockState: DEFAULT; state: INPROGRESS, xid/subid/cid: 0/1/0
+2026-09-30 08:20:27.681 MSK [30807] XID:[(0)] VTXID:10/9 STATEMENT:  CREATE TABLE user_schema.t_month (dt date PRIMARY KEY, t text) PARTITION BY RANGE (dt);
+2026-09-30 08:20:27.681 MSK [30806] XID:[(0)] VTXID:8/20 DEBUG:  StartTransaction(1) name: unnamed; blockState: DEFAULT; state: INPROGRESS, xid/subid/cid: 0/1/0
+2026-09-30 08:20:27.681 MSK [30806] XID:[(0)] VTXID:8/20 STATEMENT:  SELECT set_config('search_path', current_setting('search_path') || ', jomikk', false);
+2026-09-30 08:20:27.681 MSK [30806] XID:[(0)] VTXID:8/20 LOG:  statement: SELECT set_config('search_path', current_setting('search_path') || ', jomikk', false);
+2026-09-30 08:20:27.681 MSK [30807] XID:[(0)] VTXID:10/9 LOG:  statement: CREATE TABLE user_schema.t_month (dt date PRIMARY KEY, t text) PARTITION BY RANGE (dt);
+2026-09-30 08:20:27.682 MSK [30795] XID:[(0)] VTXID:1/8 LOG:  SPI_plan_get_cached_plan : 2 : 0
+2026-09-30 08:20:27.682 MSK [30795] XID:[(0)] VTXID:1/8 CONTEXT:  PL/pgSQL expression "v_count > 0"
+	PL/pgSQL function autopart_schema._ap_register_automatic_partition_table(text,text,integer) line 6 at IF
+	SQL statement "SELECT autopart_schema._ap_register_automatic_partition_table(a_relname, a_relschema, 1)"
+	PL/pgSQL function autopart_schema._ap_enable_automatic_partition_creation(text,text,text,text,boolean) line 10 at PERFORM
+	SQL statement "SELECT autopart_schema._ap_enable_automatic_partition_creation(a_relname, a_relschema, a_interval, '', true)"
+	PL/pgSQL function autopart_schema.ap_enable_automatic_partition_creation(text,text,text) line 15 at PERFORM
+2026-09-30 08:20:27.682 MSK [30795] XID:[(0)] VTXID:1/8 STATEMENT:  SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path)"), File: "/home/jomikk/issues/20933/ent/build/../src/backend/executor/spi.c", Line: 2109, PID: 30795
+2026-09-30 08:20:27.682 MSK [30806] XID:[(0)] VTXID:8/20 DEBUG:  CommitTransaction(1) name: unnamed; blockState: STARTED; state: INPROGRESS, xid/subid/cid: 0/1/0
+2026-09-30 08:20:27.682 MSK [30806] XID:[(0)] VTXID:8/20 STATEMENT:  SELECT set_config('search_path', current_setting('search_path') || ', jomikk', false);
+2026-09-30 08:20:27.682 MSK [30807] XID:[(0)] VTXID:10/9 ERROR:  relation "t_month" already exists
 ```
 
 
@@ -3981,7 +4022,7 @@ sudo dnf install lcov -y
   {
     source ${notes}/bash/func-pg.sh
   }
-for repeat in $(seq 5);do
+# for repeat in $(seq 5);do
   {
     killall postgres
   }
@@ -4036,7 +4077,7 @@ for repeat in $(seq 5);do
        set-conf-v2 "log_lock_waits:on"
        set-conf-v2 "log_lock_failures:on"
       start-pg
-      
+      break 
       cd ${build} && (
         echo "_"
         # make -sj$(nproc) -C src/test/regress installcheck
@@ -4062,7 +4103,6 @@ for repeat in $(seq 5);do
       # v3
       psql-c "select version();"
       for j in $(seq 10);do
-        # psql-f "${repo}/../upload/ddl_0.sql" &
         psql-f "${notes}/sql-by-tasks/20933-assert-v3.sql" 1>/dev/null 2>&1 &
       done
       wait
@@ -4101,7 +4141,8 @@ for repeat in $(seq 5);do
       # if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
       if coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1; then
         {
-          echo "> ${repeat}"
+          echo ">"
+#          echo "> ${repeat}"
           git -C ${repo} --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
           coredumpctl --no-pager --since="${since_time}" --until="now"
           echo "step : ${i}, time (begin,since,end) : ${begin_time} - ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
@@ -4117,7 +4158,7 @@ for repeat in $(seq 5);do
     done
   }
   cd ${home}
-done
+# done
 }
 # coredumpctl --no-pager --since="20 minutes ago" --until="now"
 ```
