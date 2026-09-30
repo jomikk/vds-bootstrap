@@ -4059,22 +4059,12 @@ sudo dnf install lcov -y
       # v3
       psql-c "select version();"
       for j in $(seq 10);do
-        psql-f "${repo}/../upload/ddl_0.sql" &
+        # psql-f "${repo}/../upload/ddl_0.sql" &
+        psql-f "${notes}/sql-by-tasks/20933-assert-v3.sql" 1>/dev/null 2>&1 &
       done
       wait
       
-      
-      # vNN
-      # psql-c "
-      #   select version();
-      #   CREATE SCHEMA test_schema1;
-      #   CREATE TABLE test_schema1.test_table (id int);
-      #   insert into test_schema1.test_table select g FROM generate_series(1, 300000) g;"
-        
-      # for j in `seq 1`;do
-
-      # done
-      
+      # vNN     
       # for j in `seq 100`;do
       #   psql-c "
       #     set search_path to public;
@@ -4100,64 +4090,21 @@ sudo dnf install lcov -y
       
       cp ${data}/postgresql.log ${repo}/../upload/postgresql_${token_time}.log
       
-        # v2   
-        # psql-c "select * from pg_config;"
-        # psql-f "${notes}/upload/20933/20933_init"
-        # for ((count=1; count <= 1; count++))
-        # do
-        #   echo "Step ${count}"
-        #   psql-f "${notes}/upload/20933/20933_2" &
-        #   psql-f "${notes}/upload/20933/20933_1" &
-        #   psql-f "${notes}/upload/20933/20933_2" &
-        #   psql-f "${notes}/upload/20933/20933_2" &
-        #   wait
-        # done
-        # echo "End of test"
- 
-      # v3
-      # cd ${build} && (
-      #   psql-c "
-      #     /*+ Set(cpu_tuple_cost 0.013) Set(cpu_operator_cost 0.01) */
-      #     CREATE SCHEMA autopart_schema;
-      #     CREATE SCHEMA user_schema;
-      #     /*+ Set(min_parallel_table_scan_size 1GB) Set(enable_indexscan on) */
-      #     CREATE EXTENSION pgpro_autopart SCHEMA autopart_schema;"
-      #   
-      #   psql-c "
-      #     /*+ Set(parallel_tuple_cost 0.523) NoIndexScan(user_schema.t_month) Rows(user_schema.t_month *653) */
-      #     CREATE TABLE user_schema.t_month (dt date PRIMARY KEY, t text) PARTITION BY RANGE (dt);"
-      #           
-      #   psql-c "
-      #     DO  \$\$
-      #     BEGIN
-      #       FOR i IN 1..15 LOOP
-      #         SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
-      #       END LOOP;
-      #     END  \$\$;" &
-      #     
-      #   psql-c "
-      #     DO  \$\$
-      #     BEGIN
-      #       FOR i IN 1..15 LOOP
-      #         SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
-      #       END LOOP;
-      #     END  \$\$;" &
-      #     
-      #   wait  
-      # )
-      
+      echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
       sleep 5
       
       i=$((i + 1))
       since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
       # if coredumpctl --no-pager --since="${since_time}" --until="now" && grep -q "SearchPathMatchesCurrentEnvironment" ${log} ; then
-      if coredumpctl --no-pager --since="${since_time}" --until="now" ; then
+      if coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1; then
         {
           echo ">"
           git -C ${repo} --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
           coredumpctl --no-pager --since="${since_time}" --until="now"
           echo "step : ${i}, time : ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
-        } >> ~/20933.log
+          echo "------------------------------------------------------------"
+          echo
+        } | tee -a ~/20933.log
         break
       fi
       echo ">"

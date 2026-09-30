@@ -510,6 +510,12 @@ psql-f(){
   goto home
 }
 
+psql-f-tAq(){
+  export port="${1:-""}"
+  goto install && ./bin/psql --pset=pager=off -d postgres -t -A -q -f "$1"
+  goto home
+}
+
 psql-h(){
   # for heredoc
   export port="${1:-"select 1;"}"
