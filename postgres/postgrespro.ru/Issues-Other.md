@@ -4197,7 +4197,7 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
       test -f "${patch}" && (
         git -C ${repo} apply --check --allow-empty "${patch}" && (
           git -C ${repo} apply --allow-empty "${patch}" && echo "git apply ${patch}"
-        ) || exit 0
+        ) || exit 1
       )
     )
   }
@@ -4206,7 +4206,7 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
     cd ${build} && (
       echo "build : $(pwd), port : ${port}"
       echo "configure ..."
-      CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+      CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -Wno-implicit-function-declaration" \
       CPPFLAGS="-D_GNU_SOURCE -DTRACE_BGFREEZER=1" \
       $(realpath --relative-to=$(pwd) ${repo})/configure \
          --enable-debug \
@@ -4224,7 +4224,7 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
     cd ${build} && (
       echo "build : $(pwd), port : ${port}"
       echo "configure ..."
-      CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+      CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes -Wno-implicit-function-declaration" \
       CPPFLAGS="-DTRACE_BGFREEZER=1" \
       $(realpath --relative-to=$(pwd) ${repo})/configure \
         --enable-debug \
@@ -4303,9 +4303,10 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
     # git-pg origin/ent-master -cr
     # git-pg origin/std-master -cr
     # git-pg origin/master -cr
-    git-pg '296e376fb6c' -cr
+    git-pg 'b1990eddb4a' -cr
     
-    patch-pg ${notes}/patch/task/20933-v-assert-v5.patch
+    # patch-pg ${notes}/patch/task/20933-v-assert-v5.patch || { echo "Patch is NOT apply"; break; } 
+    cd ${repo} && patch -p1 -u < ${notes}/patch/task/20933-v-assert-v6.patch || { echo "Patch is NOT apply"; break; } 
     install-pg
   }
   # -----------------------------------------------------------------------------
@@ -4378,8 +4379,89 @@ print plansource->is_valid
 print plansource->search_path
 ```
 
+```text
+$ git --no-pager log --first-parent --pretty=format:'%h %ad %<(60,trunc)%s' --date=short origin/master..origin/std-master > ~/commits-first-parent.txt
+  [-]  c887d97ef3c 2026-06-27 [PGPRO-18366] Fixed docker-stand Tags: biha
+  [-]  c6772717e79 2026-06-27 [PGPRO-18366] Added syntax for multihost Tags: biha
+  [-]  быстро 14ccf6438cc 2026-06-24 [PGPRO-18366] remade string options Tags: biha
+  [-]  3f0061dd281 2026-06-23 [PGPRO-18366] added as_ptr attribute Tags: biha
+  [-]  69f49178efa 2026-06-22 [PGPRO-18366] Added defaults for units Tags: biha           
+  [-]  251c78f9b9b 2026-06-16 [PGPRO-18366] Drop term & level from biha.config() Tags: b..
+  [-]  18b026b21c4 2026-06-16 Merge remote-tracking branch 'origin/craft-std-master' int..
+  [+]  06d639b62b1 2026-06-11 [PGPRO-18366] Add new BCP message and fixed biha views Tag..
+  [+]  f322093c0f1 2026-06-08 Merge remote-tracking branch 'origin/craft-std-master' int..
+  
+$ git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short origin/std-master > ~/commits-log.txt
+-->  [-]  18b026b21c4 2026-06-16 Merge remote-tracking branch 'origin/craft-std-master' int..
+e5f94c4808f 2026-06-16 Fix various query jumble comments                           
+d3b345eef3f 2026-06-16 pg_dump: Remove dead code in TAP tests                      
+0dd93de69e8 2026-06-16 Fix inconsistencies with pg_restore --statistics[-only]     
+136ff9a8be6 2026-06-16 Merge remote-tracking branch 'origin/std-master' into 1513..
+a75bd485b5e 2026-06-15 Clean up quoting of variable strings within replication co..
+6678b58d781 2026-06-15 doc: Fix "Prev" link.                                       
+8ebbf79a83e 2026-06-15 Doc: reword discussion of asterisk after table names in FR..
+ca6969629d8 2026-06-15 Modernize pg_bsd_indent's error/warning reporting code.     
+97230919e1f 2026-06-15 Merge remote-tracking branch 'origin/std-master' into 1513..
+23f813428f4 2026-06-15 PGPRO-18761,PGPRO-15770: disable 030_pager.pl TAP test      
+  [-]  61fbfbce355 2026-06-15 [PGPRO-18750] Fix selectivity for grouped self-join clauses
+806cb63cb5c 2026-06-15 Merge commit '4685977cc51c91dda0f76b1ef71ba02823a57a1e' in..
+e0511883cae 2026-06-15 Fix PQdescribePrepared with more than 7498 params           
+b78cd2bda5b 2026-06-15 Trim regression test expected output for xml                
+2963ddeef2b 2026-06-14 Doc: remove stale entry for removed aclitem[] ~ aclitem op..
+0131e8fc508 2026-06-14 Fix oversight in commit aa1f93a33.                          
+da1eff08a5b 2026-06-14 amcheck: Use correct varlena size accessor in bt_normalize..
+3e3d7875e95 2026-06-12 Adjust cross-version upgrade tests for seg_out() fix        
+5459223edb1 2026-06-12 Fix translatable string construction in psql                
+  [-]  84c0849e4e9 2026-06-12 Merge remote-tracking branch 'origin/std-master' into craf..
+3bebd6236d4 2026-06-12 [PGPRO-18484] BiHA: Fix gucs check in service mode          
+6fdb8284640 2026-06-12 [PGPRO-16834] BiHA: waltrim minor refactoring in pg_rewind  
+1103a185cd1 2026-06-12 [PGPRO-16834] BiHA: waltrim refactoring                     
+5541198fe08 2026-06-12 [PGPRO-19055] BiHA: pgindent fix                            
+5202858f5ec 2026-06-12 [PGPRO-19055] BiHA: improves offered follower log messages  
+  [+]  0b74df66f08 2026-06-12 Update expected regression test output for xml_2.out
+a8ee70bd5e0 2026-06-12 Fix second race with timeline selection during promotion    
+4113873a5ab 2026-06-12 Confine RI fast-path batching to the top transaction level  
+67bd944c0e6 2026-06-12 doc: fix reference for finding replication slots to drop    
+  [+]  0e47bb5fbee 2026-06-12 Fix out-of-bounds write in RI fast-path batch on re-entry
+8bf257aebac 2026-06-12 Fix handling of namespace nodes in xpath() (xml)            
+389bd4c5b93 2026-06-12 amcheck: Fix missing allequalimage corruption report        
+44196fd4f37 2026-06-12 Fix md5_password_warnings for role and database settings    
+99db753c656 2026-06-11 Fix type confusion in AddRelsyncInvalidationMessage         
+3692a622d3f 2026-06-11 Fix translatable string construction                        
+-->  [+]  06d639b62b1 2026-06-11 [PGPRO-18366] Add new BCP message and fixed biha views Tag..
 
+$ git --no-pager log -n 200 --date=iso --pretty=format:"${gitmsg}" 18b026b21c4 --graph
+```
 
+```bash
+{
+  source ${notes}/bash/func-pg.sh
+   
+  env-pg ~/issues/20933/ent
+  
+  cd ${repo}
+  
+  # 1. Создаём временную рабочую директорию, привязанную к нужному коммиту
+  git worktree add /tmp/check-patch2 '725eadd31cc' && {
+    
+    # 2. Переходим туда
+    cd /tmp/check-patch2    
+    
+    echo "--> $(pwd)"
+    # 3. Проверяем патч (уже против нужного коммита)
+    # git apply --reject --check ${notes}/patch/task/20933-v-assert-v6.patch
+    
+    patch -p1 --merge < ${notes}/patch/task/20933-v-assert-v5.patch
+    # 4. Возвращаемся и удаляем временную директорию
+    cd -
+    git worktree remove /tmp/check-patch2 
+    
+  }
+  cd ${home}
+
+}
+
+```
 
 
 
@@ -4916,7 +4998,8 @@ numactl - позволяет вручную задать, на каких про
 #  git --no-pager log --oneline  --first-parent origin/master..origin/std-master | wc -l
 
 
-git --no-pager log --first-parent --pretty=format:'%h %ad %<(60,trunc)%s' --date=short origin/master..origin/std-master > ~/commits.txt
+git --no-pager log --first-parent --pretty=format:'%h %ad %<(60,trunc)%s' --date=short origin/master..origin/std-master > ~/commits-first-parent.txt
+git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b62b1..18b026b21c4 > ~/commits.txt
 
 
 

@@ -1,0 +1,20 @@
+diff --git a/src/backend/executor/spi.c b/src/backend/executor/spi.c
+index 196b998dd7f..9792985b281 100644
+--- a/src/backend/executor/spi.c
++++ b/src/backend/executor/spi.c
+@@ -34,6 +34,7 @@
+ #include "utils/syscache.h"
+ #include "utils/tuplestore.h"
+ #include "utils/typcache.h"
++#include "catalog/namespace.h"
+ 
+ 
+ /*
+@@ -2103,6 +2104,7 @@ SPI_plan_get_cached_plan(SPIPlanPtr plan)
+ 						  plan->saved ? CurrentResourceOwner : NULL,
+ 						  _SPI_current->queryEnv);
+ 	Assert(cplan == plansource->gplan);
++	Assert(SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 
+ 	/* Pop the error context stack */
+ 	error_context_stack = spierrcontext.previous;
