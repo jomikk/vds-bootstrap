@@ -1,0 +1,13 @@
+diff --git a/src/backend/optimizer/util/clauses.c b/src/backend/optimizer/util/clauses.c
+index 3095556ef0f..c1a51a6873c 100644
+--- a/src/backend/optimizer/util/clauses.c
++++ b/src/backend/optimizer/util/clauses.c
+@@ -3030,7 +3030,7 @@ eval_const_expressions_mutator(Node *node,
+ 				 */
+ 				set_opfuncid(expr);
+ 
+-				if (IsSelfComparison(expr))
++				if (/*IsSelfComparison(expr)*/false)
+ 				{
+ 					arg_node = linitial(expr->args);
+ 

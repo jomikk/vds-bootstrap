@@ -4141,7 +4141,17 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
 {
   # Вариант для комментария, поиск без расширения.
   # ====================================================================================================================\
+  # git cat-file -p 24cfe9dde3cb60d9b3ffc5b88bfd62e1e476fe55
+  # tree 14fa0c48e2d11ac30f035544e1f2e84d6fffd145
+  # parent a413d57bedfc6454f2f6d69a25f25f101bcc78de
+  # author Vlada Pogozhelskaya <v.pogozhelskaya@postgrespro.ru> 1777968889 +0300
+  # committer Vlada Pogozhelskaya <v.pogozhelskaya@postgrespro.ru> 1777968889 +0300
+  # [PGPRO-11032] Added optimization for id=id
+  # Tags: optimizer
 
+
+
+  {
   # -----------------------------------------------------------------------------
   # Function
   # -----------------------------------------------------------------------------
@@ -4291,7 +4301,8 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
   do
     export -f "${func}"
   done
-
+  }
+  
   for repeat in $(seq 1);do
   # -----------------------------------------------------------------------------
   # Build
@@ -4301,12 +4312,18 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
     env-pg ~/issues/20933/ent
     
     # git-pg origin/ent-master -cr
-    # git-pg origin/std-master -cr
+    git-pg origin/std-master -cr
     # git-pg origin/master -cr
-    git-pg 'b1990eddb4a' -cr
     
-    # patch-pg ${notes}/patch/task/20933-v-assert-v5.patch || { echo "Patch is NOT apply"; break; } 
-    cd ${repo} && patch -p1 -u < ${notes}/patch/task/20933-v-assert-v6.patch || { echo "Patch is NOT apply"; break; } 
+    # commit
+    # git-pg '24cfe9dde3c' -cr 
+    # parent
+    # git-pg 'a413d57bedf' -cr
+    
+    patch-pg ${notes}/patch/task/20933-v-assert-v5.patch || { echo "Patch is NOT apply"; break; } 
+    patch-pg ${notes}/patch/task/20933-v-fix-v1.patch || { echo "Patch is NOT apply"; break; } 
+    # cd ${repo} && patch -p1 -u < ${notes}/patch/task/20933-v-assert-v6.patch || { echo "Patch is NOT apply"; break; } 
+    
     install-pg
   }
   # -----------------------------------------------------------------------------
@@ -4431,6 +4448,14 @@ a8ee70bd5e0 2026-06-12 Fix second race with timeline selection during promotion
 -->  [+]  06d639b62b1 2026-06-11 [PGPRO-18366] Add new BCP message and fixed biha views Tag..
 
 $ git --no-pager log -n 200 --date=iso --pretty=format:"${gitmsg}" 18b026b21c4 --graph
+
+
+
+
+
+24cfe9dde3cb60d9b3ffc5b88bfd62e1e476fe55  (origin/std-master-11032)
+   --> commit date: 2026-05-05 11:14:49 +0300, author date: 2026-05-05 11:14:49 +0300
+   --> Vlada Pogozhelskaya: [PGPRO-11032] Added optimization for id=id
 ```
 
 ```bash
