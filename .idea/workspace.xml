@@ -19,9 +19,17 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/20933-assert-test.sh" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-init.sql" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-patch-assert-init-v1.sql" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-patch-assert-v1.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/sqldialects.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/sqldialects.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-v3.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-v3.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -95,7 +103,7 @@
     "cidr.known.project.marker": "true",
     "database.data.extractors.current.export.id": "Comma-separated (CSV)_id",
     "git-widget-placeholder": "main",
-    "last_opened_file_path": "/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/sql-by-tasks",
+    "last_opened_file_path": "/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/bash",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -120,9 +128,9 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/git" />
-      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/makefiles/Makefile-in-action" />
     </key>
@@ -609,7 +617,9 @@
       <workItem from="1789907928817" duration="7205000" />
       <workItem from="1790571086078" duration="45617000" />
       <workItem from="1790658166661" duration="24817000" />
-      <workItem from="1790744791346" duration="11497000" />
+      <workItem from="1790744791346" duration="15917000" />
+      <workItem from="1790778441186" duration="5407000" />
+      <workItem from="1790830732492" duration="9090000" />
     </task>
     <servers />
   </component>

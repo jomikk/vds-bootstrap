@@ -3620,8 +3620,202 @@ select * from commits;
 
 select * from version();
 
-select * from pg_proc where proname = 'ap_enable_automatic_partition_creation';
-select * from pg_proc where proname = '_ap_register_automatic_partition_table';
+CREATE EXTENSION pgpro_autopart;
+
+select current_setting('search_path');
+
+select 'ap_enable_automatic_partition_creation(text, text, text)'::regprocedure::oid;
+
+select * from pg_proc where oid = 16428;
+
+DO $$
+BEGIN
+IF a_relname IS NULL THEN
+    RAISE EXCEPTION 'null table name';
+END IF;
+
+IF a_relschema IS NULL THEN
+    RAISE EXCEPTION 'null table schema';
+END IF;
+
+IF a_interval IS NULL THEN
+    RAISE EXCEPTION 'null interval';
+END IF;
+
+PERFORM public._ap_enable_automatic_partition_creation(a_relname, a_relschema, a_interval, '', true);
+END
+$$;
+
+
+select '_ap_enable_automatic_partition_creation(text, text, text,text,boolean)'::regprocedure::oid;
+
+select * from pg_proc where oid = 16425;
+
+
+DO $$
+DECLARE
+    v_funcname text;
+v_q text;
+v_vname text = a_relname;
+v_tname text = 'real_' || v_vname;
+v_interval text;
+BEGIN
+
+PERFORM public._ap_register_automatic_partition_table(a_relname, a_relschema, 1);
+
+-- Make interval case insensitive.
+v_interval = lower(a_interval);
+
+  -- Check parameters of a new partition
+PERFORM public._ap_check_new_partition_parameters(a_relname, a_relschema, v_interval, a_firstval, a_isdate);
+
+-- Rename partitioned table.
+v_q = 'ALTER TABLE ' || quote_ident(a_relschema) || '.' || quote_ident(a_relname) || ' RENAME TO ' || quote_ident(v_tname) || ';';
+RAISE DEBUG 'ALTER TABLE query: "%"', v_q;
+EXECUTE v_q;
+
+-- Create view with the same name.
+v_q = 'CREATE VIEW ' || quote_ident(a_relschema) || '.' || quote_ident(v_vname) || ' AS SELECT * FROM ' || quote_ident(a_relschema) || '.' || quote_ident(v_tname) || ';';
+RAISE DEBUG 'CREATE VIEW query: "%"', v_q;
+EXECUTE v_q;
+
+-- Create INSTEAD OF INSERT trigger function.
+v_funcname = v_vname || '_insert_autopart_func';
+RAISE DEBUG 'function name "%"', v_funcname;
+
+  -- Create INSTREAD OF INSERT trigger for VIEW (using of internal C function).
+v_q = 'CREATE TRIGGER ' || quote_ident(v_funcname || '_trigger') || chr(10) ||
+        '  INSTEAD OF INSERT ON ' || quote_ident(a_relschema) || '.' || quote_ident(v_vname) || chr(10) ||
+        '  FOR EACH ROW EXECUTE PROCEDURE ' || chr(10) ||
+        '    public.ap_instead_of_insert_trigger_func(' || quote_literal(v_tname) || ', ' || quote_literal(a_relschema) || ', ' || quote_literal(v_interval) || ', ' || chr(10) ||
+        '      ' || quote_literal(a_firstval) || ', ''' || CASE WHEN a_isdate THEN '1' ELSE '0' END || ''');';
+
+RAISE DEBUG 'CREATE TRIGGER query: %', chr(10) || v_q;
+EXECUTE v_q;
+
+-- Create INSTEAD OF UPDATE trigger function.
+v_funcname = v_vname || '_update_autopart_func';
+RAISE DEBUG 'function name "%"', v_funcname;
+
+  -- Create INSTREAD OF UPDATE trigger for VIEW (using of internal C function).
+v_q = 'CREATE TRIGGER ' || quote_ident(v_funcname || '_trigger') || chr(10) ||
+        '  INSTEAD OF UPDATE ON ' || quote_ident(a_relschema) || '.' || quote_ident(v_vname) || chr(10) ||
+        '  FOR EACH ROW EXECUTE PROCEDURE ' || chr(10) ||
+        '    public.ap_instead_of_update_trigger_func(' || quote_literal(v_tname) || ', ' || quote_literal(a_relschema) || ', ' || quote_literal(v_interval) || ', ' || chr(10) ||
+        '      ' || quote_literal(a_firstval) || ', ''' || CASE WHEN a_isdate THEN '1' ELSE '0' END || ''');';
+
+RAISE DEBUG 'CREATE TRIGGER query: %', chr(10) || v_q;
+EXECUTE v_q;
+END
+$$;
+
+
+
+select '_ap_register_automatic_partition_table(text, text, int)'::regprocedure::oid;
+
+select * from pg_proc where oid = 16421;
+
+do $$
+    DECLARE
+        v_count int;
+    BEGIN
+        SELECT count(*) INTO v_count FROM public.ap_tables WHERE a_relname IN (apt_relname, 'real_' || apt_relname) AND apt_relschema = a_relschema;
+        IF v_count > 0 THEN
+            RAISE EXCEPTION 'automatic partition creation for table %.% already enabled', quote_ident(a_relschema), quote_ident(a_relname);
+        END IF;
+
+        INSERT INTO public.ap_tables(apt_relname, apt_relschema, apt_mode) VALUES (a_relname, a_relschema, a_mode);
+    END
+$$;
+
+
+select * from pg_proc where proname = '_ap_check_new_partition_parameters';
+
+
+select '_ap_check_new_partition_parameters(text, text, text,text,date)'::regprocedure::oid;
+
+select * from pg_proc where oid = 16425;
+
+
+do $$
+
+    DECLARE
+        v_partattr int;
+        v_partkeytype text;
+        v_partstrat text;
+        v_partnatts int;
+        v_reloid  oid := (quote_ident(a_relschema) || '.' ||
+                          quote_ident(a_relname))::regclass;
+    BEGIN
+        -- Get number of attributes in partition key, number of partition attribute,
+        -- type of partitioning, type of partition key attribute
+        BEGIN
+            SELECT
+                p.partnatts,
+                p.partattrs[0],
+                p.partstrat,
+                UPPER(format_type(a.atttypid, a.atttypmod))
+            INTO STRICT
+                v_partnatts, v_partattr, v_partstrat, v_partkeytype
+            FROM
+                pg_catalog.pg_partitioned_table p,
+                pg_attribute a
+            WHERE
+                a.attrelid = p.partrelid AND
+                a.attnum = p.partattrs[0] AND
+                p.partrelid = v_reloid;
+
+            -- Perform validations
+            IF v_partnatts > 1 THEN
+                RAISE EXCEPTION 'composite partition keys are not supported';
+            END IF;
+
+            IF v_partstrat != 'r' THEN
+                RAISE EXCEPTION 'only RANGE partitioning is supported';
+            END IF;
+
+            RAISE DEBUG 'partition attribute "%"', v_partattr;
+            RAISE DEBUG 'partitioning strategy "%"', v_partstrat;
+            RAISE DEBUG 'partition key type "%"', v_partkeytype;
+        EXCEPTION
+            WHEN NO_DATA_FOUND THEN
+                RAISE EXCEPTION 'table %.% is not partitioned or attribute not found',
+                    quote_ident(a_relschema), quote_ident(a_relname);
+        END;
+
+        IF a_isdate THEN
+            -- Partition key is date/timestamp column
+            IF v_partkeytype != 'DATE' AND substring(v_partkeytype FOR 9) != 'TIMESTAMP' THEN
+                RAISE EXCEPTION 'only partition key of types DATE, TIMESTAMP, TIMESTAMPTZ is supported';
+            END IF;
+
+            IF (a_interval != 'month' AND a_interval != 'year' AND a_interval != 'day' AND a_interval != 'quarter') THEN
+                RAISE EXCEPTION 'invalid interval %', quote_literal(a_interval);
+            END IF;
+        ELSE
+            -- Partition key is bigint/integer column
+            IF v_partkeytype != 'SMALLINT' AND v_partkeytype != 'INTEGER' AND v_partkeytype != 'BIGINT' THEN
+                RAISE EXCEPTION 'only partition key of types SMALLINT, INT, BIGINT is supported';
+            END IF;
+        END IF;
+    END
+$$;
+
+
+
+
+CREATE SCHEMA IF NOT EXISTS autopart_schema;
+CREATE EXTENSION pgpro_autopart SCHEMA autopart_schema;
+
+CREATE SCHEMA IF NOT EXISTS user_schema;
+CREATE TABLE user_schema.t_month (dt date PRIMARY KEY, t text) PARTITION BY RANGE (dt);
+SELECT autopart_schema.ap_enable_automatic_partition_creation('t_month', 'user_schema', 'month');
+
+CREATE SCHEMA IF NOT EXISTS jomikk;
+SELECT set_config('search_path', current_setting('search_path') || ', jomikk', false);
+DROP SCHEMA IF EXISTS jomikk CASCADE;
+
+
 
 /*
 
@@ -3788,3 +3982,11 @@ DO $$
 
 
 create table test_replica_identity6 (id int identyty );
+
+create schema if not exists user_schema;
+-- create table user_schema.t_month (dt date primary key, t text) partition by range (dt);
+select public.func2();
+
+create schema if not exists jomikk;
+select set_config('search_path', current_setting('search_path') || ', jomikk', false);
+drop schema if exists jomikk cascade;

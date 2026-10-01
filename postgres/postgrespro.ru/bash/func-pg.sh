@@ -1,7 +1,6 @@
 #!/bin/bash
 
 env-pg() {
-  # Корень ... ? ...
   export repo=$1;
   export build=${repo}/build;
   export install=${build}/install;
@@ -15,7 +14,6 @@ env-pg() {
   export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
 
   export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
-  # export gitmsg="%H%n   --> commit date: %cd, author date: %ad%n"
 
   export home=$(pwd);
   mkdir -p ${repo};
