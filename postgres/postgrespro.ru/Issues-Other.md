@@ -4292,7 +4292,7 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
     export -f "${func}"
   done
 
-  for repeat in $(seq 10);do
+  for repeat in $(seq 1);do
   # -----------------------------------------------------------------------------
   # Build
   # -----------------------------------------------------------------------------
@@ -4301,8 +4301,9 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
     env-pg ~/issues/20933/ent
     
     # git-pg origin/ent-master -cr
-    git-pg origin/std-master -cr
+    # git-pg origin/std-master -cr
     # git-pg origin/master -cr
+    git-pg '296e376fb6c' -cr
     
     patch-pg ${notes}/patch/task/20933-v-assert-v5.patch
     install-pg
@@ -4904,13 +4905,18 @@ git --no-pager log --oneline e13bd441923d8aa7b29270ced3917377dfa55c2d..d40366398
 
 
 
+```text
+numactl - позволяет вручную задать, на каких процессорах будет выполняться программа 
+и из каких узлов она будет брать память. 
+Это помогает оптимизировать производительность приложений, 
+чувствительных к задержкам памяти.
+```
 
 
+#  git --no-pager log --oneline  --first-parent origin/master..origin/std-master | wc -l
 
 
-
-
-
+git --no-pager log --first-parent --pretty=format:'%h %ad %<(60,trunc)%s' --date=short origin/master..origin/std-master > ~/commits.txt
 
 
 
