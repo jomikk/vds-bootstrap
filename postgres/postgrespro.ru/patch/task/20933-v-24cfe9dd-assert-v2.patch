@@ -1,0 +1,136 @@
+diff --git a/src/backend/executor/spi.c b/src/backend/executor/spi.c
+index 196b998dd7f..25aae95fbef 100644
+--- a/src/backend/executor/spi.c
++++ b/src/backend/executor/spi.c
+@@ -34,6 +34,7 @@
+ #include "utils/syscache.h"
+ #include "utils/tuplestore.h"
+ #include "utils/typcache.h"
++#include "catalog/namespace.h"
+ 
+ 
+ /*
+@@ -2099,10 +2100,13 @@ SPI_plan_get_cached_plan(SPIPlanPtr plan)
+ 	error_context_stack = &spierrcontext;
+ 
+ 	/* Get the generic plan for the query */
++	elog(LOG, "SPI_plan_get_cached_plan : 1 : %d", (int)SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 	cplan = GetCachedPlan(plansource, NULL,
+ 						  plan->saved ? CurrentResourceOwner : NULL,
+ 						  _SPI_current->queryEnv);
++	elog(LOG, "SPI_plan_get_cached_plan : 2 : %d", (int)SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 	Assert(cplan == plansource->gplan);
++	Assert(SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 
+ 	/* Pop the error context stack */
+ 	error_context_stack = spierrcontext.previous;
+diff --git a/src/backend/optimizer/util/clauses.c b/src/backend/optimizer/util/clauses.c
+index 3e1f210652d..d9b419e3383 100644
+--- a/src/backend/optimizer/util/clauses.c
++++ b/src/backend/optimizer/util/clauses.c
+@@ -2819,6 +2819,64 @@ estimate_expression_value(PlannerInfo *root, Node *node)
+ 							exprType((Node *) (node)), \
+ 							exprTypmod((Node *) (node)), \
+ 							exprCollation((Node *) (node))))
++static bool
++IsSelfComparison(OpExpr *op)
++{
++	Node	   *l,
++			   *r;
++	ListCell   *lc;
++	List	   *oplist;
++	bool		is_refl = false;
++
++	elog(LOG, "IsSelfComparison : 1 : %d", 1);
++
++	if (!op || list_length(op->args) != 2)
++		return false;
++
++	if (exprType((Node *) op) != BOOLOID)
++		return false;
++
++	if (!op_strict(op->opno))
++		return false;
++
++	l = strip_implicit_coercions(linitial(op->args));
++	r = strip_implicit_coercions(lsecond(op->args));
++
++	if (type_is_rowtype(exprType(l)))
++		return false;
++
++	if (contain_mutable_functions(l))
++		return false;
++
++	oplist = get_op_index_interpretation(op->opno);
++
++	elog(LOG, "IsSelfComparison : 2 : %d", 1);
++
++	if (oplist != NULL)
++	{
++		foreach(lc, oplist)
++		{
++			OpIndexInterpretation *oi = (OpIndexInterpretation *) lfirst(lc);
++
++			if (oi->cmptype == COMPARE_EQ)
++			{
++				is_refl = true;
++				break;
++			}
++			if (oi->cmptype == COMPARE_LE || oi->cmptype == COMPARE_GE)
++			{
++				is_refl = true;
++				break;
++			}
++		}
++		list_free_deep(oplist);
++	}
++	if (!is_refl && !op_hashjoinable(op->opno, exprType(l)))
++		return false;
++
++	elog(LOG, "IsSelfComparison : 3 : %d", 1);
++	return equal(l, r);
++}
+ 
+ /*
+  * Recursive guts of eval_const_expressions/estimate_expression_value
+@@ -3018,6 +3076,8 @@ eval_const_expressions_mutator(Node *node,
+ 				List	   *args = expr->args;
+ 				Expr	   *simple;
+ 				OpExpr	   *newexpr;
++				Node	   *arg_node;
++				NullTest   *nt;
+ 
+ 				/*
+ 				 * Need to get OID of underlying function.  Okay to scribble
+@@ -3025,6 +3085,31 @@ eval_const_expressions_mutator(Node *node,
+ 				 */
+ 				set_opfuncid(expr);
+ 
++				elog(LOG, "eval_const_expressions_mutator : 0 : %d", 1);
++				if (IsSelfComparison(expr))
++				{
++					elog(LOG, "eval_const_expressions_mutator : 1 : %d", 1);
++					arg_node = linitial(expr->args);
++					if (IsA(arg_node, Const))
++					{
++						Const	   *c = (Const *) arg_node;
++						elog(LOG, "eval_const_expressions_mutator : 2 : %d", 1);
++						if (c->constisnull)
++							return (Node *) makeNullConst(BOOLOID, -1, InvalidOid);
++						else
++							return (Node *) makeBoolConst(true, false);
++					}
++					if (type_is_rowtype(exprType(arg_node)))
++						return (Node *) expr;
++					elog(LOG, "eval_const_expressions_mutator : 3 : %d", 1);
++					nt = makeNode(NullTest);
++					nt->arg = (Expr *) arg_node;
++					nt->nulltesttype = IS_NOT_NULL;
++					nt->argisrow = false;
++					nt->location = exprLocation((Node *) expr);
++					return (Node *) nt;
++				}
++
+ 				/*
+ 				 * Code for op/func reduction is pretty bulky, so split it out
+ 				 * as a separate function.

@@ -4148,8 +4148,8 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
   # committer Vlada Pogozhelskaya <v.pogozhelskaya@postgrespro.ru> 1777968889 +0300
   # [PGPRO-11032] Added optimization for id=id
   # Tags: optimizer
-
-
+# 755А «САПСАН» Санкт-Петербург-Главный — Москва Октябрьская, отпр. 06:40
+# 776А «САПСАН» Москва Октябрьская — Санкт-Петербург-Главный, отпр. 17:30
 
   {
   # -----------------------------------------------------------------------------
@@ -4312,17 +4312,22 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
     env-pg ~/issues/20933/ent
     
     # git-pg origin/ent-master -cr
-    git-pg origin/std-master -cr
-    # git-pg origin/master -cr
+    # git-pg origin/std-master -cr
+    git-pg origin/master -cr
     
     # commit
     # git-pg '24cfe9dde3c' -cr 
     # parent
     # git-pg 'a413d57bedf' -cr
     
-    patch-pg ${notes}/patch/task/20933-v-assert-v5.patch || { echo "Patch is NOT apply"; break; } 
-    patch-pg ${notes}/patch/task/20933-v-fix-v1.patch || { echo "Patch is NOT apply"; break; } 
+    # patch-pg ${notes}/patch/task/20933-v-assert-v5.patch || { echo "Patch is NOT apply"; break; } 
+    # patch-pg ${notes}/patch/task/20933-v-fix-v1.patch || { echo "Patch is NOT apply"; break; } 
+    
     # cd ${repo} && patch -p1 -u < ${notes}/patch/task/20933-v-assert-v6.patch || { echo "Patch is NOT apply"; break; } 
+    
+    # patch-pg ${notes}/patch/task/20933-v-assert-optim-v1.patch || { echo "Patch is NOT apply"; break; } 
+    
+    patch-pg  ${notes}/patch/task/20933-v-24cfe9dd-assert-v2.patch || { echo "Patch is NOT apply"; break; } 
     
     install-pg
   }
@@ -4357,7 +4362,7 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
       done
       wait
       
-      # cp ${data}/postgresql.log ${repo}/../upload/postgresql_${token_time}.log
+      cp ${data}/postgresql.log ${repo}/../upload/postgresql_${token_time}.log
       
       echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
       sleep 5
