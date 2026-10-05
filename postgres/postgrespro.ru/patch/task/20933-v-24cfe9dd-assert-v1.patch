@@ -1,11 +1,37 @@
+diff --git a/src/backend/executor/spi.c b/src/backend/executor/spi.c
+index 196b998dd7f..25aae95fbef 100644
+--- a/src/backend/executor/spi.c
++++ b/src/backend/executor/spi.c
+@@ -34,6 +34,7 @@
+ #include "utils/syscache.h"
+ #include "utils/tuplestore.h"
+ #include "utils/typcache.h"
++#include "catalog/namespace.h"
+ 
+ 
+ /*
+@@ -2099,10 +2100,13 @@ SPI_plan_get_cached_plan(SPIPlanPtr plan)
+ 	error_context_stack = &spierrcontext;
+ 
+ 	/* Get the generic plan for the query */
++	elog(LOG, "SPI_plan_get_cached_plan : 1 : %d", (int)SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 	cplan = GetCachedPlan(plansource, NULL,
+ 						  plan->saved ? CurrentResourceOwner : NULL,
+ 						  _SPI_current->queryEnv);
++	elog(LOG, "SPI_plan_get_cached_plan : 2 : %d", (int)SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 	Assert(cplan == plansource->gplan);
++	Assert(SearchPathMatchesCurrentEnvironment(plansource->search_path));
+ 
+ 	/* Pop the error context stack */
+ 	error_context_stack = spierrcontext.previous;
 diff --git a/src/backend/optimizer/util/clauses.c b/src/backend/optimizer/util/clauses.c
-index 90e684f1281..ed1ad22731e 100644
+index 3e1f210652d..401d33ef57f 100644
 --- a/src/backend/optimizer/util/clauses.c
 +++ b/src/backend/optimizer/util/clauses.c
-@@ -2435,6 +2435,61 @@ estimate_expression_value(PlannerInfo *root, Node *node)
+@@ -2819,6 +2819,65 @@ estimate_expression_value(PlannerInfo *root, Node *node)
+ 							exprType((Node *) (node)), \
  							exprTypmod((Node *) (node)), \
  							exprCollation((Node *) (node))))
- 
 +static bool
 +IsSelfComparison(OpExpr *op)
 +{
@@ -14,6 +40,8 @@ index 90e684f1281..ed1ad22731e 100644
 +	ListCell   *lc;
 +	List	   *oplist;
 +	bool		is_refl = false;
++
++	elog(LOG, "IsSelfComparison : 1 : %d", 1);
 +
 +	if (!op || list_length(op->args) != 2)
 +		return false;
@@ -35,8 +63,11 @@ index 90e684f1281..ed1ad22731e 100644
 +
 +	oplist = get_op_index_interpretation(op->opno);
 +
++	elog(LOG, "IsSelfComparison : 2 : %d", 1);
++
 +	if (oplist != NULL)
 +	{
++		elog(LOG, "IsSelfComparison : 3 : %d", 1);
 +		foreach(lc, oplist)
 +		{
 +			OpIndexInterpretation *oi = (OpIndexInterpretation *) lfirst(lc);
@@ -54,39 +85,16 @@ index 90e684f1281..ed1ad22731e 100644
 +		}
 +		list_free_deep(oplist);
 +	}
-+
 +	if (!is_refl && !op_hashjoinable(op->opno, exprType(l)))
 +		return false;
 +
++	elog(LOG, "IsSelfComparison : 4 : %d", 1);
 +	return equal(l, r);
 +}
-+
+ 
  /*
   * Recursive guts of eval_const_expressions/estimate_expression_value
-  */
-@@ -2587,9 +2642,9 @@ eval_const_expressions_mutator(Node *node,
- 				if (expr->location != -1)
- 					location = expr->location;
- 				else if ((expr->funcformat == COERCE_EXPLICIT_CAST ||
--						expr->funcformat == COERCE_IMPLICIT_CAST) &&
--						list_length(expr->args) == 1 &&
--						IsA(linitial(expr->args), Const))
-+						  expr->funcformat == COERCE_IMPLICIT_CAST) &&
-+						 list_length(expr->args) == 1 &&
-+						 IsA(linitial(expr->args), Const))
- 				{
- 					location = castNode(Const, linitial(expr->args))->location;
- 				}
-@@ -2615,7 +2670,7 @@ eval_const_expressions_mutator(Node *node,
- 				{
- 					if (IsA(simple, Const))
- 					{
--						Const  *cnst = (Const *)simple;
-+						Const	   *cnst = (Const *) simple;
- 
- 						if (cnst->location == -1)
- 							cnst->location = location;
-@@ -2647,6 +2702,8 @@ eval_const_expressions_mutator(Node *node,
+@@ -3018,6 +3077,8 @@ eval_const_expressions_mutator(Node *node,
  				List	   *args = expr->args;
  				Expr	   *simple;
  				OpExpr	   *newexpr;
@@ -95,197 +103,35 @@ index 90e684f1281..ed1ad22731e 100644
  
  				/*
  				 * Need to get OID of underlying function.  Okay to scribble
-@@ -2654,6 +2711,32 @@ eval_const_expressions_mutator(Node *node,
+@@ -3025,6 +3086,31 @@ eval_const_expressions_mutator(Node *node,
  				 */
  				set_opfuncid(expr);
  
++				elog(LOG, "eval_const_expressions_mutator : 0 : %d", 1);
 +				if (IsSelfComparison(expr))
 +				{
++					elog(LOG, "eval_const_expressions_mutator : 1 : %d", 1);
 +					arg_node = linitial(expr->args);
-+
 +					if (IsA(arg_node, Const))
 +					{
 +						Const	   *c = (Const *) arg_node;
-+
++						elog(LOG, "eval_const_expressions_mutator : 2 : %d", 1);
 +						if (c->constisnull)
 +							return (Node *) makeNullConst(BOOLOID, -1, InvalidOid);
 +						else
 +							return (Node *) makeBoolConst(true, false);
 +					}
-+
 +					if (type_is_rowtype(exprType(arg_node)))
 +						return (Node *) expr;
-+
++					elog(LOG, "eval_const_expressions_mutator : 3 : %d", 1);
 +					nt = makeNode(NullTest);
 +					nt->arg = (Expr *) arg_node;
 +					nt->nulltesttype = IS_NOT_NULL;
 +					nt->argisrow = false;
 +					nt->location = exprLocation((Node *) expr);
-+
 +					return (Node *) nt;
 +				}
 +
  				/*
  				 * Code for op/func reduction is pretty bulky, so split it out
  				 * as a separate function.
-@@ -3535,6 +3618,7 @@ eval_const_expressions_mutator(Node *node,
- 					/* Else we need an AND node */
- 					return (Node *) make_andclause(newargs);
- 				}
-+
- 				if (!ntest->argisrow && arg && IsA(arg, Const))
- 				{
- 					Const	   *carg = (Const *) arg;
-diff --git a/src/test/regress/expected/equivclass.out b/src/test/regress/expected/equivclass.out
-index ad8ab294ff6..db3fe15598b 100644
---- a/src/test/regress/expected/equivclass.out
-+++ b/src/test/regress/expected/equivclass.out
-@@ -467,10 +467,10 @@ reset enable_mergejoin;
- -- this could be converted, but isn't at present
- explain (costs off)
-   select * from tenk1 where unique1 = unique1 or unique2 = unique2;
--                       QUERY PLAN                       
----------------------------------------------------------
-+                         QUERY PLAN                         
-+------------------------------------------------------------
-  Seq Scan on tenk1
--   Filter: ((unique1 = unique1) OR (unique2 = unique2))
-+   Filter: ((unique1 IS NOT NULL) OR (unique2 IS NOT NULL))
- (2 rows)
- 
- -- check that we recognize equivalence with dummy domains in the way
-diff --git a/src/test/regress/expected/join.out b/src/test/regress/expected/join.out
-index 3bd8b4f468d..c01622921ec 100644
---- a/src/test/regress/expected/join.out
-+++ b/src/test/regress/expected/join.out
-@@ -6422,12 +6422,12 @@ SELECT q2 FROM
-    FROM int8_tbl LEFT JOIN innertab ON q2 = id) ss
-   RIGHT JOIN int4_tbl ON NULL
-  WHERE x >= x;
--                      QUERY PLAN                      
--------------------------------------------------------
-+                 QUERY PLAN                 
-+--------------------------------------------
-  Nested Loop Left Join
-    Output: q2
-    Join Filter: NULL::boolean
--   Filter: (('constant'::text) >= ('constant'::text))
-+   Filter: (('constant'::text) IS NOT NULL)
-    ->  Seq Scan on public.int4_tbl
-          Output: int4_tbl.f1
-    ->  Result
-diff --git a/src/test/regress/expected/subselect.out b/src/test/regress/expected/subselect.out
-index 66ca5e0af35..e5f725b3626 100644
---- a/src/test/regress/expected/subselect.out
-+++ b/src/test/regress/expected/subselect.out
-@@ -1151,25 +1151,25 @@ explain (verbose, costs off)
- explain (verbose, costs off)
-   select x, x from
-     (select (select now() where y=y) as x from (values(1),(2)) v(y)) ss;
--                              QUERY PLAN                              
------------------------------------------------------------------------
-+                         QUERY PLAN                          
-+-------------------------------------------------------------
-  Values Scan on "*VALUES*"
-    Output: (SubPlan 1), (SubPlan 2)
-    SubPlan 1
-      ->  Result
-            Output: now()
--           One-Time Filter: ("*VALUES*".column1 = "*VALUES*".column1)
-+           One-Time Filter: ("*VALUES*".column1 IS NOT NULL)
-    SubPlan 2
-      ->  Result
-            Output: now()
--           One-Time Filter: ("*VALUES*".column1 = "*VALUES*".column1)
-+           One-Time Filter: ("*VALUES*".column1 IS NOT NULL)
- (10 rows)
- 
- explain (verbose, costs off)
-   select x, x from
-     (select (select random() where y=y) as x from (values(1),(2)) v(y)) ss;
--                                 QUERY PLAN                                 
------------------------------------------------------------------------------
-+                            QUERY PLAN                             
-+-------------------------------------------------------------------
-  Subquery Scan on ss
-    Output: ss.x, ss.x
-    ->  Values Scan on "*VALUES*"
-@@ -1177,7 +1177,7 @@ explain (verbose, costs off)
-          SubPlan 1
-            ->  Result
-                  Output: random()
--                 One-Time Filter: ("*VALUES*".column1 = "*VALUES*".column1)
-+                 One-Time Filter: ("*VALUES*".column1 IS NOT NULL)
- (8 rows)
- 
- --
-@@ -3201,6 +3201,48 @@ select * from tenk1 A where hundred in (select hundred from tenk2 B where B.odd
- (7 rows)
- 
- RESET extra_query_transformations;
-+-- Check self-comparison folding: volatile and stable functions should NOT fold
-+explain (verbose, costs off) select random() <= random();
-+            QUERY PLAN            
-+----------------------------------
-+ Result
-+   Output: (random() <= random())
-+(2 rows)
-+
-+explain (verbose, costs off) select now() <= now();
-+         QUERY PLAN         
-+----------------------------
-+ Result
-+   Output: (now() <= now())
-+(2 rows)
-+
-+-- Check self-comparison folding for <= and >=
-+explain (costs off) select * from b_test where b2 >= b2;
-+         QUERY PLAN         
-+----------------------------
-+ Seq Scan on b_test
-+   Filter: (b2 IS NOT NULL)
-+(2 rows)
-+
-+explain (costs off) select * from a_test where id <= id;
-+     QUERY PLAN     
-+--------------------
-+ Seq Scan on a_test
-+(1 row)
-+
-+explain (costs off) select * from b_test where a_id <= a_id or b2 = 1;
-+     QUERY PLAN     
-+--------------------
-+ Seq Scan on b_test
-+(1 row)
-+
-+explain (costs off) select * from b_test where b2 >= b2 or a_id = 1;
-+                 QUERY PLAN                 
-+--------------------------------------------
-+ Seq Scan on b_test
-+   Filter: ((b2 IS NOT NULL) OR (a_id = 1))
-+(2 rows)
-+
- DROP TABLE IF EXISTS c_test CASCADE;
- DROP TABLE IF EXISTS b_test CASCADE;
- DROP TABLE IF EXISTS a_test CASCADE;
-diff --git a/src/test/regress/sql/subselect.sql b/src/test/regress/sql/subselect.sql
-index 55c6dcd5545..b5b058120fe 100644
---- a/src/test/regress/sql/subselect.sql
-+++ b/src/test/regress/sql/subselect.sql
-@@ -1395,6 +1395,16 @@ select * from tenk1 A where hundred in (select hundred from tenk2 B where B.odd
- 
- RESET extra_query_transformations;
- 
-+-- Check self-comparison folding: volatile and stable functions should NOT fold
-+explain (verbose, costs off) select random() <= random();
-+explain (verbose, costs off) select now() <= now();
-+
-+-- Check self-comparison folding for <= and >=
-+explain (costs off) select * from b_test where b2 >= b2;
-+explain (costs off) select * from a_test where id <= id;
-+explain (costs off) select * from b_test where a_id <= a_id or b2 = 1;
-+explain (costs off) select * from b_test where b2 >= b2 or a_id = 1;
-+
- DROP TABLE IF EXISTS c_test CASCADE;
- DROP TABLE IF EXISTS b_test CASCADE;
- DROP TABLE IF EXISTS a_test CASCADE;

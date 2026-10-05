@@ -4327,7 +4327,7 @@ TRAP: failed Assert("SearchPathMatchesCurrentEnvironment(plansource->search_path
     
     # patch-pg ${notes}/patch/task/20933-v-assert-optim-v1.patch || { echo "Patch is NOT apply"; break; } 
     
-    patch-pg  ${notes}/patch/task/20933-v-24cfe9dd-assert-v2.patch || { echo "Patch is NOT apply"; break; } 
+    patch-pg  ${notes}/patch/task/20933-v-24cfe9dd-assert-fix-v1.patch || { echo "Patch is NOT apply"; break; } 
     
     install-pg
   }
@@ -5030,6 +5030,149 @@ numactl - позволяет вручную задать, на каких про
 
 git --no-pager log --first-parent --pretty=format:'%h %ad %<(60,trunc)%s' --date=short origin/master..origin/std-master > ~/commits-first-parent.txt
 git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b62b1..18b026b21c4 > ~/commits.txt
+
+
+
+## https://jira.postgrespro.ru/browse/PGPRO-18928
+
+
+```bash
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    echo "Ent ... "
+    kill-pg
+    env-pg ~/issues/18928/ent
+    git-pg origin/18928-ent-master
+    # git-pg origin/18928-ent-19.1
+    # git-pg origin/18928-ent-18.7
+    install-pg
+    init-pg
+    start-pg
+  }
+  {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    token_time=$(date +%s.%6N)
+    cd ${build} && (
+      echo "- 1 -"
+      # make -sj$(nproc) -C src/test/regress installcheck
+      make -sj$(nproc) -C src/test installcheck
+      
+      # echo "- 2 -"
+      # make -s -C src/test installcheck
+      
+      # make -sj$(nproc) -C src/test/cfs installcheck
+      # make -sj$(nproc) -C src/test/xid-64 installcheck
+    )
+    
+    # cd ${install} && (
+    #   # Запуск ПГ под Valgrind
+    #   export SRC=${repo}
+    #   export BIN=${install}/bin
+    #  
+    #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+    #   ./bin/psql --pset=pager=off \
+    #               -d "postgres" \
+    #               -c "select pg_backend_pid(), version();"
+    # )
+    # 
+    # cd ${build} && (
+    #   echo "_"
+    #   # make -sj$(nproc) -C src/test/regress installcheck
+    #   make -sj$(nproc) -C src/test installcheck
+    # )
+    
+    echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+    sleep 5
+
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+  }
+  cd ${home}
+}
+```
+
+
+
+```markdown
+Включение или выключение AIO (асинхронного ввода-вывода) в PostgreSQL выполняется через параметр `io_method`. Эта функция появилась в **PostgreSQL 18**.
+
+### 🎛️ Три режима AIO
+Параметр `io_method` может принимать три значения:
+
+| Значение | Описание |
+| :--- | :--- |
+| **`worker`** | **Режим по умолчанию.** Использует фоновые процессы-воркеры для выполнения чтения. Работает на всех платформах. |
+| **`io_uring`** | Использует интерфейс Linux `io_uring` для максимальной производительности. **Только Linux**, требуется компиляция с флагом `--with-liburing`. |
+| **`sync`** | **Отключает AIO.** Возвращает синхронное поведение, как в PostgreSQL 17 и более ранних версиях. |
+
+### 🛠️ Как настроить
+
+#### 1. Включить AIO (режим worker)
+Это стандартное поведение в PostgreSQL 18, поэтому обычно ничего делать не нужно. Но если вы хотите убедиться или включить его обратно после тестов:
+
+```sql
+ALTER SYSTEM SET io_method = 'worker';
+```
+
+#### 2. Включить максимальную производительность (режим io_uring)
+Этот режим доступен **только на Linux** и требует, чтобы PostgreSQL был собран с поддержкой `liburing`. Если ваша сборка это поддерживает, выполните:
+
+```sql
+ALTER SYSTEM SET io_method = 'io_uring';
+```
+После этого потребуется **перезапуск** сервера.
+
+#### 3. Отключить AIO (режим sync)
+Чтобы вернуть синхронный ввод-вывод (например, для отладки или сравнения):
+
+```sql
+ALTER SYSTEM SET io_method = 'sync';
+```
+
+### 💡 Важные детали
+*   **Применение изменений**: После изменения `io_method` проверьте, требуется ли перезапуск, с помощью запроса: `SELECT name, setting, pending_restart FROM pg_settings WHERE name = 'io_method';`.
+*   **Проверка поддержки `io_uring`**: Перед переключением убедитесь, что ваш сервер собран с `liburing`. Попытка установить `io_uring`, если поддержки нет, вызовет ошибку `invalid value for parameter "io_method"`.
+*   **Область применения**: AIO в PostgreSQL 18 ускоряет только **чтение** (например, последовательное сканирование, bitmap heap scan, VACUUM). Операции записи остаются синхронными.
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
