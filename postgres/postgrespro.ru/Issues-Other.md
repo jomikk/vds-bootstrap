@@ -5056,7 +5056,7 @@ git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b6
     git-pg origin/18928-ent-master
     # git-pg origin/18928-ent-19.1
     # git-pg origin/18928-ent-18.7
-    install-pg
+    install-pg-v2
     init-pg
     start-pg
   }
@@ -5066,13 +5066,13 @@ git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b6
     cd ${build} && (
       echo "- 1 -"
       # make -sj$(nproc) -C src/test/regress installcheck
-      make -sj$(nproc) -C src/test installcheck
+      make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
       
       # echo "- 2 -"
       # make -s -C src/test installcheck
       
       # make -sj$(nproc) -C src/test/cfs installcheck
-      # make -sj$(nproc) -C src/test/xid-64 installcheck
+      # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
     
     # cd ${install} && (
@@ -5103,8 +5103,41 @@ git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b6
 ```
 
 
+```bash
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    echo "Ent ... "
+    env-pg ~/issues/18928/ent
+  }
+  {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    token_time=$(date +%s.%6N)
+    cd ${build} && (
+      echo "- 1 -"
+      # make -sj$(nproc) -C src/test/regress installcheck
+      make -sj$(nproc) -C src/test/recovery installcheck
+      # make -sj$(nproc) -C src/test installcheck
+      
+      # echo "- 2 -"
+      # make -s -C src/test installcheck
+      
+      # make -sj$(nproc) -C src/test/cfs installcheck
+      # make -sj$(nproc) -C src/test/xid-64 installcheck
+    )
+    
+    echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+    sleep 5
 
-```markdown
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+  }
+  cd ${home}
+}
+```
+
 Включение или выключение AIO (асинхронного ввода-вывода) в PostgreSQL выполняется через параметр `io_method`. Эта функция появилась в **PostgreSQL 18**.
 
 ### 🎛️ Три режима AIO
@@ -5142,14 +5175,22 @@ ALTER SYSTEM SET io_method = 'sync';
 
 ### 💡 Важные детали
 *   **Применение изменений**: После изменения `io_method` проверьте, требуется ли перезапуск, с помощью запроса: `SELECT name, setting, pending_restart FROM pg_settings WHERE name = 'io_method';`.
-*   **Проверка поддержки `io_uring`**: Перед переключением убедитесь, что ваш сервер собран с `liburing`. Попытка установить `io_uring`, если поддержки нет, вызовет ошибку `invalid value for parameter "io_method"`.
-*   **Область применения**: AIO в PostgreSQL 18 ускоряет только **чтение** (например, последовательное сканирование, bitmap heap scan, VACUUM). Операции записи остаются синхронными.
-```
+*   **Проверка поддержки `io_uring`**: Перед переключением убедитесь, что ваш сервер собран с `liburing`. Попытка установить `io_uring`, 
+* сли поддержки нет, вызовет ошибку `invalid value for parameter "io_method"`.
+
+*   **Область применения**: AIO в PostgreSQL 18 ускоряет только **чтение** (например, последовательное сканирование, bitmap heap scan, VACUUM). 
+* Операции записи остаются синхронными.
+* 
 
 
 
+## https://confluence.postgrespro.ru/spaces/hardwaretest/pages/394637091
 
-
+Начали изучать и тестировать новое для отдела расширение pgpro_ofi_replication. Продолжаем исследовать pgpro_stats_2.
+Продолжаем изучать проблему assert во время pgplsql, обнаруденную на SELECT autopart..., сократили воспроизведение до простого запроса,
+нашли коммит на std от которого возникает ошибка, проблема от коммита не очевидна, при переносе на ванильный код - поведение повторяется.
+Вопросы поддержки платформ e2k, у разработки сомнения в правильности подхода выделения и сроков существовании контейнера на сутки с 
+возможностью дальнейшего продления на 7 дней и далее через инфру. Позиция пока такая - попробуем, но это правильно для CI, но не для разработки.
 
 
 

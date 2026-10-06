@@ -277,6 +277,7 @@ install-pg-v2(){
       --quiet
     echo "install ..."
     make -sj$(nproc) install-world-bin
+    make -sj$(nproc) -C src/test/modules/injection_points install
   )
   goto home
 }
