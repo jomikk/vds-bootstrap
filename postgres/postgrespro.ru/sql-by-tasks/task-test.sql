@@ -3990,3 +3990,29 @@ select public.func2();
 create schema if not exists jomikk;
 select set_config('search_path', current_setting('search_path') || ', jomikk', false);
 drop schema if exists jomikk cascade;
+
+
+
+select version();
+
+select * from pg_config;
+
+
+
+select * from airplanes;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

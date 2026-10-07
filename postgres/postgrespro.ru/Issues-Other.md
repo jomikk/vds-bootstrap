@@ -5066,7 +5066,7 @@ git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b6
     cd ${build} && (
       echo "- 1 -"
       # make -sj$(nproc) -C src/test/regress installcheck
-      make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      # make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
       
       # echo "- 2 -"
       # make -s -C src/test installcheck
@@ -5075,22 +5075,23 @@ git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b6
       # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
     
-    # cd ${install} && (
-    #   # Запуск ПГ под Valgrind
-    #   export SRC=${repo}
-    #   export BIN=${install}/bin
-    #  
-    #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-    #   ./bin/psql --pset=pager=off \
-    #               -d "postgres" \
-    #               -c "select pg_backend_pid(), version();"
-    # )
-    # 
-    # cd ${build} && (
-    #   echo "_"
-    #   # make -sj$(nproc) -C src/test/regress installcheck
-    #   make -sj$(nproc) -C src/test installcheck
-    # )
+    cd ${install} && (
+      # Запуск ПГ под Valgrind
+      export SRC=${repo}
+      export BIN=${install}/bin
+     
+      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+      ./bin/psql --pset=pager=off \
+                  -d "postgres" \
+                  -c "select pg_backend_pid(), version();"
+    )
+     
+    cd ${build} && (
+      echo "- 3 -"
+      # make -sj$(nproc) -C src/test/regress installcheck
+      # make -sj$(nproc) -C src/test installcheck
+      make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    )
     
     echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
     sleep 5
@@ -5181,6 +5182,127 @@ ALTER SYSTEM SET io_method = 'sync';
 *   **Область применения**: AIO в PostgreSQL 18 ускоряет только **чтение** (например, последовательное сканирование, bitmap heap scan, VACUUM). 
 * Операции записи остаются синхронными.
 * 
+
+```bash
+{
+  {
+    source ${notes}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    echo "Std ... "
+    kill-pg
+    env-pg ~/issues/18928/std
+    git-pg origin/std-17
+    install-pg-v2
+    init-pg
+    start-pg
+  }
+  {
+    echo "Ent ... "
+    env-pg ~/issues/18928/ent
+    git-pg origin/18928-ent-master
+    patch-pg ${notes}/patch/task/18928-v-elog-v1.patch
+    # git-pg origin/18928-ent-19.1
+    # git-pg origin/18928-ent-18.7
+    install-pg-v2
+    init-pg
+  }
+  {
+    echo "Ent 2 ... "
+    env-pg ~/issues/18928/ent2
+    git-pg origin/ent-master
+    install-pg-v2
+    init-pg
+  }
+  {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    token_time=$(date +%s.%6N)
+    
+    env-pg ~/issues/18928/std
+    cd ${install} && (
+      gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
+    )
+    psql-f "${notes}/sql-by-tasks/16750-c-std-data-1.sql"
+    export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
+    stop-pg
+    
+    echo "fp : ${data}/${fp}"
+    test -f ${data}//${fp} && (
+      dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
+    ) || echo 'the file is NOT corrupted' 
+    
+    export std=${install}
+    
+    env-pg ~/issues/18928/ent
+    cd ${install} && (
+      echo "pwd : $(pwd)"
+      ./bin/pg_upgrade -B ./bin -D ./data  -b ${std}/bin -d ${std}/data
+    )
+    set-conf-v2 "io_method:io_uring"
+    start-pg
+    
+    cd ${install} && (
+      echo "pwd :: $(pwd)"
+      ./bin/psql --pset=pager=off \
+                 -d postgres \
+                 -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql"
+      ./bin/psql --pset=pager=off \
+                 -d demo \
+                 -f "${notes}/sql-by-tasks/16750-c-air.sql"
+    )    
+    stop-pg
+    
+    export tokens=(
+      'pgaio_io_set_handle_relation'
+      'StartReadBuffer'
+      'ResOwnerReleaseBufferConvert'
+      'LockBufferForConvert'
+      'UnLockBufferAfterConvert'
+      'ProcessConvertPage'
+      'ProcessConvertPages'
+    )
+    log-token-pg
+    
+    stop-pg
+    export ent=${install}
+    
+    env-pg ~/issues/18928/ent2
+    cd ${install} && (
+      echo "pwd : $(pwd)"
+      ./bin/pg_upgrade -B ./bin -D ./data  -b ${ent}/bin -d ${ent}/data
+    )
+    set-conf-v2 "io_method:io_uring"
+    start-pg
+    
+    cd ${install} && (
+      echo "pwd :: $(pwd)"
+      ./bin/psql --pset=pager=off \
+                 -d postgres \
+                 -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql"
+      ./bin/psql --pset=pager=off \
+                 -d demo \
+                 -f "${notes}/sql-by-tasks/16750-c-air.sql"
+    )
+    stop-pg
+    
+    echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+    sleep 5
+
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+  }
+  cd ${home}
+}
+```
+
 
 
 

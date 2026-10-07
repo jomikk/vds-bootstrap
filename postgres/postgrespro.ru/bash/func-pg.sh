@@ -258,6 +258,7 @@ install-pg-v2(){
       --enable-depend \
       --enable-tap-tests \
       --enable-nls \
+      --with-liburing \
       --with-perl \
       --with-icu \
       --with-libxml \

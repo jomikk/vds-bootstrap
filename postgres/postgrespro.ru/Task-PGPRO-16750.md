@@ -479,7 +479,7 @@ cd ${install} && (
                 -d postgres \
                 -f ${notes}/sql-by-tasks/16750-c-std-data-1.sql
 #        
-#    fp="$(./bin/psql --pset=pager=off \
+#    fp="$(${install}/bin/psql --pset=pager=off \
 #              -d postgres \
 #              -c 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');' | sed -n '/base\/5\//s/^[[:space:]]*//p')" 
 

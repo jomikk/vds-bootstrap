@@ -1,0 +1,70 @@
+diff --git a/src/backend/storage/aio/aio_callback.c b/src/backend/storage/aio/aio_callback.c
+index bfe6d3950e0..428b2ef1a0b 100644
+--- a/src/backend/storage/aio/aio_callback.c
++++ b/src/backend/storage/aio/aio_callback.c
+@@ -170,6 +170,7 @@ pgaio_io_get_handle_data(PgAioHandle *ioh, uint8 *len)
+ void
+ pgaio_io_set_handle_relation(PgAioHandle *ioh, Relation rel)
+ {
++	elog(LOG, "pgaio_io_set_handle_relation : 1 : %d", 1);
+ 	if (rel == NULL)
+ 		ioh->rd_rel.oid = InvalidOid;
+ 	else
+diff --git a/src/backend/storage/buffer/bufmgr.c b/src/backend/storage/buffer/bufmgr.c
+index 91f831788a6..3caa5e0f1fd 100644
+--- a/src/backend/storage/buffer/bufmgr.c
++++ b/src/backend/storage/buffer/bufmgr.c
+@@ -1711,6 +1711,8 @@ StartReadBuffer(ReadBuffersOperation *operation,
+ 	int			nblocks = 1;
+ 	bool		result;
+ 
++	elog(LOG, "StartReadBuffer : 1 : %d", 1);
++
+ 	result = StartReadBuffersImpl(operation, buffer, blocknum, &nblocks, flags,
+ 								  false /* single block, no forwarding */ );
+ 	Assert(nblocks == 1);		/* single block can't be short */
+@@ -8395,6 +8397,8 @@ ResOwnerReleaseBufferConvert(Datum res)
+ 	Buffer		buffer = DatumGetInt32(res);
+ 	BufferDesc *bufHdr = GetBufferDescriptor(buffer - 1);
+ 
++	elog(LOG, "ResOwnerReleaseBufferConvert : 1 : %d", 1);
++
+ 	ereport(WARNING,
+ 			(errcode(ERRCODE_IO_ERROR),
+ 			 errmsg("could not convert block %u of %s",
+@@ -9231,6 +9235,8 @@ LockBufferForConvert(Buffer buffer, uint64 *buf_state)
+ {
+ 	BufferDesc *bufHdr;
+ 
++	elog(LOG, "LockBufferForConvert : 1 : buffer = %d", buffer);
++
+ 	Assert(BufferIsPinned(buffer));
+ 	Assert(!BufferIsLocal(buffer));
+ 
+@@ -9315,6 +9321,8 @@ UnLockBufferAfterConvert(Buffer buffer, uint64 set_flag_bits)
+ 	uint64		buf_state = 0;
+ 	uint64 		unset_flag_bits = 0;
+ 
++	elog(LOG, "UnLockBufferAfterConvert : 1 : buffer = %d", buffer);
++
+ 	Assert(BufferIsPinned(buffer));
+ 	Assert(!BufferIsLocal(buffer));
+ 
+@@ -9350,6 +9358,8 @@ ProcessConvertPage(ReadBuffersOperation *operation, Buffer buffer)
+ 	bool		result = false;
+ 	BufferDesc *bufHdr;
+ 
++	elog(LOG, "ProcessConvertPage : 1 : buffer = %d", buffer);
++
+ 	Assert(operation->rel != NULL);
+ 	Assert(!BufferIsLocal(buffer));
+ 
+@@ -9413,6 +9423,8 @@ ProcessConvertPages(ReadBuffersOperation *operation, Buffer *buffers,
+ 
+ 	PgAioResult *result;
+ 
++	elog(LOG, "ProcessConvertPages : 1 : newly_read_blocks = %d", newly_read_blocks);
++
+ 	report_is_decoded = false;
+ 	report_should_be_rebuild = false;
+ 	error_count = 0;
