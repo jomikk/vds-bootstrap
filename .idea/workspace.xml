@@ -19,17 +19,8 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/pg_conflict.GhVtUA.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/pg_conflict.GhVtUA.meta" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.meta" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.zip" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/public.abK9xQ.zip" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/test_schema.7gWy8A.meta" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/dataSources/de1cbd65-df3a-4563-9ea2-2bcbcaf5f141/storage_v2/_src_/database/postgres.edMnLQ/schema/test_schema.7gWy8A.zip" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16750.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16750.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -624,7 +615,7 @@
       <workItem from="1791116370483" duration="4461000" />
       <workItem from="1791176723695" duration="21422000" />
       <workItem from="1791263038862" duration="17329000" />
-      <workItem from="1791349673734" duration="17395000" />
+      <workItem from="1791349673734" duration="20337000" />
     </task>
     <servers />
   </component>

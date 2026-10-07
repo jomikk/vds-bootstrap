@@ -5200,7 +5200,7 @@ ALTER SYSTEM SET io_method = 'sync';
     echo "Std ... "
     kill-pg
     env-pg ~/issues/18928/std
-    git-pg origin/std-17
+    git-pg origin/std-15
     install-pg-v2
     init-pg
     start-pg
@@ -5257,7 +5257,7 @@ ALTER SYSTEM SET io_method = 'sync';
       ./bin/psql --pset=pager=off \
                  -d demo \
                  -f "${notes}/sql-by-tasks/16750-c-air.sql"
-    )    
+    )
     stop-pg
     
     export tokens=(
@@ -5295,14 +5295,13 @@ ALTER SYSTEM SET io_method = 'sync';
     
     echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
     sleep 5
-
+    
     since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
     coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
   }
   cd ${home}
 }
 ```
-
 
 
 
