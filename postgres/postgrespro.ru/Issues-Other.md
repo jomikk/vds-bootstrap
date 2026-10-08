@@ -5200,17 +5200,19 @@ ALTER SYSTEM SET io_method = 'sync';
     echo "Std ... "
     kill-pg
     env-pg ~/issues/18928/std
-    git-pg origin/std-15
+    git-pg origin/std-18
     install-pg-v2
     init-pg
     start-pg
   }
   {
-    echo "Ent ... "
+    echo "Ent 1 ... "
     env-pg ~/issues/18928/ent
-    git-pg origin/18928-ent-master
+    # git-pg origin/18928-ent-master
+    git-pg origin/18928-ent-19.1
     patch-pg ${notes}/patch/task/18928-v-elog-v1.patch
-    # git-pg origin/18928-ent-19.1
+    
+    
     # git-pg origin/18928-ent-18.7
     install-pg-v2
     init-pg
@@ -5218,7 +5220,11 @@ ALTER SYSTEM SET io_method = 'sync';
   {
     echo "Ent 2 ... "
     env-pg ~/issues/18928/ent2
-    git-pg origin/ent-master
+    git-pg origin/18928-ent-master
+    # git-pg origin/18928-ent-19.1
+    patch-pg ${notes}/patch/task/18928-v-elog-v1.patch
+    
+    # git-pg origin/ent-master
     install-pg-v2
     init-pg
   }
@@ -5226,7 +5232,9 @@ ALTER SYSTEM SET io_method = 'sync';
     begin_time=$(date +'%Y-%m-%d %H:%M:%S')
     token_time=$(date +%s.%6N)
     
+    # Std --------------------------------------------------------------------------------------------------------------
     env-pg ~/issues/18928/std
+    
     cd ${install} && (
       gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
     )
@@ -5241,13 +5249,23 @@ ALTER SYSTEM SET io_method = 'sync';
     
     export std=${install}
     
+    # Ent 1 ------------------------------------------------------------------------------------------------------------
     env-pg ~/issues/18928/ent
+    
     cd ${install} && (
       echo "pwd : $(pwd)"
       ./bin/pg_upgrade -B ./bin -D ./data  -b ${std}/bin -d ${std}/data
     )
     set-conf-v2 "io_method:io_uring"
     start-pg
+    
+    cd ${install} && (
+      # Запуск ПГ под Valgrind
+      export SRC=${repo}
+      export BIN=${install}/bin
+     
+      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+    )
     
     cd ${install} && (
       echo "pwd :: $(pwd)"
@@ -5268,19 +5286,29 @@ ALTER SYSTEM SET io_method = 'sync';
       'UnLockBufferAfterConvert'
       'ProcessConvertPage'
       'ProcessConvertPages'
+      'VALGRINDERROR'
     )
     log-token-pg
+
+    export ent1=${install}
     
-    stop-pg
-    export ent=${install}
-    
+    # Ent 2 ------------------------------------------------------------------------------------------------------------
     env-pg ~/issues/18928/ent2
+    
     cd ${install} && (
       echo "pwd : $(pwd)"
-      ./bin/pg_upgrade -B ./bin -D ./data  -b ${ent}/bin -d ${ent}/data
+      ./bin/pg_upgrade -B ./bin -D ./data  -b ${ent1}/bin -d ${ent1}/data
     )
     set-conf-v2 "io_method:io_uring"
     start-pg
+    
+    cd ${install} && (
+      # Запуск ПГ под Valgrind
+      export SRC=${repo}
+      export BIN=${install}/bin
+     
+      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+    )
     
     cd ${install} && (
       echo "pwd :: $(pwd)"
@@ -5293,6 +5321,19 @@ ALTER SYSTEM SET io_method = 'sync';
     )
     stop-pg
     
+    export tokens=(
+      'pgaio_io_set_handle_relation'
+      'StartReadBuffer'
+      'ResOwnerReleaseBufferConvert'
+      'LockBufferForConvert'
+      'UnLockBufferAfterConvert'
+      'ProcessConvertPage'
+      'ProcessConvertPages'
+      'VALGRINDERROR'
+    )
+    log-token-pg
+    
+    # ------------------------------------------------------------------------------------------------------------------
     echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
     sleep 5
     
