@@ -332,6 +332,27 @@ ssh -t tstfrm5 "cd /pgpro/i.mikhaylovskiy/pg-tests && bash"
 
 [Add 64-bit XIDs into PostgreSQL 15](https://www.postgresql.org/message-id/CACG=ezZe1NQSCnfHOr78AtAZxJZeCvxrts0ygrxYwe=pyyjVWA@mail.gmail.com)
 
+
+## Repo
+
+artifactory.d.postgrespro.ru
+
+Текущее состояние инфраструктуры
+
+На данный момент действуют хранилища и сервисы:
+
+🔹Зеркала пакетных репозиториев на dist.l.postgrespro.ru
+🔹Python-модули, npm,Go, Maven, Terraform и бинарные файлы, которые хранятся на artifactory.d.postgrespro.ru
+🔹Реестр докеров docker-registry.d.postgrespro.ru
+🔹Отдельное хранилище ISO-образов dist-iso.d.postgrespro.ru
+🔹Внутренние сервисы электронной почты и синхронизации времени
+
+🔗 На портале рассказали про планы: разворачивание платформы SolidLab и закрытие старых хранилищ
+
+🔗 Коллеги собирают готовые решения в базе знаний, а в чате Tech_support каждую неделю проводят учения с временным отключением интернета.
+
+
+
 ## Info
 
 Коллеги по ДРП!

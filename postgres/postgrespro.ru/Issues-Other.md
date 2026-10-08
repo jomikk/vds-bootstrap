@@ -5186,7 +5186,7 @@ ALTER SYSTEM SET io_method = 'sync';
 ```bash
 {
   {
-    source ${notes}/bash/func-pg.sh
+    source ${ppg}/bash/func-pg.sh
   }
   {
     killall postgres
@@ -5207,11 +5207,10 @@ ALTER SYSTEM SET io_method = 'sync';
   }
   {
     echo "Ent 1 ... "
-    env-pg ~/issues/18928/ent
+    env-pg ~/issues/18928/ent-1
     # git-pg origin/18928-ent-master
     git-pg origin/18928-ent-19.1
     patch-pg ${notes}/patch/task/18928-v-elog-v1.patch
-    
     
     # git-pg origin/18928-ent-18.7
     install-pg-v2
@@ -5219,10 +5218,10 @@ ALTER SYSTEM SET io_method = 'sync';
   }
   {
     echo "Ent 2 ... "
-    env-pg ~/issues/18928/ent2
+    env-pg ~/issues/18928/ent-2
     git-pg origin/18928-ent-master
     # git-pg origin/18928-ent-19.1
-    patch-pg ${notes}/patch/task/18928-v-elog-v1.patch
+    # patch-pg ${notes}/patch/task/18928-v-elog-v1.patch
     
     # git-pg origin/ent-master
     install-pg-v2
@@ -5235,22 +5234,22 @@ ALTER SYSTEM SET io_method = 'sync';
     # Std --------------------------------------------------------------------------------------------------------------
     env-pg ~/issues/18928/std
     
-    cd ${install} && (
-      gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
-    )
-    psql-f "${notes}/sql-by-tasks/16750-c-std-data-1.sql"
-    export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
+    # cd ${install} && (
+    #   gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
+    # )
+    # psql-f "${notes}/sql-by-tasks/16750-c-std-data-1.sql"
+    # export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
     stop-pg
     
-    echo "fp : ${data}/${fp}"
-    test -f ${data}//${fp} && (
-      dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
-    ) || echo 'the file is NOT corrupted' 
+    # echo "fp : ${data}/${fp}"
+    # test -f ${data}//${fp} && (
+    #   dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
+    # ) || echo 'the file is NOT corrupted' 
     
     export std=${install}
     
     # Ent 1 ------------------------------------------------------------------------------------------------------------
-    env-pg ~/issues/18928/ent
+    env-pg ~/issues/18928/ent-1
     
     cd ${install} && (
       echo "pwd : $(pwd)"
@@ -5267,15 +5266,15 @@ ALTER SYSTEM SET io_method = 'sync';
       ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
     )
     
-    cd ${install} && (
-      echo "pwd :: $(pwd)"
-      ./bin/psql --pset=pager=off \
-                 -d postgres \
-                 -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql"
-      ./bin/psql --pset=pager=off \
-                 -d demo \
-                 -f "${notes}/sql-by-tasks/16750-c-air.sql"
-    )
+    # cd ${install} && (
+    #   echo "pwd :: $(pwd)"
+    #   ./bin/psql --pset=pager=off \
+    #              -d postgres \
+    #              -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql"
+    #   ./bin/psql --pset=pager=off \
+    #              -d demo \
+    #              -f "${notes}/sql-by-tasks/16750-c-air.sql"
+    # )
     stop-pg
     
     export tokens=(
@@ -5293,7 +5292,7 @@ ALTER SYSTEM SET io_method = 'sync';
     export ent1=${install}
     
     # Ent 2 ------------------------------------------------------------------------------------------------------------
-    env-pg ~/issues/18928/ent2
+    env-pg ~/issues/18928/ent-2
     
     cd ${install} && (
       echo "pwd : $(pwd)"
@@ -5310,15 +5309,15 @@ ALTER SYSTEM SET io_method = 'sync';
       ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
     )
     
-    cd ${install} && (
-      echo "pwd :: $(pwd)"
-      ./bin/psql --pset=pager=off \
-                 -d postgres \
-                 -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql"
-      ./bin/psql --pset=pager=off \
-                 -d demo \
-                 -f "${notes}/sql-by-tasks/16750-c-air.sql"
-    )
+    # cd ${install} && (
+    #   echo "pwd ::: $(pwd)"
+    #   ./bin/psql --pset=pager=off \
+    #              -d postgres \
+    #              -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql"
+    #   ./bin/psql --pset=pager=off \
+    #              -d demo \
+    #              -f "${notes}/sql-by-tasks/16750-c-air.sql"
+    # )
     stop-pg
     
     export tokens=(
@@ -5338,6 +5337,7 @@ ALTER SYSTEM SET io_method = 'sync';
     sleep 5
     
     since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
     coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
   }
   cd ${home}
@@ -5360,6 +5360,137 @@ ALTER SYSTEM SET io_method = 'sync';
 
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-20973
+
+
+```bash
+{
+  {
+    source ${ppg}/bash/header-func-pg.sh
+  }
+# for repeat in $(seq 5);do
+  {
+    killall postgres
+  }
+  {
+    echo "Ent ... "
+    kill-pg
+    env-pg ~/issues/20973/ent
+    git-pg 187eb749895ebdb5fba50502746bc53a53a7e11b
+    
+    cd ${repo}/contrib && rm -rf online_analyze
+    mkdir -p ${repo}/contrib/online_analyze
+    cd ${repo}/contrib/online_analyze && (
+      echo "repo online_analyze : $(pwd)"
+      hub1='git@git.postgrespro.ru:external-pkgs/online_analyze.git'
+      hub2='https://git.postgrespro.ru/external-pkgs/online_analyze.git'
+      (ls -A . 1>/dev/null 2>&1) && (
+        test -z "$(ls -A . )" && (
+          git clone ${hub1} . || git clone ${hub2} .
+        )
+      )
+      git checkout -f a827d90017b55a32521be401da1dbb27d66fc59c
+    )
+    install-pg-v2
+  }
+  {
+    mkdir -p ${repo}/../pgreplay
+    cd ${repo}/../pgreplay && (
+      echo "repo pgreplay : $(pwd)"
+      hub1='git@github.com:laurenz/pgreplay.git'
+      hub2='https://github.com/laurenz/pgreplay.git'
+      (ls -A . 1>/dev/null 2>&1) && (
+        test -z "$(ls -A . )" && (
+          git clone ${hub1} . || git clone ${hub2} .
+        )
+      )
+      git clean -dfxq
+      git reset --hard
+      echo "configure ..."
+      ./configure --prefix=$(pwd) --quiet
+      echo "make ..."
+      make -sj$(nproc)
+      make -sj$(nproc) install
+    )
+  }
+  {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    # ------------------------------------------------------
+    i=0
+    while true; do
+      token_time=$(date +%s.%6N)
+      stop-pg
+      rm -rf ${data} || true
+      init-pg
+       set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
+       set-conf "log_min_messages:debug5"
+       set-conf "log_min_error_statement:debug5"
+       set-conf "log_statement:'all'"
+       set-conf "log_connections:on"
+       set-conf "log_disconnections:on"
+       set-conf "log_lock_waits:on"
+       set-conf "log_lock_failures:on"
+       set-conf "shared_preload_libraries:'online_analyze'"
+       set-conf "lock_timeout:'5s'"
+       
+      start-pg
+      # break 
+      
+      # v1
+      # LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/bin/pgreplay -f -o ${repo}/../upload/output_${i}.replay ${repo}/../logfile
+      # grep -a -E '^(/\*\+|SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|--|/\*)' ${repo}/../upload/output_${i}.replay > ${repo}/../upload/ddl_${i}.sql
+      # [[ ${i} -gt 5 ]] && break;
+ 
+      # v2
+      psql-c "select version();"
+      psql-c "LOAD 'online_analyze';"
+      # Запуск сервера должен быть под тем пользователем/ролью под которой писался лог для реплая
+      # либо заменить пользователя в повторяемых логах на пользователя созданного по умолчанию при создании сервера
+      LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/bin/pgreplay \
+        -h localhost \
+        -p 5432 \
+        -D postgres \
+        -U jomikk \
+        ${ppg}/upload/20973/logfile;
+      
+      # v3
+      # psql-c "select version();"
+      # psql-f "${notes}/sql-by-tasks/20933-assert-init.sql" # 1>/dev/null 2>&1
+      # for j in $(seq 10);do
+      #   psql-f "${notes}/sql-by-tasks/20933-assert-v3.sql" 1>/dev/null 2>&1 &
+      # done
+      # wait
+      
+      # cp ${data}/postgresql.log ${repo}/../upload/postgresql_${token_time}.log
+      
+      echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+      sleep 5
+      
+      i=$((i + 1))
+      since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+      if coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1; then
+        {
+          echo ">"
+#          echo "> ${repeat}"
+          git -C ${repo} --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
+          coredumpctl --no-pager --since="${since_time}" --until="now"
+          echo "step : ${i}, time (begin,since,end) : ${begin_time} - ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
+          echo "------------------------------------------------------------"
+          echo
+        } | tee -a ~/20933.log
+        break
+      fi
+      echo ">"
+      echo "step : ${i}, time : ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
+      echo "------------------------------------------------------------"
+      echo
+    done
+  }
+  cd ${home}
+# done
+}
+# coredumpctl --no-pager --since="20 minutes ago" --until="now"
+```
 
 
 

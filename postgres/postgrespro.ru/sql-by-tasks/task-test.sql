@@ -4006,6 +4006,7 @@ select * from airplanes;
 
 
 
+select * from pg_available_extensions;
 
 
 
