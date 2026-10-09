@@ -22,7 +22,6 @@
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/header-func-pg.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/header-func-pg.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/upload/20973/logfile" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/upload/20973/logfile2" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -619,7 +618,7 @@
       <workItem from="1791263038862" duration="17329000" />
       <workItem from="1791349673734" duration="21359000" />
       <workItem from="1791440727590" duration="17191000" />
-      <workItem from="1791522671603" duration="23305000" />
+      <workItem from="1791522671603" duration="29445000" />
     </task>
     <servers />
   </component>

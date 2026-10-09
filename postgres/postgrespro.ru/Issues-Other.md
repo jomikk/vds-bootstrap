@@ -5371,6 +5371,7 @@ qazxc12345678
   {
     source ${ppg}/bash/header-func-pg.sh
   }
+for repeat in $(seq 100);do
   {
     killall postgres
   }
@@ -5464,21 +5465,24 @@ qazxc12345678
       if coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1; then
         {
           echo ">"
+          echo "> ${repeat}"
           git -C ${repo} --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
           coredumpctl --no-pager --since="${since_time}" --until="now"
           echo "step : ${i}, time (begin,since,end) : ${begin_time} - ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
           echo "------------------------------------------------------------"
           echo
-        } | tee -a ~/20973.log
+        } | tee -a ~/20973-loop100.log
         break
       fi
       echo ">"
       echo "step : ${i}, time : ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
       echo "------------------------------------------------------------"
       echo
+      [[ ${i} -gt 100 ]] && break;
     done
   }
   cd ${home}
+done
 }
 # coredumpctl --no-pager --since="20 minutes ago" --until="now"
 ```

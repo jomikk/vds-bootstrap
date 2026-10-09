@@ -70,7 +70,7 @@
          --enable-debug \
          --enable-cassert \
          --enable-tap-tests \
-         --enable-pgpro-tune \
+         --enable-coverage \
          --prefix="${install}" --with-pgport="${port}" \
          --quiet
       echo "install ..."
@@ -119,26 +119,15 @@
       echo "build : $(pwd), port : ${port}"
       echo "configure ..."
       CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
-      CPPFLAGS="-D_GNU_SOURCE -DTRACE_BGFREEZER=1" \
+      CPPFLAGS="-DTRACE_BGFREEZER=1" \
       $(realpath --relative-to=$(pwd) ${repo})/configure \
         --enable-debug \
         --enable-cassert \
         --enable-depend \
         --enable-tap-tests \
         --enable-nls \
-        --with-perl \
-        --with-icu \
-        --with-libxml \
-        --with-libxslt \
-        --with-gssapi \
-        --with-openssl \
-        --with-zstd \
-        --with-lz4 \
-        --with-ldap \
-        --with-python \
         --enable-crash-info \
         --enable-pgpro-tune \
-        --enable-injection-points \
         --enable-coverage \
         --enable-dtrace \
         --prefix="${install}" --with-pgport="${port}" \
