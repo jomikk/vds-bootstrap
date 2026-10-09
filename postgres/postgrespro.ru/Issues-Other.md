@@ -5362,13 +5362,15 @@ ALTER SYSTEM SET io_method = 'sync';
 
 ## https://jira.postgrespro.ru/browse/PGPRO-20973
 
+sudo useradd -m test
+sudo passwd test 
+qazxc12345678
 
 ```bash
 {
   {
     source ${ppg}/bash/header-func-pg.sh
   }
-# for repeat in $(seq 5);do
   {
     killall postgres
   }
@@ -5391,7 +5393,7 @@ ALTER SYSTEM SET io_method = 'sync';
       )
       git checkout -f a827d90017b55a32521be401da1dbb27d66fc59c
     )
-    install-pg-v2
+    install-pg-v3
   }
   {
     mkdir -p ${repo}/../pgreplay
@@ -5422,36 +5424,27 @@ ALTER SYSTEM SET io_method = 'sync';
       stop-pg
       rm -rf ${data} || true
       init-pg
-       set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
-       set-conf "log_min_messages:debug5"
-       set-conf "log_min_error_statement:debug5"
-       set-conf "log_statement:'all'"
-       set-conf "log_connections:on"
-       set-conf "log_disconnections:on"
-       set-conf "log_lock_waits:on"
-       set-conf "log_lock_failures:on"
-       set-conf "shared_preload_libraries:'online_analyze'"
-       set-conf "lock_timeout:'5s'"
-       
+        set-conf "log_line_prefix:'%m [%p] XID:[(%x)] VTXID:%v '"
+        set-conf "log_min_messages:debug5"
+        set-conf "log_min_error_statement:debug5"
+        set-conf "log_statement:'all'"
+        set-conf "log_connections:on"
+        set-conf "log_disconnections:on"
+        set-conf "log_lock_waits:on"
+        set-conf "log_lock_failures:on"
+        set-conf "shared_preload_libraries:'online_analyze'"
+        set-conf "lock_timeout:'5s'"
       start-pg
-      # break 
       
       # v1
-      # LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/bin/pgreplay -f -o ${repo}/../upload/output_${i}.replay ${repo}/../logfile
-      # grep -a -E '^(/\*\+|SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|--|/\*)' ${repo}/../upload/output_${i}.replay > ${repo}/../upload/ddl_${i}.sql
-      # [[ ${i} -gt 5 ]] && break;
- 
-      # v2
-      psql-c "select version();"
-      psql-c "LOAD 'online_analyze';"
+      # psql-c "select version();"
       # Запуск сервера должен быть под тем пользователем/ролью под которой писался лог для реплая
       # либо заменить пользователя в повторяемых логах на пользователя созданного по умолчанию при создании сервера
-      LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/bin/pgreplay \
+      LD_LIBRARY_PATH=${install}/lib ${repo}/../pgreplay/bin/pgreplay \
         -h localhost \
         -p 5432 \
-        -D postgres \
         -U jomikk \
-        ${ppg}/upload/20973/logfile;
+        ${ppg}/upload/20973/logfile2;
       
       # v3
       # psql-c "select version();"
@@ -5471,13 +5464,12 @@ ALTER SYSTEM SET io_method = 'sync';
       if coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1; then
         {
           echo ">"
-#          echo "> ${repeat}"
           git -C ${repo} --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
           coredumpctl --no-pager --since="${since_time}" --until="now"
           echo "step : ${i}, time (begin,since,end) : ${begin_time} - ${since_time} - $(date +'%Y-%m-%d %H:%M:%S')"
           echo "------------------------------------------------------------"
           echo
-        } | tee -a ~/20933.log
+        } | tee -a ~/20973.log
         break
       fi
       echo ">"
@@ -5487,13 +5479,58 @@ ALTER SYSTEM SET io_method = 'sync';
     done
   }
   cd ${home}
-# done
 }
 # coredumpctl --no-pager --since="20 minutes ago" --until="now"
 ```
 
+```bash
+LD_LIBRARY_PATH=/home/test/pg18/lib  ~/pgreplay/pgreplay -f -o logfile.replay logfile
+grep -a -E '^(/\*\+|SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|--|/\*)' logfile.replay > logfile.sql
+
+~/issues/20973/pgreplay/bin/pgreplay -f -o ${ppg}/upload/20973/logfile.replay ${ppg}/upload/20973/logfile
 
 
+
+
+LD_LIBRARY_PATH=${install}/lib ${repo}/../pgreplay/bin/pgreplay -f -o ${ppg}/upload/20973/logfile.replay2 ${ppg}/upload/20973/logfile
+      # v1
+      # LD_LIBRARY_PATH=${install}/lib  ${repo}/../pgreplay/bin/pgreplay -f -o ${repo}/../upload/output_${i}.replay ${repo}/../logfile
+      # grep -a -E '^(/\*\+|SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER|DROP|WITH|--|/\*)' ${repo}/../upload/output_${i}.replay > ${repo}/../upload/ddl_${i}.sql
+      # [[ ${i} -gt 5 ]] && break;
+      
+      #
+ 
+
+
+ssh -p 22069 test@tstfrm5.l.postgrespro.ru
+# Пароль TestPass1
+
+# После входа:
+export PATH=/home/test/pg18/bin:$PATH
+export PAGER=cat
+cd meow
+./repro.sh
+```
+
+
+
+
+Интересно выходит.
+
+на наших тестах видим
+
+Parse statistics
+================
+
+Log lines read: 83
+Total SQL statements processed: 16
+Simple SQL statements processed: 16
+
+а на ВМ твоей видим
+Parse statistics ================
+Log lines read: 83
+Total SQL statements processed: 27
+Simple SQL statements processed: 27
 
 
 

@@ -70,6 +70,7 @@
          --enable-debug \
          --enable-cassert \
          --enable-tap-tests \
+         --enable-pgpro-tune \
          --prefix="${install}" --with-pgport="${port}" \
          --quiet
       echo "install ..."
@@ -112,6 +113,41 @@
     )
     cd ${home}
   }
+  install-pg-v3(){
+    local port=${1:-5432}
+    cd ${build} && (
+      echo "build : $(pwd), port : ${port}"
+      echo "configure ..."
+      CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+      CPPFLAGS="-D_GNU_SOURCE -DTRACE_BGFREEZER=1" \
+      $(realpath --relative-to=$(pwd) ${repo})/configure \
+        --enable-debug \
+        --enable-cassert \
+        --enable-depend \
+        --enable-tap-tests \
+        --enable-nls \
+        --with-perl \
+        --with-icu \
+        --with-libxml \
+        --with-libxslt \
+        --with-gssapi \
+        --with-openssl \
+        --with-zstd \
+        --with-lz4 \
+        --with-ldap \
+        --with-python \
+        --enable-crash-info \
+        --enable-pgpro-tune \
+        --enable-injection-points \
+        --enable-coverage \
+        --enable-dtrace \
+        --prefix="${install}" --with-pgport="${port}" \
+        --quiet
+      echo "install ..."
+      make -sj$(nproc) install-world-bin
+    )
+    cd ${home}
+  }
   init-pg() {
     cd ${install} && ./bin/initdb -D ${data} -k 2> initdb.log
     cd ${home}
@@ -144,7 +180,7 @@
     cd ${home}
   }
 
-  # for func in kill-pg env-pg git-pg patch-pg install-pg install-pg-v2 start-pg stop-pg set-conf psql-c psql-f;
+  # for func in kill-pg env-pg git-pg patch-pg install-pg install-pg-v2 install-pg-v3 start-pg stop-pg set-conf psql-c psql-f;
   # do
   #   export -f "${func}"
   # done
