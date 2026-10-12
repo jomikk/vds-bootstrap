@@ -5210,7 +5210,7 @@ ALTER SYSTEM SET io_method = 'sync';
     env-pg ~/issues/18928/ent-1
     # git-pg origin/18928-ent-master
     git-pg origin/18928-ent-19.1
-    patch-pg ${notes}/patch/task/18928-v-elog-v1.patch
+    patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
     
     # git-pg origin/18928-ent-18.7
     install-pg-v2
@@ -5221,7 +5221,7 @@ ALTER SYSTEM SET io_method = 'sync';
     env-pg ~/issues/18928/ent-2
     git-pg origin/18928-ent-master
     # git-pg origin/18928-ent-19.1
-    # patch-pg ${notes}/patch/task/18928-v-elog-v1.patch
+    # patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
     
     # git-pg origin/ent-master
     install-pg-v2
@@ -5234,17 +5234,17 @@ ALTER SYSTEM SET io_method = 'sync';
     # Std --------------------------------------------------------------------------------------------------------------
     env-pg ~/issues/18928/std
     
-    # cd ${install} && (
-    #   gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
-    # )
-    # psql-f "${notes}/sql-by-tasks/16750-c-std-data-1.sql"
-    # export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
+    cd ${install} && (
+      gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
+    )
+    psql-f "${ppg}/sql-by-tasks/16750-c-std-data-1.sql"
+    export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
     stop-pg
     
-    # echo "fp : ${data}/${fp}"
-    # test -f ${data}//${fp} && (
-    #   dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
-    # ) || echo 'the file is NOT corrupted' 
+    echo "fp : ${data}/${fp}"
+    test -f ${data}//${fp} && (
+      dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
+    ) || echo 'the file is NOT corrupted' 
     
     export std=${install}
     
@@ -5266,15 +5266,15 @@ ALTER SYSTEM SET io_method = 'sync';
       ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
     )
     
-    # cd ${install} && (
-    #   echo "pwd :: $(pwd)"
-    #   ./bin/psql --pset=pager=off \
-    #              -d postgres \
-    #              -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql"
-    #   ./bin/psql --pset=pager=off \
-    #              -d demo \
-    #              -f "${notes}/sql-by-tasks/16750-c-air.sql"
-    # )
+    cd ${install} && (
+      echo "pwd :: $(pwd)"
+      ./bin/psql --pset=pager=off \
+                 -d postgres \
+                 -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
+      ./bin/psql --pset=pager=off \
+                 -d demo \
+                 -f "${ppg}/sql-by-tasks/16750-c-air.sql"
+    )
     stop-pg
     
     export tokens=(
@@ -5309,15 +5309,15 @@ ALTER SYSTEM SET io_method = 'sync';
       ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
     )
     
-    # cd ${install} && (
-    #   echo "pwd ::: $(pwd)"
-    #   ./bin/psql --pset=pager=off \
-    #              -d postgres \
-    #              -f "${notes}/sql-by-tasks/16750-c-ent-data-1.sql"
-    #   ./bin/psql --pset=pager=off \
-    #              -d demo \
-    #              -f "${notes}/sql-by-tasks/16750-c-air.sql"
-    # )
+    cd ${install} && (
+      echo "pwd ::: $(pwd)"
+      ./bin/psql --pset=pager=off \
+                 -d postgres \
+                 -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
+      ./bin/psql --pset=pager=off \
+                 -d demo \
+                 -f "${ppg}/sql-by-tasks/16750-c-air.sql"
+    )
     stop-pg
     
     export tokens=(
