@@ -5200,7 +5200,7 @@ ALTER SYSTEM SET io_method = 'sync';
     echo "Std ... "
     kill-pg
     env-pg ~/issues/18928/std
-    git-pg origin/std-18
+    git-pg origin/std-14
     install-pg-v2
     init-pg
     start-pg
@@ -5208,8 +5208,9 @@ ALTER SYSTEM SET io_method = 'sync';
   {
     echo "Ent 1 ... "
     env-pg ~/issues/18928/ent-1
+    git-pg origin/18928-ent-18.7
     # git-pg origin/18928-ent-master
-    git-pg origin/18928-ent-19.1
+    # git-pg origin/18928-ent-19.1
     patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
     
     # git-pg origin/18928-ent-18.7
@@ -5221,7 +5222,7 @@ ALTER SYSTEM SET io_method = 'sync';
     env-pg ~/issues/18928/ent-2
     git-pg origin/18928-ent-master
     # git-pg origin/18928-ent-19.1
-    # patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
+    patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
     
     # git-pg origin/ent-master
     install-pg-v2
@@ -5258,23 +5259,23 @@ ALTER SYSTEM SET io_method = 'sync';
     set-conf-v2 "io_method:io_uring"
     start-pg
     
-    cd ${install} && (
-      # Запуск ПГ под Valgrind
-      export SRC=${repo}
-      export BIN=${install}/bin
-     
-      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-    )
-    
-    cd ${install} && (
-      echo "pwd :: $(pwd)"
-      ./bin/psql --pset=pager=off \
-                 -d postgres \
-                 -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
-      ./bin/psql --pset=pager=off \
-                 -d demo \
-                 -f "${ppg}/sql-by-tasks/16750-c-air.sql"
-    )
+    # cd ${install} && (
+    #   # Запуск ПГ под Valgrind
+    #   export SRC=${repo}
+    #   export BIN=${install}/bin
+    #  
+    #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+    # )
+    # 
+    # cd ${install} && (
+    #   echo "pwd :: $(pwd)"
+    #   ./bin/psql --pset=pager=off \
+    #              -d postgres \
+    #              -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
+    #   ./bin/psql --pset=pager=off \
+    #              -d demo \
+    #              -f "${ppg}/sql-by-tasks/16750-c-air.sql"
+    # )
     stop-pg
     
     export tokens=(
@@ -5393,6 +5394,13 @@ for repeat in $(seq 100);do
         )
       )
       git checkout -f a827d90017b55a32521be401da1dbb27d66fc59c
+    )
+    export patch=${ppg}/patch/task/20973-fix-v1.diff
+    export contrib=${repo}/contrib/online_analyze
+    test -f "${patch}" && (
+      git -C ${contrib} apply --check --allow-empty "${patch}" && (
+        git -C ${contrib} apply --allow-empty "${patch}" && echo "git -C \${contrib} apply ${patch}"
+      ) || exit 0
     )
     install-pg-v3
   }
