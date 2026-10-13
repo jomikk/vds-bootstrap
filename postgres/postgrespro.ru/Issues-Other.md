@@ -5236,7 +5236,7 @@ ALTER SYSTEM SET io_method = 'sync';
     env-pg ~/issues/18928/std
     
     cd ${install} && (
-      gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
+      gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres 
     )
     psql-f "${ppg}/sql-by-tasks/16750-c-std-data-1.sql"
     export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
@@ -5360,11 +5360,80 @@ ALTER SYSTEM SET io_method = 'sync';
 Вопросы поддержки платформ e2k, у разработки сомнения в правильности подхода выделения и сроков существовании контейнера на сутки с 
 возможностью дальнейшего продления на 7 дней и далее через инфру. Позиция пока такая - попробуем, но это правильно для CI, но не для разработки.
 
+79526941d0a5cd43a73f6c06e1fe65f4dd4d4a02  (HEAD, origin/18928-ent-19.1)
+--> commit date: 2026-09-30 13:31:37 +0300, author date: 2026-09-21 11:23:09 +0300
+--> Maxim Orlov: [PGPRO-18928] Cosmetic improves for convert page stuff.
 
 
 
 
+Program terminated with signal SIGABRT, Aborted.
+#0  __GI_abort () at abort.c:95
+95        ABORT_INSTRUCTION;
+[Current thread is 1 (Thread 0x7fca635abb00 (LWP 312238))]
+(gdb) bt
+#0  __GI_abort () at abort.c:95
+#1  0x000000000133db3b in ExceptionalCondition (conditionName=0x16f6440 "pg_atomic_read_u64(&buf_hdr->state) & BM_VALID",
+fileName=0x16f5d00 "/home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c", lineNumber=1782)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/utils/error/assert.c:65
+#2  0x0000000000ec1fdd in CheckReadBuffersOperation (operation=0x15be0d20, is_complete=true) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:1782
+#3  0x0000000000ec2b6a in WaitReadBuffers (operation=0x15be0d20) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:2033
+#4  0x0000000000eb970a in read_stream_next_buffer (stream=0x15bddee8, per_buffer_data=0x0) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/aio/read_stream.c:1191
+#5  0x00000000004bec2d in heap_fetch_next_buffer (scan=0x15bc4e30, dir=ForwardScanDirection) at /home/jomikk/issues/18928/ent-1/build/../src/backend/access/heap/heapam.c:818
+#6  0x00000000004bf8e7 in heapgettup_pagemode (scan=0x15bc4e30, dir=ForwardScanDirection, nkeys=0, key=0x0, HeapKeyTest_cb=0x4bd4fd <HeapKeyTest>)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/access/heap/heapam.c:1189
+#7  0x00000000004c0e3f in heap_getnextslot_ext (sscan=0x15bc4e30, direction=ForwardScanDirection, slot=0x15b948a0, cb=0x4bd4fd <HeapKeyTest>)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/access/heap/heapam.c:1596
+#8  0x00000000004c0daf in heap_getnextslot (sscan=0x15bc4e30, direction=ForwardScanDirection, slot=0x15b948a0)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/access/heap/heapam.c:1584
+#9  0x0000000000a80cce in table_scan_getnextslot (sscan=0x15bc4e30, direction=ForwardScanDirection, slot=0x15b948a0)
+at /home/jomikk/issues/18928/ent-1/build/../src/include/access/tableam.h:1151
 
+
+#1  0x000000000133db3b in ExceptionalCondition (conditionName=0x16f6440 "pg_atomic_read_u64(&buf_hdr->state) & BM_VALID",
+fileName=0x16f5d00 "/home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c", lineNumber=1782)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/utils/error/assert.c:65
+65              abort();
+(gdb) print conditionName
+$1 = 0x16f6440 "pg_atomic_read_u64(&buf_hdr->state) & BM_VALID"
+
+#2  0x0000000000ec1fdd in CheckReadBuffersOperation (operation=0x15be0d20, is_complete=true) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:1782
+1782                            Assert(pg_atomic_read_u64(&buf_hdr->state) & BM_VALID);
+(gdb) print buf_hdr->state
+$5 = {value = 2395996162}
+(gdb)
+
+-----------------------
+Program terminated with signal SIGABRT, Aborted.
+#0  __GI_abort () at abort.c:95
+95        ABORT_INSTRUCTION;
+(gdb) bt
+#0  __GI_abort () at abort.c:95
+#1  0x000000000133db3b in ExceptionalCondition (conditionName=0x16f6e99 "!(buf_state & BM_DIRTY)",
+fileName=0x16f5d00 "/home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c", lineNumber=8864)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/utils/error/assert.c:65
+#2  0x0000000000ed5e57 in buffer_stage_common (ioh=0x7fca3b5daf00, is_write=false, is_temp=false) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:8864
+#3  0x0000000000ed9d04 in shared_buffer_readv_stage (ioh=0x7fca3b5daf00, cb_data=8 '\b') at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:9934
+#4  0x0000000000eae2f1 in pgaio_io_call_stage (ioh=0x7fca3b5daf00) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/aio/aio_callback.c:239
+#5  0x0000000000eaa808 in pgaio_io_stage (ioh=0x7fca3b5daf00, op=PGAIO_OP_READV) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/aio/aio.c:447
+#6  0x0000000000eb0b5c in pgaio_io_start_readv (ioh=0x7fca3b5daf00, fd=337, iovcnt=1, offset=3563520) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/aio/aio_io.c:87
+#7  0x0000000000f07461 in FileStartReadV (ioh=0x7fca3b5daf00, file=4, iovcnt=1, offset=3563520, wait_event_info=167772184)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/file/fd.c:3463
+#8  0x0000000000f83fc1 in mdstartreadv (ioh=0x7fca3b5daf00, reln=0x15b3fa70, forknum=MAIN_FORKNUM, blocknum=435, buffers=0x7ffee4203be0, nblocks=1)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/smgr/md.c:1612
+#9  0x0000000000f8c02e in smgrstartreadv (ioh=0x7fca3b5daf00, reln=0x15b3fa70, forknum=MAIN_FORKNUM, blocknum=435, buffers=0x7ffee4203be0, nblocks=1)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/smgr/smgr.c:1022
+#10 0x0000000000ec342b in AsyncReadBuffers (operation=0x15ba78e0, nblocks_progress=0x7ffee42040f8)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:2283
+#11 0x0000000000ec174a in StartReadBuffersImpl (operation=0x15ba78e0, buffers=0x15ba4c78, blockNum=435, nblocks=0x7ffee42040f8, flags=8, allow_forwarding=false)
+at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:1613
+
+(gdb) frame 2
+#2  0x0000000000ed5e57 in buffer_stage_common (ioh=0x7fca3b5daf00, is_write=false, is_temp=false) at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:8864
+8864                            Assert(!(buf_state & BM_DIRTY));
+(gdb) print buf_hdr->state
+$1 = {value = 2395734017}
+(gdb)
 
 ## https://jira.postgrespro.ru/browse/PGPRO-20973
 
