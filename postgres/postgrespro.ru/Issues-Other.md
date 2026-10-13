@@ -5208,9 +5208,9 @@ ALTER SYSTEM SET io_method = 'sync';
   {
     echo "Ent 1 ... "
     env-pg ~/issues/18928/ent-1
-    git-pg origin/18928-ent-18.7
+    # git-pg origin/18928-ent-18.7
     # git-pg origin/18928-ent-master
-    # git-pg origin/18928-ent-19.1
+    git-pg origin/18928-ent-19.1
     patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
     
     # git-pg origin/18928-ent-18.7
@@ -5220,8 +5220,8 @@ ALTER SYSTEM SET io_method = 'sync';
   {
     echo "Ent 2 ... "
     env-pg ~/issues/18928/ent-2
-    git-pg origin/18928-ent-master
-    # git-pg origin/18928-ent-19.1
+    # git-pg origin/18928-ent-master
+    git-pg origin/18928-ent-19.1
     patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
     
     # git-pg origin/ent-master
@@ -5266,16 +5266,21 @@ ALTER SYSTEM SET io_method = 'sync';
     #  
     #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
     # )
-    # 
-    # cd ${install} && (
-    #   echo "pwd :: $(pwd)"
-    #   ./bin/psql --pset=pager=off \
-    #              -d postgres \
-    #              -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
-    #   ./bin/psql --pset=pager=off \
-    #              -d demo \
-    #              -f "${ppg}/sql-by-tasks/16750-c-air.sql"
-    # )
+    
+    cd ${install}
+     
+    for thread in $(seq 20);do
+      (
+        echo "pwd :: $(pwd)"
+        ./bin/psql --pset=pager=off \
+                   -d postgres \
+                   -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
+        ./bin/psql --pset=pager=off \
+                 -d demo \
+                 -f "${ppg}/sql-by-tasks/16750-c-air.sql"
+      ) &
+    done 
+    wait 
     stop-pg
     
     export tokens=(
@@ -5548,11 +5553,105 @@ Simple SQL statements processed: 27
 
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-21178
+
+
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    echo "Ent ... "
+    kill-pg
+    env-pg ~/issues/21178/ent
+    git-pg origin/21178-ent-master
+    install-pg
+    init-pg
+    start-pg
+  }
+  {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    token_time=$(date +%s.%6N)
+    cd ${build} && (
+      echo "- 1 -"
+      # make -sj$(nproc) -C src/test/regress installcheck
+      make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      
+      # echo "- 2 -"
+      # make -s -C src/test installcheck
+      
+      # make -sj$(nproc) -C src/test/cfs installcheck
+      make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    )
+    
+    cd ${install} && (
+      # Запуск ПГ под Valgrind
+      export SRC=${repo}
+      export BIN=${install}/bin
+     
+      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+      ./bin/psql --pset=pager=off \
+                  -d "postgres" \
+                  -c "select pg_backend_pid(), version();"
+    )
+     
+    cd ${build} && (
+      echo "- 3 -"
+      # make -sj$(nproc) -C src/test/regress installcheck
+      # make -sj$(nproc) -C src/test installcheck
+      make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    )
+    
+    echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+    sleep 5
+
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+  }
+  cd ${home}
+}
+```
 
 
 
 
 
+```text
+Карл Бушби, бывший десантник британской армии, 
+поставил себе цель добраться из Южной Америки до родного города Халл (Hull) в Англии, 
+не используя никакой транспорт — только пешком и вплавь.
+
+Старт: 1 ноября 1998 года, город Пунта-Аренас, Чили.
+
+Правила: не пользоваться транспортом и не срезать путь. 
+Если приходилось прерывать маршрут, он возвращался точно в ту же точку, где остановился.
+
+Масштаб: за 28 лет он прошёл более 48 000 км через 29 стран .
+
+Ключевые этапы пути:
+
+Южная и Северная Америка: прошёл через опасный Дарьенский пробел (джунгли на границе Колумбии и Панамы).
+
+Берингов пролив: в 2006 году пересёк его по льду из Аляски в Россию.
+
+Азия и Европа: прошёл через Сибирь, переплыл Каспийское море (31 день).
+
+Ла-Манш: последним серьёзным препятствием стал пролив между Францией и Англией. 
+Ему отказали в проходе через туннель под Ла-Маншем, поэтому он переплыл его — провёл в воде около 20 часов за три дня.
+
+5 октября 2026 года Бушби ступил на британскую землю в районе Дувра. 
+Сейчас ему 57 лет, и до родного дома в Халле оставалось около 250 миль (400 км) пешком.
+```
 
 
 
