@@ -4012,7 +4012,7 @@ select * from pg_available_extensions;
 
 
 
-
+select g.id, pg_backend_pid(), md5(random()::text) from generate_series(1, 20000) as g(id);
 
 
 

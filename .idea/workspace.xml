@@ -19,8 +19,12 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18928-ent-data.sql" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18928-std-data.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/sqldialects.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/sqldialects.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -94,7 +98,7 @@
     "cidr.known.project.marker": "true",
     "database.data.extractors.current.export.id": "Comma-separated (CSV)_id",
     "git-widget-placeholder": "main",
-    "last_opened_file_path": "/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/bash",
+    "last_opened_file_path": "/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/sql-by-tasks",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -119,10 +123,10 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/upload/20973/fasttruncate" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/upload/20973" />
-      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/git" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
@@ -619,7 +623,8 @@
       <workItem from="1791440727590" duration="17191000" />
       <workItem from="1791522671603" duration="31965000" />
       <workItem from="1791781560444" duration="15261000" />
-      <workItem from="1791868429057" duration="23657000" />
+      <workItem from="1791868429057" duration="24272000" />
+      <workItem from="1791953920764" duration="18884000" />
     </task>
     <servers />
   </component>

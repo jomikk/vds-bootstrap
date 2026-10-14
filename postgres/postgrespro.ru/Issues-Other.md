@@ -5350,7 +5350,7 @@ ALTER SYSTEM SET io_method = 'sync';
 }
 ```
 
-
+coredumpctl --no-pager --since="25 minutes ago"
 
 ## https://confluence.postgrespro.ru/spaces/hardwaretest/pages/394637091
 
