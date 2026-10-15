@@ -5677,7 +5677,7 @@ Simple SQL statements processed: 27
     cd ${build} && (
       echo "- 3 -"
       # make -sj$(nproc) -C src/test/regress installcheck
-      # make -sj$(nproc) -C src/test installcheck
+      make -sj$(nproc) -C src/test installcheck
       make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
     
