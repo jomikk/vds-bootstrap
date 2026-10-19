@@ -5643,7 +5643,7 @@ Simple SQL statements processed: 27
     echo "Ent ... "
     kill-pg
     env-pg ~/issues/21178/ent
-    git-pg origin/21178-ent-master
+    git-pg origin/21178-ent-16
     install-pg
     init-pg
     start-pg
