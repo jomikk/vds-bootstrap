@@ -165,7 +165,10 @@ Git автоматически создаёт эту конфигурацию re
 
 
 
+```bash
+git rev-list --all --parents | grep "8d66a95f0211f5ea33b68c799d8a6a251dd16036"
 
+```
 
 
 

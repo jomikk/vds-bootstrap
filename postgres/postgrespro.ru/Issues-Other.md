@@ -5725,6 +5725,95 @@ Simple SQL statements processed: 27
 
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-20065
 
 
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    echo "Ent ... "
+    kill-pg
+    env-pg ~/issues/20065/ent
+    # git-pg origin/20065-ent-master
+    git-pg 0d389727119a4550f1eb43a8137929769af0c6c6
+    install-pg-v2
+    init-pg
+    start-pg
+  }
+  {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    token_time=$(date +%s.%6N)
+    cd ${build} && (
+      echo "- 1 -"
+      make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+      # make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      
+      # echo "- 2 -"
+      # make -s -C src/test installcheck
+      
+      # make -sj$(nproc) -C src/test/cfs installcheck
+      # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    )
+    
+    cd ${install} && (
+      # Запуск ПГ под Valgrind
+      export SRC=${repo}
+      export BIN=${install}/bin
+     
+      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+      ./bin/psql --pset=pager=off \
+                  -d "postgres" \
+                  -c "select pg_backend_pid(), version();"
+    )
+     
+    cd ${build} && (
+      echo "- 3 -"
+      make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+      # make -sj$(nproc) -C src/test/regress installcheck
+      # make -sj$(nproc) -C src/test installcheck
+      # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    )
+    
+    echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+    sleep 5
+
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+  }
+  cd ${home}
+}
+```
+
+```bash
+git diff 0d389727119a4550f1eb43a8137929769af0c6c6 3cb88ea85993a3987d21ebd3753222a5d8fb2c87 -- src/test/regress/expected/foreign_key.out
+git show 0d389727119a4550f1eb43a8137929769af0c6c6
+
+```
+
+
+
+HEAD is now at 11ae84fd582 [PGPRO-20065] Disable fast path (probe the PK unique index directly) for case share_lock_fk=on and enable_fk_scalability=on
+11ae84fd582089095ddd28e14cdad3348ddae4f1  (HEAD, origin/20065-ent-master)
+--> commit date: 2026-10-03 00:59:50 +0300, author date: 2026-09-24 21:34:32 +0300
+--> Koval Dmitry: [PGPRO-20065] Disable fast path (probe the PK unique index directly) for case share_lock_fk=on and enable_fk_scalability=on
+
+313d929f1ff1731f991871759c80b1c3cea8e99f
+--> commit date: 2026-10-03 00:59:20 +0300, author date: 2026-09-24 20:10:56 +0300
+--> Koval Dmitry: [PGPRO-20065] Restore previous foreign_key output
+
+e7baef5dd989fb5e0dbfedae19cb753cc775a8d8
+--> commit date: 2026-10-02 17:30:44 +0300, author date: 2026-10-02 16:41:29 +0300
+--> a.gubareva: [DOC][PGPRO-20866]Change year to dbtimestamp in legal.sgml
 
