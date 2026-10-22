@@ -170,9 +170,31 @@ git rev-list --all --parents | grep "8d66a95f0211f5ea33b68c799d8a6a251dd16036"
 
 ```
 
+```bash
+# Разбор флагов и логики
+#  --graph: Рисует ASCII-граф истории, визуально показывая линии веток и слияний.
+#  
+#  --first-parent: Это ключевой флаг для вашей задачи. Он заставляет git log 
+#  при проходе по истории игнорировать коммиты, пришедшие из слияний вторых родителей, 
+#  и показывать только цепочку «первых родителей». Для master это означает, 
+#  что вы увидите прямую линию его основной истории, без боковых ответвлений от слияний.
+#  
+#  master..А: Диапазон, который означает «показать коммиты, которые есть в А, но нет в master». 
+#  В сочетании с --first-parent это даст вам коммиты, которые «наросли» на А после того, как она ответвилась от основной линии master.
+#  
+#  --boundary: Добавляет к выводу граничный коммит — тот самый коммит в master, от которого ответвилась А (он будет помечен знаком -). 
+git log --graph --oneline --decorate --first-parent origin/ent-master..origin/20065-ent-master --boundary
 
+```
 
+```bash
+export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
 
+git --no-pager log  -n 50 --date=iso --pretty=format:"${gitmsg}" --graph --decorate --first-parent origin/ent-master --boundary origin/20065-ent-master
+
+# Точку ответвления А можно найти отдельно:
+git merge-base origin/ent-master origin/20065-ent-master
+```
 
 
 

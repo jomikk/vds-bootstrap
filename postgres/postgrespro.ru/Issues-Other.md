@@ -5746,8 +5746,8 @@ Simple SQL statements processed: 27
     echo "Ent ... "
     kill-pg
     env-pg ~/issues/20065/ent
-    # git-pg origin/20065-ent-master
-    git-pg 0d389727119a4550f1eb43a8137929769af0c6c6
+    git-pg origin/20065-ent-master
+    patch-pg ${ppg}/patch/task/20065-v-elog-v1.patch
     install-pg-v2
     init-pg
     start-pg
@@ -5757,8 +5757,11 @@ Simple SQL statements processed: 27
     token_time=$(date +%s.%6N)
     cd ${build} && (
       echo "- 1 -"
-      make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+      # make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
       # make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      
+      # make -sj$(nproc) -C src/test/isolation installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      make -sj$(nproc) -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
       
       # echo "- 2 -"
       # make -s -C src/test installcheck
@@ -5767,24 +5770,31 @@ Simple SQL statements processed: 27
       # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
     
-    cd ${install} && (
-      # Запуск ПГ под Valgrind
-      export SRC=${repo}
-      export BIN=${install}/bin
-     
-      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-      ./bin/psql --pset=pager=off \
-                  -d "postgres" \
-                  -c "select pg_backend_pid(), version();"
-    )
-     
-    cd ${build} && (
-      echo "- 3 -"
-      make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
-      # make -sj$(nproc) -C src/test/regress installcheck
-      # make -sj$(nproc) -C src/test installcheck
-      # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-    )
+    # cd ${install} && (
+    #   # Запуск ПГ под Valgrind
+    #   export SRC=${repo}
+    #   export BIN=${install}/bin
+    #  
+    #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+    #   ./bin/psql --pset=pager=off \
+    #               -d "postgres" \
+    #               -c "select pg_backend_pid(), version();"
+    # )
+    #  
+    # cd ${build} && (
+    #   echo "- 3 -"
+    #   # make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+    #   # make -sj$(nproc) -C src/test/regress installcheck
+    #   make -sj$(nproc) -C src/test installcheck
+    #   # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    # )
+
+    tokens=(
+      'ri_fastpath_is_applicable : 1'
+      'ri_fastpath_is_applicable : 2'
+      'VALGRINDERROR'
+    );
+    log-token-pg
     
     echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
     sleep 5
@@ -5817,3 +5827,74 @@ e7baef5dd989fb5e0dbfedae19cb753cc775a8d8
 --> commit date: 2026-10-02 17:30:44 +0300, author date: 2026-10-02 16:41:29 +0300
 --> a.gubareva: [DOC][PGPRO-20866]Change year to dbtimestamp in legal.sgml
 
+
+```markdown
+Какому устройству обычно дают такие имена /dev/hidraw6?
+
+
+Устройство `/dev/hidraw6` — это не какое-то конкретное физическое устройство, а **интерфейс доступа к устройствам HID (Human Interface Device)** в Linux. Номер `6` в имени — это просто порядковый номер, присвоенный ядром при подключении устройства, он **не является фиксированным** и может измениться после перезагрузки или при подключении других устройств.
+
+### 🔍 Что такое hidraw
+
+`hidraw` — это драйвер в ядре Linux, который предоставляет **интерфейс «сырого» доступа** к USB- или Bluetooth-устройствам HID (таким как клавиатуры, мыши, геймпады, специализированные контроллеры и т.д.). В отличие от традиционного `hiddev`, который анализирует и преобразует данные, `hidraw` передаёт данные в пользовательское пространство **без изменений**, что удобно для разработки драйверов или работы с нестандартными устройствами.
+
+### 🎯 Какому устройству обычно соответствует
+
+Поскольку номер присваивается динамически, по одному лишь `/dev/hidraw6` невозможно определить, что это за устройство. В результатах поиска встречались различные примеры устройств, соответствующих этому узлу:
+
+*   **USB-устройство HID общего назначения**: например, тестовое устройство с идентификатором `1915:521F`.
+*   **Устройство с интерфейсом Bluetooth HID**: например, дисплей Braille Humanware Brailliant BI 40X (в некоторых системах).
+*   **Периферийные устройства компьютера**: например, USB-устройство производства Logitech.
+*   **Специализированное устройство хранения**: например, устройство Pace EHD100SD (также имеет интерфейс hidraw).
+
+### 💡 Как точно определить, что это за устройство
+
+Чтобы узнать, какое именно физическое устройство скрывается за `/dev/hidraw6`, можно использовать следующие команды:
+
+1.  **Просмотр информации через udev**:
+    ```bash
+    udevadm info --attribute-walk --name=/dev/hidraw6
+    ```
+    Эта команда покажет цепочку родительских устройств, включая VID (идентификатор производителя) и PID (идентификатор продукта), что позволит идентифицировать конкретное устройство.
+
+2.  **Просмотр системного журнала**:
+    ```bash
+    dmesg | grep hidraw6
+    ```
+    При подключении устройства ядро обычно выводит информацию о нём (например, `hid-generic 0003:XXXX:XXXX... hidraw6`), что позволяет напрямую увидеть производителя и название модели.
+
+Если вам нужно, я могу помочь вам интерпретировать вывод этих команд.
+
+
+Проблема в работе с токеном авторизации
+
+Добрый день.
+Такая проблема - после включения ноутбука (ОС  - Linux, Fedora) токен при нажатии на кнопочку  долго моргает индикатором, 
+но никакого дополнительного код авторизации не генерирует. Начинает работать, только, 
+если подключится к ВПН используя приложение Алладин, после этого позволяет пользоваться.
+
+
+
+
+```
+
+
+| o db71e48dc6dc4fecb3a90009ff60d91b16dc2b4e  (tag: MM-std-master-23.09.2026-798bdcae-R1, origin/20731-std-master)
+| |    --> commit date: 2026-09-23 16:35:55 +0300, author date: 2026-09-23 16:35:55 +0300
+| |    --> Sofia Kopikova: PGPRO-20731, PGPRO-20733 return old fields order to PROC_HDR structure
+| |
+| | o cb9cdb0bb3c87e9c1e342841ad8904154c6b8bed
+| | |    --> commit date: 2026-09-29 16:36:52 +0300, author date: 2026-09-07 16:18:24 +0300
+| | |    --> e.marchenko: [DOC][PGPRO-18116] Add description of MSQL-like features
+| | |
+| | | o 64a2ca9ea2b8d71739f4afa12fda52564cb9aafb  (tag: MM-std-master-30.09.2026-0c5d6269)
+| | | |    --> commit date: 2026-09-30 11:03:36 +0700, author date: 2026-09-30 11:03:36 +0700
+| | | |    --> Grigorii Novikov: Merge branch 'std-master' into 20781-std-master
+| | | |
+| | | | o ff543474cba78399a2ca1c43aaedac61868d39f1
+| | | | |    --> commit date: 2026-09-29 18:13:59 +0300, author date: 2026-09-29 18:13:59 +0300
+| | | | |    --> Marina Polyakova: Merge remote-tracking branch 'origin/20731-1c-master' into 20731-std-master
+| | | | |
+| | | | | o 1e7dc812bb98f6601c0260f5fe686a1d95260f82  (origin/21084-ent-master)
+| | | | | |    --> commit date: 2026-10-06 22:51:35 +0300, author date: 2026-09-29 17:14:41 +0300
+| | | | | |    --> K
