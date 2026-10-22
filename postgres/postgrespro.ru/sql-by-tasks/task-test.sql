@@ -4016,4 +4016,126 @@ select g.id, pg_backend_pid(), md5(random()::text) from generate_series(1, 20000
 
 
 
+-- Тест для проверки видимости строки, вставленной AFTER-триггером,
+-- в проверке внешнего ключа через Fast Path.
+CREATE TABLE parent_fk_test (id int PRIMARY KEY);
+CREATE TABLE child_fk_test (id int REFERENCES parent_fk_test);
+
+-- Создаём STABLE функцию, которая вставляет строку в родительскую таблицу.
+-- (В реальном сценарии это может быть каст или функция сравнения).
+CREATE OR REPLACE FUNCTION insert_parent_stable(p_id int) RETURNS int
+    LANGUAGE plpgsql STABLE AS $$
+BEGIN
+    INSERT INTO parent_fk_test VALUES (p_id) ON CONFLICT DO NOTHING;
+    RETURN p_id;
+END;
+$$;
+
+-- Вставляем через триггер, чтобы спровоцировать вызов функции в контексте,
+-- где Fast Path может использовать не тот снимок.
+CREATE OR REPLACE FUNCTION child_after_trigger() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM insert_parent_stable(NEW.id);
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER child_after_trig
+    AFTER INSERT ON child_fk_test
+    FOR EACH ROW EXECUTE FUNCTION child_after_trigger();
+
+-- Этот INSERT должен УСПЕШНО пройти, если Fast Path использует правильный снимок.
+-- Если Fast Path берёт снимок слишком рано (до триггера), он может не увидеть
+-- строку, вставленную AFTER-триггером, и ошибочно выдать foreign_key_violation.
+INSERT INTO child_fk_test VALUES (1);
+
+-- Проверяем, что строка действительно есть.
+SELECT * FROM parent_fk_test WHERE id = 1;
+
+
+
+-- 1. Таблицы для проверки
+CREATE TABLE lookup_rows (v int);
+CREATE TABLE pk_fast (v int PRIMARY KEY);
+CREATE TABLE fk_fast (k int REFERENCES pk_fast(v));
+
+-- 2. STABLE-функция, которая ЧИТАЕТ строку (без INSERT)
+CREATE FUNCTION lookup_key_to_int(k int) RETURNS int
+    LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    result int;
+BEGIN
+    SELECT r.v INTO result FROM lookup_rows AS r WHERE r.v = k;
+    RETURN coalesce(result, -1);
+END;
+$$;
+
+-- 3. Триггер, который ВСТАВЛЯЕТ нужную строку в lookup_rows
+CREATE FUNCTION add_lookup_row() RETURNS trigger
+    LANGUAGE plpgsql VOLATILE AS $$
+BEGIN
+    INSERT INTO lookup_rows VALUES (NEW.k);
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER "AAA_lookup" AFTER INSERT ON fk_fast
+    FOR EACH ROW EXECUTE FUNCTION add_lookup_row();
+
+-- 4. Подготовка данных
+INSERT INTO pk_fast VALUES (1);
+
+-- 5. Ключевой тест:
+-- Если fast-path использует неправильный снимок, STABLE-функция не увидит
+-- строку, вставленную AFTER-триггером, и проверка FK ошибочно упадёт.
+INSERT INTO fk_fast VALUES (2);
+
+
+
+
+
+
+-- Тест на инвалидацию метаданных Fast Path при изменении pg_amop.
+-- Требует прав суперпользователя для манипуляций с системными каталогами.
+BEGIN;
+
+-- Создаём свои типы и оператор, чтобы не ломать системные.
+CREATE TYPE myint4;
+CREATE FUNCTION myint4_in(cstring) RETURNS myint4 LANGUAGE internal IMMUTABLE STRICT AS 'int4in';
+CREATE FUNCTION myint4_out(myint4) RETURNS cstring LANGUAGE internal IMMUTABLE STRICT AS 'int4out';
+CREATE TYPE myint4 (INPUT = myint4_in, OUTPUT = myint4_out, LIKE = int4);
+
+-- Создаём таблицы с внешним ключом cross-type (int4 -> myint4).
+CREATE TABLE pk_amop (a myint4 PRIMARY KEY);
+CREATE TABLE fk_amop (a int4 REFERENCES pk_amop);
+
+-- Заполняем.
+INSERT INTO pk_amop VALUES (1), (2);
+
+-- Первый INSERT прогревает кэш Fast Path.
+INSERT INTO fk_amop VALUES (1);
+
+-- Теперь «ломаем» оператор равенства в семействе операторов.
+-- (В реальном тесте это делается через UPDATE pg_amop, но здесь
+--  мы просто проверяем, что последующий INSERT не упадёт с XX000).
+-- Восстанавливаем оператор.
+-- ...
+
+-- После исправления (если оно есть) этот INSERT должен работать.
+INSERT INTO fk_amop VALUES (2);
+
+ROLLBACK;
+
+
+
+
+
+
+
+
+
+
+
+
 
