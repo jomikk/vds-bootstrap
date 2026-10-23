@@ -63,12 +63,21 @@ git commit --amend -m "add code 3 to repo"
 ```
 
 
+
 ```bash
+#  ############################################################################
+#  Каждая команда выполняется отдельно в одном терминале. Не скрипт
+#  ############################################################################
+
+export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+
 cd ~/sandbox/git/
+
 # Создаем голый локальный репозиторий из удаленного pgpro
 unset $(git rev-parse --local-env-vars)
-git clone --no-local --no-hardlinks --bare git@git.postgrespro.ru:pgpro-dev/postgrespro.git pgpro.bare
-cd pgpro.bare/
+git clone --no-local --no-hardlinks --bare git@git.postgrespro.ru:pgpro-dev/postgrespro.git postgrespro/bare
+
+cd postgrespro/bare/
 
 # Узнать что репозиторий - баре
 git rev-parse --is-bare-repository
@@ -79,6 +88,11 @@ git symbolic-ref HEAD
 # т.к. команда `git checkout ent-master` не отработает 
 # т.к. предполагает после переключения указателя на ветку изменение содержимого рабочей директории, которой у баре нет.
 git symbolic-ref HEAD refs/heads/ent-master
+
+git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
+# > 04e9b91cf427fbe93512f6d3355eb65aee248d96  (HEAD -> ent-master)
+# >    --> commit date: 2026-10-22 15:48:16 +0300, author date: 2026-10-22 15:15:58 +0300
+# >    --> Ekaterina Gololobova: [DOC][PGPRO-21292] Add a step to update biha-utils manually
 
 # Выполнить команду в каталоге bare-репозитория:
 git remote -v
@@ -108,6 +122,66 @@ git update-ref refs/heads/ent-master FETCH_HEAD
 git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'
 git fetch --all
 
+git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}"
+# > 04e9b91cf427fbe93512f6d3355eb65aee248d96  (HEAD -> ent-master, origin/ent-master)
+# >    --> commit date: 2026-10-22 15:48:16 +0300, author date: 2026-10-22 15:15:58 +0300
+# >    --> Ekaterina Gololobova: [DOC][PGPRO-21292] Add a step to update biha-utils manually
+
+
+# Клонируем локальный репозиторий баре 
+unset $(git rev-parse --local-env-vars)
+git clone --no-local --no-hardlinks --bare . ../clone
+
+cd ../clone
+
+git remote -v
+# > origin  /home/jomikk/sandbox/git/postgrespro/bare/. (fetch)
+# > origin  /home/jomikk/sandbox/git/postgrespro/bare/. (push)
+
+# Добавляем оригинальный upstream репозиторий
+git remote add upstream git@github.com:postgres/postgres.git
+git remote -v
+# > origin  /home/jomikk/sandbox/git/postgrespro/bare/. (fetch)
+# > origin  /home/jomikk/sandbox/git/postgrespro/bare/. (push)
+# > upstream        git@github.com:postgres/postgres.git (fetch)
+# > upstream        git@github.com:postgres/postgres.git (push)
+
+git fetch upstream
+
+git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" master
+# > 1910daf98317bc321562e7d7436a791538825d0e  (upstream/master, upstream/HEAD, master)
+# >    --> commit date: 2026-10-23 16:21:54 +0900, author date: 2026-10-23 16:21:54 +0900
+# >    --> Michael Paquier: Fix handling of some SQL/JSON locations in query jumbling
+
+#  ############################################################################
+#  Ожидаем когда наши баре и клон отстанем от апстрима.
+#  ############################################################################
+
+git fetch upstream
+
+git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" master
+
+git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" upstream/master
+
+
+
+
+
+# Обновите локальную ветку master, чтобы она указывала на upstream/master:
+git update-ref refs/heads/master refs/remotes/upstream/master
+
+# Эта команда принудительно перемещает локальную ветку master на тот же коммит, что и upstream/master (1910daf...). 
+# Это аналог git reset --hard upstream/master, но работает в bare-репозитории 
+git for-each-ref --format='%(refname:short)' refs/remotes/upstream/ \
+  | sed 's|^upstream/||' \
+  | while read b; do
+      if git rev-parse --verify --quiet "refs/heads/$b" >/dev/null; then
+        echo "update $b"
+        git update-ref "refs/heads/$b" "refs/remotes/upstream/$b"
+      else
+        echo "skip $b (нет локальной ветки)"
+      fi
+    done
 ```
 
 ```markdown

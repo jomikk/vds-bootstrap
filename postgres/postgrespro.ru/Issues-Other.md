@@ -5746,9 +5746,13 @@ Simple SQL statements processed: 27
     echo "Ent ... "
     kill-pg
     env-pg ~/issues/20065/ent
-    # git-pg e7baef5dd989fb5e0dbfedae19cb753cc775a8d8
-    git-pg origin/20065-ent-19.1
-    patch-pg ${ppg}/patch/task/20065-v-elog-v1.patch
+    # # Точку ответвления А можно найти отдельно:
+    # git merge-base origin/ent-master origin/20065-ent-master
+    git-pg e7baef5dd989fb5e0dbfedae19cb753cc775a8d8
+    
+    # VALGRINDERROR : /home/jomikk/issues/20065/test-v1-postgresql.log
+    # git-pg origin/20065-ent-19.1
+    # patch-pg ${ppg}/patch/task/20065-v-elog-v1.patch
     install-pg
     # install-pg-ci
     init-pg
