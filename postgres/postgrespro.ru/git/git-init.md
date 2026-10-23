@@ -159,17 +159,32 @@ git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" master
 
 git fetch upstream
 
-git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" master
+git --no-pager log -n 2 --date=iso --pretty=format:"${gitmsg}" upstream/master
+# > 896246ea10cb9d20f69d0442223ce5fa9b365636  (upstream/master, upstream/HEAD)
+# >    --> commit date: 2026-10-23 10:29:45 -0400, author date: 2026-10-23 10:29:45 -0400
+# >    --> Tom Lane: Remove faulty Asserts added by 1999fe227.
+# > 
+# > 1910daf98317bc321562e7d7436a791538825d0e  (master)
+# >    --> commit date: 2026-10-23 16:21:54 +0900, author date: 2026-10-23 16:21:54 +0900
+# >    --> Michael Paquier: Fix handling of some SQL/JSON locations in query jumbling
 
-git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" upstream/master
 
+cd ../bare
 
+git --no-pager log -n 2 --date=iso --pretty=format:"${gitmsg}" origin/master
+# > 1910daf98317bc321562e7d7436a791538825d0e  (origin/master, origin/HEAD, master)
+# >    --> commit date: 2026-10-23 16:21:54 +0900, author date: 2026-10-23 16:21:54 +0900
+# >    --> Michael Paquier: Fix handling of some SQL/JSON locations in query jumbling
+# > 
+# > f52d405113c83f691fffac261bfec297209c21b4 
+# >    --> commit date: 2026-10-23 08:02:18 +0900, author date: 2026-10-23 08:00:13 +0900
+# >    --> Amit Langote: Temporarily remove a test case that hits an unfixed bug
 
-
+cd ../clone
 
 # Обновите локальную ветку master, чтобы она указывала на upstream/master:
-git update-ref refs/heads/master refs/remotes/upstream/master
-
+# git update-ref refs/heads/master refs/remotes/upstream/master
+#
 # Эта команда принудительно перемещает локальную ветку master на тот же коммит, что и upstream/master (1910daf...). 
 # Это аналог git reset --hard upstream/master, но работает в bare-репозитории 
 git for-each-ref --format='%(refname:short)' refs/remotes/upstream/ \
@@ -182,6 +197,46 @@ git for-each-ref --format='%(refname:short)' refs/remotes/upstream/ \
         echo "skip $b (нет локальной ветки)"
       fi
     done
+# > Не все ветки из апстрима сохраняются в ЕЕ репозитории, но ветка только указатель на коммит. 
+
+git --no-pager log -n 2 --date=iso --pretty=format:"${gitmsg}" upstream/master
+# > 896246ea10cb9d20f69d0442223ce5fa9b365636  (upstream/master, upstream/HEAD, master)
+# >    --> commit date: 2026-10-23 10:29:45 -0400, author date: 2026-10-23 10:29:45 -0400
+# >    --> Tom Lane: Remove faulty Asserts added by 1999fe227.
+# > 
+# > 1910daf98317bc321562e7d7436a791538825d0e 
+# >    --> commit date: 2026-10-23 16:21:54 +0900, author date: 2026-10-23 16:21:54 +0900
+# >    --> Michael Paquier: Fix handling of some SQL/JSON locations in query jumbling
+
+
+git push origin +master:master
+# или
+git for-each-ref --format='%(refname:short)' refs/remotes/upstream/ \
+  | sed 's|^upstream/||' \
+  | while read b; do
+      if git rev-parse --verify --quiet "refs/heads/$b" >/dev/null; then
+        echo "update $b"
+        git push --force-with-lease origin "+$b:$b" || echo "FAILED: $b"
+      else
+        echo "skip $b (нет локальной ветки)"
+      fi
+    done
+
+
+cd ../bare
+
+git --no-pager log -n 2 --date=iso --pretty=format:"${gitmsg}" master
+# > 896246ea10cb9d20f69d0442223ce5fa9b365636  (master)
+# >    --> commit date: 2026-10-23 10:29:45 -0400, author date: 2026-10-23 10:29:45 -0400
+# >    --> Tom Lane: Remove faulty Asserts added by 1999fe227.
+# > 
+# > 1910daf98317bc321562e7d7436a791538825d0e  (origin/master, origin/HEAD)
+# >    --> commit date: 2026-10-23 16:21:54 +0900, author date: 2026-10-23 16:21:54 +0900
+# >    --> Michael Paquier: Fix handling of some SQL/JSON locations in query jumbling
+
+# остается отправить в оригинальный git push --force-with-lease origin master
+# После этого origin/master в bare-репозитории обновится до 896246e, и вывод git log покажет обе метки на одном коммите. 
+
 ```
 
 ```markdown

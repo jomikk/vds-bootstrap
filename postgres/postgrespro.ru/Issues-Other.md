@@ -5454,7 +5454,8 @@ for repeat in $(seq 100);do
     echo "Ent ... "
     kill-pg
     env-pg ~/issues/20973/ent
-    git-pg 187eb749895ebdb5fba50502746bc53a53a7e11b
+    # git-pg 187eb749895ebdb5fba50502746bc53a53a7e11b
+    git-pg origin/20973-1c-master
     
     cd ${repo}/contrib && rm -rf online_analyze
     mkdir -p ${repo}/contrib/online_analyze
