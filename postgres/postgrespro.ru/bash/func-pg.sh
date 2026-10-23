@@ -283,6 +283,29 @@ install-pg-v2(){
   goto home
 }
 
+install-pg-ci(){
+  local port=${1:-5432}
+  goto build && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    # ----------------------------------------------------------------------------------------------------------------
+    # ELF 64-bit LSB executable, x86-64, version 1 (SYSV)
+    # -Wno-discarded-qualifiers
+    # gcc-13 : CC="/usr/local/bin/gcc" \
+    CC="/usr/local/bin/gcc" \
+    CFLAGS="-std=gnu17 -Og -fno-omit-frame-pointer -ggdb3" \
+    CPPFLAGS=" -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=3" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-svt5 --enable-injection-points --enable-nls --with-gssapi --with-icu --with-ldap --with-libxml --with-libxslt --with-lz4 --with-perl --with-python --with-ssl=openssl --with-tcl --with-zstd --enable-crash-info --enable-cassert --enable-debug --enable-tap-tests --enable-pgpro-tune \
+      --prefix="${install}" --with-pgport="${port}" \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+    make -sj$(nproc) -C src/test/modules/injection_points install
+  )
+  goto home
+}
+
 install-pg2-template(){
   local port=${1:-5432}
   goto build && (

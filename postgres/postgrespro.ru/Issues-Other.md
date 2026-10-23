@@ -5746,22 +5746,34 @@ Simple SQL statements processed: 27
     echo "Ent ... "
     kill-pg
     env-pg ~/issues/20065/ent
-    git-pg origin/20065-ent-master
+    # git-pg e7baef5dd989fb5e0dbfedae19cb753cc775a8d8
+    git-pg origin/20065-ent-19.1
     patch-pg ${ppg}/patch/task/20065-v-elog-v1.patch
-    install-pg-v2
+    install-pg
+    # install-pg-ci
     init-pg
     start-pg
   }
   {
     begin_time=$(date +'%Y-%m-%d %H:%M:%S')
     token_time=$(date +%s.%6N)
+    
+    tokens=(
+      'ri_fastpath_is_applicable : 1'
+      'ri_fastpath_is_applicable : 2'
+      'VALGRINDERROR'
+    );
+      
     cd ${build} && (
       echo "- 1 -"
       # make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
-      # make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
       
       # make -sj$(nproc) -C src/test/isolation installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-      make -sj$(nproc) -C src/test/regress installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      
+      
+      # make -sj$(nproc) -C src/test/regress check # PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      # make -sj$(nproc) -C src/test/regress installcheck # PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
       
       # echo "- 2 -"
       # make -s -C src/test installcheck
@@ -5770,30 +5782,27 @@ Simple SQL statements processed: 27
       # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
     
-    # cd ${install} && (
-    #   # Запуск ПГ под Valgrind
-    #   export SRC=${repo}
-    #   export BIN=${install}/bin
-    #  
-    #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-    #   ./bin/psql --pset=pager=off \
-    #               -d "postgres" \
-    #               -c "select pg_backend_pid(), version();"
-    # )
-    #  
-    # cd ${build} && (
-    #   echo "- 3 -"
-    #   # make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
-    #   # make -sj$(nproc) -C src/test/regress installcheck
-    #   make -sj$(nproc) -C src/test installcheck
-    #   # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
-    # )
-
-    tokens=(
-      'ri_fastpath_is_applicable : 1'
-      'ri_fastpath_is_applicable : 2'
-      'VALGRINDERROR'
-    );
+    log-token-pg
+    
+    cd ${install} && (
+      # Запуск ПГ под Valgrind
+      export SRC=${repo}
+      export BIN=${install}/bin
+     
+      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+      ./bin/psql --pset=pager=off \
+                  -d "postgres" \
+                  -c "select pg_backend_pid(), version();"
+    )
+    
+    cd ${build} && (
+      echo "- 3 -"
+      # make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+      # make -sj$(nproc) -C src/test/regress installcheck
+      make -sj$(nproc) -C src/test installcheck
+      # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    )
+    
     log-token-pg
     
     echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
@@ -5811,6 +5820,23 @@ git diff 0d389727119a4550f1eb43a8137929769af0c6c6 3cb88ea85993a3987d21ebd3753222
 git show 0d389727119a4550f1eb43a8137929769af0c6c6
 
 ```
+
+i.mikhaylovskiy@dev0-001:~$ cat /etc/os-release
+PRETTY_NAME="Astra Linux (Leningrad 8.1)"
+NAME="Astra Linux (Leningrad)"
+ID=astra
+ID_LIKE=debian
+ANSI_COLOR="1;31"
+HOME_URL="http://astralinux.ru"
+SUPPORT_URL="http://astralinux.ru/support"
+VARIANT_ID=leningrad
+VARIANT=Leningrad
+LOGO=astra
+VERSION_ID=8.1
+VERSION_CODENAME=leningrad
+i.mikhaylovskiy@dev0-001:~$ gcc --version
+lcc:1.23.21:Dec--9-2019:e2k-v4-linux
+gcc (GCC) 5.5.0 compatible
 
 
 
