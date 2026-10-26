@@ -5929,3 +5929,98 @@ e7baef5dd989fb5e0dbfedae19cb753cc775a8d8
 | | | | | o 1e7dc812bb98f6601c0260f5fe686a1d95260f82  (origin/21084-ent-master)
 | | | | | |    --> commit date: 2026-10-06 22:51:35 +0300, author date: 2026-09-29 17:14:41 +0300
 | | | | | |    --> K
+
+
+
+## https://jira.postgrespro.ru/browse/PGPRO-16485
+
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    echo "Ent ... "
+    kill-pg
+    env-pg ~/issues/16485/ent
+    git-pg 8756e5faeb4d50daa38ae5883095d947b0828281
+    install-pg-v2
+    init-pg
+    # start-pg
+  }
+  {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    token_time=$(date +%s.%6N)
+    
+    tokens=(
+      'ri_fastpath_is_applicable : 1'
+      'ri_fastpath_is_applicable : 2'
+      'VALGRINDERROR'
+    );
+      
+    cd ${build} && (
+      while true; do
+        echo "- 1 -"
+        make -sj$(nproc) -C src/test/recovery check
+      done
+    )
+    
+    # log-token-pg
+    # 
+    # cd ${install} && (
+    #   # Запуск ПГ под Valgrind
+    #   export SRC=${repo}
+    #   export BIN=${install}/bin
+    #  
+    #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+    #   ./bin/psql --pset=pager=off \
+    #               -d "postgres" \
+    #               -c "select pg_backend_pid(), version();"
+    # )
+    # 
+    # cd ${build} && (
+    #   echo "- 3 -"
+    #   # make -sj$(nproc) -C src/test/recovery installcheck PROVE_TESTS=t/027_stream_regress.pl
+    #   # make -sj$(nproc) -C src/test/regress installcheck
+    #   make -sj$(nproc) -C src/test installcheck
+    #   # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+    # )
+    # 
+    # log-token-pg
+    
+    echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+    sleep 5
+
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+  }
+  cd ${home}
+}
+```
+
+
+## https://jira.postgrespro.ru/browse/PGPRO-20849
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

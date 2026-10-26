@@ -3569,6 +3569,52 @@ echo "🔗 Исходный коммит: $COMMIT_HASH"
 
 
 
+```bash
+{
+  export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+  
+  cd /home/jomikk/pgpro
+  
+  # Создаем временную папку для хранения в файлах - списков коммитов 
+  dc=$(mktemp -d -p /tmp history.XXX)
+  echo "Directory of Commits : ${dc}"
+  
+  # Получаем все коммиты ветки в порядке от старых к новым 
+  # по истории первого родителя или на первородной ветке
+  git rev-list --first-parent --reverse origin/ent-master > ${dc}/commits_master_ent.txt
+  git rev-list --first-parent --reverse origin/master > ${dc}/commits_master_up.txt
+  
+  # mapfile — встроенная команда (builtin) Bash (с версии 4.0). 
+  # Предназначена для эффективного чтения строк из стандартного ввода или файла в индексированный массив Bash, 
+  # что позволяет избежать многократного чтения с диска и накладных расходов, связанных с циклами while read.
+  mapfile -t list_e < "${dc}/commits_master_ent.txt"
+  mapfile -t list_u < "${dc}/commits_master_up.txt"
+  
+  count_e=${#list_e[@]}
+  count_u=${#list_u[@]}
+  start=0
+
+  for ((item_e=0; item_e<count_e; item_e++)); do
+    commit_e=${list_e[$item_e]}
+    for ((item_u=start; item_u<count_u; item_u++)); do
+      commit_u=${list_u[$item_u]}
+      printf "\r${item_e}    :    ${item_u}        "
+      if ! git merge-base --is-ancestor ${commit_u} "${commit_e}" 2>/dev/null; then
+        {
+          git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" "${commit_e}"
+          git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" "$(git rev-parse ${commit_u}^)"
+          echo "=== [${item_e}, $((item_u - 1))] === "
+          echo "============================================================================================="
+        } >> ${dc}/result.txt
+        break
+      fi
+    done
+    start=$((item_u - 1))
+  done
+}
+
+```
+
 
 
 
