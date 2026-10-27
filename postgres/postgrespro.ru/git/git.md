@@ -3571,7 +3571,8 @@ echo "🔗 Исходный коммит: $COMMIT_HASH"
 
 ```bash
 {
-  export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+  # export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+  export gitmsg="%H, %cd"
   
   cd /home/jomikk/pgpro
   
@@ -3600,12 +3601,19 @@ echo "🔗 Исходный коммит: $COMMIT_HASH"
       commit_u=${list_u[$item_u]}
       printf "\r${item_e}    :    ${item_u}        "
       if ! git merge-base --is-ancestor ${commit_u} "${commit_e}" 2>/dev/null; then
+        # {
+        #   git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" "${commit_e}"
+        #   git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" "$(git rev-parse ${commit_u}^)"
+        #   echo "=== [${item_e}, $((item_u - 1))] === "
+        #   echo "============================================================================================="
+        # } >> ${dc}/result.txt
         {
+          echo "${item_e},"
           git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" "${commit_e}"
+          echo ",$((item_u - 1 - start)),"
           git --no-pager log -n 1 --date=iso --pretty=format:"${gitmsg}" "$(git rev-parse ${commit_u}^)"
-          echo "=== [${item_e}, $((item_u - 1))] === "
-          echo "============================================================================================="
-        } >> ${dc}/result.txt
+        } | tr -d '\n' >> ${dc}/result.txt
+        echo >> ${dc}/result.txt
         break
       fi
     done
@@ -3614,7 +3622,6 @@ echo "🔗 Исходный коммит: $COMMIT_HASH"
 }
 
 ```
-
 
 
 
