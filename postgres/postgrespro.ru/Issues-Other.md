@@ -6007,6 +6007,89 @@ e7baef5dd989fb5e0dbfedae19cb753cc775a8d8
 }
 ```
 
+https://jira.postgrespro.ru/browse/PGPRO-21230
+
+```bash
+# Условие означает: MVER в диапазоне 15–18 (включительно) И USE_LZ4 не пустая
+if [ "$MVER" -ge "15" ] && [ "$MVER" -le "18" ] && [ -n "$USE_LZ4" ];
+then
+  wal_compression=lz4
+else
+  wal_compression=on
+fi
+```
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+    token_time=$(date +%s.%6N)
+    
+    branches=(
+      'origin/21230-1c-14'
+      'origin/21230-1c-15'
+      'origin/21230-1c-16'
+      'origin/21230-1c-17'
+      'origin/21230-1c-18'
+      'origin/21230-1c-19'
+      'origin/21230-1c-master'
+      'origin/21230-std-14'
+      'origin/21230-std-15'
+      'origin/21230-std-16'
+      'origin/21230-std-17'
+      'origin/21230-std-18'
+      'origin/21230-std-19'
+      'origin/21230-std-master'
+      'origin/21230-ent-14'
+      'origin/21230-ent-15'
+      'origin/21230-ent-16'
+      'origin/21230-ent-17'
+      'origin/21230-ent-18'
+      'origin/21230-ent-19'
+      'origin/21230-ent-master'
+    );
+    for branch in "${branches[@]}"; do 
+      {
+        echo "Ent / ${branch} ... "
+        kill-pg
+        env-pg ~/issues/21230/ent
+        git-pg ${branch}
+        install-pg
+        init-pg
+        start-pg
+        get-guc2 "wal_compression"
+        stop-pg
+      }
+      {   
+        echo "Ent / ${branch} / --enable-pgpro-tune ... "
+        git-pg ${branch}
+        install-pg-v2
+        init-pg
+        start-pg
+        get-guc2 "wal_compression"
+        stop-pg
+      }
+      echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+      sleep 5    
+    done
+
+    since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+    coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+  }
+  cd ${home}
+}
+```
 
 ## https://jira.postgrespro.ru/browse/PGPRO-20849
 

@@ -228,6 +228,10 @@ patch-pg() {
   )
 }
 
+
+# CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes"
+# CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1"
+
 install-pg(){
   local port=${1:-5432}
   goto build && (
@@ -590,7 +594,7 @@ get-guc2() {
   echo "Get guc (by ${conf})"
   sed -n "/^#\?${guc}/{=;p}" ${conf}
   echo "stmt :"
-  goto install && ./bin/psql --pset=pager=off -d postgres -c "${stmt}"
+  goto install && ./bin/psql --pset=pager=off -d postgres -x -c "${stmt}"
 }
 
 set-guc() {
