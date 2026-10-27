@@ -240,7 +240,10 @@ install-pg(){
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
     CPPFLAGS="-DTRACE_BGFREEZER=1" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
-      --enable-debug --enable-tap-tests --enable-cassert \
+      --enable-debug \
+      --enable-tap-tests \
+      --enable-cassert \
+      --enable-injection-points \
       --prefix="${install}" --with-pgport="${port}" \
       --quiet
     echo "install ..."

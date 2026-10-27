@@ -1,0 +1,12 @@
+diff --git a/src/test/modules/injection_points/injection_points.c b/src/test/modules/injection_points/injection_points.c
+index 66d8158d0c2..b1b8bd77976 100644
+--- a/src/test/modules/injection_points/injection_points.c
++++ b/src/test/modules/injection_points/injection_points.c
+@@ -288,6 +288,7 @@ injection_wait(const char *name, const void *private_data, void *arg)
+ 	delay_us = INJ_WAIT_INITIAL_US;
+ 
+ 	pgstat_report_wait_start(injection_wait_event);
++	pg_usleep(4000000);
+ 	PG_ENSURE_ERROR_CLEANUP(injection_wait_cleanup, Int32GetDatum(index));
+ 	{
+ 		while (pg_atomic_read_u32(&inj_state->wait_counts[index]) == old_wait_counts)

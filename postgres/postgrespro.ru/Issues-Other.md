@@ -6096,6 +6096,93 @@ fi
 
 
 
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      'origin/20849-std-master'
+      'origin/20849-std-19.1'
+      'origin/20849-std-14.25'
+      'origin/20849-std-15.20'
+      'origin/20849-std-16.16'
+      'origin/20849-std-17.12'
+      'origin/20849-std-18.7'
+    );
+    for branch in "${branches[@]}"; do 
+      {
+        echo "Ent / ${branch} ... "
+        kill-pg
+        env-pg ~/issues/20849/ent
+        git-pg ${branch}
+        # git-pg 2e13bdd43253d07771f2c8fd22a0787c171f5c7f
+        patch-pg ${ppg}/patch/task/20849-simple_reproduce.patch
+        install-pg
+        init-pg
+        start-pg
+      }    
+      {
+        begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+        token_time=$(date +%s.%6N)
+        
+        tokens=(
+          'ri_fastpath_is_applicable : 1'
+          'ri_fastpath_is_applicable : 2'
+          'VALGRINDERROR'
+        );
+          
+        cd ${build} && (
+          echo "- 1 -"
+          make -sj$(nproc) -C src/test/modules/injection_points installcheck
+        )
+        
+        log-token-pg
+        
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+         
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
+        
+        cd ${build} && (
+          echo "- 2 -"
+          make -sj$(nproc) -C src/test/modules/injection_points installcheck
+          # echo "- 3 -" 
+          # make -sj$(nproc) -C src/test installcheck
+        )
+        
+        log-token-pg
+        
+        echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+        sleep 5
+    
+        since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+      }    
+    done
+  }
+
+
+
+  cd ${home}
+}
+```
+
 
 
 
