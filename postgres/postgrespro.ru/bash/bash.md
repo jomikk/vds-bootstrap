@@ -608,3 +608,10 @@ cd ${home}
 ```
 
 
+```bash
+# Посмотреть журнал - время запуска ОС в fedora
+journalctl --list-boots | grep 2026-10
+```
+
+
+

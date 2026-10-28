@@ -6094,8 +6094,6 @@ fi
 ## https://jira.postgrespro.ru/browse/PGPRO-20849
 
 
-
-
 ```bash
 {
   {
@@ -6143,7 +6141,7 @@ fi
           
         cd ${build} && (
           echo "- 1 -"
-          make -sj$(nproc) -C src/test/modules/injection_points installcheck
+          make -sj$(nproc) -C src/test/modules/injection_points check
         )
         
         log-token-pg
@@ -6161,7 +6159,7 @@ fi
         
         cd ${build} && (
           echo "- 2 -"
-          make -sj$(nproc) -C src/test/modules/injection_points installcheck
+          make -sj$(nproc) -C src/test/modules/injection_points check
           # echo "- 3 -" 
           # make -sj$(nproc) -C src/test installcheck
         )
@@ -6184,6 +6182,107 @@ fi
 ```
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-21602
+
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      'origin/ent-master'
+      'origin/ent-19'
+    );
+    for branch in "${branches[@]}"; do 
+      {
+        echo "Ent / ${branch} ... "
+        kill-pg
+        env-pg ~/issues/20849/ent
+        git-pg ${branch}
+        
+        # cd ${repo}/contrib && rm -rf wal2json
+        # mkdir -p ${repo}/contrib/wal2json
+        # cd ${repo}/contrib/wal2json && (
+        #   echo "repo online_analyze : $(pwd)"
+        #   hub1='git@git.postgrespro.ru:pgpro-dev/wal2json.git'
+        #   hub2='https://git.postgrespro.ru/pgpro-dev/wal2json.git'
+        #   (ls -A . 1>/dev/null 2>&1) && (
+        #     test -z "$(ls -A . )" && (
+        #       git clone ${hub1} . || git clone ${hub2} .
+        #     )
+        #   )
+        #   git checkout -f origin/pgpro
+        # )
+        install-pg
+        # cd ${repo} && make -C contrib/wal2json USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        init-pg
+        set-conf-v2 "wal_level:logical"
+        start-pg
+        
+        psql-c "SELECT * FROM pg_available_extensions WHERE name = 'wal2json'"
+        ls -l /home/jomikk/issues/20849/ent/build/install/lib/postgresql/wal2json.so
+      }    
+      {
+        begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+        token_time=$(date +%s.%6N)
+        
+        tokens=(
+          'ri_fastpath_is_applicable : 1'
+          'ri_fastpath_is_applicable : 2'
+          'VALGRINDERROR'
+        );
+          
+        cd ${build} && (
+          echo "- 1 -"
+          make -sj$(nproc) -C src/test/regress check
+        )
+        
+        log-token-pg
+        
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+         
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
+        
+        cd ${build} && (
+          echo "- 2 -"
+          make -sj$(nproc) -C src/test/regress check
+          # echo "- 3 -" 
+          # make -sj$(nproc) -C src/test installcheck
+        )
+        
+        log-token-pg
+        
+        echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+        sleep 5
+    
+        since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+      }    
+    done
+  }
+
+
+
+  cd ${home}
+}
+```
 
 
 
