@@ -6303,7 +6303,10 @@ fi
   }
   {
     branches=(
+      # 'origin/ent-master'
+      # 'origin/ent-19'
       'origin/ent-18'
+      # 'origin/ent-17'
     );
     for branch in "${branches[@]}"; do 
       {
@@ -6323,8 +6326,18 @@ fi
               git clone ${hub1} . || git clone ${hub2} .
             )
           )
-          git checkout -f 'origin/17927-assert-len_to_wrt'
+          # git checkout -f 'origin/17927-assert-len_to_wrt'
+          # git checkout -f 'origin/master'
+          # git checkout -f 'v1.11.1' # installcheck : 8 of 16 tests failed. 
+          git checkout -f 'v1.10.1'
           git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+          # > 0978e083ecd86d5386b4195c1f9bd9b585bed1c2  (HEAD, origin/17927-assert-len_to_wrt)
+          # >    --> commit date: 2026-10-15 19:58:02 +0300, author date: 2026-04-22 13:38:41 +0300
+          # >    --> Egor Ivanov: [PGPRO-17927] failed Assert("len_to_wrt >= 0")
+          # > 
+          # > d4d99f4c229dc6878f65bef1647f4495e277020e  (origin/master, origin/HEAD, origin/18098-master, master)
+          # >    --> commit date: 2026-09-30 21:20:23 +0300, author date: 2026-09-30 21:20:23 +0300
+          # >    --> Mikhail Litsarev: PGPRO-18098 Fix ExplainState deallocation via queryDesc memory context.
         )
         
         cd ${repo}/contrib && rm -rf pgpro_multiplan
@@ -6342,7 +6355,8 @@ fi
           git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
         )
         
-        install-pg-v2
+        # install-pg-v2
+        install-pg
         
         cd ${repo} && make -sj$(nproc) -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
         ls -l ${install}/lib/postgresql/pgpro_stats.so
@@ -6368,7 +6382,9 @@ fi
           
         cd ${build} && (
           echo "- 1 -"
+          make -sj$(nproc) -C contrib/pgpro_stats check
           # make -sj$(nproc) -C src/test/regress check
+          echo "- 2 -"
           # make -sj$(nproc) -C src/test/regress installcheck
           make -sj$(nproc) -C contrib/pgpro_stats installcheck
         )
@@ -6387,12 +6403,12 @@ fi
         )
         
         cd ${build} && (
-          echo "- 2 -"
+          echo "- 3 -"
           # make -sj$(nproc) -C src/test/regress check
           # make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 3 -" 
           # make -sj$(nproc) -C src/test installcheck
-          make -sj$(nproc) -C contrib/pgpro_stats installcheck
+          # make -sj$(nproc) -C contrib/pgpro_stats installcheck
         )
         
         log-token-pg

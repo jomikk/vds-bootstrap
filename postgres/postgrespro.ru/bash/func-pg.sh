@@ -14,6 +14,7 @@ env-pg() {
   export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
 
   export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+  export gitmsg2="%C(auto)%H [%D]%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
 
   export home=$(pwd);
   mkdir -p ${repo};
@@ -653,7 +654,7 @@ set-conf() {
 set-conf-v2() {
   input="${1:-"error:off"}"
   IFS=':' read -r guc value <<< ${input}
-  # echo "Try set guc : ${guc} with value : ${value}"
+  echo "Try set guc : ${guc} with value : ${value}"
   if [[ "$(sed -n "/^#\?${guc}/{=;p}" ${conf})" == "" ]]
   then
     echo "${guc} = ${value}" >> ${conf}
