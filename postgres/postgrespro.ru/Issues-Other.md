@@ -6329,7 +6329,7 @@ fi
           # git checkout -f 'origin/17927-assert-len_to_wrt'
           # git checkout -f 'origin/master'
           # git checkout -f 'v1.11.1' # installcheck : 8 of 16 tests failed. 
-          git checkout -f 'v1.10.1'
+          git checkout -f 'v1.10.1'  # installcheck : 4 of 10 tests failed. сравнить конфиги чека и инсталлчека
           git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
           # > 0978e083ecd86d5386b4195c1f9bd9b585bed1c2  (HEAD, origin/17927-assert-len_to_wrt)
           # >    --> commit date: 2026-10-15 19:58:02 +0300, author date: 2026-04-22 13:38:41 +0300
