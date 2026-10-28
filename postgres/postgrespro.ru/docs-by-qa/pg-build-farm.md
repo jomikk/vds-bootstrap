@@ -1,6 +1,12 @@
 
-[Confluence: Тестирование](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=228069586)
+[Сайт PGBuildFarm](https://buildfarm.postgresql.org/) 
+[Исходный код PGBuildFarm](https://github.com/PGBuildFarm)
 
+ППГ
+[pgfarm-server](https://git.postgrespro.ru/pgpro-dev/pgfarm-server)
+[pgfarm-client](https://git.postgrespro.ru/pgpro-dev/pgfarm-client)
+
+[Confluence: Тестирование](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=228069586)
 [Confluence: PostgreSQL Buildfarm](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=3735945)
 
 

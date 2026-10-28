@@ -6288,7 +6288,6 @@ fi
 ## https://jira.postgrespro.ru/browse/PGPRO-17927
 
 
-
 ```bash
 {
   {
@@ -6325,6 +6324,7 @@ fi
             )
           )
           git checkout -f 'origin/17927-assert-len_to_wrt'
+          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
         )
         
         cd ${repo}/contrib && rm -rf pgpro_multiplan
@@ -6338,21 +6338,24 @@ fi
               git clone ${hub1} . || git clone ${hub2} .
             )
           )
-          git checkout -f 'origin/17927-assert-len_to_wrt'
+          git checkout -f 'origin/master'
+          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
         )
         
         install-pg-v2
         
-        cd ${repo} && make -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        cd ${repo} && make -sj$(nproc) -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
         ls -l ${install}/lib/postgresql/pgpro_stats.so
         
-        cd ${repo} && make -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
         ls -l ${install}/lib/postgresql/pgpro_multiplan.so
         
         init-pg
         set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
         set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
         set-conf-v2 "pgpro_stats.track_planning:on"
+        set-conf-v2 "max_prepared_transactions:5"
+        set-conf-v2 "compute_query_id:'regress'"
         start-pg
       }
       {
@@ -6366,6 +6369,8 @@ fi
         cd ${build} && (
           echo "- 1 -"
           # make -sj$(nproc) -C src/test/regress check
+          # make -sj$(nproc) -C src/test/regress installcheck
+          make -sj$(nproc) -C contrib/pgpro_stats installcheck
         )
         
         log-token-pg
@@ -6384,8 +6389,10 @@ fi
         cd ${build} && (
           echo "- 2 -"
           # make -sj$(nproc) -C src/test/regress check
+          # make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 3 -" 
           # make -sj$(nproc) -C src/test installcheck
+          make -sj$(nproc) -C contrib/pgpro_stats installcheck
         )
         
         log-token-pg
@@ -6401,7 +6408,7 @@ fi
 
 
 
-  cd ${home}
+  # cd ${home}
 }
 ```
 
