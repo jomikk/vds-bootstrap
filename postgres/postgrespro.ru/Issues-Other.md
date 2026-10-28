@@ -6285,9 +6285,125 @@ fi
 ```
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-17927
 
 
 
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      'origin/ent-18'
+    );
+    for branch in "${branches[@]}"; do 
+      {
+        echo "Ent / ${branch} ... "
+        kill-pg
+        env-pg ~/issues/17927/ent
+        git-pg ${branch}
+
+        cd ${repo}/contrib && rm -rf pgpro_stats
+        mkdir -p ${repo}/contrib/pgpro_stats
+        cd ${repo}/contrib/pgpro_stats && (
+          echo "repo contrib : $(pwd)"
+          hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git'
+          hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_stats.git'
+          (ls -A . 1>/dev/null 2>&1) && (
+            test -z "$(ls -A . )" && (
+              git clone ${hub1} . || git clone ${hub2} .
+            )
+          )
+          git checkout -f 'origin/17927-assert-len_to_wrt'
+        )
+        
+        cd ${repo}/contrib && rm -rf pgpro_multiplan
+        mkdir -p ${repo}/contrib/pgpro_multiplan
+        cd ${repo}/contrib/pgpro_multiplan && (
+          echo "repo contrib : $(pwd)"
+          hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_multiplan.git'
+          hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_multiplan.git'
+          (ls -A . 1>/dev/null 2>&1) && (
+            test -z "$(ls -A . )" && (
+              git clone ${hub1} . || git clone ${hub2} .
+            )
+          )
+          git checkout -f 'origin/17927-assert-len_to_wrt'
+        )
+        
+        install-pg-v2
+        
+        cd ${repo} && make -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        ls -l ${install}/lib/postgresql/pgpro_stats.so
+        
+        cd ${repo} && make -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        ls -l ${install}/lib/postgresql/pgpro_multiplan.so
+        
+        init-pg
+        set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
+        set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
+        set-conf-v2 "pgpro_stats.track_planning:on"
+        start-pg
+      }
+      {
+        begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+        token_time=$(date +%s.%6N)
+        
+        tokens=(
+          'VALGRINDERROR'
+        );
+          
+        cd ${build} && (
+          echo "- 1 -"
+          # make -sj$(nproc) -C src/test/regress check
+        )
+        
+        log-token-pg
+        
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+         
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
+        
+        cd ${build} && (
+          echo "- 2 -"
+          # make -sj$(nproc) -C src/test/regress check
+          # echo "- 3 -" 
+          # make -sj$(nproc) -C src/test installcheck
+        )
+        
+        log-token-pg
+        
+        echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+        sleep 5
+    
+        since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+      }    
+    done
+  }
+
+
+
+  cd ${home}
+}
+```
 
 
 
