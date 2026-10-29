@@ -6340,20 +6340,20 @@ fi
           # >    --> Mikhail Litsarev: PGPRO-18098 Fix ExplainState deallocation via queryDesc memory context.
         )
         
-        cd ${repo}/contrib && rm -rf pgpro_multiplan
-        mkdir -p ${repo}/contrib/pgpro_multiplan
-        cd ${repo}/contrib/pgpro_multiplan && (
-          echo "repo contrib : $(pwd)"
-          hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_multiplan.git'
-          hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_multiplan.git'
-          (ls -A . 1>/dev/null 2>&1) && (
-            test -z "$(ls -A . )" && (
-              git clone ${hub1} . || git clone ${hub2} .
-            )
-          )
-          git checkout -f 'origin/master'
-          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
-        )
+        # cd ${repo}/contrib && rm -rf pgpro_multiplan
+        # mkdir -p ${repo}/contrib/pgpro_multiplan
+        # cd ${repo}/contrib/pgpro_multiplan && (
+        #   echo "repo contrib : $(pwd)"
+        #   hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_multiplan.git'
+        #   hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_multiplan.git'
+        #   (ls -A . 1>/dev/null 2>&1) && (
+        #     test -z "$(ls -A . )" && (
+        #       git clone ${hub1} . || git clone ${hub2} .
+        #     )
+        #   )
+        #   git checkout -f 'origin/master'
+        #   git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+        # )
         
         # install-pg-v2
         install-pg
@@ -6361,12 +6361,13 @@ fi
         cd ${repo} && make -sj$(nproc) -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
         ls -l ${install}/lib/postgresql/pgpro_stats.so
         
-        cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
-        ls -l ${install}/lib/postgresql/pgpro_multiplan.so
+        # cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        # ls -l ${install}/lib/postgresql/pgpro_multiplan.so
         
         init-pg
-        set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
-        set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
+        # set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
+        set-conf-v2 "shared_preload_libraries:'pgpro_stats'"
+        # set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
         set-conf-v2 "pgpro_stats.track_planning:on"
         set-conf-v2 "max_prepared_transactions:5"
         set-conf-v2 "compute_query_id:'regress'"

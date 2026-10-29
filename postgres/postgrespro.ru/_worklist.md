@@ -1039,3 +1039,70 @@ This is an internal inconsistency rather than a user-facing bug.
 Это внутреннее несоответствие, а не ошибка, видимая пользователю.
 
 
+[14
+
+Не работать JaCarta, что делаю, запускаю ОС, логинюсь под пользователем, втыкаю аппаратный токен, 
+нажимаю кнопочку, очень долго интенсивно моргает? но никакого кода нужного для двухфазной аутоидентификации нет. 
+Однако если запустить хром - браузер по умолчанию, то после этого токен начинает работать и выдавать коды. 
+В чем может быть дело SELinux отключен.
+]
+
+
+10:02:32.811] jomikk@fedora:~$ ps aux | grep [p]cscd
+pcscd       8871  0.0  0.0 340012  8964 ?        Ssl  09:50   0:00 /usr/bin/pcscd --foreground --auto-exit
+[10:04:44.765] jomikk@fedora:~$
+[10:04:45.393] jomikk@fedora:~$ ps -o ppid= -p 8871
+1
+[10:05:44.635] jomikk@fedora:~$
+[10:05:45.997] jomikk@fedora:~$
+[10:05:46.164] jomikk@fedora:~$
+[10:05:46.334] jomikk@fedora:~$ cat /proc/8871/cgroup
+0::/system.slice/pcscd.service
+[10:07:35.615] jomikk@fedora:~$ systemctl status pcscd.socket
+● pcscd.socket - PC/SC Smart Card Daemon Activation Socket
+Loaded: loaded (/usr/lib/systemd/system/pcscd.socket; enabled; preset: enabled)
+Active: active (running) since Thu 2026-10-29 09:40:55 MSK; 27min ago
+Invocation: 4b47e8a4072046db90d4883369253f9d
+Triggers: ● pcscd.service
+Listen: /run/pcscd/pcscd.comm (Stream)
+Tasks: 0 (limit: 37856)
+Memory: 0B (peak: 512K)
+CPU: 1ms
+CGroup: /system.slice/pcscd.socket
+
+Oct 29 09:40:55 fedora systemd[1]: Starting pcscd.socket - PC/SC Smart Card Daemon Activation Socket...
+Oct 29 09:40:55 fedora systemd[1]: Listening on pcscd.socket - PC/SC Smart Card Daemon Activation Socket.
+
+
+Вывод systemctl status pcscd.socket подтверждает нашу предыдущую догадку: сокет активирован и работает нормально, 
+но сам демон pcscd запускается только по требованию. Ваш pcscd (PID 8871) запущен с параметром --auto-exit, 
+что означает его автоматическое завершение при отсутствии клиентов. 
+Нажатие кнопки на токене не является запросом на подключение к сокету, поэтому pcscd не "просыпается" и код не генерируется. 
+Только когда Chrome или плагин JC-WebClient подключаются к сокету, systemd запускает pcscd, и токен начинает работать.
+
+Решение: отключить --auto-exit и держать pcscd постоянно работающим
+Это именно тот метод, который рекомендуется в документации Astra Linux для решения проблемы "плавающих" ошибок с токенами, вызванных автоматическим выходом pcscd.
+
+Шаги следующие:
+
+$ sudo tee /etc/systemd/system/pcscd.service.d/override.conf > /dev/null <<'EOF'
+[Service]
+ExecStart=
+ExecStart=/usr/sbin/pcscd --foreground
+EOF
+$ sudo systemctl daemon-reload
+$ sudo systemctl restart pcscd.service
+$ systemctl cat pcscd.service
+... в конце файла появится
+
+# /etc/systemd/system/pcscd.service.d/override.conf
+[Service]
+ExecStart=
+ExecStart=/usr/sbin/pcscd --foreground
+
+
+daemon-reload — systemd перечитывает юниты (включая ваш drop-in из systemctl edit). Без него restart может запустить старую версию ExecStart с --auto-exit, потому что systemd ещё не знает об изменениях.
+
+restart — перезапускает pcscd уже с новой командной строкой (без --auto-exit).
+
+
