@@ -1039,26 +1039,21 @@ This is an internal inconsistency rather than a user-facing bug.
 Это внутреннее несоответствие, а не ошибка, видимая пользователю.
 
 
-[14
+[14]
 
 Не работать JaCarta, что делаю, запускаю ОС, логинюсь под пользователем, втыкаю аппаратный токен, 
 нажимаю кнопочку, очень долго интенсивно моргает? но никакого кода нужного для двухфазной аутоидентификации нет. 
 Однако если запустить хром - браузер по умолчанию, то после этого токен начинает работать и выдавать коды. 
 В чем может быть дело SELinux отключен.
-]
 
 
-10:02:32.811] jomikk@fedora:~$ ps aux | grep [p]cscd
+$ ps aux | grep [p]cscd
 pcscd       8871  0.0  0.0 340012  8964 ?        Ssl  09:50   0:00 /usr/bin/pcscd --foreground --auto-exit
-[10:04:44.765] jomikk@fedora:~$
-[10:04:45.393] jomikk@fedora:~$ ps -o ppid= -p 8871
+$ ps -o ppid= -p 8871
 1
-[10:05:44.635] jomikk@fedora:~$
-[10:05:45.997] jomikk@fedora:~$
-[10:05:46.164] jomikk@fedora:~$
-[10:05:46.334] jomikk@fedora:~$ cat /proc/8871/cgroup
+$ cat /proc/8871/cgroup
 0::/system.slice/pcscd.service
-[10:07:35.615] jomikk@fedora:~$ systemctl status pcscd.socket
+$ systemctl status pcscd.socket
 ● pcscd.socket - PC/SC Smart Card Daemon Activation Socket
 Loaded: loaded (/usr/lib/systemd/system/pcscd.socket; enabled; preset: enabled)
 Active: active (running) since Thu 2026-10-29 09:40:55 MSK; 27min ago
@@ -1094,15 +1089,89 @@ $ sudo systemctl daemon-reload
 $ sudo systemctl restart pcscd.service
 $ systemctl cat pcscd.service
 ... в конце файла появится
-
 # /etc/systemd/system/pcscd.service.d/override.conf
 [Service]
 ExecStart=
 ExecStart=/usr/sbin/pcscd --foreground
 
 
-daemon-reload — systemd перечитывает юниты (включая ваш drop-in из systemctl edit). Без него restart может запустить старую версию ExecStart с --auto-exit, потому что systemd ещё не знает об изменениях.
+daemon-reload — systemd перечитывает юниты (включая ваш drop-in из systemctl edit). 
+Без него restart может запустить старую версию ExecStart с --auto-exit, потому что systemd ещё не знает об изменениях.
 
 restart — перезапускает pcscd уже с новой командной строкой (без --auto-exit).
+
+После перезагрузки
+$ ps aux | grep [p]cscd
+$ sudo systemctl enable pcscd.service
+
+$ sudo systemctl start pcscd.service
+$ ps aux | grep [p]cscd
+pcscd       5488  0.2  0.0  28024  6336 ?        Ssl  11:49   0:00 /usr/sbin/pcscd --foreground
+$ и тогда токен работает без хрома
+
+То, что после ручного запуска `pcscd` токен работает без Chrome, подтверждает, что направление решения было верным. Проблема «не запускается автоматически после перезагрузки» возникает потому, что **вы включили `pcscd.service`, но `pcscd.socket` по-прежнему участвует в активации, а механизм сокет-активации Fedora имеет более высокий приоритет, из-за чего служба не запускается активно при загрузке системы**.
+
+### Почему после перезагрузки всё возвращается в исходное состояние
+
+В Fedora `pcscd` по умолчанию использует механизм **сокет-активации**: systemd сначала создаёт сокет `/run/pcscd/pcscd.comm`, и только когда какая-либо программа (например, Chrome) пытается подключиться к этому сокету, systemd запускает `pcscd.service`. Хотя вы выполнили `systemctl enable pcscd.service`, если `pcscd.socket` также включён, systemd при загрузке может отдать приоритет сокету и не запускать службу активно.
+
+Вы можете проверить текущее состояние обеих служб:
+
+```bash
+systemctl is-enabled pcscd.service pcscd.socket
+systemctl status pcscd.socket
+```
+
+Если `pcscd.socket` также `enabled`, это и есть причина.
+
+### Решение: отключить активацию через сокет и использовать только автозапуск службы
+
+Выполните следующую команду, чтобы `pcscd.service` стал единственным способом запуска:
+
+```bash
+# 1. Остановить и отключить сокет (предотвратить перехват запуска через сокет)
+sudo systemctl stop pcscd.socket
+sudo systemctl disable pcscd.socket
+
+# 2. Убедиться, что служба включена
+sudo systemctl enable pcscd.service
+
+# 3. Перезагрузить систему для проверки
+sudo reboot
+```
+
+После перезагрузки проверьте:
+
+```bash
+ps aux | grep [p]cscd
+```
+
+Если вы увидите `pcscd` в состоянии `Ssl` **до** запуска Chrome, это означает, что автозапуск вступил в силу. 
+В этот момент нажатие кнопки на токене должно генерировать код без необходимости открывать браузер.
+
+### Дополнительная проверка
+
+Если после перезагрузки `pcscd` всё ещё не работает, проверьте, не заблокирована ли служба:
+
+```bash
+systemctl status pcscd.service
+systemctl list-unit-files | grep pcscd
+```
+
+Убедитесь, что `pcscd.service` отображается как `enabled`, а не `masked` или `disabled`. 
+Согласно документации Fedora, некоторые версии `pcscd` могут требовать одновременно `systemctl enable pcscd` 
+и `systemctl enable pcscd.socket` для работы, но это противоречит вашему текущему подходу «ручной запуск работает нормально, автозапуск не работает». 
+Поэтому в первую очередь попробуйте описанный выше способ с отключением сокета — это позволит избежать неопределённости, связанной с сокет-активацией.
+
+Современные токены (и JaCarta WebPass в том числе) — это составные USB-устройства. Один и тот же физический токен может одновременно предоставлять несколько интерфейсов:
+
+CCID — «смарт-карточный» интерфейс, с которым работает pcscd;
+
+HID — «клавиатурный» интерфейс, через который токен «печатает» OTP-код.
+
+Эти интерфейсы — разные каналы, но они принадлежат одному устройству и управляются одной прошивкой. И вот ключевой момент: прошивка токена может требовать, чтобы CCID-канал был инициализирован (то есть pcscd запущен и «взял» устройство под управление), прежде чем она начнёт нормально обслуживать HID-канал и обрабатывать нажатия кнопки.
+
+Иными словами, pcscd не «передаёт код» и не «участвует в HID» — он инициализирует ту часть токена, которая отвечает за CCID, и тем самым переводит устройство в полностью рабочее состояние. После этого HID-канал начинает отдавать коды при нажатии кнопки.
+
 
 

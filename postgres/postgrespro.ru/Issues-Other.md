@@ -3891,11 +3891,6 @@ DROP TABLE t;
 select * from pg_backend_pid();
 ```
 
-
-## PGPRO-PGPRO-18928
-
-
-
 ## PGPRO-20912
 
 
@@ -5035,11 +5030,15 @@ git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b6
 
 ## https://jira.postgrespro.ru/browse/PGPRO-18928
 
+```bash
+
+git merge-base origin/ent-master origin/18928-ent-master
+```
 
 ```bash
 {
   {
-    source ${notes}/bash/func-pg.sh
+    source ${ppg}/bash/func-pg.sh
   }
   {
     killall postgres
@@ -5053,44 +5052,48 @@ git --no-pager log --pretty=format:'%h %cd %<(60,trunc)%s' --date=short 06d639b6
     echo "Ent ... "
     kill-pg
     env-pg ~/issues/18928/ent
-    git-pg origin/18928-ent-master
+    # git-pg origin/18928-ent-master
+    git-pg origin/ent-master
     # git-pg origin/18928-ent-19.1
     # git-pg origin/18928-ent-18.7
-    install-pg-v2
-    init-pg
+    install-pg
+    init-pg  
     start-pg
   }
   {
     begin_time=$(date +'%Y-%m-%d %H:%M:%S')
     token_time=$(date +%s.%6N)
     cd ${build} && (
-      echo "- 1 -"
+      echo "- 1.1 -"
       # make -sj$(nproc) -C src/test/regress installcheck
       # make -sj$(nproc) -C src/test installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
       
       # echo "- 2 -"
       # make -s -C src/test installcheck
-      
-      # make -sj$(nproc) -C src/test/cfs installcheck
-      # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      # make -sj$(nproc) -C src/test/xid-64 check
+      # echo "- 1.2 -"
+      # make -s          -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      echo "- 1.3 -"
+      #   EXTRA_REGRESS_OPTS='--load-extension=pageinspect'
+      make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
     
-    cd ${install} && (
-      # Запуск ПГ под Valgrind
-      export SRC=${repo}
-      export BIN=${install}/bin
-     
-      ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-      ./bin/psql --pset=pager=off \
-                  -d "postgres" \
-                  -c "select pg_backend_pid(), version();"
-    )
+    # cd ${install} && (
+    #   # Запуск ПГ под Valgrind
+    #   export SRC=${repo}
+    #   export BIN=${install}/bin
+    #  
+    #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+    #   ./bin/psql --pset=pager=off \
+    #               -d "postgres" \
+    #               -c "select pg_backend_pid(), version();"
+    # )
      
     cd ${build} && (
-      echo "- 3 -"
+      echo "- 2 -"
       # make -sj$(nproc) -C src/test/regress installcheck
       # make -sj$(nproc) -C src/test installcheck
-      make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
+      # make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
     
     echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
@@ -5434,6 +5437,7 @@ at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:
 (gdb) print buf_hdr->state
 $1 = {value = 2395734017}
 (gdb)
+
 
 ## https://jira.postgrespro.ru/browse/PGPRO-20973
 
@@ -6326,10 +6330,10 @@ fi
               git clone ${hub1} . || git clone ${hub2} .
             )
           )
-          # git checkout -f 'origin/17927-assert-len_to_wrt'
+          git checkout -f 'origin/17927-assert-len_to_wrt'
           # git checkout -f 'origin/master'
           # git checkout -f 'v1.11.1' # installcheck : 8 of 16 tests failed. 
-          git checkout -f 'v1.10.1'  # installcheck : 4 of 10 tests failed. сравнить конфиги чека и инсталлчека
+          # git checkout -f 'v1.10.1'  # installcheck : 4 of 10 tests failed. сравнить конфиги чека и инсталлчека
           git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
           # > 0978e083ecd86d5386b4195c1f9bd9b585bed1c2  (HEAD, origin/17927-assert-len_to_wrt)
           # >    --> commit date: 2026-10-15 19:58:02 +0300, author date: 2026-04-22 13:38:41 +0300
@@ -6366,9 +6370,9 @@ fi
         
         init-pg
         # set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
-        set-conf-v2 "shared_preload_libraries:'pgpro_stats'"
         # set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
-        set-conf-v2 "pgpro_stats.track_planning:on"
+        # set-conf-v2 "pgpro_stats.track_planning:on"
+        set-conf-v2 "shared_preload_libraries:'pgpro_stats'"
         set-conf-v2 "max_prepared_transactions:5"
         set-conf-v2 "compute_query_id:'regress'"
         start-pg
@@ -6388,6 +6392,7 @@ fi
           echo "- 2 -"
           # make -sj$(nproc) -C src/test/regress installcheck
           make -sj$(nproc) -C contrib/pgpro_stats installcheck
+          # make -s -C contrib/pgpro_stats installcheck
         )
         
         log-token-pg
@@ -6405,11 +6410,11 @@ fi
         
         cd ${build} && (
           echo "- 3 -"
-          # make -sj$(nproc) -C src/test/regress check
+          make -sj$(nproc) -C src/test/regress check
           # make -sj$(nproc) -C src/test/regress installcheck
-          # echo "- 3 -" 
+          echo "- 4 -" 
           # make -sj$(nproc) -C src/test installcheck
-          # make -sj$(nproc) -C contrib/pgpro_stats installcheck
+          make -sj$(nproc) -C contrib/pgpro_stats installcheck
         )
         
         log-token-pg

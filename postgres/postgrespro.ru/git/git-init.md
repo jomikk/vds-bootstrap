@@ -326,12 +326,22 @@ git merge-base origin/ent-master origin/20065-ent-master
 ```
 
 
+```bash
+# Получить список всех проектов
+# Используйте эндпоинт GET /projects. Он вернёт список проектов, к которым у вас есть доступ, с их числовыми id .
+# 
+# bash
+curl -k -v "https://git.postgrespro.ru/api/v4/projects?per_page=100"
 
+# Запрос информации о пользователе
+ "https://git.postgrespro.ru/api/v4/user"
+ "https://git.postgrespro.ru/api/v4/projects?per_page=100"
+ "https://git.postgrespro.ru/api/v4/projects/pgpro-dev%2Fpostgrespro"
+ "https://git.postgrespro.ru/api/v4/projects/2/pipelines?status=failed"
+ "https://git.postgrespro.ru/api/v4/projects/2/pipelines/1503682/jobs?status=failed"
+ "https://git.postgrespro.ru/api/v4/projects/2/pipelines/1503682/jobs/1503682/trace"
 
-
-
-
-
+```
 
 
 
