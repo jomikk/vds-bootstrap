@@ -5075,6 +5075,11 @@ git merge-base origin/ent-master origin/18928-ent-master
       # make -s          -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
       echo "- 1.3 -"
       #   EXTRA_REGRESS_OPTS='--load-extension=pageinspect'
+      
+      # Необходимо для installcheck в src/test/xid-64
+      #   make -sj$(nproc) -C contrib/pageinspect install
+      #   make -sj$(nproc) -C src/test/modules/injection_points install
+      #   make -sj$(nproc) -C src/test/modules/test_slru install
       make -sj$(nproc) -C src/test/xid-64 installcheck PG_TEST_NOCLEAN=1 || echo "-- [TAP ERR] --"
     )
     
@@ -5203,7 +5208,8 @@ ALTER SYSTEM SET io_method = 'sync';
     echo "Std ... "
     kill-pg
     env-pg ~/issues/18928/std
-    git-pg origin/std-14
+    # git-pg origin/std-14
+    git-pg origin/1c-18
     install-pg-v2
     init-pg
     start-pg
@@ -5347,7 +5353,7 @@ ALTER SYSTEM SET io_method = 'sync';
     
     since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
     echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
-    coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+    coredumpctl --no-pager --since="${since_time}" --until="now" # 1>/dev/null 2>&1;
   }
   cd ${home}
 }
@@ -5437,6 +5443,362 @@ at /home/jomikk/issues/18928/ent-1/build/../src/backend/storage/buffer/bufmgr.c:
 (gdb) print buf_hdr->state
 $1 = {value = 2395734017}
 (gdb)
+
+
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  # Собираем биха кластер
+  {
+    # ---------------------------------------------------------------------------
+    echo "Node #1 (Start leader)"
+    kill-pg 5432
+    env-pg ~/issues/18928/node_1
+    ## git-pg origin/20623-ent-18.6
+    # git-pg origin/20740-ent-17 Ok
+    # git-pg origin/20740-ent-18 Ok
+    # git-pg origin/ent-19 Ok
+    git-pg origin/std-18
+    install-pg-v2 5432
+    # Use valgrind :
+    # install-valgrind 5432
+
+    echo "Biha, Node #1"
+    git-biha origin/std-18
+    build-biha
+    install-biha
+    
+    echo '*:*:*:biha_replication_user:123456' > ~/.pgpass
+    echo '*:*:*:biha_monitor_user:123456' >> ~/.pgpass
+    
+    cd ${install}/bin && (
+      ./bihactl cluster init \
+        --biha-node-id=1 \
+        --host=localhost \
+        --port=5432 \
+        --biha-port=5433 \
+        --nquorum=2 \
+        --pgdata=${data} 
+      echo "RetVal : $?"
+    )
+    start-pg
+    export std1=${install}
+    # Use valgrind :
+    # export valgrind=${notes}/bash/pg_valgrind[dot-ci-from-repo].sh
+    # start-valgrind
+  }
+  {
+    # ---------------------------------------------------------------------------
+    echo "Node #2"
+    kill-pg 54321
+    env-pg ~/issues/18928/node_2
+    ## git-pg origin/20623-ent-18.6
+    # git-pg origin/20740-ent-17
+    # git-pg origin/20740-ent-18
+    # git-pg origin/ent-19
+    git-pg origin/std-18 
+    install-pg-v2 54321
+
+    echo "Biha, Node #2"
+    install-biha
+    
+    cd ${install}/bin && (
+      ./bihactl node add \
+        --biha-node-id=2 \
+        --host=localhost \
+        --port=54321 \
+        --biha-port=54322 \
+        --use-leader "host=localhost port=5432 biha-port=5433" \
+        --pgdata=${data}
+      echo "RetVal : $?"
+    )
+    start-pg
+    export std2=${install}
+  }
+  {
+    # ---------------------------------------------------------------------------
+    echo "Node #3"
+    kill-pg 54331
+    env-pg ~/issues/18928/node_3
+    ## git-pg origin/20623-ent-18.6
+    # git-pg origin/20740-ent-17
+    # git-pg origin/20740-ent-18
+    # git-pg origin/ent-19
+    git-pg origin/std-18
+    install-pg 54331
+
+    echo "Biha, Node #3"
+    install-biha
+    
+    cd ${install}/bin && (
+      ./bihactl node add \
+        --biha-node-id=3 \
+        --host=localhost \
+        --port=54331 \
+        --biha-port=54332 \
+        --use-leader "host=localhost port=5432 biha-port=5433" \
+        --pgdata=${data}
+      echo "RetVal : $?"
+    )
+    start-pg
+    export std3=${install}
+  }
+  # Наполняем кластер данными
+  {  
+    env-pg ~/issues/18928/node_1
+    
+    cd ${install} && (
+      gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres 
+    )
+    psql-f "${ppg}/sql-by-tasks/16750-c-std-data-1.sql"
+    export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
+    stop-pg
+    
+    echo "fp : ${data}/${fp}"
+    test -f ${data}//${fp} && (
+      dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
+    ) || echo 'the file is NOT corrupted'
+    sleep 20
+  }
+  {
+    # Сначала останавливаем последователей
+    env-pg ~/issues/18928/node_3
+    stop-pg
+    env-pg ~/issues/18928/node_2
+    stop-pg  
+    # Остановливаем лидера последним
+    env-pg ~/issues/18928/node_1
+    stop-pg
+  }
+  # Собираем новые ноды Ent
+  {
+    # ---------------------------------------------------------------------------
+    echo "Node #1 (Start leader)"
+    env-pg ~/issues/18928/ent_node_1
+    git-pg origin/18928-ent-19.1
+    install-pg-v2 5432
+    init-pg
+    # ---------------------------------------------------------------------------
+    echo "Node #2"
+    env-pg ~/issues/18928/ent_node_2
+    git-pg origin/18928-ent-19.1
+    install-pg-v2 54321
+    init-pg
+    # ---------------------------------------------------------------------------
+    echo "Node #3"
+    env-pg ~/issues/18928/ent_node_3
+    git-pg origin/18928-ent-19.1
+    install-pg 54331
+    init-pg
+  }
+  # Сценарий ниже не работает
+  {
+    # ---------------------------------------------------------------------------
+    echo "Node #1 (Start leader)"
+    env-pg ~/issues/18928/ent_node_1
+    
+    cd ${install} && (
+      echo "pwd : $(pwd)"
+      ./bin/pg_upgrade -B ./bin -D ./data  -b ${std1}/bin -d ${std1}/data
+    )
+    set-conf-v2 "io_method:io_uring"
+    start-pg
+    # ---------------------------------------------------------------------------
+    echo "Node #2"
+    env-pg ~/issues/18928/ent_node_2
+    
+    cd ${install} && (
+      echo "pwd : $(pwd)"
+      ./bin/pg_upgrade -B ./bin -D ./data  -b ${std2}/bin -d ${std2}/data
+    )
+    set-conf-v2 "io_method:io_uring"
+    start-pg
+    # ---------------------------------------------------------------------------
+    echo "Node #3"
+    env-pg ~/issues/18928/ent_node_3
+    
+    cd ${install} && (
+      echo "pwd : $(pwd)"
+      ./bin/pg_upgrade -B ./bin -D ./data  -b ${std3}/bin -d ${std3}/data
+    )
+    set-conf-v2 "io_method:io_uring"
+    start-pg
+  }
+  {
+    env-pg ~/issues/18928/ent_node_1
+    cd ${install}
+     
+    for thread in $(seq 20);do
+      (
+        echo "pwd :: $(pwd)"
+        ./bin/psql --pset=pager=off \
+                   -d postgres \
+                   -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
+        ./bin/psql --pset=pager=off \
+                 -d demo \
+                 -f "${ppg}/sql-by-tasks/16750-c-air.sql"
+      ) &
+    done 
+    wait 
+    stop-pg
+  }  
+}
+```
+
+Обновление BiHA-кластера с помощью pg_upgrade
+
+Официальная процедура **«Migrating the BiHA Cluster to Version 18.X Using pg_upgrade»** предназначена для перехода **с Postgres Pro Enterprise 16.X или 17.X на 18.X**, когда допустима остановка БД. Если нужно минимальное время простоя (только с 17.X → 18.X), есть отдельная процедура с минимальным простоем на основе специальных команд `bihactl`.
+
+> ⚠️ **Важно:** pg_upgrade не умеет обновлять BiHA-кластер «как есть» — сначала BiHA полностью удаляется, кластер превращается в обычный ведущий-ведомый, обновляется через pg_upgrade, а затем BiHA создаётся заново. Откат на старую версию не поддерживается.
+
+## Шаг 0. Выберите способ и подготовьтесь
+
+- Проверьте, что вам подходит pg_upgrade-сценарий (допустим простой). Для 17.X → 18.X с минимальным простоем используйте `bihactl upgrade` (отдельная процедура).
+- Установите новые бинарники Postgres Pro Enterprise 18.X. **Не используйте** пакет `postgrespro-ent-18` (во избежание конфликтов) — ставьте отдельные пакеты, автозапуск сервера включите вручную.
+- Выполните процедуру предварительно в тестовом окружении.
+
+## Шаг 1. Полностью удалите biha
+
+Это обязательный шаг — процедура «Removing biha» (выполняется на работающем кластере):
+
+1. **На каждом последователе** сохраните параметры репликации:
+   ```sql
+   SHOW primary_conninfo;
+   SHOW primary_slot_name;
+   ```
+2. **На лидере** (состояние `LEADER_RW`, база `biha_db`) удалите расширение:
+   ```sql
+   biha_db=# DROP EXTENSION biha;
+   ```
+3. **Остановите все узлы** кластера:
+   ```bash
+   pg_ctl stop -D <PGDATA>
+   ```
+4. **На всех узлах**:
+    - удалите директиву `include 'postgresql.biha.conf'` из `postgresql.conf`;
+    - удалите `biha` из `shared_preload_libraries` в `postgresql.conf` (и в `postgresql.auto.conf`, если есть);
+    - удалите все файлы из каталога `pg_biha`.
+5. **На каждом последователе** добавьте в `postgresql.conf` сохранённые `primary_conninfo` и `primary_slot_name`.
+6. **Запустите все узлы**:
+   ```bash
+   pg_ctl start -D <PGDATA>
+   ```
+
+Теперь у вас обычный кластер ведущий-ведомый (primary + standbys).
+
+## Шаг 2. (Опционально) Удалите роль biha_replication_user
+
+Удаление роли требуется, если вы хотите задать **новый пароль** при миграции — `bihactl` не умеет менять пароль существующей роли:
+
+```sql
+DROP ROLE biha_replication_user;
+```
+
+Если оставляете роль — пароль можно поменять вручную через `ALTER ROLE`.
+
+## Шаг 3. Остановите все узлы
+
+```bash
+pg_ctl stop -D <PGDATA> -m fast
+```
+
+## Шаг 4. Обновите узлы через pg_upgrade
+
+Обновляется **каждый узел** по стандартной инструкции pg_upgrade (запускать нужно pg_upgrade **новой** версии):
+
+1. Установите новые бинарники 18.X на всех узлах.
+2. Инициализируйте новый кластер совместимыми параметрами `initdb` — **особое внимание проверке контрольных сумм (checksums)** старого кластера:
+   ```bash
+   initdb -D <новый_PGDATA> --data-checksums ...
+   ```
+   Новый кластер **не запускайте**.
+3. Установите shared object файлы расширений, использовавшихся в старом кластере (pgcrypto и т.п.), в новый кластер.
+4. Скопируйте пользовательские файлы полнотекстового поиска (словари и т.д.).
+5. Настройте аутентификацию (peer или `~/.pgpass`) — pg_upgrade будет подключаться к обоим серверам.
+6. Убедитесь, что оба сервера остановлены.
+7. Запустите pg_upgrade:
+   ```bash
+   pg_upgrade \
+     --old-datadir <старый_PGDATA> \
+     --new-datadir <новый_PGDATA> \
+     --old-bindir <путь/к/старым/bin> \
+     --new-bindir <путь/к/новым/bin> \
+     --link --jobs <число_ядер>
+   ```
+    - `--link` (или `--clone`) сильно ускоряет обновление и экономит место; требует, чтобы старый и новый каталоги были в одной файловой системе.
+    - **Нельзя использовать `--swap`** при переходе на Postgres Pro Enterprise из PostgreSQL/Standard и из Enterprise ниже версии 14 (несовместимость заголовков heap/FSM страниц и формата visibility map).
+    - Сначала можно прогнать `pg_upgrade --check`.
+8. Если pg_upgrade создал SQL-файлы в текущем каталоге — выполните их.
+9. **Для standby-узлов**: если использовали link-режим, standby можно быстро обновить через rsync с primary (не запуская на них pg_upgrade):
+   ```bash
+   rsync --archive --delete --hard-links --size-only --no-inc-recursive \
+         /opt/PostgreSQL/17 /opt/PostgreSQL/18 standby.example.com:/opt/PostgreSQL
+   ```
+   Перед этим убедитесь, что старые standby догнали primary (сравните «Latest checkpoint location» через `pg_controldata` на primary и standby), а `wal_level` не `minimal`.
+
+## Шаг 5. Преобразуйте ведущий узел в лидера
+
+На сервере, где размещён бывший primary (теперь уже версии 18.X):
+
+```bash
+bihactl cluster init --convert \
+    --biha-node-id=1 \
+    --biha-listen-addresses=<адреса> \
+    --port=<порт_PostgresPro> \
+    --biha-port=<порт_biha> \
+    --nquorum=<количество_узлов> \
+    --pgdata=<PGDATA_лидера>
+```
+
+Если имя суперпользователя не `postgres`, укажите `--username`. На этом этапе можно снова настроить SSL, кворумную синхронную репликацию и аутентификацию для `biha_replication_user`. Будет сгенерирована «магическая» строка — сохраните её для добавления последователей.
+
+Запустите лидера:
+```bash
+pg_ctl start -D <PGDATA_лидера> -l <файл_журнала>
+```
+
+Проверьте статус:
+```sql
+biha_db=# SELECT * FROM biha.status_v;
+```
+
+## Шаг 6. Добавьте последователей
+
+- **Если standby обновлялись через rsync** — конвертируйте их в последователей:
+  ```bash
+  bihactl node add <...> --convert-standby
+  ```
+- **Если rsync не использовался** — добавьте последователей с нуля (через `bihactl node add` с «магической» строкой, `-s`).
+
+## Шаг 7. (Опционально) Восстановите узел-рефери
+
+Рефери нельзя обновить «на месте»:
+
+1. На бывшем узле-рефери удалите каталог `PGDATA`.
+2. Создайте рефери заново.
+
+---
+
+## Дополнительно: минорное обновление (18.X → 18.6)
+
+Если вы уже на 18.X и обновляетесь в пределах мажорной версии, процедура другая — поочерёдная, без полного удаления BiHA:
+
+1. Остановите одного последователя (`pg_ctl stop`), обновите его, запустите.
+2. Повысьте его через `biha.set_leader`.
+3. Остановите, обновите и запустите остальных последователей и старого лидера.
+4. Верните лидерство старому узлу через `biha.set_leader`.
+5. На лидере: `ALTER EXTENSION biha UPDATE;`
+6. Рефери в режиме `referee` обновить нельзя — удалите (`biha.remove_node`), удалите его PGDATA и создайте заново.
+
+---
+
+Если уточните, **с какой версии на какую** вы переходите и **какой простой допустим** — могу расписать конкретный сценарий (pg_upgrade vs. минимальный простой через `bihactl upgrade`).
 
 
 ## https://jira.postgrespro.ru/browse/PGPRO-20973
@@ -6310,7 +6672,10 @@ fi
       # 'origin/ent-master'
       # 'origin/ent-19'
       'origin/ent-18'
-      # 'origin/ent-17'
+      'origin/ent-17'
+      'origin/ent-16'
+      'origin/ent-15'
+      'origin/ent-14'
     );
     for branch in "${branches[@]}"; do 
       {
@@ -6372,6 +6737,8 @@ fi
         # set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
         # set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
         # set-conf-v2 "pgpro_stats.track_planning:on"
+        
+        # Только это для успешного installcheck на contrib/pgpro_stats
         set-conf-v2 "shared_preload_libraries:'pgpro_stats'"
         set-conf-v2 "max_prepared_transactions:5"
         set-conf-v2 "compute_query_id:'regress'"
@@ -6386,12 +6753,13 @@ fi
         );
           
         cd ${build} && (
-          echo "- 1 -"
+          echo "- 1.1 -"
           make -sj$(nproc) -C contrib/pgpro_stats check
           # make -sj$(nproc) -C src/test/regress check
-          echo "- 2 -"
-          # make -sj$(nproc) -C src/test/regress installcheck
+          echo "- 1.2 -"
           make -sj$(nproc) -C contrib/pgpro_stats installcheck
+          echo "- 1.3 -"
+          make -sj$(nproc) -C src/test/regress installcheck
           # make -s -C contrib/pgpro_stats installcheck
         )
         
@@ -6409,12 +6777,13 @@ fi
         )
         
         cd ${build} && (
-          echo "- 3 -"
+          echo "- 2.1 -" 
+          make -sj$(nproc) -C contrib/pgpro_stats installcheck
+        
+          echo "- 2.2 -"
           make -sj$(nproc) -C src/test/regress check
           # make -sj$(nproc) -C src/test/regress installcheck
-          echo "- 4 -" 
           # make -sj$(nproc) -C src/test installcheck
-          make -sj$(nproc) -C contrib/pgpro_stats installcheck
         )
         
         log-token-pg
@@ -6428,13 +6797,157 @@ fi
     done
   }
 
-
-
-  # cd ${home}
+  coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
 }
 ```
 
 
 
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      # 'origin/ent-master'
+      # 'origin/ent-19'
+      # 'origin/ent-18'
+      'origin/ent-17'
+      'origin/ent-16'
+    );
+    for branch in "${branches[@]}"; do 
+      {
+        echo "Ent / ${branch} ... "
+        kill-pg
+        env-pg ~/issues/17927/ent
+        git-pg ${branch}
+
+        cd ${repo}/contrib && rm -rf pgpro_stats
+        mkdir -p ${repo}/contrib/pgpro_stats
+        cd ${repo}/contrib/pgpro_stats && (
+          echo "repo contrib : $(pwd)"
+          hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git'
+          hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_stats.git'
+          (ls -A . 1>/dev/null 2>&1) && (
+            test -z "$(ls -A . )" && (
+              git clone ${hub1} . || git clone ${hub2} .
+            )
+          )
+          # git checkout -f 'origin/17927-assert-len_to_wrt'
+          git checkout -f 'origin/master'
+          # git checkout -f 'v1.11.1' # installcheck : 8 of 16 tests failed. 
+          # git checkout -f 'v1.10.1'  # installcheck : 4 of 10 tests failed. сравнить конфиги чека и инсталлчека
+          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+          # > 0978e083ecd86d5386b4195c1f9bd9b585bed1c2  (HEAD, origin/17927-assert-len_to_wrt)
+          # >    --> commit date: 2026-10-15 19:58:02 +0300, author date: 2026-04-22 13:38:41 +0300
+          # >    --> Egor Ivanov: [PGPRO-17927] failed Assert("len_to_wrt >= 0")
+          # > 
+          # > d4d99f4c229dc6878f65bef1647f4495e277020e  (origin/master, origin/HEAD, origin/18098-master, master)
+          # >    --> commit date: 2026-09-30 21:20:23 +0300, author date: 2026-09-30 21:20:23 +0300
+          # >    --> Mikhail Litsarev: PGPRO-18098 Fix ExplainState deallocation via queryDesc memory context.
+        )
+        
+        # cd ${repo}/contrib && rm -rf pgpro_multiplan
+        # mkdir -p ${repo}/contrib/pgpro_multiplan
+        # cd ${repo}/contrib/pgpro_multiplan && (
+        #   echo "repo contrib : $(pwd)"
+        #   hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_multiplan.git'
+        #   hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_multiplan.git'
+        #   (ls -A . 1>/dev/null 2>&1) && (
+        #     test -z "$(ls -A . )" && (
+        #       git clone ${hub1} . || git clone ${hub2} .
+        #     )
+        #   )
+        #   git checkout -f 'origin/master'
+        #   git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+        # )
+        
+        # install-pg-v2
+        install-pg
+        
+        cd ${repo} && make -sj$(nproc) -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        ls -l ${install}/lib/postgresql/pgpro_stats.so
+        
+        # cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        # ls -l ${install}/lib/postgresql/pgpro_multiplan.so
+        
+        init-pg
+        # set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
+        # set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
+        # set-conf-v2 "pgpro_stats.track_planning:on"
+        
+        # Только это для успешного installcheck на contrib/pgpro_stats
+        set-conf-v2 "shared_preload_libraries:'pgpro_stats'"
+        set-conf-v2 "max_prepared_transactions:5"
+        set-conf-v2 "compute_query_id:'regress'"
+        start-pg
+      }
+      {
+        begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+        token_time=$(date +%s.%6N)
+        
+        tokens=(
+          'VALGRINDERROR'
+        );
+          
+        cd ${build} && (
+          echo "- 1.1 -"
+          make -sj$(nproc) -C contrib/pgpro_stats check
+          # make -sj$(nproc) -C src/test/regress check
+          echo "- 1.2 -"
+          make -sj$(nproc) -C contrib/pgpro_stats installcheck
+          echo "- 1.3 -"
+          make -sj$(nproc) -C src/test/regress installcheck
+          # make -s -C contrib/pgpro_stats installcheck
+        )
+        
+        log-token-pg
+        
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+         
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
+        
+        cd ${build} && (
+          echo "- 2.1 -" 
+          make -sj$(nproc) -C contrib/pgpro_stats installcheck
+        
+          echo "- 2.2 -"
+          make -sj$(nproc) -C src/test/regress check
+          # make -sj$(nproc) -C src/test/regress installcheck
+          # make -sj$(nproc) -C src/test installcheck
+        )
+        
+        log-token-pg
+        
+        echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+        sleep 5
+    
+        since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+      }    
+    done
+  }
+
+  coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
+```
 
 

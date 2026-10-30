@@ -232,6 +232,7 @@ patch-pg() {
 
 # CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes"
 # CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1"
+# -Wno-incompatible-pointer-types -Wno-implicit-function-declaration -Wno-int-conversion
 
 install-pg(){
   local port=${1:-5432}
