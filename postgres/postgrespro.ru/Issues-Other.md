@@ -6897,7 +6897,7 @@ fi
         #   
         #   psql-c "CREATE EXTENSION pgpro_multiplan;"
         #   psql-c "CREATE EXTENSION pgpro_stats;"
-        #   psql-f "${ppg}/sql-by-tasks/17927-test-epic-1.sql"
+        #   psql-f "${ppg}/task-sql/17927-test-epic-1.sql"
         #   sleep 5
         # )
         # 
@@ -7027,10 +7027,37 @@ SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_re
           git checkout -f 'origin/master'
           git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
         )
-          
+        
+        # install-pg-v2
+        install-pg
+         
+        cd ${repo} && make -sj$(nproc) -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        ls -l ${install}/lib/postgresql/pgpro_stats.so
+        
+        cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        ls -l ${install}/lib/postgresql/pgpro_multiplan.so
+        
+        # Combinator
+        export combinator=${repo}/../combinator
+        rm -rf ${combinator}
+        mkdir -p ${combinator}
+        cd ${repo}/../combinator && (
+          echo "repo qa : $(pwd)"
+          hub1='git@git.postgrespro.ru:qa/utils.git'
+          hub2='https://git.postgrespro.ru/qa/utils.git'
+          (ls -A . 1>/dev/null 2>&1) && (
+            test -z "$(ls -A . )" && (
+              git clone ${hub1} . || git clone ${hub2} .
+            )
+          )
+          git checkout -f 'origin/master'
+          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+        )
+        
         # Пройти рекурсивно по repo, скопировать все sql файлы из исходников ПГ в указанную папку
         # Плоский режим: все файлы в одну папку, при конфликте имён добавляем суффикс
-        export sql_=${repo}/sql
+        export sql_=${repo}/../sql
+        rm -rf "${sql_}"
         mkdir -p "${sql_}"
         count=0
         while IFS= read -r -d '' f; do
@@ -7042,25 +7069,20 @@ SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_re
             target="${sql_}/${base%.sql}__${suffix}.sql"
           fi
           cp -p "$f" "$target"
-          echo "  $f -> $target"
+          # echo "  $f -> $target"
           ((count++))
-        done < <(find "${sql_}" -type f -name '*.sql' -print0)
+        done < <(find "${repo}" -type f -name '*.sql' -print0)
         echo "Done. Copied $count file(s) to ${sql_}."
         
-        # install-pg-v2
-        # # install-pg
-        # 
-        # cd ${repo} && make -sj$(nproc) -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
-        # ls -l ${install}/lib/postgresql/pgpro_stats.so
-        # 
-        # cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
-        # ls -l ${install}/lib/postgresql/pgpro_multiplan.so
-        # 
-        # init-pg
-        # set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
-        # set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
-        # set-conf-v2 "pgpro_stats.track_planning:on"
-        # start-pg
+        python ${ppg}/task-python/17927-test-prep-1.py "${sql_}"
+        
+        
+        init-pg
+        set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
+        set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
+        set-conf-v2 "pgpro_stats.track_planning:on"
+        cat ${combinator} >> ${conf}
+        start-pg
       }
       {
         begin_time=$(date +'%Y-%m-%d %H:%M:%S')
@@ -7072,16 +7094,77 @@ SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_re
           'VALGRINDERROR'
         );
           
+        # export regress="$($install/bin/pg_config --libdir)/pgxs/src/test/regress"
+        # test
+        # ├── expected
+        # │   └── version.out
+        # └── sql
+        #     └── version.sql
+        # cd ${build}/src/test/regress && (
+        #   ./pg_regress  \
+        #     --dlpath=${build}/src/test/regress \
+        #     --bindir=${install}/bin \
+        #     --inputdir=${repo}/../test \
+        #     --outputdir=${repo}/../test \
+        #     --max-concurrent-tests=20 \
+        #     version
+        # )
+        
+        cd ${combinator} && (
+          for item in $(seq 10); do
+            echo -e "Item : ${item}";
+            COMBINATOR_HISTORY_DIR=${combinator}/${branch}/comb_${item}
+            cat ${repo}/../sql/advisory_lock.sql | ./combinator.py 
+        
+            sleep 3;
+          done;
+        )
+        #cd ${build}/src/test/regress && (
+        #  ./pg_regress \
+        #    --inputdir=${repo}/src/test/regress \
+        #    --dlpath=${build}/src/test/regress \
+        #    --bindir=${install}/bin \
+        #    --max-concurrent-tests=20 \
+        #    test_setup create_view atx0 atx1 atx2 atx3 atx4 atx_pt json vacuum_parallel subscription sysviews  select_views foreign_key
+        #    # append_optimized
+        ##  ./pg_regress \
+        #    --inputdir=${repo}/src/test/regress \
+        #    --dlpath=${build}/src/test/regress \
+        #    --bindir=${install}/bin \
+        #    --max-concurrent-tests=100 atx0 atx1 atx2 atx3 atx4 atx_pt atx0 atx1 atx2 atx3 atx4 atx_pt atx0 atx1 atx2 atx3 atx4 atx_pt atx0 atx1 atx2 atx3 atx4 atx_pt atx0 atx1 atx2 atx3 atx4 atx_pt atx0 atx1 atx2 atx3 atx4 atx_pt
+        # )
+          
         # cd ${build} && (
         #   echo "- 1.1 -"
+        # 
+        #   export utils=~/repo/git.postgrespro.ru/qa/utils/
+        #   chmod a+x ${utils}/combinator.py
         #   
+        #   for item in $(seq 10); do
+        #     echo -e "Item : ${item}";
+        #  
+        #     combinator=${repo}/../combinator/${branch}/comb_${item}
+        #     mkdir -p ${combinator}
+        #     mkdir -p ${combinator}/log
+        # 
+        #     NO_TEMP_INSTALL=1 \
+        #     TEMP_CONFIG=${utils}/extra.conf \
+        #     EXTRA_REGRESS_OPTS="--launcher=${utils}/combinator.py" \
+        #     COMBINATOR_HISTORY_DIR=${combinator} \
+        #     make check > ${UTILS}/check_${IDATE}.log 2>&1;
+        # 
+        #      cp -f src/test/regress/log/* ${COMBINATOR}/log/
+        # 
+        #     sleep 3;
+        # done;
+   
         #   psql-c "CREATE EXTENSION pgpro_multiplan;"
         #   psql-c "CREATE EXTENSION pgpro_stats;"
         #   psql-f "${ppg}/sql-by-tasks/17927-test-epic-1.sql"
         #   sleep 5
         # )
-        # 
-        # log-token-pg
+        
+        log-token-pg
         # 
         # cd ${install} && (
         #   # Запуск ПГ под Valgrind
@@ -7127,79 +7210,7 @@ SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_re
 ```
 
 
-```python
-#!/usr/bin/env python3
-"""
-В каждый .sql файл папки добавляет EXPLAIN (ANALYZE) перед операторами,
-начинающимися с SELECT / INSERT / UPDATE / DELETE.
 
-Обрабатывает файлы на месте. Бэкапы не создаёт.
-"""
-
-import sys
-from pathlib import Path
-import sqlparse
-from sqlparse import tokens as T
-
-
-PREFIX_KEYWORDS = {"SELECT", "INSERT", "UPDATE", "DELETE"}
-PREFIX = "EXPLAIN (ANALYZE)\n"
-
-
-def first_keyword(sql):
-    """Первое значимое слово оператора, без комментариев и пробелов."""
-    if not sql.strip():
-        return ""
-    for token in sqlparse.parse(sql)[0].tokens:
-        if token.is_whitespace:
-            continue
-        if token.ttype in T.Comment:
-            continue
-        text = token.value.strip()
-        if text:
-            # берём первое слово (например, 'SELECT')
-            return text.split()[0].upper()
-    return ""
-
-
-def process_file(path):
-    content = path.read_text(encoding="utf-8")
-    statements = sqlparse.parse(content)
-
-    out = []
-    for stmt in statements:
-        original = str(stmt).strip()
-        if not original:
-            continue
-
-        if first_keyword(original) in PREFIX_KEYWORDS:
-            out.append(PREFIX + original)
-        else:
-            out.append(original)
-
-    # Склеиваем, гарантируя перевод строки между операторами
-    path.write_text("\n\n".join(out) + "\n", encoding="utf-8")
-
-
-def main(folder):
-    folder = Path(folder)
-    if not folder.is_dir():
-        print(f"Не папка: {folder}")
-        sys.exit(1)
-
-    sql_files = sorted(folder.glob("*.sql"))
-    if not sql_files:
-        print("В папке нет .sql файлов")
-        return
-
-    for sql_file in sql_files:
-        process_file(sql_file)
-        print(f"обработан: {sql_file.name}")
-
-
-if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else ".")
-```
 
 
 

@@ -43,10 +43,10 @@
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/fd7fa37e-232d-471a-90f8-ef828e00e33f/console_1.sql" value="fd7fa37e-232d-471a-90f8-ef828e00e33f" />
     <file url="file://$APPLICATION_CONFIG_DIR$/consoles/db/fd7fa37e-232d-471a-90f8-ef828e00e33f/console_2.sql" value="fd7fa37e-232d-471a-90f8-ef828e00e33f" />
     <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/test.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16750-c-air.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/19108-c.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgsql-hackers.sql" value="b28fd646-c1b1-4276-821d-003d30faacfb" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/16750-c-air.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/19108-c.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/pgsql-hackers.sql" value="b28fd646-c1b1-4276-821d-003d30faacfb" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/task-test.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
     <file url="file://$USER_HOME$/task/17144/upload/deepseek_dll.sql" value="de1cbd65-df3a-4563-9ea2-2bcbcaf5f141" />
   </component>
 </project>

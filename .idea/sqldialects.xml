@@ -2,18 +2,18 @@
 <project version="4">
   <component name="SqlDialectMappings">
     <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/test.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16750-c-air.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16750-c-std-data-1.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18463-c-CFT-v2.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18928-ent-data.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/19108-c.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-init.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-v2.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-v3.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-patch-assert-init-v1.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-patch-assert-v1.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgsql-hackers.sql" dialect="PostgreSQL" />
-    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/16750-c-air.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/16750-c-std-data-1.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/18463-c-CFT-v2.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/18928-ent-data.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/19108-c.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-assert-init.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-assert-v2.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-assert-v3.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-patch-assert-init-v1.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-patch-assert-v1.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/pgsql-hackers.sql" dialect="PostgreSQL" />
+    <file url="file://$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/task-test.sql" dialect="PostgreSQL" />
     <file url="file://$USER_HOME$/task/17144/upload/deepseek_dll.sql" dialect="PostgreSQL" />
     <file url="PROJECT" dialect="PostgreSQL" />
   </component>

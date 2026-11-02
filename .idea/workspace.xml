@@ -19,8 +19,38 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-python/17927-test-prep-1.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-python/17927-test-prep.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/data_source_mapping.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/data_source_mapping.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/sqldialects.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/sqldialects.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/13400-c-stat.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/13400-c-stat.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/13785-c-altlinux-11-20639.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/13785-c-altlinux-11-20639.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/13785-c-examples-lang.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/13785-c-examples-lang.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/13785-c-oracle23i-free.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/13785-c-oracle23i-free.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/13785-c-vanilla-17.2_localhost.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/13785-c-vanilla-17.2_localhost.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16263-c-std-data.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/16263-c-std-data.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16750-c-air.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/16750-c-air.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16750-c-ent-data-1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/16750-c-ent-data-1.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/16750-c-std-data-1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/16750-c-std-data-1.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/17927-test-epic-1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/17927-test-epic-1.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18065-c-by-16608.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/18065-c-by-16608.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18154-c-ent-data-1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/18154-c-ent-data-1.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18463-c-CFT-v2.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/18463-c-CFT-v2.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18463-c-CFT.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/18463-c-CFT.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18928-ent-data.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/18928-ent-data.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/18928-std-data.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/18928-std-data.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/19108-c.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/19108-c.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20627-min_repro.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20627-min_repro.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-init.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-assert-init.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-v1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-assert-v1.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-v2.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-assert-v2.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-assert-v3.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-assert-v3.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-patch-assert-init-v1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-patch-assert-init-v1.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/20933-patch-assert-v1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/20933-patch-assert-v1.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/pgsql-hackers.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/pgsql-hackers.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks/task-test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/task-sql/task-test.sql" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -637,7 +667,7 @@
       <workItem from="1793262351256" duration="863000" />
       <workItem from="1793263840949" duration="28721000" />
       <workItem from="1793338643265" duration="12677000" />
-      <workItem from="1793601689897" duration="6758000" />
+      <workItem from="1793601689897" duration="21325000" />
     </task>
     <servers />
   </component>
