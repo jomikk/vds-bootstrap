@@ -6822,8 +6822,8 @@ fi
       # 'origin/ent-master'
       # 'origin/ent-19'
       'origin/ent-18'
-      # 'origin/ent-17'
-      # 'origin/ent-16'
+      'origin/ent-17'
+      'origin/ent-16'
     );
     for branch in "${branches[@]}"; do 
       {
@@ -6843,18 +6843,13 @@ fi
               git clone ${hub1} . || git clone ${hub2} .
             )
           )
-          # git checkout -f 'origin/17927-assert-len_to_wrt'
-          git checkout -f 'origin/master'
-          # git checkout -f 'v1.11.1' # installcheck : 8 of 16 tests failed. 
-          # git checkout -f 'v1.10.1'  # installcheck : 4 of 10 tests failed. сравнить конфиги чека и инсталлчека
+          # Воспроизведение
+          # git checkout -f 'origin/master'
+          
+          # Лечение
+          git checkout -f 'origin/17927-assert-len_to_wrt'
+          
           git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
-          # > 0978e083ecd86d5386b4195c1f9bd9b585bed1c2  (HEAD, origin/17927-assert-len_to_wrt)
-          # >    --> commit date: 2026-10-15 19:58:02 +0300, author date: 2026-04-22 13:38:41 +0300
-          # >    --> Egor Ivanov: [PGPRO-17927] failed Assert("len_to_wrt >= 0")
-          # > 
-          # > d4d99f4c229dc6878f65bef1647f4495e277020e  (origin/master, origin/HEAD, origin/18098-master, master)
-          # >    --> commit date: 2026-09-30 21:20:23 +0300, author date: 2026-09-30 21:20:23 +0300
-          # >    --> Mikhail Litsarev: PGPRO-18098 Fix ExplainState deallocation via queryDesc memory context.
         )
         
         cd ${repo}/contrib && rm -rf pgpro_multiplan
@@ -6897,45 +6892,51 @@ fi
           'VALGRINDERROR'
         );
           
+        # cd ${build} && (
+        #   echo "- 1.1 -"
+        #   
+        #   psql-c "CREATE EXTENSION pgpro_multiplan;"
+        #   psql-c "CREATE EXTENSION pgpro_stats;"
+        #   psql-f "${ppg}/sql-by-tasks/17927-test-epic-1.sql"
+        #   sleep 5
+        # )
+        # 
+        # log-token-pg
+        
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+         
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
+        
         cd ${build} && (
-          echo "- 1.1 -"
+          echo "- 2.1 -"
           
           psql-c "CREATE EXTENSION pgpro_multiplan;"
           psql-c "CREATE EXTENSION pgpro_stats;"
           psql-f "${ppg}/sql-by-tasks/17927-test-epic-1.sql"
-          sleep 5
-        )
-        
-        log-token-pg
-        
-        #cd ${install} && (
-        #  # Запуск ПГ под Valgrind
-        #  export SRC=${repo}
-        #  export BIN=${install}/bin
-        # 
-        #  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-        #  ./bin/psql --pset=pager=off \
-        #              -d "postgres" \
-        #              -c "select pg_backend_pid(), version();"
-        #)
-        #
-        #cd ${build} && (
-        #  echo "- 2.1 -" 
+          
         #  make -sj$(nproc) -C contrib/pgpro_stats installcheck
         #
         #  echo "- 2.2 -"
         #  make -sj$(nproc) -C src/test/regress check
         #  # make -sj$(nproc) -C src/test/regress installcheck
         #  # make -sj$(nproc) -C src/test installcheck
-        #)
-        #
-        #log-token-pg
+        )
+        
+        log-token-pg
         
         echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
         sleep 5
     
         since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
-        coredumpctl --no-pager --since="${since_time}" --until="now" 1>/dev/null 2>&1;
+        echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
+        coredumpctl --no-pager --since="${since_time}" --until="now" #  1>/dev/null 2>&1;
       }    
     done
   }
@@ -6944,5 +6945,267 @@ fi
   cd ${home}
 }
 ```
+
+```text
+Анна Лихтинфельд (2.11.2026 11:09):
+SELECT FROM pgpro_multiplan_register_query('-- this always works
+INSERT INTO fk_partitioned_fk (a,b) VALUES (NULL, NULL);');
+по-моему сначала взяла все sql файлы из исходников postgrespro и собирала в одну папку. 
+потом нейросеть написала скрипт который пройдётся по всем операторам в sql-файле (то есть по всем строкам разделённым; ) 
+и обернёт каждую строку в SELECT FROM pgpro_multiplan_register_query(
+а под этим напишет оргинальный оператор то есть например в sql-файле такое операторы до
+a; b; 
+а после
+SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_register_query(b);b; 
+этот метод называется автоподстановкой, а потом:
+
+Анна Лихтинфельд (2.11.2026 11:11):
+потом вытаскиваю несколько случайных sql из этой папки, слепляю их в один 
+и скармливаю комбинатору потом эти пройденные через комбинатор sql выполняю в кластере
+```
+
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      # 'origin/ent-master'
+      # 'origin/ent-19'
+      'origin/ent-18'
+      # 'origin/ent-17'
+      # 'origin/ent-16'
+    );
+    for branch in "${branches[@]}"; do 
+      {
+        echo "Ent / ${branch} ... "
+        kill-pg
+        env-pg ~/issues/17927/ent
+        git-pg ${branch}
+
+        cd ${repo}/contrib && rm -rf pgpro_stats
+        mkdir -p ${repo}/contrib/pgpro_stats
+        cd ${repo}/contrib/pgpro_stats && (
+          echo "repo contrib : $(pwd)"
+          hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_stats.git'
+          hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_stats.git'
+          (ls -A . 1>/dev/null 2>&1) && (
+            test -z "$(ls -A . )" && (
+              git clone ${hub1} . || git clone ${hub2} .
+            )
+          )
+          # Воспроизведение
+          # git checkout -f 'origin/master'
+          
+          # Лечение
+          git checkout -f 'origin/17927-assert-len_to_wrt'
+          
+          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+        )
+        
+        cd ${repo}/contrib && rm -rf pgpro_multiplan
+        mkdir -p ${repo}/contrib/pgpro_multiplan
+        cd ${repo}/contrib/pgpro_multiplan && (
+          echo "repo contrib : $(pwd)"
+          hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_multiplan.git'
+          hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_multiplan.git'
+          (ls -A . 1>/dev/null 2>&1) && (
+            test -z "$(ls -A . )" && (
+              git clone ${hub1} . || git clone ${hub2} .
+            )
+          )
+          git checkout -f 'origin/master'
+          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+        )
+          
+        # Пройти рекурсивно по repo, скопировать все sql файлы из исходников ПГ в указанную папку
+        # Плоский режим: все файлы в одну папку, при конфликте имён добавляем суффикс
+        export sql_=${repo}/sql
+        mkdir -p "${sql_}"
+        count=0
+        while IFS= read -r -d '' f; do
+          base="$(basename "$f")"
+          target="${sql_}/${base}"
+          if [[ -e "$target" ]]; then
+            # добавляем хеш от пути, чтобы не перезаписать
+            suffix=$(printf '%s' "$f" | md5sum | cut -c1-8)
+            target="${sql_}/${base%.sql}__${suffix}.sql"
+          fi
+          cp -p "$f" "$target"
+          echo "  $f -> $target"
+          ((count++))
+        done < <(find "${sql_}" -type f -name '*.sql' -print0)
+        echo "Done. Copied $count file(s) to ${sql_}."
+        
+        # install-pg-v2
+        # # install-pg
+        # 
+        # cd ${repo} && make -sj$(nproc) -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        # ls -l ${install}/lib/postgresql/pgpro_stats.so
+        # 
+        # cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        # ls -l ${install}/lib/postgresql/pgpro_multiplan.so
+        # 
+        # init-pg
+        # set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
+        # set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
+        # set-conf-v2 "pgpro_stats.track_planning:on"
+        # start-pg
+      }
+      {
+        begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+        token_time=$(date +%s.%6N)
+        
+        tokens=(
+          'Aborted'
+          'Segmentation'
+          'VALGRINDERROR'
+        );
+          
+        # cd ${build} && (
+        #   echo "- 1.1 -"
+        #   
+        #   psql-c "CREATE EXTENSION pgpro_multiplan;"
+        #   psql-c "CREATE EXTENSION pgpro_stats;"
+        #   psql-f "${ppg}/sql-by-tasks/17927-test-epic-1.sql"
+        #   sleep 5
+        # )
+        # 
+        # log-token-pg
+        # 
+        # cd ${install} && (
+        #   # Запуск ПГ под Valgrind
+        #   export SRC=${repo}
+        #   export BIN=${install}/bin
+        #  
+        #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+        #   ./bin/psql --pset=pager=off \
+        #               -d "postgres" \
+        #               -c "select pg_backend_pid(), version();"
+        # )
+        # 
+        # cd ${build} && (
+        #   echo "- 2.1 -"
+        #   
+        #   psql-c "CREATE EXTENSION pgpro_multiplan;"
+        #   psql-c "CREATE EXTENSION pgpro_stats;"
+        #   psql-f "${ppg}/sql-by-tasks/17927-test-epic-1.sql"
+        #   
+        # #  make -sj$(nproc) -C contrib/pgpro_stats installcheck
+        # #
+        # #  echo "- 2.2 -"
+        # #  make -sj$(nproc) -C src/test/regress check
+        # #  # make -sj$(nproc) -C src/test/regress installcheck
+        # #  # make -sj$(nproc) -C src/test installcheck
+        # )
+        #
+        # log-token-pg
+        
+        echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+        sleep 5
+    
+        since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
+        coredumpctl --no-pager --since="${since_time}" --until="now" #  1>/dev/null 2>&1;
+      }    
+    done
+  }
+
+  # coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
+```
+
+
+```python
+#!/usr/bin/env python3
+"""
+В каждый .sql файл папки добавляет EXPLAIN (ANALYZE) перед операторами,
+начинающимися с SELECT / INSERT / UPDATE / DELETE.
+
+Обрабатывает файлы на месте. Бэкапы не создаёт.
+"""
+
+import sys
+from pathlib import Path
+import sqlparse
+from sqlparse import tokens as T
+
+
+PREFIX_KEYWORDS = {"SELECT", "INSERT", "UPDATE", "DELETE"}
+PREFIX = "EXPLAIN (ANALYZE)\n"
+
+
+def first_keyword(sql):
+    """Первое значимое слово оператора, без комментариев и пробелов."""
+    if not sql.strip():
+        return ""
+    for token in sqlparse.parse(sql)[0].tokens:
+        if token.is_whitespace:
+            continue
+        if token.ttype in T.Comment:
+            continue
+        text = token.value.strip()
+        if text:
+            # берём первое слово (например, 'SELECT')
+            return text.split()[0].upper()
+    return ""
+
+
+def process_file(path):
+    content = path.read_text(encoding="utf-8")
+    statements = sqlparse.parse(content)
+
+    out = []
+    for stmt in statements:
+        original = str(stmt).strip()
+        if not original:
+            continue
+
+        if first_keyword(original) in PREFIX_KEYWORDS:
+            out.append(PREFIX + original)
+        else:
+            out.append(original)
+
+    # Склеиваем, гарантируя перевод строки между операторами
+    path.write_text("\n\n".join(out) + "\n", encoding="utf-8")
+
+
+def main(folder):
+    folder = Path(folder)
+    if not folder.is_dir():
+        print(f"Не папка: {folder}")
+        sys.exit(1)
+
+    sql_files = sorted(folder.glob("*.sql"))
+    if not sql_files:
+        print("В папке нет .sql файлов")
+        return
+
+    for sql_file in sql_files:
+        process_file(sql_file)
+        print(f"обработан: {sql_file.name}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else ".")
+```
+
+
+
+
+
+
+
 
 
