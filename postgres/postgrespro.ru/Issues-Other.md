@@ -7052,6 +7052,7 @@ SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_re
           )
           git checkout -f 'origin/master'
           git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+          chmod a+x combinator.py
         )
         
         # Пройти рекурсивно по repo, скопировать все sql файлы из исходников ПГ в указанную папку
@@ -7113,8 +7114,9 @@ SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_re
         cd ${combinator} && (
           for item in $(seq 10); do
             echo -e "Item : ${item}";
-            COMBINATOR_HISTORY_DIR=${combinator}/${branch}/comb_${item}
-            cat ${repo}/../sql/advisory_lock.sql | ./combinator.py 
+            export COMBINATOR_HISTORY_DIR=${combinator}/${branch}/comb_${item}
+            mkdir -p ${COMBINATOR_HISTORY_DIR}
+            cat ${repo}/../sql/advisory_lock.sql | python ./combinator.py ${install}/bin/psql --pset=pager=off -d postgres -q  
         
             sleep 3;
           done;
