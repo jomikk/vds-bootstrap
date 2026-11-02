@@ -6821,9 +6821,9 @@ fi
     branches=(
       # 'origin/ent-master'
       # 'origin/ent-19'
-      # 'origin/ent-18'
-      'origin/ent-17'
-      'origin/ent-16'
+      'origin/ent-18'
+      # 'origin/ent-17'
+      # 'origin/ent-16'
     );
     for branch in "${branches[@]}"; do 
       {
@@ -6857,39 +6857,34 @@ fi
           # >    --> Mikhail Litsarev: PGPRO-18098 Fix ExplainState deallocation via queryDesc memory context.
         )
         
-        # cd ${repo}/contrib && rm -rf pgpro_multiplan
-        # mkdir -p ${repo}/contrib/pgpro_multiplan
-        # cd ${repo}/contrib/pgpro_multiplan && (
-        #   echo "repo contrib : $(pwd)"
-        #   hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_multiplan.git'
-        #   hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_multiplan.git'
-        #   (ls -A . 1>/dev/null 2>&1) && (
-        #     test -z "$(ls -A . )" && (
-        #       git clone ${hub1} . || git clone ${hub2} .
-        #     )
-        #   )
-        #   git checkout -f 'origin/master'
-        #   git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
-        # )
+        cd ${repo}/contrib && rm -rf pgpro_multiplan
+        mkdir -p ${repo}/contrib/pgpro_multiplan
+        cd ${repo}/contrib/pgpro_multiplan && (
+          echo "repo contrib : $(pwd)"
+          hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_multiplan.git'
+          hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_multiplan.git'
+          (ls -A . 1>/dev/null 2>&1) && (
+            test -z "$(ls -A . )" && (
+              git clone ${hub1} . || git clone ${hub2} .
+            )
+          )
+          git checkout -f 'origin/master'
+          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+        )
         
-        # install-pg-v2
-        install-pg
+        install-pg-v2
+        # install-pg
         
         cd ${repo} && make -sj$(nproc) -C contrib/pgpro_stats USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
         ls -l ${install}/lib/postgresql/pgpro_stats.so
         
-        # cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
-        # ls -l ${install}/lib/postgresql/pgpro_multiplan.so
+        cd ${repo} && make -sj$(nproc) -C contrib/pgpro_multiplan USE_PGXS=1 PG_CONFIG=${install}/bin/pg_config install
+        ls -l ${install}/lib/postgresql/pgpro_multiplan.so
         
         init-pg
-        # set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
-        # set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
-        # set-conf-v2 "pgpro_stats.track_planning:on"
-        
-        # Только это для успешного installcheck на contrib/pgpro_stats
-        set-conf-v2 "shared_preload_libraries:'pgpro_stats'"
-        set-conf-v2 "max_prepared_transactions:5"
-        set-conf-v2 "compute_query_id:'regress'"
+        set-conf-v2 "shared_preload_libraries:'pgpro_stats, pgpro_multiplan'"
+        set-conf-v2 "pgpro_multiplan.mode:'baseline, statistics'"
+        set-conf-v2 "pgpro_stats.track_planning:on"
         start-pg
       }
       {
@@ -6897,44 +6892,44 @@ fi
         token_time=$(date +%s.%6N)
         
         tokens=(
+          'Aborted'
+          'Segmentation'
           'VALGRINDERROR'
         );
           
         cd ${build} && (
           echo "- 1.1 -"
-          make -sj$(nproc) -C contrib/pgpro_stats check
-          # make -sj$(nproc) -C src/test/regress check
-          echo "- 1.2 -"
-          make -sj$(nproc) -C contrib/pgpro_stats installcheck
-          echo "- 1.3 -"
-          make -sj$(nproc) -C src/test/regress installcheck
-          # make -s -C contrib/pgpro_stats installcheck
+          
+          psql-c "CREATE EXTENSION pgpro_multiplan;"
+          psql-c "CREATE EXTENSION pgpro_stats;"
+          psql-f "${ppg}/sql-by-tasks/17927-test-epic-1.sql"
+          sleep 5
         )
         
         log-token-pg
         
-        cd ${install} && (
-          # Запуск ПГ под Valgrind
-          export SRC=${repo}
-          export BIN=${install}/bin
-         
-          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-          ./bin/psql --pset=pager=off \
-                      -d "postgres" \
-                      -c "select pg_backend_pid(), version();"
-        )
-        
-        cd ${build} && (
-          echo "- 2.1 -" 
-          make -sj$(nproc) -C contrib/pgpro_stats installcheck
-        
-          echo "- 2.2 -"
-          make -sj$(nproc) -C src/test/regress check
-          # make -sj$(nproc) -C src/test/regress installcheck
-          # make -sj$(nproc) -C src/test installcheck
-        )
-        
-        log-token-pg
+        #cd ${install} && (
+        #  # Запуск ПГ под Valgrind
+        #  export SRC=${repo}
+        #  export BIN=${install}/bin
+        # 
+        #  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+        #  ./bin/psql --pset=pager=off \
+        #              -d "postgres" \
+        #              -c "select pg_backend_pid(), version();"
+        #)
+        #
+        #cd ${build} && (
+        #  echo "- 2.1 -" 
+        #  make -sj$(nproc) -C contrib/pgpro_stats installcheck
+        #
+        #  echo "- 2.2 -"
+        #  make -sj$(nproc) -C src/test/regress check
+        #  # make -sj$(nproc) -C src/test/regress installcheck
+        #  # make -sj$(nproc) -C src/test installcheck
+        #)
+        #
+        #log-token-pg
         
         echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
         sleep 5
@@ -6945,7 +6940,7 @@ fi
     done
   }
 
-  coredumpctl --no-pager --since="125 minutes ago"
+  # coredumpctl --no-pager --since="125 minutes ago"
   cd ${home}
 }
 ```
