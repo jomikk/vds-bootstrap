@@ -7039,21 +7039,21 @@ SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_re
         
         # Combinator
         export combinator=${repo}/../combinator
-        rm -rf ${combinator}
-        mkdir -p ${combinator}
-        cd ${repo}/../combinator && (
-          echo "repo qa : $(pwd)"
-          hub1='git@git.postgrespro.ru:qa/utils.git'
-          hub2='https://git.postgrespro.ru/qa/utils.git'
-          (ls -A . 1>/dev/null 2>&1) && (
-            test -z "$(ls -A . )" && (
-              git clone ${hub1} . || git clone ${hub2} .
-            )
-          )
-          git checkout -f 'origin/master'
-          git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
-          chmod a+x combinator.py
-        )
+        # rm -rf ${combinator}
+        # mkdir -p ${combinator}
+        # cd ${repo}/../combinator && (
+        #   echo "repo qa : $(pwd)"
+        #   hub1='git@git.postgrespro.ru:qa/utils.git'
+        #   hub2='https://git.postgrespro.ru/qa/utils.git'
+        #   (ls -A . 1>/dev/null 2>&1) && (
+        #     test -z "$(ls -A . )" && (
+        #       git clone ${hub1} . || git clone ${hub2} .
+        #     )
+        #   )
+        #   git checkout -f 'origin/master'
+        #   git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+        #   chmod a+x combinator.py
+        # )
         
         # Пройти рекурсивно по repo, скопировать все sql файлы из исходников ПГ в указанную папку
         # Плоский режим: все файлы в одну папку, при конфликте имён добавляем суффикс
@@ -7116,8 +7116,9 @@ SELECT FROM pgpro_multiplan_register_query(a); a; SELECT FROM pgpro_multiplan_re
             echo -e "Item : ${item}";
             export COMBINATOR_HISTORY_DIR=${combinator}/${branch}/comb_${item}
             mkdir -p ${COMBINATOR_HISTORY_DIR}
-            cat ${repo}/../sql/advisory_lock.sql | python ./combinator.py ${install}/bin/psql --pset=pager=off -d postgres -q  
-        
+            for f in ${repo}/../sql/*.sql; do
+              cat "${f}" | python ./combinator.py ${install}/bin/psql --pset=pager=off -d postgres -q
+            done
             sleep 3;
           done;
         )
