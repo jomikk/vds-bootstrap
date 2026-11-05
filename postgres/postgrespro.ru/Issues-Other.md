@@ -7247,7 +7247,7 @@ while :; do
         total=$(( total + kb ))
     done
     echo "TOTAL: $total KB"
-    sleep 5
+    sleep 1
 done
 ```
 
@@ -7267,6 +7267,7 @@ done
   }
   {
     branches=(
+      'origin/ent-master'
       'origin/21574-ent-master'
     );
     for branch in "${branches[@]}"; do 
@@ -7275,14 +7276,9 @@ done
         kill-pg
         env-pg ~/issues/21574/ent
         git-pg ${branch}
-        
         install-pg
         init-pg
-        # set-conf-v2 "wal_level:logical"
         start-pg
-        
-        # psql-c "SELECT * FROM pg_available_extensions WHERE name = 'wal2json'"
-        # ls -l /home/jomikk/issues/20849/ent/build/install/lib/postgresql/wal2json.so
       }    
       {
         begin_time=$(date +'%Y-%m-%d %H:%M:%S')
@@ -7299,29 +7295,30 @@ done
           # make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 1.2 -"
           # make -sj$(nproc) -C src/test/atx installcheck
-          # echo "- 1.3 -"
-          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
-          
-          echo "- 1.1 -"
-          make -s -C src/test/atx installcheck
-          echo "- 1.2 -"
-          for f in `find ${repo}/src/test/regress \( -name *.source -o -name *.sql -o -name *.out \)`; do 
-            echo $f; 
-            perl -pe 's/BEGIN TRANSACTION;/BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION;/i; s/BEGIN TRANSACTION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION /i; s/BEGIN ISOLATION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION ISOLATION /i; s/BEGIN WORK;/BEGIN WORK;\nBEGIN AUTONOMOUS;/i; s/BEGIN;/BEGIN;\nBEGIN AUTONOMOUS;/i; s/START TRANSACTION /START TRANSACTION;\nSTART AUTONOMOUS TRANSACTION /; s/COMMIT TRANSACTION;/COMMIT AUTONOMOUS;\nCOMMIT TRANSACTION;/i; s/\bCOMMIT;/COMMIT AUTONOMOUS;\nCOMMIT;/i; s/ABORT;/ABORT AUTONOMOUS;\nABORT;/i; s/ROLLBACK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i; s/ROLLBACK WORK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i' -i $f; 
-          done
-          for f in `find ${repo}/src/test/regress \( -name abstime.* -o -name create_index.* -o -name portals.* -o -name transactions.* -o -name hash_index.* -o -name privileges.* -o -name tablesample.* -o -name largeobject.* \)`; do 
-            echo $f; perl -i -pe 's/END;$/COMMIT AUTONOMOUS;\nEND;/;' $f; 
-          done
-          for f in `find ${repo}/src/test/regress \( -name plpgsql.* \)`; do 
-            echo $f; 
-            perl -0777 -i -pe 's/(end \$\$;\s+)end;/$1COMMIT AUTONOMOUS;\nEND;/gms' $f;
-          done
           echo "- 1.3 -"
-          make -sj$(nproc) -C src/test/regress installcheck
-          echo "- 1.4 -"
-          psql-c "select  sum (total_bytes) from pg_backend_memory_contexts where name = 'TopTransactionContext';"
-          echo "- 1.5 -"
-          psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
+          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
+          psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
+          
+          # echo "- 1.1 -"
+          # make -s -C src/test/atx installcheck
+          # echo "- 1.2 -"
+          # for f in `find ${repo}/src/test/regress \( -name *.source -o -name *.sql -o -name *.out \)`; do 
+          #   echo $f; 
+          #   perl -pe 's/BEGIN TRANSACTION;/BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION;/i; s/BEGIN TRANSACTION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION /i; s/BEGIN ISOLATION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION ISOLATION /i; s/BEGIN WORK;/BEGIN WORK;\nBEGIN AUTONOMOUS;/i; s/BEGIN;/BEGIN;\nBEGIN AUTONOMOUS;/i; s/START TRANSACTION /START TRANSACTION;\nSTART AUTONOMOUS TRANSACTION /; s/COMMIT TRANSACTION;/COMMIT AUTONOMOUS;\nCOMMIT TRANSACTION;/i; s/\bCOMMIT;/COMMIT AUTONOMOUS;\nCOMMIT;/i; s/ABORT;/ABORT AUTONOMOUS;\nABORT;/i; s/ROLLBACK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i; s/ROLLBACK WORK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i' -i $f; 
+          # done
+          # for f in `find ${repo}/src/test/regress \( -name abstime.* -o -name create_index.* -o -name portals.* -o -name transactions.* -o -name hash_index.* -o -name privileges.* -o -name tablesample.* -o -name largeobject.* \)`; do 
+          #   echo $f; perl -i -pe 's/END;$/COMMIT AUTONOMOUS;\nEND;/;' $f; 
+          # done
+          # for f in `find ${repo}/src/test/regress \( -name plpgsql.* \)`; do 
+          #   echo $f; 
+          #   perl -0777 -i -pe 's/(end \$\$;\s+)end;/$1COMMIT AUTONOMOUS;\nEND;/gms' $f;
+          # done
+          # echo "- 1.3 -"
+          # make -sj$(nproc) -C src/test/regress installcheck
+          # echo "- 1.4 -"
+          # psql-c "select  sum (total_bytes) from pg_backend_memory_contexts where name = 'TopTransactionContext';"
+          # echo "- 1.5 -"
+          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
         )
         
         log-token-pg
@@ -7348,10 +7345,11 @@ done
         
         echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
         sleep 5
-    
+        
         since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
         coredumpctl --no-pager --since="${since_time}" --until="now" # 1>/dev/null 2>&1;
-      }    
+      }
     done
   }
 

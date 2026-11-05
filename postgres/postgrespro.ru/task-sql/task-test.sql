@@ -2076,7 +2076,8 @@ WHERE name LIKE '%SubTransaction%';
 
 set bgfreezer_min_send_size=3453454;
 
-do $$
+do
+$$
     declare
         p_total_bytes bigint;
     begin
@@ -2089,10 +2090,12 @@ do $$
                     when others then null;
                 end;
             end loop;
-        select sum(total_bytes) into p_total_bytes
+        select sum(total_bytes)
+        into p_total_bytes
         from pg_backend_memory_contexts;
         raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
-    end $$;
+    end
+$$;
 
 do $$
     declare
