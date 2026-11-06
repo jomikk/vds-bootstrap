@@ -7267,7 +7267,6 @@ done
   }
   {
     branches=(
-      'origin/ent-master'
       'origin/21574-ent-master'
     );
     for branch in "${branches[@]}"; do 

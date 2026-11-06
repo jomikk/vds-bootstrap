@@ -7,7 +7,7 @@ do $$
         arr int[];
     begin
         raise notice 'TopTransactionContext 1: %', sum (total_bytes) from pg_backend_memory_contexts where name = 'TopTransactionContext';
-        for i in 1 .. 500000
+        for i in 1 .. 2000000
             loop
                 arr := array_append(arr, i);
                 begin
