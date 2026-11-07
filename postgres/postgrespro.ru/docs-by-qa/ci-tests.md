@@ -74,11 +74,11 @@ jq -r '"Job \(.id) (\(.name)): \(.status)\nstage: \(.stage)\nref: \(.ref)\ndurat
 ```
 
 ```bash
+# Повторить джобу
 export job=13515166
 export project="https://git.postgrespro.ru/api/v4/projects/2"
 
-new_job=$(gl-curl --request POST "${project}/jobs/${job}/retry" | jq -r '.id')
-
+retry_job=$(gl-curl --request POST "${project}/jobs/${job}/retry" | jq -r '.id')
 ```
 
 ```bash
@@ -88,6 +88,44 @@ export project="https://git.postgrespro.ru/api/v4/projects/2"
 status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
 echo "job : ${job}, status : ${status}"
 ```
+
+```bash
+{
+  export project="https://git.postgrespro.ru/api/v4/projects/2"
+  jobs=(
+   '13538820'
+   '13538549' 
+   '13538144' 
+   '13538074' 
+   '13537856' 
+   '13537426' 
+   '13537412' 
+   '13536983' 
+   '13536795' 
+   '13536594' 
+   '13536564' 
+   '13536334' 
+   '13536284' 
+   '13536225' 
+   '13516224' 
+   '13515166' 
+   '13514275' 
+   '13510716' 
+   '13508975' 
+   '13508594' 
+   '13505630' 
+   '13415490' 
+  );
+  for job in "${jobs[@]}"; do
+    status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
+    echo '# ===================================================================================='
+    echo "job : ${job}, status : ${status}"
+    gl-curl --request GET "${project}/jobs/${job}/trace" | grep 'CI_RUNNER_ID'
+  done
+}
+```
+
+
 
 
 ```bash
