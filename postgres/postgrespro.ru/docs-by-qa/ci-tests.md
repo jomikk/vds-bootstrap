@@ -1,4 +1,160 @@
 
+## Подготовка
+
+Создаем в GitLab персональный токен доступа:
+[User Settings]/[Preferences] -> [Access] -> [Personal access tokens]
+достаточно Legacy token, помещаем токен в файл, копия которого доступна только один раз при создании.
+
+```bash
+# Создаём пустой файл ~/.gitlab_token с правами доступа 600 (только владелец может читать и писать).
+test -f ~/.gitlab_token || install -m 600 /dev/null ~/.gitlab_token
+```
+
+Вырианты применения.
+
+Вариант 1: 
+Не экспортировать, а читать по требованию через функцию или алиас, который читает файл в момент вызова,
+поместив функции в `~/.bashrc`:
+
+```bash
+# Function
+# ---------------------------------------------------------------------------------------------------------------------
+gl-token() {
+    cat ~/.gitlab_token
+}
+gl-curl() {
+    curl  --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
+}
+```
+
+Вариант 2: 
+Читать и не экспортировать
+```bash
+# в ~/.bashrc
+if [ -r ~/.gitlab_token ]; then
+    IFS= read -r GITLAB_TOKEN < ~/.gitlab_token
+    # без export — переменная только в текущей shell
+fi
+```
+- `IFS= read -r` — читает строку целиком, без интерпретации обратных слэшей и без обрезки пробелов.
+- `< ~/.gitlab_token` — читает из файла, не с терминала.
+- без `export` - переменная не попадёт в окружение дочерних процессов. 
+- Она будет доступна только в текущей оболочке (и в функциях/скриптах, которые вы явно запустите через `source`, но не в отдельных `bash -c`).
+- `-s` не нужен: в `.bashrc` ввод не эхоится, потому что он не с терминала.
+
+Вариант 3:
+Через `TOKEN=$(cat ~/.gitlab_token)` в этом случае, если токен нужен именно как экспортируемая переменная для дочерних процессов, 
+учесть нюансы: 
+- использовать `export` только если действительно нужно;
+- токен будет виден в `ps e`, `/proc/*/environ` и наследоваться всеми потомками.
+
+Учесть, что `.bashrc` читается для интерактивных не-login shell. 
+Если скрипты запускаются через `bash script.sh` или cron, `.bashrc` там не подхватывается и токен надо читать в самом скрипте. 
+
+
+## Примеры использования
+
+```bash
+# Проверяем статусы джоб на пайплайне
+export job=13515166
+export pipeline=1509658
+export project="https://git.postgrespro.ru/api/v4/projects/2"
+
+gl-curl --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true" | \
+jq -r '.[] | "\(.name): \(.status)"' | grep 'AMD64 Debian 13 (extra flags):'
+```
+
+```bash
+# Статус по джобе
+export job=13515166
+export project="https://git.postgrespro.ru/api/v4/projects/2"
+
+gl-curl --request GET "${project}/jobs/${job}" | \
+jq -r '"Job \(.id) (\(.name)): \(.status)\nstage: \(.stage)\nref: \(.ref)\nduration: \(.duration)s\n\(.web_url)"'
+```
+
+```bash
+export job=13515166
+export project="https://git.postgrespro.ru/api/v4/projects/2"
+
+new_job=$(gl-curl --request POST "${project}/jobs/${job}/retry" | jq -r '.id')
+
+```
+
+```bash
+export job=13516224
+export project="https://git.postgrespro.ru/api/v4/projects/2"
+
+status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
+echo "job : ${job}, status : ${status}"
+```
+
+
+```bash
+{
+  {
+    export job=13516224
+    export pipeline=1509658
+    export project="https://git.postgrespro.ru/api/v4/projects/2"
+  }
+  {
+    gl-token() {
+      cat ~/.gitlab_token
+    }
+    gl-curl() {
+      curl  --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
+    }
+  
+    for func in gl-token gl-curl; do
+      export -f "${func}"
+    done
+  }
+  {
+    while true; do
+      test -f ~/stop && break
+      status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
+      echo "[$(date +'%Y-%m-%d %H:%M:%S')] job : ${job}, status : ${status}"
+      case "$status" in
+        running|pending|created)
+          sleep 5
+          ;;
+        success|failed|canceled|skipped)
+          {
+            echo "=== [$(date +'%Y-%m-%d %H:%M:%S')] ====================================================="
+            gl-curl --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true" \
+              | jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' \
+              | grep -F 'AMD64 Debian 13 (extra flags):'
+            echo
+          } >> ~/pipeline.log
+  
+          response=$(gl-curl --request POST "${project}/jobs/${job}/retry")
+          retry_job=$(echo "${response}" | jq -r '.id // empty')
+
+          if [ -z "${retry_job}" ] || [ "${retry_job}" = "null" ]; then
+            echo "retry failed !!!"
+            echo "${response}" >> response.log
+            sleep 5
+            continue
+          fi
+          
+          job=${retry_job}
+          sleep 5
+          ;;
+        *)
+          echo "unexpected status: ${status}" >&2
+          sleep 5
+          ;;
+      esac
+    done
+    rm -f ~/stop
+  }
+}
+```
+
+
+
+
+
 
 ## prepared_xacts
 Была задача - https://jira.postgrespro.ru/browse/PGPRO-16485
