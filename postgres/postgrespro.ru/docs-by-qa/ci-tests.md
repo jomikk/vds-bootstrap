@@ -93,6 +93,43 @@ echo "job : ${job}, status : ${status}"
 {
   export project="https://git.postgrespro.ru/api/v4/projects/2"
   jobs=(
+   '13546737'
+   '13546502'
+   '13546481'
+   '13546462'
+   '13546252'
+   '13546223'
+   '13546014'
+   '13545986'
+   '13545750'
+   '13545728'
+   '13545697'
+   '13545479'
+   '13545448'
+   '13545175'
+   '13545154'
+   '13544939'
+   '13544866'
+   '13544845'
+   '13544620'
+   '13544586'
+   '13544335'
+   '13544197'
+   '13543961'
+   '13543789'
+   '13543365'
+   '13543234'
+   '13542824'
+   '13542630'
+   '13542222'
+   '13542156'
+   '13540877'
+   '13540850'
+   '13540105'
+   '13539759'
+   '13539715'
+   '13539473'
+   '13539131'
    '13538820'
    '13538549' 
    '13538144' 
@@ -117,14 +154,25 @@ echo "job : ${job}, status : ${status}"
    '13415490' 
   );
   for job in "${jobs[@]}"; do
-    status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
+    resp="/tmp/response-${job}"
+    trace="/tmp/trace-${job}"
+
+    gl-curl --request GET "${project}/jobs/${job}" > ${resp}
+    gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
+    
+    status=$(jq -r '.status' ${resp})
+    runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
+    runner=${runner:-n/a}
+    
     echo '# ===================================================================================='
-    echo "job : ${job}, status : ${status}"
-    gl-curl --request GET "${project}/jobs/${job}/trace" | grep 'CI_RUNNER_ID'
+    echo "job : ${job}, status : ${status}, runner id : ${runner}"
   done
 }
 ```
+```bash
+cat /tmp/trace-13538820 | grep 'CI_RUNNER'
 
+```
 
 
 
