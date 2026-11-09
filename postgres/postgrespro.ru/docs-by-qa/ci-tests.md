@@ -1,4 +1,9 @@
 
+## Link
+
+[Как устроена CI, где хранится и как запускается](https://git.postgrespro.ru/pgpro-dev/ci/gitlab-profile)
+[GitLab CI в Postgres Pro](https://git.postgrespro.ru/pgpro-dev/ci)
+
 ## Подготовка
 
 Создаем в GitLab персональный токен доступа:
@@ -93,6 +98,48 @@ echo "job : ${job}, status : ${status}"
 {
   export project="https://git.postgrespro.ru/api/v4/projects/2"
   jobs=(
+   '13553824'
+   '13553808'
+   '13553550'
+   '13553487'
+   '13553237'
+   '13553193'
+   '13552926'
+   '13552714'
+   '13552478'
+   '13552153'
+   '13551767'
+   '13551566'
+   '13551469'
+   '13551028'
+   '13550920'
+   '13550649'
+   '13550582'
+   '13550545'
+   '13550030'
+   '13549915'
+   '13549583'
+   '13549553'
+   '13549331'
+   '13549308'
+   '13549168'
+   '13548949'
+   '13548851'
+   '13548642'
+   '13548567'
+   '13548349'
+   '13548313'
+   '13548113'
+   '13548007'
+   '13547996'
+   '13547674'
+   '13547642'
+   '13547424'
+   '13547358'
+   '13547158'
+   '13547087'
+   '13547068'
+   '13546767'
    '13546737'
    '13546502'
    '13546481'
@@ -157,21 +204,37 @@ echo "job : ${job}, status : ${status}"
     resp="/tmp/response-${job}"
     trace="/tmp/trace-${job}"
 
-    gl-curl --request GET "${project}/jobs/${job}" > ${resp}
-    gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
+    for i_status in {1..5}; do
+      gl-curl --request GET "${project}/jobs/${job}" > ${resp}
+      sleep 5
+      status=$(jq -r '.status' ${resp})
+      status=${status:-null}
+      if [ -z "${status}" ] || [ "${status}" = "null" ]; then
+        sleep 5
+      else
+        break
+      fi
+    done
     
-    status=$(jq -r '.status' ${resp})
-    runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
-    runner=${runner:-n/a}
-    
+    for i_runner in {1..5}; do
+      gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
+      sleep 5
+      runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
+      runner=${runner:-null}
+      if [ -z "${runner}" ] || [ "${runner}" = "null" ]; then
+        sleep 5
+      else
+        break
+      fi
+    done
+          
     echo '# ===================================================================================='
-    echo "job : ${job}, status : ${status}, runner id : ${runner}"
+    echo "job : ${job}, status (${i_status}) : ${status}, runner id (${i_runner}) : ${runner}"
   done
 }
 ```
 ```bash
 cat /tmp/trace-13538820 | grep 'CI_RUNNER'
-
 ```
 
 
