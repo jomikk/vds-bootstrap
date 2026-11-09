@@ -11,13 +11,46 @@
 
 ```bash
 {
-  hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
-  hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+  # README группы https://git.postgrespro.ru/pgpro-dev/ci
+  
+  hub1='git@git.postgrespro.ru:pgpro-dev/ci/gitlab-profile.git'
+  hub2='https://git.postgrespro.ru/pgpro-dev/ci/gitlab-profile.git'
   
   source "${ppg}/bash/func-pg.sh"
-  git-repo 'origin/master'
+  git-repo 'origin/main'
 }
 ```
+
+```bash
+{
+  hub1='git@git.postgrespro.ru:pgpro-dev/ci/pipelines.git'
+  hub2='https://git.postgrespro.ru/pgpro-dev/ci/pipelines.git'
+  
+  source "${ppg}/bash/func-pg.sh"
+  git-repo 'origin/main'
+}
+```
+
+```bash
+{
+  hub1='git@git.postgrespro.ru:pgpro-dev/ci/ansible.git'
+  hub2='https://git.postgrespro.ru/pgpro-dev/ci/ansible.git'
+  
+  source "${ppg}/bash/func-pg.sh"
+  git-repo 'origin/main'
+}
+```
+
+```bash
+{
+  hub1='git@git.postgrespro.ru:pgpro-dev/ci/scripts/postgrespro.git'
+  hub2='https://git.postgrespro.ru/pgpro-dev/ci/scripts/postgrespro.git'
+  
+  source "${ppg}/bash/func-pg.sh"
+  git-repo 'origin/main'
+}
+```
+
 
 ```bash
     git remote -v | echo "repo : $(cat)"
