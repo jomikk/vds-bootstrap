@@ -105,6 +105,48 @@ export project="https://git.postgrespro.ru/api/v4/projects/2"
 status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
 echo "job : ${job}, status : ${status}"
 ```
+```bash
+{
+  {
+    export pipeline=1509658
+    export project="https://git.postgrespro.ru/api/v4/projects/2"
+  }
+  {
+    gl-token() {
+      cat ~/.gitlab_token
+    }
+    gl-curl() {
+      curl  --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
+    }
+  
+    for func in gl-token gl-curl; do
+      export -f "${func}"
+    done
+  }
+  {
+    export ct=~/sandbox/ci-tests/
+  }
+  {
+    page=1
+    while [ "$page" -ne 0 ]; do
+      echo "Page request : ${page} ..."
+      # Выполняем запрос и сохраняем заголовки в файл
+      {
+        gl-curl --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true&page=${page}" -D headers.txt \
+          | jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' \
+          | grep -F 'AMD64 Debian 13 (extra flags):'
+      } >> ~/sandbox/ci-tests/pipeline-filter.log
+      
+      # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
+      page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' headers.txt)
+      # Если страница пустая или 0, цикл завершится
+      [ -z "$page" ] && page=0
+    done
+  }
+}
+```
+
+
 
 ```bash
 {

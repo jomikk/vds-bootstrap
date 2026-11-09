@@ -3571,7 +3571,6 @@ echo "🔗 Исходный коммит: $COMMIT_HASH"
 
 ```bash
 {
-  # export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
   export gitmsg="%H, %cd"
   
   cd /home/jomikk/pgpro
@@ -3620,7 +3619,6 @@ echo "🔗 Исходный коммит: $COMMIT_HASH"
     start=$((item_u - 1))
   done
 }
-
 ```
 
 
