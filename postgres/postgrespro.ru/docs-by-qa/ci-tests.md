@@ -124,9 +124,6 @@ echo "job : ${job}, status : ${status}"
     done
   }
   {
-    export ct=~/sandbox/ci-tests/
-  }
-  {
     page=1
     while [ "$page" -ne 0 ]; do
       echo "Page request : ${page} ..."
@@ -150,141 +147,56 @@ echo "job : ${job}, status : ${status}"
 
 ```bash
 {
-  export project="https://git.postgrespro.ru/api/v4/projects/2"
-  jobs=(
-   '13553824'
-   '13553808'
-   '13553550'
-   '13553487'
-   '13553237'
-   '13553193'
-   '13552926'
-   '13552714'
-   '13552478'
-   '13552153'
-   '13551767'
-   '13551566'
-   '13551469'
-   '13551028'
-   '13550920'
-   '13550649'
-   '13550582'
-   '13550545'
-   '13550030'
-   '13549915'
-   '13549583'
-   '13549553'
-   '13549331'
-   '13549308'
-   '13549168'
-   '13548949'
-   '13548851'
-   '13548642'
-   '13548567'
-   '13548349'
-   '13548313'
-   '13548113'
-   '13548007'
-   '13547996'
-   '13547674'
-   '13547642'
-   '13547424'
-   '13547358'
-   '13547158'
-   '13547087'
-   '13547068'
-   '13546767'
-   '13546737'
-   '13546502'
-   '13546481'
-   '13546462'
-   '13546252'
-   '13546223'
-   '13546014'
-   '13545986'
-   '13545750'
-   '13545728'
-   '13545697'
-   '13545479'
-   '13545448'
-   '13545175'
-   '13545154'
-   '13544939'
-   '13544866'
-   '13544845'
-   '13544620'
-   '13544586'
-   '13544335'
-   '13544197'
-   '13543961'
-   '13543789'
-   '13543365'
-   '13543234'
-   '13542824'
-   '13542630'
-   '13542222'
-   '13542156'
-   '13540877'
-   '13540850'
-   '13540105'
-   '13539759'
-   '13539715'
-   '13539473'
-   '13539131'
-   '13538820'
-   '13538549' 
-   '13538144' 
-   '13538074' 
-   '13537856' 
-   '13537426' 
-   '13537412' 
-   '13536983' 
-   '13536795' 
-   '13536594' 
-   '13536564' 
-   '13536334' 
-   '13536284' 
-   '13536225' 
-   '13516224' 
-   '13515166' 
-   '13514275' 
-   '13510716' 
-   '13508975' 
-   '13508594' 
-   '13505630' 
-   '13415490' 
-  );
-  for job in "${jobs[@]}"; do
-    resp="/tmp/response-${job}"
-    trace="/tmp/trace-${job}"
-
-    for i_status in {1..5}; do
-      gl-curl --request GET "${project}/jobs/${job}" > ${resp}
-      sleep 5
-      status=$(jq -r '.status' ${resp})
-      status=${status:-null}
-      if [ -z "${status}" ] || [ "${status}" = "null" ]; then
-        sleep 5
-      else
-        break
-      fi
+  {
+    export project="https://git.postgrespro.ru/api/v4/projects/2"
+  }
+  {
+    gl-token() {
+      cat ~/.gitlab_token
+    }
+    gl-curl() {
+      curl  --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
+    }
+  
+    for func in gl-token gl-curl; do
+      export -f "${func}"
     done
-    
-    for i_runner in {1..5}; do
-      gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
-      sleep 5
-      runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
-      runner=${runner:-null}
-      if [ -z "${runner}" ] || [ "${runner}" = "null" ]; then
+  }
+  {
+    while IFS= read -r line; do
+      job=$(printf '%s\n' "$line" | sed -n 's/.*job *: *\([0-9]\+\).*/\1/p')
+      
+      resp="/tmp/response-${job}"
+      trace="/tmp/trace-${job}"
+      
+      for i_status in {1..5}; do
+        gl-curl --request GET "${project}/jobs/${job}" > ${resp}
         sleep 5
-      else
-        break
-      fi
-    done
-          
-    echo '# ===================================================================================='
-    echo "job : ${job}, status (${i_status}) : ${status}, runner id (${i_runner}) : ${runner}"
-  done
+        status=$(jq -r '.status' ${resp})
+        status=${status:-null}
+        if [ -z "${status}" ] || [ "${status}" = "null" ]; then
+          sleep 5
+        else
+          break
+        fi
+      done
+      
+      for i_runner in {1..5}; do
+        gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
+        sleep 5
+        runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
+        runner=${runner:-null}
+        if [ -z "${runner}" ] || [ "${runner}" = "null" ]; then
+          sleep 5
+        else
+          break
+        fi
+      done
+      
+      echo '# ===================================================================================='
+      echo "job : ${job}, status (${i_status}) : ${status}, runner id (${i_runner}) : ${runner}"
+    done <  ~/sandbox/ci-tests/pipeline-filter.log    
+  }
 }
 ```
 ```bash
