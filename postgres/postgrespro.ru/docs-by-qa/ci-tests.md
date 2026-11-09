@@ -4,6 +4,18 @@
 [Как устроена CI, где хранится и как запускается](https://git.postgrespro.ru/pgpro-dev/ci/gitlab-profile)
 [GitLab CI в Postgres Pro](https://git.postgrespro.ru/pgpro-dev/ci)
 
+Послушав (Октябрь 2023)
+[CI/CD в Postgres Pro — ч. 1. Jira и GitLab CI](https://nextcloud.postgrespro.ru/f/1391885)
+[CI/CD в Postgres Pro — ч. 2. Buildfarm и жизнь после Done](https://nextcloud.postgrespro.ru/f/1392075)
+
+Мысль:
+
+... И вянет, как цветок, решимость наша
+В бесплодье умственного тупика,
+Так погибают замыслы с размахом,
+В начале обещавшие успех
+От промедленья долгого ... 
+
 ## Подготовка
 
 Создаем в GitLab персональный токен доступа:
@@ -236,7 +248,6 @@ echo "job : ${job}, status : ${status}"
 ```bash
 cat /tmp/trace-13538820 | grep 'CI_RUNNER'
 ```
-
 
 
 ```bash

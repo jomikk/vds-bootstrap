@@ -64,6 +64,15 @@ git-check() {
     ) || echo "${checkout} is not verify"
 }
 
+git-repo() {
+  local opts=${2:-'-pcrf'}
+  if [[ "${opts}" =~ [pP] ]]; then
+    path="$(echo "${hub1}" | sed -E 's#^git@([^:]+):(.*)\.git$#\1/\2#')"
+    mkdir -p ~/repo/${path}
+    cd ~/repo/${path} && git-check ${1:-"origin/master"} ${2:-'-crf'} || ech "ERROR : not exist is ~/repo/${path}"
+  fi
+}
+
 git-pg() {
   # $1 - Switch branches or commits.
   # $2 - Options of the additional action
