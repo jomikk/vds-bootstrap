@@ -194,8 +194,11 @@ echo "job : ${job}, status : ${status}"
         fi
       done
       
-      echo '# ===================================================================================='
-      echo "job : ${job}, status (${i_status}) : ${status}, runner id (${i_runner}) : ${runner}"
+      {
+        echo '# ================================================================'
+        echo "job : ${job}, status (${i_status}) : ${status}, runner id (${i_runner}) : ${runner}"
+      } | tee -a ~/sandbox/ci-tests/ci-runners.log
+      
     done <  ~/sandbox/ci-tests/pipeline-filter.log
   }
 }
