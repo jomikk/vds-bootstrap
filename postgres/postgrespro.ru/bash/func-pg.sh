@@ -255,6 +255,7 @@ install-pg(){
       --enable-tap-tests \
       --enable-cassert \
       --enable-injection-points \
+      --enable-pgpro-tune  \
       --prefix="${install}" --with-pgport="${port}" \
       --quiet
     echo "install ..."

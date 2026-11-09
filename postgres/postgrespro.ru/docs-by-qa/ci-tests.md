@@ -7,6 +7,7 @@
 Послушав (Октябрь 2023)
 [CI/CD в Postgres Pro — ч. 1. Jira и GitLab CI](https://nextcloud.postgrespro.ru/f/1391885)
 [CI/CD в Postgres Pro — ч. 2. Buildfarm и жизнь после Done](https://nextcloud.postgrespro.ru/f/1392075)
+[Автопроверка мердж реквестов](https://nc.postgrespro.ru/f/2353494)
 
 Мысль:
 
@@ -195,7 +196,7 @@ echo "job : ${job}, status : ${status}"
       
       echo '# ===================================================================================='
       echo "job : ${job}, status (${i_status}) : ${status}, runner id (${i_runner}) : ${runner}"
-    done <  ~/sandbox/ci-tests/pipeline-filter.log    
+    done <  ~/sandbox/ci-tests/pipeline-filter.log
   }
 }
 ```

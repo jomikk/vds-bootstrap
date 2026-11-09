@@ -1,10 +1,10 @@
-import re
+import re,os
 import matplotlib.pyplot as plt
 from matplotlib.ticker import MultipleLocator
 
 data = {}  # runner -> {"success": n, "failed": n}
 
-with open("ci-runners.log") as f:
+with open(os.path.expanduser("~/sandbox/ci-tests/ci-runners.log")) as f:
     for line in f:
         m = re.search(
             r"job\s*:\s*\d+,\s*status\s*\(\d+\)\s*:\s*(\w+),\s*runner id\s*\(\d+\)\s*:\s*(\d+)",
