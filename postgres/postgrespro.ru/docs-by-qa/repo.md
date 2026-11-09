@@ -1,4 +1,16 @@
 
+```bash
+{
+  hub1='git@git.postgrespro.ru:pgpro-dev/postgrespro.git'
+  hub2='https://git.postgrespro.ru/pgpro-dev/postgrespro.git'
+  
+  source "${ppg}/bash/func-pg.sh" || { echo "ERROR : not found file is <func-pg.sh>" >&2; }
+  echo "--------------- ///////////"
+  git-repo 'origin/master'
+}
+```
+
+
 
 ```bash
     git remote -v | echo "repo : $(cat)"
