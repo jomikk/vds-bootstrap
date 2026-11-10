@@ -7293,9 +7293,9 @@ done
           
         cd ${build} && (
           echo "- 1.1 -"
-          make -sj$(nproc) -C src/test/regress installcheck
-          echo "- 1.2 -"
-          make -sj$(nproc) -C src/test/atx installcheck
+          make -sj$(nproc) -C src/test/atx installcheck        
+          # echo "- 1.2 -"
+          # make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 1.3 -"
           # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
           # psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
@@ -7336,10 +7336,10 @@ done
         )
         
         cd ${build} && (
-          echo "- 1.2 -"
+          echo "- 3.1 -"
           make -sj$(nproc) -C src/test/atx installcheck
-          echo "- 3.2 -"
-          make -sj$(nproc) -C src/test/regress installcheck
+          # echo "- 3.2 -"
+          # make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 3 -" 
           # make -sj$(nproc) -C src/test installcheck
         )
