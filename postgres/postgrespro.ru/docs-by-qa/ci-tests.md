@@ -114,6 +114,7 @@ echo "job : ${job}, status : ${status}"
 ```
 ```bash
 {
+  # Для одного пайплайна находим все джобы соответствующие фильтру.
   {
     export pipeline=1509658
     export project="https://git.postgrespro.ru/api/v4/projects/2"
