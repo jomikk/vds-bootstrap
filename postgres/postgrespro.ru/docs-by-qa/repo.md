@@ -51,6 +51,16 @@
 }
 ```
 
+```bash
+{
+  hub1='git@git.postgrespro.ru:pgpro-dev/ci/proxmox-templates.git'
+  hub2='https://git.postgrespro.ru/pgpro-dev/ci/proxmox-templates.git'
+  
+  source "${ppg}/bash/func-pg.sh"
+  git-repo 'origin/main'
+}
+```
+
 
 ```bash
     git remote -v | echo "repo : $(cat)"

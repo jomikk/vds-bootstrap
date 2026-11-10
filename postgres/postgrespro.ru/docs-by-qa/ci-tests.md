@@ -4,9 +4,12 @@
 [Как устроена CI, где хранится и как запускается](https://git.postgrespro.ru/pgpro-dev/ci/gitlab-profile)
 [GitLab CI в Postgres Pro](https://git.postgrespro.ru/pgpro-dev/ci)
 
+[Внутренние и внешние семинары](https://confluence.postgrespro.ru/spaces/LIFE/pages/2654408)
+
 Послушав (Октябрь 2023)
 [CI/CD в Postgres Pro — ч. 1. Jira и GitLab CI](https://nextcloud.postgrespro.ru/f/1391885)
 [CI/CD в Postgres Pro — ч. 2. Buildfarm и жизнь после Done](https://nextcloud.postgrespro.ru/f/1392075)
+
 [Автопроверка мердж реквестов](https://nc.postgrespro.ru/f/2353494)
 
 Мысль:
