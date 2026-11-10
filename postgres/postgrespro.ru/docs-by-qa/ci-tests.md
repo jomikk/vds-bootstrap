@@ -114,6 +114,9 @@ echo "job : ${job}, status : ${status}"
   {
     export pipeline=1509658
     export project="https://git.postgrespro.ru/api/v4/projects/2"
+    
+    headers=~/sandbox/ci-tests/headers.txt
+    result=~/sandbox/ci-tests/pipeline-filter.log
   }
   {
     gl-token() {
@@ -133,13 +136,15 @@ echo "job : ${job}, status : ${status}"
       echo "Page request : ${page} ..."
       # Выполняем запрос и сохраняем заголовки в файл
       {
-        gl-curl --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true&page=${page}" -D headers.txt \
-          | jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' \
-          | grep -F 'AMD64 Debian 13 (extra flags):'
-      } >> ~/sandbox/ci-tests/pipeline-filter.log
+        gl-curl \
+          --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true&page=${page}" \
+          --dump-header ${headers} |
+        jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' |
+        grep -F 'AMD64 Debian 13 (extra flags):'
+      } >> ${result}
       
       # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
-      page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' headers.txt)
+      page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${headers})
       # Если страница пустая или 0, цикл завершится
       [ -z "$page" ] && page=0
     done

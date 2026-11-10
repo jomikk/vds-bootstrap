@@ -7404,7 +7404,7 @@ do $$
         raise notice '--- 3 ---------------------------------';
     end $$;
 -- log
--- OTICE:  table "t1" does not exist, skipping
+-- NOTICE:  table "t1" does not exist, skipping
 -- NOTICE:  CachedPlan : 8192
 -- NOTICE:  CachedPlanQuery : 16384
 -- NOTICE:  CachedPlanSource : 4096
@@ -7515,12 +7515,420 @@ do $$
 -- NOTICE:  WAL record construction : 49776
 -- NOTICE:  --- 3 ---------------------------------
 
+--
+drop table if exists t1;
+create table if not exists t1 ( tm timestamp );
+
+do $$
+    declare
+        p_total_bytes bigint;
+        arr int[];
+        ctx_rec RECORD;
+    begin
+        for ctx_rec in
+            select name, sum(total_bytes) as total
+            from pg_backend_memory_contexts
+            group by name
+            order by name
+            loop
+                raise notice '% : %', ctx_rec.name, ctx_rec.total;
+            end loop;
+        raise notice '--- 1 ---------------------------------';
+        for i in 1 .. 1500000
+            loop
+                arr := array_append(arr, i);
+                begin
+                    perform array_length(arr, 1);
+                    -- begin autonomous
+                    -- insert into t1 values (clock_timestamp ());
+                    -- end;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+        raise notice '--- 2 ---------------------------------';
+        for ctx_rec in
+            select name, sum(total_bytes) as total
+            from pg_backend_memory_contexts
+            group by name
+            order by name
+            loop
+                raise notice '% : %', ctx_rec.name, ctx_rec.total;
+            end loop;
+        raise notice '--- 3 ---------------------------------';
+    end $$;
+
+-- NOTICE:  total_bytes = 14 MB
+
+--
+drop table if exists t1;
+create table if not exists t1 ( tm timestamp );
+
+do $$
+    declare
+        p_total_bytes bigint;
+        -- arr int[];
+        ctx_rec RECORD;
+    begin
+        for ctx_rec in
+            select name, sum(total_bytes) as total
+            from pg_backend_memory_contexts
+            group by name
+            order by name
+            loop
+                raise notice '% : %', ctx_rec.name, ctx_rec.total;
+            end loop;
+        raise notice '--- 1 ---------------------------------';
+        for i in 1 .. 1500000
+            loop
+                -- arr := array_append(arr, i);
+                begin
+                    -- perform array_length(arr, 1);
+                    begin autonomous
+                    insert into t1 values (clock_timestamp ());
+                    end;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+        raise notice '--- 2 ---------------------------------';
+        for ctx_rec in
+            select name, sum(total_bytes) as total
+            from pg_backend_memory_contexts
+            group by name
+            order by name
+            loop
+                raise notice '% : %', ctx_rec.name, ctx_rec.total;
+            end loop;
+        raise notice '--- 3 ---------------------------------';
+    end $$;
+
+
+-- =====================================================================================================================
+-- для коммента под задачу
+-- =====================================================================================================================
+
+-- Скрипт SQL #1
+drop table if exists t1;
+create table if not exists t1 ( tm timestamp );
+
+do $$
+    declare
+        p_total_bytes bigint;
+        ctx_rec RECORD;
+    begin
+        for ctx_rec in
+            select name, sum(total_bytes) as total
+            from pg_backend_memory_contexts
+            group by name
+            order by name
+            loop
+                raise notice '% : %', ctx_rec.name, ctx_rec.total;
+            end loop;
+        raise notice '--- 1 ---------------------------------';
+        for i in 1 .. 1500000
+            loop
+                begin
+                    begin autonomous
+                      insert into t1 values (clock_timestamp ());
+                    end;
+                exception
+                    when others then null;
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+        raise notice '--- 2 ---------------------------------';
+        for ctx_rec in
+            select name, sum(total_bytes) as total
+            from pg_backend_memory_contexts
+            group by name
+            order by name
+            loop
+                raise notice '% : %', ctx_rec.name, ctx_rec.total;
+            end loop;
+        raise notice '--- 3 ---------------------------------';
+    end $$;
+-- [output] --
+-- NOTICE:  table "t1" does not exist, skipping
+-- NOTICE:  CachedPlan : 8192
+-- NOTICE:  CachedPlanQuery : 16384
+-- NOTICE:  CachedPlanSource : 4096
+-- NOTICE:  CacheMemoryContext : 1048576
+-- NOTICE:  Caller tuples : 8080
+-- NOTICE:  CFuncHash : 8192
+-- NOTICE:  ErrorContext : 8192
+-- NOTICE:  EventTriggerCache : 8192
+-- NOTICE:  EventTriggerCacheHash : 8192
+-- NOTICE:  ExecutorState : 57408
+-- NOTICE:  ExprContext : 98304
+-- NOTICE:  GUC hash table : 32768
+-- NOTICE:  GUCMemoryContext : 32768
+-- NOTICE:  index info : 191232
+-- NOTICE:  LOCALLOCK hash : 8192
+-- NOTICE:  Map from relid to OID of cached composite type : 8192
+-- NOTICE:  MdSmgr : 8192
+-- NOTICE:  MessageContext : 16384
+-- NOTICE:  Operator class cache : 8192
+-- NOTICE:  pg_get_backend_memory_contexts : 16384
+-- NOTICE:  PgStat Pending : 32768
+-- NOTICE:  PgStat Shared Ref : 8192
+-- NOTICE:  PgStat Shared Ref Hash : 9280
+-- NOTICE:  PL/pgSQL inline code context : 16384
+-- NOTICE:  PLpgSQL cast expressions : 8192
+-- NOTICE:  PLpgSQL private cast cache : 8192
+-- NOTICE:  Portal hash : 8192
+-- NOTICE:  PortalContext : 5120
+-- NOTICE:  Record information cache : 8192
+-- NOTICE:  relation rules : 8192
+-- NOTICE:  Relcache by OID : 16384
+-- NOTICE:  Rendezvous variable hash : 8192
+-- NOTICE:  RowDescriptionContext : 8192
+-- NOTICE:  search_path processing cache : 8192
+-- NOTICE:  smgr relation table : 24576
+-- NOTICE:  SPI Exec : 8192
+-- NOTICE:  SPI Plan : 1024
+-- NOTICE:  SPI Proc : 65536
+-- NOTICE:  SPI TupTable : 8192
+-- NOTICE:  Table function arguments : 8192
+-- NOTICE:  Timezones : 95904
+-- NOTICE:  TopMemoryContext : 222504
+-- NOTICE:  TopPortalContext : 8192
+-- NOTICE:  TopTransactionContext : 8192
+-- NOTICE:  TransactionAbortContext : 32768
+-- NOTICE:  TupleSort main : 41024
+-- NOTICE:  TupleSort sort : 8192
+-- NOTICE:  tuplestore tuples : 32768
+-- NOTICE:  Type information cache : 24640
+-- NOTICE:  WAL record construction : 49776
+-- NOTICE:  --- 1 ---------------------------------
+-- NOTICE:  total_bytes = 12 GB
+-- NOTICE:  --- 2 ---------------------------------
+-- NOTICE:  CachedExpression : 1024
+-- NOTICE:  CachedPlan : 38912
+-- NOTICE:  CachedPlanQuery : 55296
+-- NOTICE:  CachedPlanSource : 26624
+-- NOTICE:  CacheMemoryContext : 2097152
+-- NOTICE:  Caller tuples : 8080
+-- NOTICE:  CFuncHash : 8192
+-- NOTICE:  CurTransactionContext : 12288000000
+-- NOTICE:  ErrorContext : 8192
+-- NOTICE:  EventTriggerCache : 8192
+-- NOTICE:  EventTriggerCacheHash : 8192
+-- NOTICE:  ExecutorState : 1655384
+-- NOTICE:  expanded record : 8192
+-- NOTICE:  ExprContext : 335577152
+-- NOTICE:  GUC hash table : 32768
+-- NOTICE:  GUCMemoryContext : 32768
+-- NOTICE:  index info : 191232
+-- NOTICE:  LOCALLOCK hash : 8192
+-- NOTICE:  Map from relid to OID of cached composite type : 8192
+-- NOTICE:  MdSmgr : 8192
+-- NOTICE:  MessageContext : 16384
+-- NOTICE:  Operator class cache : 8192
+-- NOTICE:  pg_get_backend_memory_contexts : 67174464
+-- NOTICE:  PgStat Pending : 32768
+-- NOTICE:  PgStat Shared Ref : 8192
+-- NOTICE:  PgStat Shared Ref Hash : 9280
+-- NOTICE:  PL/pgSQL inline code context : 16384
+-- NOTICE:  PLpgSQL cast expressions : 8192
+-- NOTICE:  PLpgSQL per-statement data : 8192
+-- NOTICE:  PLpgSQL private cast cache : 8192
+-- NOTICE:  Portal hash : 8192
+-- NOTICE:  PortalContext : 5120
+-- NOTICE:  Record information cache : 8192
+-- NOTICE:  relation rules : 8192
+-- NOTICE:  Relcache by OID : 16384
+-- NOTICE:  Rendezvous variable hash : 8192
+-- NOTICE:  RowDescriptionContext : 8192
+-- NOTICE:  search_path processing cache : 8192
+-- NOTICE:  smgr relation table : 24576
+-- NOTICE:  SPI Exec : 8192
+-- NOTICE:  SPI Plan : 9216
+-- NOTICE:  SPI Proc : 65536
+-- NOTICE:  SPI TupTable : 8192
+-- NOTICE:  Table function arguments : 8192
+-- NOTICE:  Timezones : 95904
+-- NOTICE:  TopMemoryContext : 222504
+-- NOTICE:  TopPortalContext : 8192
+-- NOTICE:  TopTransactionContext : 8192
+-- NOTICE:  TransactionAbortContext : 32768
+-- NOTICE:  TupleSort main : 32832
+-- NOTICE:  TupleSort sort : 8192
+-- NOTICE:  tuplestore tuples : 8404992
+-- NOTICE:  Type information cache : 24640
+-- NOTICE:  WAL record construction : 49776
+-- NOTICE:  --- 3 ---------------------------------
+
+-- Скрипт SQL #2
+drop table if exists t1;
+create table if not exists t1 ( tm timestamp );
+
+do $$
+    declare
+        p_total_bytes bigint;
+        ctx_rec RECORD;
+    begin
+        for ctx_rec in
+            select name, sum(total_bytes) as total
+            from pg_backend_memory_contexts
+            group by name
+            order by name
+            loop
+                raise notice '% : %', ctx_rec.name, ctx_rec.total;
+            end loop;
+        raise notice '--- 1 ---------------------------------';
+        for i in 1..1500000 loop
+                begin autonomous
+                insert into t1 values (clock_timestamp ());
+                end;
+            end loop;
+        select sum(total_bytes) into p_total_bytes from pg_backend_memory_contexts;
+        raise notice 'total_bytes = %', pg_size_pretty(p_total_bytes);
+        raise notice '--- 2 ---------------------------------';
+        for ctx_rec in
+            select name, sum(total_bytes) as total
+            from pg_backend_memory_contexts
+            group by name
+            order by name
+            loop
+                raise notice '% : %', ctx_rec.name, ctx_rec.total;
+            end loop;
+        raise notice '--- 3 ---------------------------------';
+    end $$;
+-- [output] --
+-- NOTICE:  table "t1" does not exist, skipping
+-- NOTICE:  CachedPlan : 8192
+-- NOTICE:  CachedPlanQuery : 16384
+-- NOTICE:  CachedPlanSource : 4096
+-- NOTICE:  CacheMemoryContext : 1048576
+-- NOTICE:  Caller tuples : 8080
+-- NOTICE:  CFuncHash : 8192
+-- NOTICE:  ErrorContext : 8192
+-- NOTICE:  EventTriggerCache : 8192
+-- NOTICE:  EventTriggerCacheHash : 8192
+-- NOTICE:  ExecutorState : 57408
+-- NOTICE:  ExprContext : 98304
+-- NOTICE:  GUC hash table : 32768
+-- NOTICE:  GUCMemoryContext : 32768
+-- NOTICE:  index info : 191232
+-- NOTICE:  LOCALLOCK hash : 8192
+-- NOTICE:  Map from relid to OID of cached composite type : 8192
+-- NOTICE:  MdSmgr : 8192
+-- NOTICE:  MessageContext : 16384
+-- NOTICE:  Operator class cache : 8192
+-- NOTICE:  pg_get_backend_memory_contexts : 16384
+-- NOTICE:  PgStat Pending : 32768
+-- NOTICE:  PgStat Shared Ref : 8192
+-- NOTICE:  PgStat Shared Ref Hash : 9280
+-- NOTICE:  PL/pgSQL inline code context : 16384
+-- NOTICE:  PLpgSQL cast expressions : 8192
+-- NOTICE:  PLpgSQL private cast cache : 8192
+-- NOTICE:  Portal hash : 8192
+-- NOTICE:  PortalContext : 5120
+-- NOTICE:  Record information cache : 8192
+-- NOTICE:  relation rules : 8192
+-- NOTICE:  Relcache by OID : 16384
+-- NOTICE:  Rendezvous variable hash : 8192
+-- NOTICE:  RowDescriptionContext : 8192
+-- NOTICE:  search_path processing cache : 8192
+-- NOTICE:  smgr relation table : 24576
+-- NOTICE:  SPI Exec : 8192
+-- NOTICE:  SPI Plan : 1024
+-- NOTICE:  SPI Proc : 65536
+-- NOTICE:  SPI TupTable : 8192
+-- NOTICE:  Table function arguments : 8192
+-- NOTICE:  Timezones : 95904
+-- NOTICE:  TopMemoryContext : 222504
+-- NOTICE:  TopPortalContext : 8192
+-- NOTICE:  TopTransactionContext : 8192
+-- NOTICE:  TransactionAbortContext : 32768
+-- NOTICE:  TupleSort main : 41024
+-- NOTICE:  TupleSort sort : 8192
+-- NOTICE:  tuplestore tuples : 32768
+-- NOTICE:  Type information cache : 24640
+-- NOTICE:  WAL record construction : 49776
+-- NOTICE:  --- 1 ---------------------------------
+-- NOTICE:  total_bytes = 3400 kB
+-- NOTICE:  --- 2 ---------------------------------
+-- NOTICE:  CachedExpression : 1024
+-- NOTICE:  CachedPlan : 38912
+-- NOTICE:  CachedPlanQuery : 55296
+-- NOTICE:  CachedPlanSource : 26624
+-- NOTICE:  CacheMemoryContext : 2097152
+-- NOTICE:  Caller tuples : 8080
+-- NOTICE:  CFuncHash : 8192
+-- NOTICE:  ErrorContext : 8192
+-- NOTICE:  EventTriggerCache : 8192
+-- NOTICE:  EventTriggerCacheHash : 8192
+-- NOTICE:  ExecutorState : 65600
+-- NOTICE:  expanded record : 8192
+-- NOTICE:  ExprContext : 98304
+-- NOTICE:  GUC hash table : 32768
+-- NOTICE:  GUCMemoryContext : 32768
+-- NOTICE:  index info : 191232
+-- NOTICE:  LOCALLOCK hash : 8192
+-- NOTICE:  Map from relid to OID of cached composite type : 8192
+-- NOTICE:  MdSmgr : 8192
+-- NOTICE:  MessageContext : 16384
+-- NOTICE:  Operator class cache : 8192
+-- NOTICE:  pg_get_backend_memory_contexts : 16384
+-- NOTICE:  PgStat Pending : 32768
+-- NOTICE:  PgStat Shared Ref : 8192
+-- NOTICE:  PgStat Shared Ref Hash : 9280
+-- NOTICE:  PL/pgSQL inline code context : 16384
+-- NOTICE:  PLpgSQL cast expressions : 8192
+-- NOTICE:  PLpgSQL per-statement data : 8192
+-- NOTICE:  PLpgSQL private cast cache : 8192
+-- NOTICE:  Portal hash : 8192
+-- NOTICE:  PortalContext : 5120
+-- NOTICE:  Record information cache : 8192
+-- NOTICE:  relation rules : 8192
+-- NOTICE:  Relcache by OID : 16384
+-- NOTICE:  Rendezvous variable hash : 8192
+-- NOTICE:  RowDescriptionContext : 8192
+-- NOTICE:  search_path processing cache : 8192
+-- NOTICE:  smgr relation table : 24576
+-- NOTICE:  SPI Exec : 8192
+-- NOTICE:  SPI Plan : 9216
+-- NOTICE:  SPI Proc : 65536
+-- NOTICE:  SPI TupTable : 8192
+-- NOTICE:  Table function arguments : 8192
+-- NOTICE:  Timezones : 95904
+-- NOTICE:  TopMemoryContext : 222504
+-- NOTICE:  TopPortalContext : 8192
+-- NOTICE:  TopTransactionContext : 8192
+-- NOTICE:  TransactionAbortContext : 32768
+-- NOTICE:  TupleSort main : 32832
+-- NOTICE:  TupleSort sort : 8192
+-- NOTICE:  tuplestore tuples : 32768
+-- NOTICE:  Type information cache : 24640
+-- NOTICE:  WAL record construction : 49776
+-- NOTICE:  --- 3 ---------------------------------
+
 ```
 
 
+```bash
+coredumpctl --no-pager --since="25 minutes ago"
+```
 
+```text
+Запускаю вот так
 
+cd ~/20933-assert-test
+rm -rf ~/20933-assert-test/ent
+./20933-assert-test.sh 
 
+ виртуалка вот эта
+ssh -p 22070 test@tstfrm4.l.postgrespro.ru
+пароль TestPass1
+
+```
 
 
 
