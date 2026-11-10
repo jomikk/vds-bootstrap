@@ -6,6 +6,9 @@
 
 [Внутренние и внешние семинары](https://confluence.postgrespro.ru/spaces/LIFE/pages/2654408)
 
+Проблемы 
+[Чем полезна билдфарма для разработки](https://confluence.postgrespro.ru/spaces/DEV/pages/319798239/2026-01-16+%E2%80%94+%D0%A0%D0%B5%D1%82%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82%D0%B8%D0%B2%D0%B0+%D1%80%D0%B5%D0%BB%D0%B8%D0%B7%D0%BE%D0%B2+2025?focusedCommentId=329747878#comment-329747878)
+
 Послушав (Октябрь 2023)
 [CI/CD в Postgres Pro — ч. 1. Jira и GitLab CI](https://nextcloud.postgrespro.ru/f/1391885)
 [CI/CD в Postgres Pro — ч. 2. Buildfarm и жизнь после Done](https://nextcloud.postgrespro.ru/f/1392075)

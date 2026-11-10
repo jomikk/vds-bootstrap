@@ -7268,6 +7268,8 @@ done
   {
     branches=(
       'origin/21574-ent-master'
+      'origin/21574-ent-19.1'
+      'origin/21574-ent-18.7'
     );
     for branch in "${branches[@]}"; do 
       {
@@ -7290,30 +7292,30 @@ done
         );
           
         cd ${build} && (
-          # echo "- 1.1 -"
-          # make -sj$(nproc) -C src/test/regress installcheck
-          # echo "- 1.2 -"
-          # make -sj$(nproc) -C src/test/atx installcheck
-          echo "- 1.3 -"
-          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
-          psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
-          
-          # echo "- 1.1 -"
-          # make -s -C src/test/atx installcheck
-          # echo "- 1.2 -"
-          # for f in `find ${repo}/src/test/regress \( -name *.source -o -name *.sql -o -name *.out \)`; do 
-          #   echo $f; 
-          #   perl -pe 's/BEGIN TRANSACTION;/BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION;/i; s/BEGIN TRANSACTION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION /i; s/BEGIN ISOLATION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION ISOLATION /i; s/BEGIN WORK;/BEGIN WORK;\nBEGIN AUTONOMOUS;/i; s/BEGIN;/BEGIN;\nBEGIN AUTONOMOUS;/i; s/START TRANSACTION /START TRANSACTION;\nSTART AUTONOMOUS TRANSACTION /; s/COMMIT TRANSACTION;/COMMIT AUTONOMOUS;\nCOMMIT TRANSACTION;/i; s/\bCOMMIT;/COMMIT AUTONOMOUS;\nCOMMIT;/i; s/ABORT;/ABORT AUTONOMOUS;\nABORT;/i; s/ROLLBACK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i; s/ROLLBACK WORK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i' -i $f; 
-          # done
-          # for f in `find ${repo}/src/test/regress \( -name abstime.* -o -name create_index.* -o -name portals.* -o -name transactions.* -o -name hash_index.* -o -name privileges.* -o -name tablesample.* -o -name largeobject.* \)`; do 
-          #   echo $f; perl -i -pe 's/END;$/COMMIT AUTONOMOUS;\nEND;/;' $f; 
-          # done
-          # for f in `find ${repo}/src/test/regress \( -name plpgsql.* \)`; do 
-          #   echo $f; 
-          #   perl -0777 -i -pe 's/(end \$\$;\s+)end;/$1COMMIT AUTONOMOUS;\nEND;/gms' $f;
-          # done
+          echo "- 1.1 -"
+          make -sj$(nproc) -C src/test/regress installcheck
+          echo "- 1.2 -"
+          make -sj$(nproc) -C src/test/atx installcheck
           # echo "- 1.3 -"
-          # make -sj$(nproc) -C src/test/regress installcheck
+          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
+          # psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
+          
+          echo "- 2.1 -"
+          make -s -C src/test/atx installcheck
+          echo "- 2.2 -"
+          for f in `find ${repo}/src/test/regress \( -name *.source -o -name *.sql -o -name *.out \)`; do 
+            echo $f; 
+            perl -pe 's/BEGIN TRANSACTION;/BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION;/i; s/BEGIN TRANSACTION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION /i; s/BEGIN ISOLATION /BEGIN TRANSACTION;\nBEGIN AUTONOMOUS TRANSACTION ISOLATION /i; s/BEGIN WORK;/BEGIN WORK;\nBEGIN AUTONOMOUS;/i; s/BEGIN;/BEGIN;\nBEGIN AUTONOMOUS;/i; s/START TRANSACTION /START TRANSACTION;\nSTART AUTONOMOUS TRANSACTION /; s/COMMIT TRANSACTION;/COMMIT AUTONOMOUS;\nCOMMIT TRANSACTION;/i; s/\bCOMMIT;/COMMIT AUTONOMOUS;\nCOMMIT;/i; s/ABORT;/ABORT AUTONOMOUS;\nABORT;/i; s/ROLLBACK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i; s/ROLLBACK WORK;/ROLLBACK AUTONOMOUS;\nROLLBACK;/i' -i $f; 
+          done
+          for f in `find ${repo}/src/test/regress \( -name abstime.* -o -name create_index.* -o -name portals.* -o -name transactions.* -o -name hash_index.* -o -name privileges.* -o -name tablesample.* -o -name largeobject.* \)`; do 
+            echo $f; perl -i -pe 's/END;$/COMMIT AUTONOMOUS;\nEND;/;' $f; 
+          done
+          for f in `find ${repo}/src/test/regress \( -name plpgsql.* \)`; do 
+            echo $f; 
+            perl -0777 -i -pe 's/(end \$\$;\s+)end;/$1COMMIT AUTONOMOUS;\nEND;/gms' $f;
+          done
+          echo "- 2.3 -"
+          make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 1.4 -"
           # psql-c "select  sum (total_bytes) from pg_backend_memory_contexts where name = 'TopTransactionContext';"
           # echo "- 1.5 -"
@@ -7322,25 +7324,27 @@ done
         
         log-token-pg
         
-#        cd ${install} && (
-#          # Запуск ПГ под Valgrind
-#          export SRC=${repo}
-#          export BIN=${install}/bin
-#         
-#          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-#          ./bin/psql --pset=pager=off \
-#                      -d "postgres" \
-#                      -c "select pg_backend_pid(), version();"
-#        )
-#        
-#        cd ${build} && (
-#          echo "- 2 -"
-#          make -sj$(nproc) -C src/test/regress check
-#          # echo "- 3 -" 
-#          # make -sj$(nproc) -C src/test installcheck
-#        )
-#        
-#        log-token-pg
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+         
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
+        
+        cd ${build} && (
+          echo "- 1.2 -"
+          make -sj$(nproc) -C src/test/atx installcheck
+          echo "- 3.2 -"
+          make -sj$(nproc) -C src/test/regress installcheck
+          # echo "- 3 -" 
+          # make -sj$(nproc) -C src/test installcheck
+        )
+        
+        log-token-pg
         
         echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
         sleep 5
