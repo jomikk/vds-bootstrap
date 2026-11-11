@@ -40,8 +40,9 @@
 
         cd ${build} && (
           echo "- 1.1 -"
+          make -sj$(nproc) -C src/test/modules/test_atomic_group check
+          echo "- 1.2 -"
           make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
-          # echo "- 1.2 -"
           # make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 1.3 -"
           # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
@@ -55,27 +56,27 @@
 
         log-token-pg
 
-        cd ${install} && (
-          # Запуск ПГ под Valgrind
-          export SRC=${repo}
-          export BIN=${install}/bin
-
-          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-          ./bin/psql --pset=pager=off \
-                      -d "postgres" \
-                      -c "select pg_backend_pid(), version();"
-        )
-
-        cd ${build} && (
-          echo "- 3.1 -"
-          make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
-          # echo "- 3.2 -"
-          # make -sj$(nproc) -C src/test/regress installcheck
-          # echo "- 3 -"
-          # make -sj$(nproc) -C src/test installcheck
-        )
-
-        log-token-pg
+        # cd ${install} && (
+        #   # Запуск ПГ под Valgrind
+        #   export SRC=${repo}
+        #   export BIN=${install}/bin
+        #
+        #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+        #   ./bin/psql --pset=pager=off \
+        #               -d "postgres" \
+        #               -c "select pg_backend_pid(), version();"
+        # )
+        #
+        # cd ${build} && (
+        #   echo "- 3.1 -"
+        #   make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
+        #   # echo "- 3.2 -"
+        #   # make -sj$(nproc) -C src/test/regress installcheck
+        #   # echo "- 3 -"
+        #   # make -sj$(nproc) -C src/test installcheck
+        # )
+        #
+        # log-token-pg
 
         echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
         sleep 5

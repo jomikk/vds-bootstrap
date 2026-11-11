@@ -181,12 +181,13 @@ echo "job : ${job}, status : ${status}"
   {
     filter=${cilog}/pipeline-filter.log
     runners=${cilog}/ci-runners.log
+    mkdir -p ${cilog}/tmp/
     
     while IFS= read -r line; do
       job=$(printf '%s\n' "$line" | sed -n 's/.*job *: *\([0-9]\+\).*/\1/p')
       
-      resp="/tmp/response-${job}"
-      trace="/tmp/trace-${job}"
+      resp=${cilog}/tmp/response-${job}
+      trace=${cilog}/tmp/trace-${job}
       
       for i_status in {1..10}; do
         gl-curl --request GET "${project}/jobs/${job}" > ${resp}
@@ -229,6 +230,15 @@ echo "job : ${job}, status : ${status}"
 ```bash
 cat /tmp/trace-13538820 | grep 'CI_RUNNER'
 ```
+```bash
+{
+  # Посмотреть лог CI
+  export cilog=~/sandbox/ci-tests
+  export job=13609861
+  sed -E 's/\[([0-9;]+m)/\x1b[\1/g' ${cilog}/trace-failed-${job} # | less -R 
+}
+```
+
 
 
 ```bash
@@ -291,7 +301,6 @@ cat /tmp/trace-13538820 | grep 'CI_RUNNER'
   }
 }
 ```
-
 
 
 
