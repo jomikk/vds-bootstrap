@@ -133,8 +133,11 @@ echo "job : ${job}, status : ${status}"
     done
   }
   {
-    headers=${cilog}/headers.txt
+
     filter=${cilog}/pipeline-filter.log
+    headers=${cilog}/tmp/headers.log
+    
+    mkdir -p ${cilog} ${cilog}/tmp
     
     page=1
     while [ "$page" -ne 0 ]; do
@@ -181,7 +184,8 @@ echo "job : ${job}, status : ${status}"
   {
     filter=${cilog}/pipeline-filter.log
     runners=${cilog}/ci-runners.log
-    mkdir -p ${cilog}/tmp/
+    
+    mkdir -p ${cilog} ${cilog}/tmp ${cilog}/failed
     
     while IFS= read -r line; do
       job=$(printf '%s\n' "$line" | sed -n 's/.*job *: *\([0-9]\+\).*/\1/p')
@@ -214,8 +218,8 @@ echo "job : ${job}, status : ${status}"
       done
       
       if [ "${status}" = "failed" ]; then
-        cat ${trace} > ${cilog}/trace-failed-${job}
-        cat ${resp} > ${cilog}/resp-failed-${job}
+        cat ${trace} > ${cilog}/failed/trace-failed-${job}.log
+        cat ${resp} > ${cilog}/failed/resp-failed-${job}.log
       fi
       
       {

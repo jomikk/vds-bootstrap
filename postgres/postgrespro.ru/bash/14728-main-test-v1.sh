@@ -26,6 +26,7 @@
         git-pg ${branch}
         install-pg
         init-pg
+        cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
         start-pg
       }
       {
