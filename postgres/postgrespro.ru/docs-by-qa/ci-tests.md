@@ -159,7 +159,7 @@ echo "job : ${job}, status : ${status}"
         
         # Если файл существует и его размер > 0
         if [ -s ${header} ]; then
-          cat ${cilog}/tmp/filter.log >> ${filter}
+          cat ${buffer} >> ${filter}
           break
         fi
       done
@@ -204,25 +204,23 @@ echo "job : ${job}, status : ${status}"
       resp=${cilog}/tmp/response-${job}
       trace=${cilog}/tmp/trace-${job}
       
-      for i_status in {1..10}; do
+      for attempt_status in {1..10}; do
         gl-curl --request GET "${project}/jobs/${job}" > ${resp}
-        sleep 5
         status=$(jq -r '.status' ${resp})
         status=${status:-null}
         if [ -z "${status}" ] || [ "${status}" = "null" ]; then
-          sleep 5
+          sleep 2
         else
           break
         fi
       done
       
-      for i_runner in {1..10}; do
+      for attempt_runner in {1..10}; do
         gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
-        sleep 5
         runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
         runner=${runner:-null}
         if [ -z "${runner}" ] || [ "${runner}" = "null" ]; then
-          sleep 5
+          sleep 2
         else
           break
         fi
@@ -234,8 +232,8 @@ echo "job : ${job}, status : ${status}"
       fi
       
       {
-        echo '# ================================================================'
-        echo "job : ${job}, status (${i_status}) : ${status}, runner id (${i_runner}) : ${runner}"
+        # echo '# ================================================================'
+        echo "job : ${job}, status (${attempt_status}) : ${status}, runner id (${attempt_runner}) : ${runner}"
       } | tee -a ${runners}
       
     done <  ${filter}
