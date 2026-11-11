@@ -145,7 +145,7 @@ echo "job : ${job}, status : ${status}"
     while [ "$page" -ne 0 ]; do
       echo -n "Request of page : ${page} ... "
       for attempt in {1..10}; do
-        # Выполняем запрос и сохраняем заголовки в файл
+        # Выполняем запрос и сохраняем заголовок и фильтр в файл
         {
           gl-curl \
             --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true&page=${page}" \
@@ -153,11 +153,11 @@ echo "job : ${job}, status : ${status}"
           jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' |
           grep -F 'AMD64 Debian 13 (extra flags):'
         } > ${buffer}
-      
+        
         # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
         page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
         
-        # истина, если файл существует и его размер > 0
+        # Если файл существует и его размер > 0
         if [ -s ${header} ]; then
           cat ${cilog}/tmp/filter.log >> ${filter}
           break
