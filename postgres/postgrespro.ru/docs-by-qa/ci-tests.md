@@ -214,6 +214,7 @@ echo "job : ${job}, status : ${status}"
       
       if [ "${status}" = "failed" ]; then
         cat ${trace} > ${cilog}/trace-failed-${job}
+        cat ${resp} > ${cilog}/resp-failed-${job}
       fi
       
       {
