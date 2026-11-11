@@ -120,7 +120,7 @@ echo "job : ${job}, status : ${status}"
     export project="https://git.postgrespro.ru/api/v4/projects/2"
     
     headers=~/sandbox/ci-tests/headers.txt
-    result=~/sandbox/ci-tests/pipeline-filter.log
+    filter=~/sandbox/ci-tests/pipeline-filter.log
   }
   {
     gl-token() {
@@ -145,7 +145,7 @@ echo "job : ${job}, status : ${status}"
           --dump-header ${headers} |
         jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' |
         grep -F 'AMD64 Debian 13 (extra flags):'
-      } >> ${result}
+      } >> ${filter}
       
       # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
       page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${headers})
@@ -160,8 +160,10 @@ echo "job : ${job}, status : ${status}"
 
 ```bash
 {
+  # Для всех найденных по фильтру джобах определяем статус окончания и идентификатор ранера.
   {
     export project="https://git.postgrespro.ru/api/v4/projects/2"
+    export cilog=~/sandbox/ci-tests
   }
   {
     gl-token() {
@@ -176,13 +178,16 @@ echo "job : ${job}, status : ${status}"
     done
   }
   {
+    filter=${cilog}/pipeline-filter.log
+    runners=${cilog}/ci-runners.log
+    
     while IFS= read -r line; do
       job=$(printf '%s\n' "$line" | sed -n 's/.*job *: *\([0-9]\+\).*/\1/p')
       
       resp="/tmp/response-${job}"
       trace="/tmp/trace-${job}"
       
-      for i_status in {1..5}; do
+      for i_status in {1..10}; do
         gl-curl --request GET "${project}/jobs/${job}" > ${resp}
         sleep 5
         status=$(jq -r '.status' ${resp})
@@ -194,7 +199,7 @@ echo "job : ${job}, status : ${status}"
         fi
       done
       
-      for i_runner in {1..5}; do
+      for i_runner in {1..10}; do
         gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
         sleep 5
         runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
@@ -206,12 +211,16 @@ echo "job : ${job}, status : ${status}"
         fi
       done
       
+      if [ "${status}" = "failed" ]; then
+        cat ${trace} > ${cilog}/trace-failed-${job}
+      fi
+      
       {
         echo '# ================================================================'
         echo "job : ${job}, status (${i_status}) : ${status}, runner id (${i_runner}) : ${runner}"
-      } | tee -a ~/sandbox/ci-tests/ci-runners.log
+      } | tee -a ${runners}
       
-    done <  ~/sandbox/ci-tests/pipeline-filter.log
+    done <  ${filter}
   }
 }
 ```

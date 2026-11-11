@@ -7935,7 +7935,38 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
 ```
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-14728
 
+```bash
+{
+  # Копирование с хоста на ВМ
+  sshpass -p 'packer' scp ${ppg}/bash/func-pg.sh packer@10.5.56.57:~/upload
+  sshpass -p 'packer' scp ${ppg}/bash/14728-main-test-v1.sh packer@10.5.56.57:~/upload
+  
+  # Подготовка
+  sshpass -p 'packer' ssh -T packer@10.5.56.57 "
+    chmod +x ~/upload/func-pg.sh;
+    chmod +x ~/upload/14728-main-test-v1.sh; 
+    ls -la ~/upload;
+  "
+  # sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/14728-main-test-v1.sh; ls -la ~/upload;"
+}
+```
+```bash
+# Погоняем тест на ВМ
+sshpass -p 'packer' ssh packer@10.5.56.57
+```
+```bash
+# Список сессий
+tmux ls
+# Новая сессия:
+tmux new-session -d -s jmk
+tmux new-session -s jmk
+
+# Подключится к сессии:
+tmux attach -t <имя>
+tmux a -t <имя>
+```
 
 
 
