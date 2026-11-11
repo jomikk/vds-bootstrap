@@ -112,6 +112,7 @@ export project="https://git.postgrespro.ru/api/v4/projects/2"
 status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
 echo "job : ${job}, status : ${status}"
 ```
+
 ```bash
 {
   # Для одного пайплайна находим все джобы соответствующие фильтру.
@@ -135,24 +136,34 @@ echo "job : ${job}, status : ${status}"
   {
 
     filter=${cilog}/pipeline-filter.log
-    headers=${cilog}/tmp/headers.log
+    buffer=${cilog}/tmp/buffer.log
+    header=${cilog}/tmp/header.log
     
     mkdir -p ${cilog} ${cilog}/tmp
     
     page=1
     while [ "$page" -ne 0 ]; do
-      echo "Page request : ${page} ..."
-      # Выполняем запрос и сохраняем заголовки в файл
-      {
-        gl-curl \
-          --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true&page=${page}" \
-          --dump-header ${headers} |
-        jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' |
-        grep -F 'AMD64 Debian 13 (extra flags):'
-      } >> ${filter}
+      echo -n "Request of page : ${page} ... "
+      for attempt in {1..10}; do
+        # Выполняем запрос и сохраняем заголовки в файл
+        {
+          gl-curl \
+            --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true&page=${page}" \
+            --dump-header ${header} |
+          jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' |
+          grep -F 'AMD64 Debian 13 (extra flags):'
+        } > ${buffer}
       
-      # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
-      page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${headers})
+        # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
+        page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
+        
+        # истина, если файл существует и его размер > 0
+        if [ -s ${header} ]; then
+          cat ${cilog}/tmp/filter.log >> ${filter}
+          break
+        fi
+      done
+      echo "number of attempts to request : ${attempt}."
       # Если страница пустая или 0, цикл завершится
       [ -z "$page" ] && page=0
     done
