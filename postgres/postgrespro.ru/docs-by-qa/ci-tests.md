@@ -180,7 +180,6 @@ echo "job : ${job}, status : ${status}"
     export pipeline=1509658
     export project="https://git.postgrespro.ru/api/v4/projects/2"
     export cilog=~/sandbox/ci-tests
-    
   }
   {
     gl-token() {
