@@ -135,7 +135,7 @@ echo "job : ${job}, status : ${status}"
   }
   {
 
-    filter=${cilog}/pipeline-filter.log
+    filter=${cilog}/pipeline-${pipeline}-filter.log
     buffer=${cilog}/tmp/buffer.log
     header=${cilog}/tmp/header.log
     
@@ -177,8 +177,10 @@ echo "job : ${job}, status : ${status}"
 {
   # Для всех найденных по фильтру джобах определяем статус окончания и идентификатор ранера.
   {
+    export pipeline=1509658
     export project="https://git.postgrespro.ru/api/v4/projects/2"
     export cilog=~/sandbox/ci-tests
+    
   }
   {
     gl-token() {
@@ -193,7 +195,7 @@ echo "job : ${job}, status : ${status}"
     done
   }
   {
-    filter=${cilog}/pipeline-filter.log
+    filter=${cilog}/pipeline-${pipeline}-filter.log
     runners=${cilog}/ci-runners.log
     
     mkdir -p ${cilog} ${cilog}/tmp ${cilog}/failed
@@ -257,7 +259,7 @@ cat /tmp/trace-13538820 | grep 'CI_RUNNER'
 ```bash
 {
   {
-    export job=13516224
+    export job=13626450
     export pipeline=1509658
     export project="https://git.postgrespro.ru/api/v4/projects/2"
   }
