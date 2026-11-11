@@ -118,9 +118,7 @@ echo "job : ${job}, status : ${status}"
   {
     export pipeline=1509658
     export project="https://git.postgrespro.ru/api/v4/projects/2"
-    
-    headers=~/sandbox/ci-tests/headers.txt
-    filter=~/sandbox/ci-tests/pipeline-filter.log
+    export cilog=~/sandbox/ci-tests
   }
   {
     gl-token() {
@@ -135,6 +133,9 @@ echo "job : ${job}, status : ${status}"
     done
   }
   {
+    headers=${cilog}/headers.txt
+    filter=${cilog}/pipeline-filter.log
+    
     page=1
     while [ "$page" -ne 0 ]; do
       echo "Page request : ${page} ..."
