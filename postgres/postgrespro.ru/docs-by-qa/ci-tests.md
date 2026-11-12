@@ -241,7 +241,6 @@ echo "job : ${job}, status : ${status}"
 ```
 
 
-
 ```bash
 {
   # Для всех найденных по фильтру джобах определяем статус окончания и идентификатор ранера.
@@ -266,6 +265,7 @@ echo "job : ${job}, status : ${status}"
     filter=${cilog}/pipeline-${pipeline}-filter.log
     runners=${cilog}/ci-runners.log
     
+    rm -f ${runners}
     mkdir -p ${cilog} ${cilog}/tmp ${cilog}/failed
     
     while IFS= read -r line; do

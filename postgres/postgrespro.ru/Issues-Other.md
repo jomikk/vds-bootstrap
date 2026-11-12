@@ -7939,19 +7939,49 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
 
 ```bash
 {
-  # Копирование с хоста на ВМ
-  sshpass -p 'packer' scp ${ppg}/bash/func-pg.sh packer@10.5.56.57:~/upload
-  sshpass -p 'packer' scp ${ppg}/bash/14728-main-test-v1.sh packer@10.5.56.57:~/upload
+  {
+    files=(
+      "${ppg}/bash/func-pg.sh"
+      "${ppg}/bash/14728-main-test-v1.sh"
+    ); 
+  }
   
-  # Подготовка
-  sshpass -p 'packer' ssh -T packer@10.5.56.57 "
-    chmod +x ~/upload/func-pg.sh;
-    chmod +x ~/upload/14728-main-test-v1.sh; 
-    ls -la ~/upload;
-  "
-  # sshpass -p 'packer' ssh -T packer@10.5.56.57 "chmod +x ~/upload/14728-main-test-v1.sh; ls -la ~/upload;"
+  # ... 
 }
 ```
+
+## https://jira.postgrespro.ru/browse/PGPRO-21800
+
+
+## VM #1 - packer@10.5.56.57
+
+```bash
+{
+  {
+    files=(
+      "${ppg}/bash/func-pg.sh"
+      "${ppg}/bash/14728-main-test-v1.sh"
+    ); 
+  }
+  
+  {
+    vm='packer@10.5.56.57'
+    pass='packer'
+  
+    for file in "${files[@]}"; do
+      echo "Upload : ${file} to VM ${vm}"
+      sshpass -p ${pass} scp ${file} ${vm}:~/upload
+    
+      file_vm="${file##*/}"
+      if [ "${file_vm##*.}" = "sh" ]; then
+        sshpass -p ${pass} ssh -T ${vm} "chmod +x ~/upload/${file_vm}"
+      fi
+    done
+    sshpass -p ${pass} ssh -T ${vm} "ls -la ~/upload;"
+  }
+}
+```
+
 ```bash
 # Погоняем тест на ВМ
 sshpass -p 'packer' ssh packer@10.5.56.57
