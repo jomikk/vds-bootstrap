@@ -7952,6 +7952,21 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
 
 ## https://jira.postgrespro.ru/browse/PGPRO-21800
 
+```bash
+{
+  {
+    files=(
+      "${ppg}/bash/func-pg.sh"
+      "${ppg}/bash/21800-main-test-v1.sh"
+    ); 
+  }
+  
+  # ... 
+}
+```
+
+
+
 
 ## VM #1 - packer@10.5.56.57
 
@@ -7960,7 +7975,7 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
   {
     files=(
       "${ppg}/bash/func-pg.sh"
-      "${ppg}/bash/14728-main-test-v1.sh"
+      "${ppg}/bash/21800-main-test-v1.sh"
     ); 
   }
   
