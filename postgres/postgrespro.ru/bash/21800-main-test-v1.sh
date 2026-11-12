@@ -73,10 +73,12 @@
         )
 
         cd ${build} && (
+          export PROVE_TESTS=t/100_operation_log.pl
+
           echo "- 3.1 -"
-          make -sj$(nproc) -C src/test/modules/test_atomic_group check
+          make -sj$(nproc) -C src/test/modules/test_misc check
           echo "- 3.2 -"
-          make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
+          make -sj$(nproc) -C src/test/modules/test_misc installcheck
           # echo "- 3.2 -"
           # make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 3 -"

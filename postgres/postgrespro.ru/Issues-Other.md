@@ -8017,6 +8017,5 @@ tmux a -t <имя>
 tmux detach
 ```
 
-
-
-
+assusnode5
+631 (jomikk-clone-1014)
