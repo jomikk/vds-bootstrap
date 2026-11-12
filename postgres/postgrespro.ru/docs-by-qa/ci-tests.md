@@ -137,8 +137,8 @@ echo "job : ${job}, status : ${status}"
     mkdir -p ${cilog} ${cilog}/tmp ${cilog}/failed
     
     resp=${cilog}/tmp/response-${job}
-    trace=${cilog}/trace-by-job-${job}
-      
+    trace=${cilog}/trace-by-job-${job}.log
+    
     for attempt_status in {1..10}; do
       gl-curl --request GET "${project}/jobs/${job}" > ${resp}
       status=$(jq -r '.status' ${resp})
@@ -160,7 +160,7 @@ echo "job : ${job}, status : ${status}"
         break
       fi
     done
-      
+    
     {
       echo '# ================================================================'
       echo "job : ${job}, status (${attempt_status}) : ${status}, runner id (${attempt_runner}) : ${runner}"
@@ -207,6 +207,7 @@ echo "job : ${job}, status : ${status}"
     buffer=${cilog}/tmp/buffer.log
     header=${cilog}/tmp/header.log
     
+    rm -f ${filter}
     mkdir -p ${cilog} ${cilog}/tmp
     
     page=1
@@ -223,15 +224,15 @@ echo "job : ${job}, status : ${status}"
         } > ${buffer}
         
         # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
-        page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
-        
+        next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
         # Если файл существует и его размер > 0
         if [ -s ${header} ]; then
           cat ${buffer} >> ${filter}
+          page=${next_page}
           break
         fi
       done
-      echo "number of attempts to request : ${attempt}."
+      echo "number of attempts to request : ${attempt}"
       # Если страница пустая или 0, цикл завершится
       [ -z "$page" ] && page=0
     done
