@@ -526,8 +526,8 @@ stop-pg-v2(){
 }
 
 psql-c(){
-  export port="${1:-"select 1;"}"
-  goto install && ./bin/psql --pset=pager=off -d postgres -q -c "$1"
+  export sql="${1:-"select 1;"}"
+  goto install && ./bin/psql --pset=pager=off -d postgres -q -c "${sql}"
   goto home
 }
 
@@ -738,4 +738,118 @@ git-bisect(){
     echo "bad"
     false  # bad
   fi
+}
+
+# by 21800 =============================================================================================================
+# ---------------------------------------------------------------------------
+# test: torn copy of pg_control in base backups
+# ("Avoid torn copy of the control file in base backups")
+# ---------------------------------------------------------------------------
+
+export backup=${build}/backup
+export restored=${build}/restored
+export restored_data=${restored}/data
+export restored_log=${restored}/postgresql.log
+export restored_conf=${restored}/data/postgresql.conf
+export port_restored=55433
+
+chk-pid=""
+
+stat-pg_control(){
+  # $1 - data dir (default: ${data})
+  local d="${1:-${data}}"
+  [[ -f "${d}/global/pg_control" ]] || { echo "no pg_control in ${d}" >&2; return 1; }
+  stat -c '%s %n' "${d}/global/pg_control"
+}
+
+controldata-pg(){
+  # $1 - data dir (default: ${data})
+  local d="${1:-${data}}"
+  "${install}/bin/pg_controldata" "${d}"
+}
+
+basebackup-pg(){
+  # $1 - dest dir (default: ${backup})
+  # $2 - primary data dir (default: ${data})
+  local dst="${1:-${backup}}"
+  local src_data="${2:-${data}}"
+  local port=${port:-5432}
+  echo "port : ${port}"
+  rm -rf "${dst}"
+  mkdir -p "${dst}"
+  echo "pg_basebackup -> ${dst}"
+  "${install}/bin/pg_basebackup" -D "${dst}" -p "${port}" \
+      -X stream -c fast -w \
+      > "${build}/basebackup.log" 2>&1 \
+    || { echo "pg_basebackup failed, see ${build}/basebackup.log" >&2; cat "${build}/basebackup.log" >&2; return 1; }
+  echo "pg_basebackup done"
+}
+
+chk-loop-pg(){
+  # start background CHECKPOINT loop against running primary
+  # $1 - port (default: ${port:-5432})
+  local port=${1:-${port:-5432}}
+  echo "starting background CHECKPOINT loop (port=${port})"
+  (
+    while :; do
+      "${install}/bin/psql" -p "${port}" \
+         -d postgres -Atq -c 'CHECKPOINT;' >/dev/null 2>&1 || true
+    done
+  ) &
+  chk-pid=$!
+  echo "chk-pid=${chk-pid}"
+}
+
+chk-stop-pg(){
+  if [[ -n "${chk-pid}" ]]; then
+    kill "${chk-pid}" 2>/dev/null || true
+    wait "${chk-pid}" 2>/dev/null || true
+    echo "background CHECKPOINT loop stopped (pid=${chk-pid})"
+    chk-pid=""
+  fi
+}
+
+restore-pg(){
+  # restore ${backup} -> ${restored}, make it a standalone cluster on port_restored
+  [[ -d "${backup}" ]] || { echo "no backup in ${backup}" >&2; return 1; }
+  rm -rf "${restored}"
+  mkdir -p "${restored}"
+  cp -a "${backup}" "${restored_data}"
+  chmod 700 "${restored_data}"
+
+  cat >> "${restored_conf}" <<EOF
+
+# --- test_pgcontrol_torn ---
+port = ${port_restored}
+unix_socket_directories = '$(dirname "${restored_data}")'
+listen_addresses = ''
+EOF
+
+  # we want a standalone cluster (to validate pg_control), not a standby
+  rm -f "${restored_data}/standby.signal"
+  echo "restored -> ${restored_data} (port=${port_restored})"
+}
+
+start-pg-restored(){
+  goto install && ./bin/pg_ctl -D "${restored_data}" -l "${restored_log}" -w start
+  goto home
+}
+
+stop-pg-restored(){
+  goto install && ./bin/pg_ctl -D "${restored_data}" -m immediate stop || true
+  goto home
+}
+
+psql-restored-c(){
+  local sql="${1:-"select 1;"}"
+  goto install && ./bin/psql -h "$(dirname "${restored_data}")" -p "${port_restored}" \
+       -d postgres --pset=pager=off -q -c "${sql}"
+  goto home
+}
+
+psql-restored-tAq(){
+  local sql="${1:-"select 1;"}"
+  goto install && ./bin/psql -h "$(dirname "${restored_data}")" -p "${port_restored}" \
+       -d postgres --pset=pager=off -t -A -q -c "${sql}"
+  goto home
 }

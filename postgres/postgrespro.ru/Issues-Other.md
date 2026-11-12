@@ -7958,6 +7958,7 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
     files=(
       "${ppg}/bash/func-pg.sh"
       "${ppg}/bash/21800-main-test-v1.sh"
+      "${ppg}/bash/21800-main-test-v2.sh"
     ); 
   }
   
@@ -7976,6 +7977,7 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
     files=(
       "${ppg}/bash/func-pg.sh"
       "${ppg}/bash/21800-main-test-v1.sh"
+      "${ppg}/bash/21800-main-test-v2.sh"
     ); 
   }
   
