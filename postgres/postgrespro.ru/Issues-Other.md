@@ -7967,7 +7967,10 @@ tmux new-session -s jmk
 tmux attach -t <имя>
 tmux a -t <имя>
 ```
-
+```bash
+# Отключиться  от сессии ( [ctrl] + [b],[d] ):
+tmux detach
+```
 
 
 
