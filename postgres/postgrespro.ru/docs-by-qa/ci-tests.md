@@ -188,7 +188,7 @@ echo "job : ${job}, status : ${status}"
   {
     env-gl
     
-    filter='.[] | "pipeline : \(.id), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+    filter='.[] | "pipeline : \(.id), status : \(.status), duration : \(.duration), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
     pipelines-gl "${filter}"
   }
 }
@@ -202,7 +202,7 @@ echo "job : ${job}, status : ${status}"
   {
     env-gl
     
-    filter='.[] | "job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), started: \(.started_at // .created_at // "null")"'
+    filter='.[] | "job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), started: \(.started_at // .created_at // "null")"'
     jobs-gl 1509658 "${filter}"
   }
 }
