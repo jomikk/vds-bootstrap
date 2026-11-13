@@ -4136,9 +4136,585 @@ ROLLBACK;
 
 
 
+select 'pg_file_settings' as method, name, setting as value, applied, error
+from pg_file_settings where name = 'huge_page_size';
+
+select * from pg_settings  where name in ('huge_page_size', 'autovacuum_vacuum_threshold', 'work_mem');
+
+
+select * from pg_settings where context='user' ;--and source='configuration file';
+select * from pg_settings where context='postmaster' ;--and source='configuration file';
+
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config-preset
+select * from pg_settings where context='internal';
+
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config-developer
+select * from pg_settings where context='backend';
+
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config-logging#RUNTIME-CONFIG-LOGGING-WHERE
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config-vacuum#RUNTIME-CONFIG-AUTOVACUUM
+-- ...
+select category, count(*) from pg_settings where context='sighup' group by category;
+
+
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config?lang=en
+-- https://postgrespro.ru/docs/enterprise/18/runtime-config?lang=ru
+select context, category, count(*),
+       (select string_agg(t.name,',')
+        from pg_settings t
+        where (t.context, t.category) = (tt.context, tt.category)
+          and t.name in ('huge_page_size', 'autovacuum_vacuum_threshold', 'work_mem'))
+from pg_settings tt
+group by context, category
+order by context, category;
+
+
+select context, count(*) from pg_settings group by context;
+
+
+
+-- --------------------------------------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------------------------------------
+-- --------------------------------------------------------------------------------------------------------------------
+select pg_backend_pid() as pid, version() as ver;
+
+drop table if exists grid2 cascade;
+
+create table grid2(x bigint, y bigint) partition by range (x,y);
+
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
+
+
+-- two dim range, err
+create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- ошибка на старом алгоритме, но диапазон подходящий
+create table g2_part8 partition of grid2 for values from (9, 2) to (19, 7); -- ошибка на старом алгоритме, но диапазон подходящий
+create table g2_part9 partition of grid2 for values from (8, 7) to (12, 10); -- ошибка на старом алгоритме, но диапазон подходящий
+
+create table g2_part6 partition of grid2 for values from (6,10) to (13,17); -- ошибка должна быть на g2_part1
+create table g2_part7 partition of grid2 for values from (8,12) to (13,17); -- ошибка должна быть на g2_part2
+
+
+insert into grid2(x, y) select 3,6;
+select * from g2_part1;
+
+insert into grid2(x, y) select 15,5;
+select * from g2_part8;
 
 
 
 
+select * from g2_part5;
+
+update grid2
+--    set (x,y) = (10,16)
+set (x,y) = (16,5)
+where (x,y) = (15,5);
+-- An I/O error occurred while sending to the backend.
+
+select * from g2_part8;
+
+select * from g2_part5;
+
+delete from grid2
+where (x,y) = (15,5);
+
+select * from g2_part8;
+
+
+
+
+
+
+
+create table g2_part8 partition of grid2 for values from (100,500) to (200,700);
+
+
+select * from g2_part5;
+
+drop table if exists grid1 cascade;
+drop table if exists grid2 cascade;
+drop table if exists grid3 cascade;
+
+create table grid1(x bigint, y bigint) partition by range (x);
+create table grid2(x bigint, y bigint) partition by range (x,y);
+create table grid3(x bigint, y bigint, z bigint) partition by range (x,y,z);
+
+-- one dim range, ok
+create table g1_part1 partition of grid1 for values from (1) to (7);
+create table g1_part2 partition of grid1 for values from (7) to (11);
+-- one dim range, err
+create table g1_part2 partition of grid1 for values from (2) to (4);
+create table g1_part2 partition of grid1 for values from (4) to (8);
+create table g1_part2 partition of grid1 for values from (4) to (12);
+create table g1_part2 partition of grid1 for values from (8) to (10);
+create table g1_part2 partition of grid1 for values from (8) to (12);
+
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (7,11) to (13,15);
+create table g2_part3 partition of grid2 for values from (13,15) to (15,17);
+create table g2_part4 partition of grid2 for values from (15,17) to (19,21);
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (9,13) to (15,17);
+create table g2_part3 partition of grid2 for values from (15,17) to (19,21);
+create table g2_part4 partition of grid2 for values from (23,21) to (29,27);
+-- two dim range, ok
+create table g2_part1 partition of grid2 for values from (1,3) to (7,11);
+create table g2_part2 partition of grid2 for values from (9,13) to (15,17);
+create table g2_part3 partition of grid2 for values from (17,19) to (21,23);
+create table g2_part4 partition of grid2 for values from (23,25) to (29,27);
+-- two dim range, err
+create table g2_part5 partition of grid2 for values from (5,15) to (13,17); -- на нашем теперь тру
+create table g2_part5 partition of grid2 for values from (5,10) to (13,17); -- на нашем теперь сбой на 1 и это верно
+create table g2_part5 partition of grid2 for values from (5,12) to (13,17); -- на нашем теперь сбой на 2 и это верно
+
+create table g2_part3 partition of grid2 for values from (2, 6) to (4, 10);
+
+/*
+Сейчас алгоритм проверяет каждую новую пару аттрибутов ключа секционирования с логическим И
+т.е. каждая пара должна пройти проверку, на каждой партиции
+это позволяет существовать только диагональным n мерным ключам секционирования
+это видится неверным так как проверка прекращается если найдена партиция, где такая проверка не проходит
+в коде есть индексес который определяет где есть разрыв между интервалами ключа секционирования.
+*/
+
+
+
+
+create table g3_part1 partition of grid3 for values from (1,3,5) to (7,11,13);
+
+
+
+/*
+{PARTITIONBOUNDSPEC :strategy r :is_default false :modulus 0 :remainder 0 :listdatums <> :lowerdatums
+(
+  {PARTITIONRANGEDATUM :kind 0 :value
+    {CONST :consttype 20 :consttypmod -1 :constcollid 0 :constlen 8 :constbyval true :constisnull false :location -1 :constvalue 8 [ 1 0 0 0 0 0 0 0 ]}
+  :location -1}
+  {PARTITIONRANGEDATUM :kind 0 :value
+    {CONST :consttype 20 :consttypmod -1 :constcollid 0 :constlen 8 :constbyval true :constisnull false :location -1 :constvalue 8 [ 3 0 0 0 0 0 0 0 ]}
+  :location -1}
+) :upperdatums
+(
+  {PARTITIONRANGEDATUM :kind 0 :value
+    {CONST :consttype 20 :consttypmod -1 :constcollid 0 :constlen 8 :constbyval true :constisnull false :location -1 :constvalue 8 [ 5 0 0 0 0 0 0 0 ]}
+  :location -1}
+  {PARTITIONRANGEDATUM :kind 0 :value
+    {CONST :consttype 20 :consttypmod -1 :constcollid 0 :constlen 8 :constbyval true :constisnull false :location -1 :constvalue 8 [ 11 0 0 0 0 0 0 0 ]}
+  :location -1}
+) :location -1}
+*/
+
+select pt.oid , -- oid секционированной таблицы
+       pt.relname,  -- имя секционированной таблицы
+       p.partnatts, -- количество полей в ключе секционирования.
+       pb.oid,      -- oid секции секционированной таблицы
+       pb.relname,  -- имя секции
+       pg_get_expr(pb.relpartbound, pb.oid) as partition_bound,
+       pb.relpartbound,
+       pg_get_partkeydef(pb.oid) as partition_key
+from pg_partitioned_table p
+         join pg_inherits i on i.inhparent = p.partrelid
+         join pg_class pt on pt.oid = i.inhparent
+         join pg_class pb on pb.oid = i.inhrelid
+where pt.relname in ('grid1', 'grid2', 'grid3')
+order by pt.oid;
+
+
+select
+    p.relname as partition_name,
+    pp.relname as parent_table,
+    pg_get_expr(c.relpartbound, c.oid) as partition_bound,
+    pg_get_partkeydef(p.oid) as partition_key,
+    *
+from pg_inherits i
+         join pg_class p on i.inhrelid = p.oid
+         join pg_class pp on i.inhparent = pp.oid
+         join pg_partitioned_table pt on pp.oid = pt.partrelid
+         join pg_class c on p.oid = c.oid
+where pp.relname in ('grid1', 'grid2', 'g2_part1');
+
+
+select * from pg_inherits order by inhparent;
+select * from pg_partitioned_table;
+select * from pg_class where oid = 3124;
+
+-- 1) Посмотреть когда успешно создается вторая партиция.  [1,5]x[3,11] vs [6,8]x[4,10]
+-- Проверяет 6 < 8 -> 1 < 6 -> 5 < 6 и создает партицию ... что-то неправильное.
+create table rectangle2 partition of grid (check (x between 6 and 8 and y between 4 and 10)) for values from (6, 4) to (8, 10);
+
+
+-- 2) Когда ошибка в создании второй партиции из-за диапазона.
+create table rectangle3 partition of grid (check (x between 6 and 8 and y between 4 and 10)) for values from (2, 6) to (4, 10);
+
+
+
+
+-- check 46442 oid for rectangle1
+create table rectangle1 partition of grid (check (x between 1 and 5 and y between 1 and 5)) for values from (1, 1) to (6, 2);
+
+insert into rectangle1(x, y) select 5,5;
+-- ok
+insert into rectangle1(x, y) select 5,6;
+-- [23514] ERROR: new row for relation "rectangle1" violates check constraint "rectangle1_check"
+--   Detail: Failing row contains (5, 6).
+
+create table rectangle3 partition of grid (check (x between 1 and 5 and y between 6 and 10)) for values from (2, 5) to (7, 13);
+-- [42P17] ERROR: partition "rectangle3" would overlap partition "rectangle1"
+
+
+
+
+
+
+select version();
+
+
+select context, category, count(*),
+       (select string_agg(t.name,',')
+        from pg_settings t
+        where (t.context, t.category) = (tt.context, tt.category)
+          and t.name in ('huge_page_size', 'autovacuum_vacuum_threshold', 'work_mem', 'enable_part_by_ref'))
+from pg_settings tt
+group by context, category
+order by category, context ;
+
+
+select * from pg_file_settings;
+
+
+select 'pg_file_settings' as method, name, setting as value, applied, error
+from pg_file_settings where name in ('work_mem','shared_buffers');
+
+select * from pg_settings where category = 'Preset Options';
+
+
+REINDEX INDEX "public"."idx_readings_2025_11_brin";
+
+-- проверяем, установлено ли расширение в системе
+select * from pg_available_extensions
+where name in ('pg_stat_kcache', 'pg_stat_statements', 'pgpro_stats');
+
+
+create extension  pgpro_stats;
+
+select * from pgpro_stats_inval_status;
+
+
+select queryid, planid, query, plan, calls
+from public.pgpro_stats_statements
+where query like '%pgbench_accounts SET%';
+
+select count(*) from public.pgpro_stats_statements;
+
+create extension pg_stat_statements;
+create extension   pg_stat_kcache;
+
+
+
+
+create table acc (id text, balance numeric not null) partition by hash(id);
+create table acc_1 partition of acc for values with ( modulus 2, remainder 0);
+create table acc_2 partition of acc for values with ( modulus 2, remainder 1);
+-- create table acc_2_base (id text, balance numeric not null);
+
+create extension if not exists postgres_fdw;
+
+-- Создаётся сервер, указывающий на свою же БД
+drop server if exists loopback cascade ;
+create server loopback
+    foreign data wrapper postgres_fdw
+    options (dbname 'postgres', host 'localhost');
+
+-- Или без подключения (внутри той же БД)
+-- create server loopback
+--     foreign data wrapper postgres_fdw
+--     options (dbname 'postgres');
+
+create user mapping for current_user server loopback;
+
+-- create foreign table acc_2 partition of acc
+--     for values with (modulus 2, remainder 1)
+--     server loopback options (table_name 'acc_2_base');
+
+insert into acc_1 values ('aaaa', 651), ('cccc', 701);
+
+insert into acc values ('aaa', 650), ('ccc', 700);
+
+
+create foreign table acc_2 partition of acc
+    for values with (modulus 2, remainder 1)
+    server loopback options (table_name 'acc_2');
+
+
+insert into acc_1 values ('aaaa', 1651), ('cccc', 1701);
+
+insert into acc values ('aaa', 1650), ('ccc', 1700);
+
+create table acc_2 partition of acc for values with ( modulus 2, remainder 1);
+
+drop foreign table acc_2;
+
+create table acc_2 partition of acc for values with ( modulus 2, remainder 1);
+
+insert into acc values ('aaa', 1650), ('ccc', 1700);
+
+create foreign table acc_2 partition of acc
+    for values with (modulus 2, remainder 1)
+    server loopback options (table_name 'acc_2');
+
+
+explain(verbose, costs off)
+update acc a
+set balance = b.balance + 100
+from (select balance from acc where id='ccc') as b
+where id='aaa';
+
+with doup as (update acc set balance = balance + 100 where id='ccc' returning *)
+update acc a
+set balance = doup.balance + 100
+from doup
+where a.id='aaa';
+
+select * from acc;
+
+select * from acc_1;
+select * from acc_2;
+
+select * from acc_2_base;
+
+
+
+
+create table test(id int);
+
+create foreign table test_self (id int)
+    server loopback options (table_name 'test_self');
+
+insert into test_self select 1;
+
+
+-- \c postgres
+
+create database remote;
+create database test;
+
+-- \c remote
+
+create table measurement (
+                             city_id         int not null,
+                             logdate         date not null,
+                             peaktemp        int,
+                             unitsales       int
+) partition by range (logdate);
+
+create table measurement_y2006m02 partition of measurement
+    for values from ('2006-02-01') to ('2006-03-01');
+
+create table measurement_y2006m03 partition of measurement
+    for values from ('2006-03-01') to ('2006-04-01');
+
+create table measurement_y2006m04 partition of measurement
+    for values from ('2006-04-01') to ('2006-05-01');
+
+insert into measurement values (1,'2006-02-01',1,1);
+insert into measurement values (2,'2006-03-01',1,1);
+insert into measurement values (3,'2006-04-01',1,1);
+
+select ctid, * from measurement;
+/*
+remote=# select ctid, * from measurement;
+ctid  | city_id |  logdate   | peaktemp | unitsales
+-------+---------+------------+----------+-----------
+ (0,1) |       1 | 2006-02-01 |        1 |         1
+ (0,1) |       2 | 2006-03-01 |        1 |         1
+ (0,1) |       3 | 2006-04-01 |        1 |         1
+(3 rows)
+*/
+
+
+-- \c test
+
+create extension if not exists postgres_fdw;
+
+drop server if exists fdw_oltp_n1 cascade ;
+create server fdw_oltp_n1 foreign data wrapper postgres_fdw options (host 'localhost', port '5432', dbname 'remote');
+
+create user mapping for public server fdw_oltp_n1 options (password 'postgres');
+
+
+create foreign table measurement_fdw
+    (
+        city_id1 int options (column_name 'city_id') not null,
+        logdate1 date options (column_name 'logdate') not null,
+        peaktemp1 text options (column_name 'peaktemp'),
+        unitsales1 integer options (column_name 'unitsales')
+        )
+    server fdw_oltp_n1
+    options (schema_name 'public', table_name 'measurement');
+
+
+
+delete from measurement_fdw
+    using (
+        select t1.city_id1 sub_city_id
+        from measurement_fdw t1
+        where t1.city_id1=1
+        limit 10000
+    ) sub
+where measurement_fdw.city_id1 = sub.sub_city_id
+returning city_id1, logdate1, peaktemp1, unitsales1;
+
+/*
+Проверим записи в таблице measurement - их нету, он все удалились
+
+remote=# \c test;
+You are now connected to database "test" as user "postgres".
+test=#         delete from measurement_fdw
+                               test-#         using (
+test(#            select t1.city_id sub_city_id
+test(#            from measurement_fdw t1
+test(#            where t1.city_id=1
+test(#            limit 10000
+test(#         ) sub
+test-#         where measurement_fdw.city_id = sub.sub_city_id
+test-#         returning city_id, logdate, peaktemp, unitsales
+test-# ;
+ city_id |  logdate   | peaktemp | unitsales
+---------+------------+----------+-----------
+       1 | 2006-02-01 | 1        |         1
+(1 row)
+
+DELETE 1
+test=# select * from measurement_fdw;
+ city_id | logdate | peaktemp | unitsales
+---------+---------+----------+-----------
+(0 rows)
+
+Хотя должно была удалиться одна запись с условием city_id=1.
+*/
+
+
+select * from measurement_fdw;
+
+
+create extension if not exists injection_points;
+
+select version();
+--
+truncate test;
+-- commit;
+SELECT injection_points_wakeup('wait-truncate-test-2');
+
+
+set search_path to public;
+do $$
+    begin
+        for i in 1..1 loop
+                perform * from generate_series(1, 1);
+            end loop;
+    end $$;
+select count(*) from test_schema.test_table;
+
+
+
+
+
+
+
+
+SELECT pg_relation_filepath('test');
+
+SELECT
+    pg_relation_filepath('test') AS relative_path,
+    current_setting('data_directory') || '/' ||
+    pg_relation_filepath('test') AS absolute_path;
+
+
+
+select schemaname, tablename, tableowner, tablespace from pg_tables where tablename = 'test';
+
+select * from pg_temp_1.test;
+
+
+-- This is a disposable test table. The script intentionally recreates it.
+CREATE SCHEMA IF NOT EXISTS xpress;
+DROP TABLE IF EXISTS xpress.msgarchivestore CASCADE;
+
+CREATE TABLE xpress.msgarchivestore (
+                                        id         bigint GENERATED BY DEFAULT AS IDENTITY,
+                                        uid_date   date        NOT NULL,
+                                        payload    text        NOT NULL,
+                                        updated_at timestamptz NOT NULL DEFAULT clock_timestamp()
+) PARTITION BY LIST (uid_date);
+
+CREATE TABLE xpress.msgarchivestore_default
+    PARTITION OF xpress.msgarchivestore DEFAULT
+    WITH (
+             fillfactor = 70,
+             autovacuum_enabled = true,
+             autovacuum_vacuum_threshold = 0,
+             autovacuum_vacuum_scale_factor = 0,
+             autovacuum_vacuum_insert_threshold = 1000,
+             autovacuum_vacuum_insert_scale_factor = 0,
+             autovacuum_analyze_threshold = 0,
+             autovacuum_analyze_scale_factor = 0,
+             autovacuum_vacuum_cost_delay = 10,
+             autovacuum_vacuum_cost_limit = 50,
+             vacuum_truncate = true
+);
+
+-- Updating payload is deliberately non-HOT and gives autovacuum index work.
+CREATE INDEX msgarchivestore_default_id_idx
+    ON xpress.msgarchivestore_default (id);
+
+CREATE INDEX msgarchivestore_default_payload_idx
+    ON xpress.msgarchivestore_default (payload);
+
+select version();
+
+
+select pg_numa_available();
+
+
+
+select pg_numa_query_pages();
+
+
+select count(*) from xpress.msgarchivestore;
+
+
+
+
+
+
+
+
+-- Перед запуском тестов!!!
+
+create extension if not exists injection_points;
+
+select injection_points_set_local();
+
+select injection_points_attach('wait-truncate-test-2', 'wait');
+
+
+-- запускаем инжекшен - c-код остановится, команда не завершится, пока не будет вызван wakeup
+select injection_points_run('wait-truncate-test-2');
+
+-- выполнится только после пробуждения
+select 'продолжаем после пробуждения!' as status;
+
+
+update test set value = 2 where id < 500000;
+
+
+
+truncate test;
 
 
