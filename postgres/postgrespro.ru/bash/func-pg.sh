@@ -796,6 +796,7 @@ chk-loop-pg(){
     while :; do
       "${install}/bin/psql" -p "${port}" \
          -d postgres -Atq -c 'CHECKPOINT;' >/dev/null 2>&1 || true
+      sleep 0.05
     done
   ) &
   chk_pid=$!
