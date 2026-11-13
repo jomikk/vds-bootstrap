@@ -4718,3 +4718,21 @@ update test set value = 2 where id < 500000;
 truncate test;
 
 
+select version();
+
+
+select status, count(*) as count from gitlab_pipelines group by status;
+
+
+
+
+
+
+
+
+
+
+
+
+
+

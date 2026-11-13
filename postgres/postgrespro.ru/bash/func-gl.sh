@@ -30,10 +30,10 @@ pipelines-gl() {
   local filter=${1:-'.[]'}
   local pages=${2:-10}
 
-  pipelines=${cilog}/pipelines-gl-filter.log
-  buffer=${cilog}/tmp/buffer.log
-  header=${cilog}/tmp/header.log
-  per_page=20
+  local pipelines=${cilog}/pipelines-gl-filter.log
+  local buffer=${cilog}/tmp/buffer.log
+  local header=${cilog}/tmp/header.log
+  local per_page=20
 
   rm -f ${pipelines}
   mkdir -p ${cilog}/tmp
@@ -83,10 +83,10 @@ jobs-gl() {
   local filter=${2:-'.[]'}
   local pages=${3:-10}
 
-  jobs=${cilog}/jobs-gl-filter.log
-  buffer=${cilog}/tmp/buffer.log
-  header=${cilog}/tmp/header.log
-  per_page=20
+  local jobs=${cilog}/jobs-gl-filter.log
+  local buffer=${cilog}/tmp/buffer.log
+  local header=${cilog}/tmp/header.log
+  local per_page=20
 
   rm -f ${jobs}
   mkdir -p ${cilog}/tmp

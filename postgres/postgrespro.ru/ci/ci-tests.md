@@ -220,10 +220,27 @@ echo "job : ${job}, status : ${status}"
     filter='.[] | [
         .id, .iid, .status, .ref, (.sha[0:8]), (.created_at // "")
       ] | @tsv'
-    pipelines-gl "${filter}" 30
+    pipelines-gl "${filter}" 2
     
-    # filter='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
-    # jobs-gl 1509658 "${filter}"
+    filter='.[] | [
+        .pipeline.id,
+        .id,
+        .status,
+        .name,
+        .stage,
+        (.duration // ""),
+        (.created_at // ""),
+        (.runner.id // ""),
+        (.started_at // "")
+      ] | @tsv'
+    while IFS=$'\t' read -r pipeline iid status ref sha created; do
+      echo "pipeline=${pipeline}"
+      # ... используем ${pipeline}, ${iid}, ${status}, ${ref}, ${sha}, ${created}
+      
+      jobs-gl ${pipeline} "${filter}"
+    done < "${cilog}/pipelines-gl-filter.log"
+
+     # jobs-gl 1509658 "${filter}"
   }
   {
     source ${ppg}/bash/func-pg.sh
@@ -247,7 +264,14 @@ echo "job : ${job}, status : ${status}"
   }
   {
     psql-f ${ppg}/ci/ci-database-ddl-v1.sql
-    psql-c "\copy gitlab_pipelines (id, iid, status, ref, sha, created_at) from '${cilog}/pipelines-gl-filter.log' with (format text, NULL '')"
+    psql-c "
+      \copy gitlab_pipelines (id, iid, status, ref, sha, created_at) 
+      from '${cilog}/pipelines-gl-filter.log' 
+      with (format text, NULL '');"
+    psql-c "
+      \copy gitlab_jobs (pipeline_id, id, status, name, stage, duration, created_at, runner_id, started_at) 
+      from '${cilog}/jobs-gl-filter.log' 
+      with (format text, NULL '')"
   }
   cd ${home}
 }
