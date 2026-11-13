@@ -4725,7 +4725,7 @@ select status, count(*) as count from gitlab_pipelines group by status;
 
 
 
-
+select runner_id, count(*) as count from gitlab_jobs group by runner_id;
 
 
 

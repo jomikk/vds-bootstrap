@@ -220,7 +220,7 @@ echo "job : ${job}, status : ${status}"
     filter='.[] | [
         .id, .iid, .status, .ref, (.sha[0:8]), (.created_at // "")
       ] | @tsv'
-    pipelines-gl "${filter}" 200
+    pipelines-gl "${filter}" 2000
     
     filter='.[] | [
         .pipeline.id,
@@ -262,14 +262,12 @@ echo "job : ${job}, status : ${status}"
   }
   {
     psql-f ${ppg}/ci/ci-database-ddl-v1.sql
-    psql-c "
-      \copy gitlab_pipelines (id, iid, status, ref, sha, created_at) 
-      from '${cilog}/pipelines-gl-filter.log' 
-      with (format text, NULL '');"
-    psql-c "
-      \copy gitlab_jobs (pipeline_id, id, status, name, stage, duration, created_at, runner_id, started_at) 
-      from '${cilog}/jobs-gl-filter.log' 
-      with (format text, NULL '')"
+    # psql-c "\copy gitlab_pipelines (id, iid, status, ref, sha, created_at) 
+    #   from '${cilog}/pipelines-gl-filter.log' 
+    #   with (format text, NULL '');"
+    # psql-c "\copy gitlab_jobs (pipeline_id, id, status, name, stage, duration, created_at, runner_id, started_at) 
+    #   from '${cilog}/jobs-gl-filter.log' 
+    #   with (format text, NULL '')"
   }
   cd ${home}
 }
