@@ -39,7 +39,7 @@ pipelines-gl() {
   mkdir -p ${cilog}/tmp
 
   page=1
-  while (( ( page - 1 ) < pages )); do
+  while true; do
     echo -n "pipelines-gl : Request of page : ${page} with per_page : ${per_page} ... "
     for attempt in {1..10}; do
       # Выполняем запрос и сохраняем заголовок и фильтр в файл
@@ -62,8 +62,9 @@ pipelines-gl() {
     echo "number of attempts to request : ${attempt}"
     # Если страница пустая или 0, цикл завершится
     [ -z "$page" ] && page=0
+    (( page > pages || page == 0 )) && break
   done
-  echo "pipelines-gl -> ${pipelines}"
+  echo "pipelines-gl : ${page} pages (0 is all) -> ${pipelines}"
 }
 
 
@@ -87,12 +88,12 @@ jobs-gl() {
   header=${cilog}/tmp/header.log
   per_page=20
 
-  rm -f ${pipelines}
+  rm -f ${jobs}
   mkdir -p ${cilog}/tmp
 
   page=1
-  while (( ( page - 1 ) < pages )); do
-    echo -n "pipelines-gl : Request of page : ${page} with per_page : ${per_page} ... "
+  while true; do
+    echo -n "jobs-gl : Request of page : ${page} with per_page : ${per_page} ... "
     for attempt in {1..10}; do
       # Выполняем запрос и сохраняем заголовок и фильтр в файл
       {
@@ -114,8 +115,9 @@ jobs-gl() {
     echo "number of attempts to request : ${attempt}"
     # Если страница пустая или 0, цикл завершится
     [ -z "$page" ] && page=0
+    (( page > pages || page == 0 )) && break
   done
-  echo "pipelines-gl -> ${pipelines}"
+  echo "jobs-gl : ${page} pages (0 is all) -> ${jobs}"
 }
 
 

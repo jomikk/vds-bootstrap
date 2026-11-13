@@ -4,7 +4,7 @@
   begin_time=$(date +'%Y-%m-%d %H:%M:%S')
   token_time=$(date +%s.%6N)
 
-  for item in $(seq 1 100); do
+  for item in $(seq 1 10); do
   {
     source ~/upload/func-pg.sh
 
