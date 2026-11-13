@@ -13,6 +13,8 @@
   init-pg
   start-pg
 
+  env-21800
+
   # load + checkpoint so the server definitely writes pg_control
   psql-c 'CREATE TABLE t AS SELECT generate_series(1,100000);' >/dev/null
   psql-c 'CHECKPOINT;' >/dev/null

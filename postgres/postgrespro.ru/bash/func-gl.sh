@@ -40,7 +40,7 @@ pipelines-gl() {
 
   page=1
   while (( ( page - 1 ) < pages )); do
-    echo -n "Request of page : ${page} with per_page : ${per_page} ... "
+    echo -n "pipelines-gl : Request of page : ${page} with per_page : ${per_page} ... "
     for attempt in {1..10}; do
       # Выполняем запрос и сохраняем заголовок и фильтр в файл
       {
@@ -66,5 +66,56 @@ pipelines-gl() {
   echo "pipelines-gl -> ${pipelines}"
 }
 
+
+jobs-gl() {
+  # Прочитать pages страниц с джобами для пайплайна
+
+  # scope: Фильтрует задачи по их статусу. Вы можете указать один статус (например, pending)
+  # или несколько в виде массива (scope[]=pending&scope[]=running).
+  # Если параметр не указан, возвращаются задачи с любым статусом .
+  # include_retried: Управляет отображением перезапущенных задач.
+  # По умолчанию (false) в ответе показываются только актуальные попытки выполнения.
+  # Если установить true, в список также попадут задачи, которые были перезапущены (их предыдущие попытки) .
+  # per_page=20 : Ограничить количество результатов на одной странице до 20 штук .
+
+  local pipeline=${1:-0}
+  local filter=${2:-'.[]'}
+  local pages=${3:-10}
+
+  jobs=${cilog}/jobs-gl-filter.log
+  buffer=${cilog}/tmp/buffer.log
+  header=${cilog}/tmp/header.log
+  per_page=20
+
+  rm -f ${pipelines}
+  mkdir -p ${cilog}/tmp
+
+  page=1
+  while (( ( page - 1 ) < pages )); do
+    echo -n "pipelines-gl : Request of page : ${page} with per_page : ${per_page} ... "
+    for attempt in {1..10}; do
+      # Выполняем запрос и сохраняем заголовок и фильтр в файл
+      {
+        curl-gl \
+          --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true&per_page=${per_page}&page=${page}" \
+          --dump-header ${header} |
+        jq -r "${filter}"
+      } > ${buffer}
+
+      # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
+      next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
+      # Если файл существует и его размер > 0
+      if [ -s ${header} ]; then
+        cat ${buffer} >> ${jobs}
+        page=${next_page}
+        break
+      fi
+    done
+    echo "number of attempts to request : ${attempt}"
+    # Если страница пустая или 0, цикл завершится
+    [ -z "$page" ] && page=0
+  done
+  echo "pipelines-gl -> ${pipelines}"
+}
 
 

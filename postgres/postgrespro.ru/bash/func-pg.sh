@@ -746,14 +746,16 @@ git-bisect(){
 # ("Avoid torn copy of the control file in base backups")
 # ---------------------------------------------------------------------------
 
-export backup=${build}/backup
-export restored=${build}/restored
-export restored_data=${restored}/data
-export restored_log=${restored}/postgresql.log
-export restored_conf=${restored}/data/postgresql.conf
-export port_restored=55433
+env-21800() {
+  export backup=${build}/backup
+  export restored=${build}/restored
+  export restored_data=${restored}/data
+  export restored_log=${restored}/postgresql.log
+  export restored_conf=${restored}/data/postgresql.conf
+  export port_restored=55433
+}
 
-chk-pid=""
+chk_pid=""
 
 stat-pg_control(){
   # $1 - data dir (default: ${data})
@@ -796,16 +798,16 @@ chk-loop-pg(){
          -d postgres -Atq -c 'CHECKPOINT;' >/dev/null 2>&1 || true
     done
   ) &
-  chk-pid=$!
-  echo "chk-pid=${chk-pid}"
+  chk_pid=$!
+  echo "chk_pid=${chk_pid}"
 }
 
 chk-stop-pg(){
-  if [[ -n "${chk-pid}" ]]; then
-    kill "${chk-pid}" 2>/dev/null || true
-    wait "${chk-pid}" 2>/dev/null || true
-    echo "background CHECKPOINT loop stopped (pid=${chk-pid})"
-    chk-pid=""
+  if [[ -n "${chk_pid}" ]]; then
+    kill "${chk_pid}" 2>/dev/null || true
+    wait "${chk_pid}" 2>/dev/null || true
+    echo "background CHECKPOINT loop stopped (pid=${chk_pid})"
+    chk_pid=""
   fi
 }
 
