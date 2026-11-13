@@ -202,11 +202,58 @@ echo "job : ${job}, status : ${status}"
   {
     env-gl
     
-    filter='.[] | "job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
+    filter='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
     jobs-gl 1509658 "${filter}"
   }
 }
 ```
+
+```bash
+{
+  # Создание БД недавнего CI
+  {
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-gl
+    
+    filter='.[] | [
+        .id, .iid, .status, .ref, (.sha[0:8]), (.created_at // "")
+      ] | @tsv'
+    pipelines-gl "${filter}" 30
+    
+    # filter='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
+    # jobs-gl 1509658 "${filter}"
+  }
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+#  {
+#    ccache --clear --zero-stats
+#    wait
+#    ccache -s
+#  }
+  {
+    echo "Ent ... "
+    kill-pg
+    env-pg ${cilog}/pgpro
+    git-pg 'origin/ent-master'
+    install-pg
+    init-pg
+    start-pg
+  }
+  {
+    psql-f ${ppg}/ci/ci-database-ddl-v1.sql
+    psql-c "\copy gitlab_pipelines (id, iid, status, ref, sha, created_at) from '${cilog}/pipelines-gl-filter.log' with (format text, NULL '')"
+  }
+  cd ${home}
+}
+
+```
+
 
 
 

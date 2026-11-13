@@ -12,7 +12,7 @@
 
     echo "=== test ${item} : torn pg_control in base backups ==="
 
-    git-pg 'origin/21800-std-18.7'
+    git-pg 'origin/21800-std-17.12'
     install-pg
     init-pg
     start-pg

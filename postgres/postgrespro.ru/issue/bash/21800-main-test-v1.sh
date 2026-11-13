@@ -15,9 +15,9 @@
   }
   {
     branches=(
-      # 'origin/21800-std-15.20'
-      # 'origin/21800-std-16.16'
-      # 'origin/21800-std-17.12'
+      'origin/21800-std-15.20'
+      'origin/21800-std-16.16'
+      'origin/21800-std-17.12'
       'origin/21800-std-18.7'
     );
     for branch in "${branches[@]}"; do
