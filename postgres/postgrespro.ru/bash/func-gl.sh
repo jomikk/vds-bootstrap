@@ -88,7 +88,7 @@ jobs-gl() {
   local header=${cilog}/tmp/header.log
   local per_page=20
 
-  rm -f ${jobs}
+  # rm -f ${jobs}
   mkdir -p ${cilog}/tmp
 
   page=1
@@ -117,7 +117,7 @@ jobs-gl() {
     [ -z "$page" ] && page=0
     (( page > pages || page == 0 )) && break
   done
-  echo "jobs-gl : ${page} pages (0 is all) -> ${jobs}"
+  # echo "jobs-gl : ${page} pages (0 is all) -> ${jobs}"
 }
 
 

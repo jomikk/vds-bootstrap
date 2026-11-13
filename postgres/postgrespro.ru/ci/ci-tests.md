@@ -220,7 +220,7 @@ echo "job : ${job}, status : ${status}"
     filter='.[] | [
         .id, .iid, .status, .ref, (.sha[0:8]), (.created_at // "")
       ] | @tsv'
-    pipelines-gl "${filter}" 2
+    pipelines-gl "${filter}" 200
     
     filter='.[] | [
         .pipeline.id,
@@ -233,14 +233,12 @@ echo "job : ${job}, status : ${status}"
         (.runner.id // ""),
         (.started_at // "")
       ] | @tsv'
+    rm -f ${cilog}/jobs-gl-filter.log
     while IFS=$'\t' read -r pipeline iid status ref sha created; do
-      echo "pipeline=${pipeline}"
+      # echo "pipeline=${pipeline}"
       # ... используем ${pipeline}, ${iid}, ${status}, ${ref}, ${sha}, ${created}
-      
       jobs-gl ${pipeline} "${filter}"
     done < "${cilog}/pipelines-gl-filter.log"
-
-     # jobs-gl 1509658 "${filter}"
   }
   {
     source ${ppg}/bash/func-pg.sh
