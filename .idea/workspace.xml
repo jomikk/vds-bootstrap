@@ -19,63 +19,65 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Hackers-0001-partition-by-range.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/hackers/Hackers-0001-partition-by-range.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Hackers-0002-postgres_fdw.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/hackers/Hackers-0002-postgres_fdw.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-New-0001.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-New-0001.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-16485.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-16485.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18065.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-18065.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18174,18154.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-18174,18154.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18463.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-18463.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18828.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-18828.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-18976.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-18976.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19063.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-19063.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19108.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-19108.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19291.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-19291.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issue-PGPRO-19468.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Issue-PGPRO-19468.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Other.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknode.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-11599.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-11599.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-11700.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-11700.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-12242.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-12242.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-12968.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-12968.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-13400.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-13400.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-13785.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-13785.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-13880.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-13880.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14838.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-14838.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14886.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-14886.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-14980.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-14980.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/python/Task-PGPRO-14980.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15002.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-15002.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15402.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-15402.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15430.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-15430.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15685.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-15685.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15782.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-15782.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-15901.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-15901.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16206.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16206.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16208.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16208.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16263.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16263.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16341.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16341.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16357.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16357.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16416.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16416.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16481.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16481.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16534.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16534.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16579.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16579.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16750.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16750.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16751.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16751.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16857.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16857.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-16913.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-16913.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17133.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-17133.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17144.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-17144.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17165.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-17165.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17234.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-17234.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17318.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-17318.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17384.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-17384.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-17912.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-17912.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-18000,18625,18711.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-18000,18625,18711.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-18241.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-18241.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-7219.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-7219.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-PGPRO-8937.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old/Task-PGPRO-8937.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Task-jomikk-1-socket.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main/pg-socket.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/pgbench.log" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/pgbench.log" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/run_pgbench.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/run_pgbench.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/run_setup.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/run_setup.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/run_truncate.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/run_truncate.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/setup.log" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/setup.log" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_delete.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/sql/pgbench_delete.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_insert.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/sql/pgbench_insert.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_select.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/sql/pgbench_select.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/pgbench_update.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/sql/pgbench_update.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/sql/setup.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/sql/setup.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/upload-pgbench.log" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/upload-pgbench.log" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/autovacuum-test/upload-setup.log" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/autovacuum-test/upload-setup.log" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/create.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/bgfreezer_test/create.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/delete.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/bgfreezer_test/delete.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/func-test.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/bgfreezer_test/func-test.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/insert.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/bgfreezer_test/insert.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/select.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/bgfreezer_test/select.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/bgfreezer_test/update.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/bgfreezer_test/update.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/csmith/csmith.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/csmith/csmith.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/gdb/break_udp.stp" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/gdb/break_udp.stp" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/gdb/close_fd9.bt" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/gdb/close_fd9.bt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/gdb/count-mem.gdb" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/gdb/count-mem.gdb" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/gdb/gdb.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/gdb/gdb.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/create_table_all.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/create_table_all.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/create_table_all_variants.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/create_table_all_variants.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/create_table_interesting.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/create_table_interesting.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/create_table_random.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/create_table_random.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/grammar_ddl.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/grammar_ddl.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19108.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/issue-19108.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-19190.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/issue-19190.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/issue-new-0001.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/issue-new-0001.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/python/test.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/python/test.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/qa-utils/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/qa-utils/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/qa-utils/combinator.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/qa-utils/combinator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/qa-utils/extra.conf" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/qa-utils/extra.conf" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/qa-utils/find-leak.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/qa-utils/find-leak.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/qa-utils/install-vrunner-mem.patch" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/qa-utils/install-vrunner-mem.patch" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/qa-utils/suppressions.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/qa-utils/suppressions.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/sqlsmith/sqlsmith.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/sqlsmith/sqlsmith.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/PgPro.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/PgPro.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/README.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/Task-PGPRO-12968.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/Task-PGPRO-12968.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/TestingPageInspect.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/TestingPageInspect.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/algorifm_karina.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/algorifm_karina.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/available_versions.txt" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/available_versions.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/check_pg_upgrade.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/check_pg_upgrade.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/check_pg_upgrade_test.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/check_pg_upgrade_test.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/folder_map.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/folder_map.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/get_pg_by_PGPRO-16357.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/get_pg_by_PGPRO-16357.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/get_pg_by_PGPRO-16357_test.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/get_pg_by_PGPRO-16357_test.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/output_result" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/output_result" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/report.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/report.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/setup_env.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/setup_env.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/target_func_extension_1.13.1.txt" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/target_func_extension_1.13.1.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/target_func_extension_1.13.txt" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/target_func_extension_1.13.txt" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/test.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/test.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/test_with_ext.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/test_with_ext.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/testing.log" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/testing.log" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/case-by-qa/updates_paths_test/upgrade_paths.py" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/qa/updates_paths_test/upgrade_paths.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -183,11 +185,11 @@
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/git" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue/hackers" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue/python" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue/old" />
-      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue" />
     </key>
   </component>
   <component name="RunManager" selected="Python.ci-runners">
