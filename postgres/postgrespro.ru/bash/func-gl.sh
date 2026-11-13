@@ -93,7 +93,7 @@ jobs-gl() {
 
   page=1
   while true; do
-    echo -n "jobs-gl : Request of page : ${page} with per_page : ${per_page} ... "
+    echo -n "jobs-gl : Pipeline : ${pipeline}, request of page : ${page} with per_page : ${per_page} ... "
     for attempt in {1..10}; do
       # Выполняем запрос и сохраняем заголовок и фильтр в файл
       {

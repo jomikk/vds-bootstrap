@@ -187,10 +187,27 @@ echo "job : ${job}, status : ${status}"
   }
   {
     env-gl
-    pipelines-gl '.[] | "pipeline : \(.id), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+    
+    filter='.[] | "pipeline : \(.id), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+    pipelines-gl "${filter}"
   }
 }
 ```
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-gl
+    
+    filter='.[] | "job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), started: \(.started_at // .created_at // "null")"'
+    jobs-gl 1509658 "${filter}"
+  }
+}
+```
+
 
 
 ```bash
@@ -398,7 +415,10 @@ cat /tmp/trace-13538820 | grep 'CI_RUNNER'
 ```
 
 
-
+```bash
+# список уникальных стадий в пайплайне.
+gl-curl .../pipelines/${pipeline}/jobs | jq -r '.[].stage' | sort -u
+```
 
 
 ## prepared_xacts
