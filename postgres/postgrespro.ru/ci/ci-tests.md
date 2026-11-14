@@ -221,6 +221,76 @@ echo "job : ${job}, status : ${status}"
   {
     env-gl
     
+#    filter='.[] | [
+#        .id, .iid, .status, .ref, (.sha[0:8]), (.created_at // "")
+#      ] | @tsv'
+#    pipelines-gl "${filter}" 2000
+    
+    filter='.[] | [
+        .pipeline.id,
+        .id,
+        .status,
+        .name,
+        .stage,
+        (.duration // ""),
+        (.created_at // ""),
+        (.runner.id // ""),
+        (.started_at // "")
+      ] | @tsv'
+    rm -f ${cilog}/jobs-gl-filter.log
+    for pipeline in {1510000..1508000}; do
+    # while IFS=$'\t' read -r pipeline iid status ref sha created; do
+      # echo "pipeline=${pipeline}"
+      # ... используем ${pipeline}, ${iid}, ${status}, ${ref}, ${sha}, ${created}
+      
+      pipelines-check-gl ${pipeline} && jobs-gl ${pipeline} "${filter}"
+    done
+    # done < "${cilog}/pipelines-gl-filter.log"
+  }
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+#  {
+#    ccache --clear --zero-stats
+#    wait
+#    ccache -s
+#  }
+  {
+    echo "Ent ... "
+    kill-pg
+    env-pg ${cilog}/pgpro
+    git-pg 'origin/ent-master'
+    install-pg
+    init-pg
+    start-pg
+  }
+  {
+    psql-f ${ppg}/ci/ci-database-ddl-v1.sql
+    # psql-c "\copy gitlab_pipelines (id, iid, status, ref, sha, created_at) 
+    #   from '${cilog}/pipelines-gl-filter.log' 
+    #   with (format text, NULL '');"
+    # psql-c "\copy gitlab_jobs (pipeline_id, id, status, name, stage, duration, created_at, runner_id, started_at) 
+    #   from '${cilog}/jobs-gl-filter.log' 
+    #   with (format text, NULL '')"
+  }
+  cd ${home}
+}
+
+```
+
+
+```bash
+{
+  # Создание БД недавнего CI
+  {
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-gl
+    
     filter='.[] | [
         .id, .iid, .status, .ref, (.sha[0:8]), (.created_at // "")
       ] | @tsv'
