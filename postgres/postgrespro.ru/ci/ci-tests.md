@@ -188,8 +188,10 @@ echo "job : ${job}, status : ${status}"
   {
     env-gl
     
-    filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
-    pipelines-gl "${filter}" 200
+    pipelines-check-gl 0
+    
+    # filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+    # pipelines-gl "${filter}" 150
   }
 }
 ```
@@ -203,7 +205,8 @@ echo "job : ${job}, status : ${status}"
     env-gl
     
     filter='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
-    jobs-gl 1509658 "${filter}"
+    jobs-gl 1509658 "${filter}" 1
+    # jobs-gl 0 "${filter}"
   }
 }
 ```
@@ -580,4 +583,49 @@ INSERT INTO pxtest1 VALUES ('fff');
 Повторяемый тест в CI: https://git.postgrespro.ru/pgpro-dev/postgrespro/-/jobs/13508975
 
 
-
+page = 110
+pipeline : 1509799, iid : 348706, status : skipped, ref:
+pipeline : 1509798, iid : 348705, status : skipped, ref:
+pipeline : 1509776, iid : 348704, status : skipped, ref:
+pipeline : 1509775, iid : 348703, status : skipped, ref:
+pipeline : 1509768, iid : 348696, status : manual, ref: 
+pipeline : 1509750, iid : 348689, status : manual, ref: 
+pipeline : 1509734, iid : 348682, status : failed, ref: 
+pipeline : 1509713, iid : 348663, status : manual, ref: 
+pipeline : 1509712, iid : 348662, status : canceled, ref
+pipeline : 1509711, iid : 348661, status : canceled, ref
+pipeline : 1509710, iid : 348660, status : manual, ref: 
+pipeline : 1509690, iid : 348653, status : manual, ref: 
+pipeline : 1509683, iid : 348646, status : manual, ref: 
+pipeline : 1509675, iid : 348639, status : manual, ref: 
+pipeline : 1509668, iid : 348632, status : manual, ref: 
+pipeline : 1509660, iid : 348625, status : manual, ref: 
+pipeline : 1509653, iid : 348618, status : running, ref:
+pipeline : 1509646, iid : 348611, status : manual, ref: 
+pipeline : 1509639, iid : 348604, status : manual, ref: 
+pipeline : 1509629, iid : 348597, status : manual, ref:
+page = 111
+pipeline : 1509622, iid : 348590, status : manual, ref: 
+pipeline : 1509615, iid : 348583, status : manual, ref: 
+pipeline : 1509608, iid : 348576, status : manual, ref: 
+pipeline : 1509601, iid : 348569, status : manual, ref: 
+pipeline : 1509519, iid : 348562, status : manual, ref: 
+pipeline : 1509492, iid : 348554, status : manual, ref: 
+pipeline : 1509485, iid : 348548, status : manual, ref: 
+pipeline : 1509478, iid : 348541, status : manual, ref: 
+pipeline : 1509471, iid : 348534, status : manual, ref: 
+pipeline : 1509459, iid : 348527, status : canceled, ref
+pipeline : 1509458, iid : 348526, status : manual, ref: 
+pipeline : 1509456, iid : 348525, status : canceled, ref
+pipeline : 1509455, iid : 348524, status : canceled, ref
+pipeline : 1509454, iid : 348523, status : canceled, ref
+pipeline : 1509453, iid : 348522, status : canceled, ref
+pipeline : 1509452, iid : 348521, status : canceled, ref
+pipeline : 1509451, iid : 348520, status : canceled, ref
+pipeline : 1509441, iid : 348513, status : canceled, ref
+pipeline : 1509423, iid : 348506, status : canceled, ref
+pipeline : 1509416, iid : 348499, status : canceled, ref
+page = 112
+pipeline : 1509408, iid : 348492, status : manual, ref: 
+pipeline : 1509375, iid : 348485, status : manual, ref: 
+pipeline : 1509363, iid : 348478, status : manual, ref: 

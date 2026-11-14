@@ -42,7 +42,7 @@ pipelines-gl() {
   while true; do
     echo -n "pipelines-gl : Request of page : ${page} with per_page : ${per_page} ... "
     for attempt in {1..10}; do
-      # Выполняем запрос и сохраняем заголовок и фильтр в файл
+      # Выполняем запрос и сохраняем заголовок и фильтр в файл /?order_by=id&sort=desc&per_page=${per_page}&page=${page}"
       {
         curl-gl \
           --request GET "${project}/pipelines/?order_by=id&sort=desc&per_page=${per_page}&page=${page}" \
@@ -54,6 +54,7 @@ pipelines-gl() {
       next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
       # Если файл существует и его размер > 0
       if [ -s ${header} ]; then
+        echo "${page}" >> ${pipelines}
         cat ${buffer} >> ${pipelines}
         page=${next_page}
         break
@@ -67,6 +68,44 @@ pipelines-gl() {
   echo "pipelines-gl : ${page} pages (0 is all) -> ${pipelines}"
 }
 
+
+pipelines-check-gl() {
+  # Проверить доступность пайплайна по идентификатору.
+
+  local pipeline=${1:-0}
+  # local pipelines=${cilog}/pipelines-gl-filter.log
+  local buffer=${cilog}/tmp/buffer.log
+  local header=${cilog}/tmp/header.log
+
+  local filter='.[] | .id'
+
+  echo -n "pipelines-gl : Request of pipeline : ${pipeline} ... "
+  for attempt in {1..10}; do
+    {
+      curl-gl \
+        --request GET "${project}/pipelines/${pipeline}" \
+        --dump-header ${header}
+    } > ${buffer}
+
+      # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
+      next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
+
+    # Если файл существует и его размер > 0
+    if [ -s ${header} ]; then
+
+      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
+
+      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
+        if [ "$(cat ${buffer} | jq -r "${filter}")" = "${pipeline}" ]; then
+          return 1
+        fi
+      fi
+      break
+    fi
+  done
+  echo "number of attempts to request : ${attempt}"
+  return 0
+}
 
 jobs-gl() {
   # Прочитать pages страниц с джобами для пайплайна
@@ -103,13 +142,21 @@ jobs-gl() {
         jq -r "${filter}"
       } > ${buffer}
 
-      # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
-      next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
+
       # Если файл существует и его размер > 0
       if [ -s ${header} ]; then
-        cat ${buffer} >> ${jobs}
-        page=${next_page}
-        break
+
+        # Берём первую строку и извлекаем второе поле (код статуса)
+        http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
+
+        if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
+          # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
+          next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
+          page=${next_page}
+
+          cat ${buffer} >> ${jobs}
+          break
+        fi
       fi
     done
     echo "number of attempts to request : ${attempt}"
