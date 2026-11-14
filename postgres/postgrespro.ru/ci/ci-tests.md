@@ -189,7 +189,7 @@ echo "job : ${job}, status : ${status}"
     env-gl
     
     filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
-    pipelines-gl "${filter}" 30
+    pipelines-gl "${filter}" 200
   }
 }
 ```

@@ -1,6 +1,6 @@
 
-drop table if exists gitlab_pipelines;
-drop table if exists gitlab_jobs;
+drop table if exists gitlab_pipelines cascade;
+drop table if exists gitlab_jobs cascade;
 
 
 -- таблица для пайплайнов

@@ -4723,13 +4723,15 @@ select version();
 
 select status, count(*) as count from gitlab_pipelines group by status;
 
+select min(id), max(id) from gitlab_pipelines;
 
+select * from gitlab_pipelines where id = 1509658;
 
 select runner_id, count(*) as count from gitlab_jobs group by runner_id;
 
 
 
-
+select min(started_at),  max(started_at) as count from gitlab_jobs;
 
 
 
