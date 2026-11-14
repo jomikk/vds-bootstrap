@@ -188,7 +188,8 @@ echo "job : ${job}, status : ${status}"
   {
     env-gl
     
-    pipelines-check-gl 0
+    pipelines-check-gl 0 && echo "Ok" || echo "Err"
+    pipelines-check-gl 1509658 && echo "Ok" || echo "Err"
     
     # filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
     # pipelines-gl "${filter}" 150

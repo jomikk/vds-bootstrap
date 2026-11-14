@@ -77,7 +77,7 @@ pipelines-check-gl() {
   local buffer=${cilog}/tmp/buffer.log
   local header=${cilog}/tmp/header.log
 
-  local filter='.[] | .id'
+  local filter='. | .id'
 
   echo -n "pipelines-gl : Request of pipeline : ${pipeline} ... "
   for attempt in {1..10}; do
@@ -94,14 +94,15 @@ pipelines-check-gl() {
 
       if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
         if [ "$(cat ${buffer} | jq -r "${filter}")" = "${pipeline}" ]; then
-          return 1
+          echo "number of attempts to request : ${attempt}"
+          return 0
         fi
       fi
       break
     fi
   done
   echo "number of attempts to request : ${attempt}"
-  return 0
+  return 1
 }
 
 jobs-gl() {
