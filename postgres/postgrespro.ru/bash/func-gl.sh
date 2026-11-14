@@ -118,7 +118,7 @@ jobs-gl() {
 
   local pipeline=${1:-0}
   local filter=${2:-'.[]'}
-  local pages=${3:-10}
+  local pages=${3:-1000}
 
   local jobs=${cilog}/jobs-gl-filter.log
   local buffer=${cilog}/tmp/buffer.log

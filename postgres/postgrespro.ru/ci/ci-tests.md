@@ -238,7 +238,7 @@ echo "job : ${job}, status : ${status}"
         (.started_at // "")
       ] | @tsv'
     rm -f ${cilog}/jobs-gl-filter.log
-    for pipeline in {1510000..1508000}; do
+    for pipeline in {1540000..1300000}; do
     # while IFS=$'\t' read -r pipeline iid status ref sha created; do
       # echo "pipeline=${pipeline}"
       # ... используем ${pipeline}, ${iid}, ${status}, ${ref}, ${sha}, ${created}
@@ -272,9 +272,9 @@ echo "job : ${job}, status : ${status}"
     # psql-c "\copy gitlab_pipelines (id, iid, status, ref, sha, created_at) 
     #   from '${cilog}/pipelines-gl-filter.log' 
     #   with (format text, NULL '');"
-    # psql-c "\copy gitlab_jobs (pipeline_id, id, status, name, stage, duration, created_at, runner_id, started_at) 
-    #   from '${cilog}/jobs-gl-filter.log' 
-    #   with (format text, NULL '')"
+    psql-c "\copy gitlab_jobs (pipeline_id, id, status, name, stage, duration, created_at, runner_id, started_at) 
+      from '${cilog}/jobs-gl-filter.log' 
+      with (format text, NULL '')"
   }
   cd ${home}
 }
