@@ -87,9 +87,6 @@ pipelines-check-gl() {
         --dump-header ${header}
     } > ${buffer}
 
-      # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
-      next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
-
     # Если файл существует и его размер > 0
     if [ -s ${header} ]; then
 
