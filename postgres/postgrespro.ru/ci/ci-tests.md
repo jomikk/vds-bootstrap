@@ -591,6 +591,67 @@ cat /tmp/trace-13538820 | grep 'CI_RUNNER'
 
 
 ```bash
+{
+  {
+    export job=13415465
+    export pipeline=1509654
+    export project="https://git.postgrespro.ru/api/v4/projects/2"
+  }
+  {
+    gl-token() {
+      cat ~/.gitlab_token
+    }
+    gl-curl() {
+      curl  --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
+    }
+  
+    for func in gl-token gl-curl; do
+      export -f "${func}"
+    done
+  }
+  {
+    while true; do
+      test -f ~/stop && break
+      status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
+      echo "[$(date +'%Y-%m-%d %H:%M:%S')] job : ${job}, status : ${status}"
+      case "$status" in
+        running|pending|created)
+          sleep 5
+          ;;
+        success|failed|canceled|skipped)
+          {
+            echo "=== [$(date +'%Y-%m-%d %H:%M:%S')] ====================================================="
+            gl-curl --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true" \
+              | jq -r '.[] | "\(.name): \(.status) [job : \(.id), started: \(.started_at // .created_at // "n/a")]"' \
+              | grep -F 'AMD64 Debian 13 (extra flags):'
+            echo
+          } >> ~/pipeline.log
+  
+          response=$(gl-curl --request POST "${project}/jobs/${job}/retry")
+          retry_job=$(echo "${response}" | jq -r '.id // empty')
+
+          if [ -z "${retry_job}" ] || [ "${retry_job}" = "null" ]; then
+            echo "retry failed !!!"
+            echo "${response}" >> response.log
+            sleep 5
+            continue
+          fi
+          
+          job=${retry_job}
+          sleep 5
+          ;;
+        *)
+          echo "unexpected status: ${status}" >&2
+          sleep 5
+          ;;
+      esac
+    done
+    rm -f ~/stop
+  }
+}
+```
+
+```bash
 # список уникальных стадий в пайплайне.
 gl-curl .../pipelines/${pipeline}/jobs | jq -r '.[].stage' | sort -u
 ```
@@ -864,4 +925,33 @@ Configuring submodules to use parent git credentials...
 • Изолировать TMPDIR по номеру слота. В /usr/local/bin/gitlab-runner-init.sh или в before_script привязать временную директорию к слоту раннера: export TMPDIR="/gr-builds/tmp_${CI_CONCURRENT_ID}".
 • Увеличить таймауты тестов. Для машин с высокой дисковой нагрузкой в окружении тестов Postgres выставляют PG_TEST_TIMEOUT_DEFAULT=300 (по умолчанию там 180 секунд), чтобы исключить ложные падения из-за медленного initdb.
 Хотите скинуть фрагмент ошибки из конца лога упавшей джобы 13204614 (где написано FAILED или not ok), чтобы мы точно увидели, сработал ли там таймаут или конфликт портов/памяти?
+
+-----
+вот лог падения из джобы с паралельным чекворлдом https://git.postgrespro.ru/pgpro-dev/postgrespro/-/jobs/13598499/viewer , важен анализ
+
+Ваш лог однозначно подтверждает, что причиной падения стала сильная перегрузка машины (CPU и I/O) при параллельном запуске двух джоб, а не баг в коде. В тестах сработали сразу три характерных симптома нехватки процессорного времени и задержек планировщика ОС:
+
+1. Прямые падения по жестким таймаутам времени
+
+• t/004_prepared_statements.pl: die: backend pid=384740 was not gone within 15s at ProximaGucCluster.pm line 531. Бэкенд просто не успел завершить работу за отведенные 15 секунд, потому что ядра CPU были забиты соседним check-world.
+• t/005_ps_cache_stats.pl: die: IPC::Run: timeout on timer #17. Тест прошел все 32 проверки (All 32 subtests passed), но завис на этапе завершения или ожидания вывода из-за сильных тормозов системы и упал по общему таймеру IPC::Run.
+
+2. Ложные срабатывания таймеров внутри самого продукта (proxima)
+
+• t/006_backend_lifetime.pl: Failed test 'backend recycled once its lifetime expires (pid change within deadline)'. Тест ждет, что за короткий дедлайн истекший бэкенд будет пересоздан, но из-за высокой нагрузки (load average) фоновый процесс или планировщик не успел отработать вовремя, и PID остался прежним.
+• t/003_dedicated.pl: Пулер соединений (proxima) переводит сессию в dedicated-режим (отдает 't' вместо ожидаемого 'f') и обрывает процесс (pump_until: process terminated unexpectedly) из-за превышения внутренних таймаутов ответа бэкенда или сбоя при высокой задержке.
+
+3. Реальное время прогона просело в 3–5 раз
+
+Обратите внимание на строку статистики в конце TAP-теста:
+Files=6, Tests=102, 306 wallclock secs (0.04 usr 0.02 sys + 11.94 cusr 28.28 csys = 40.28 CPU)
+• Сами тесты потребили всего 40 секунд процессорного времени (40.28 CPU), но астрономическое время составило 306 секунд (более 5 минут).
+• Это означает, что 87% времени процессы простаивали в очереди на получение CPU и диска, конкурируя с соседним пайплайном в слоте /0/.
+
+Что с этим можно сделать
+
+• На уровне инфраструктуры (конфиг раннера). Для тяжелых shell-раннеров, на которых гоняется check-world с чувствительными к таймингам пулерами (как proxima), на этой ВМ стоит выставить limit = 1 в /etc/gitlab-runner/config.toml (либо добавить отдельный тег для тяжелых задач и запускать их строго по одной на машину).
+• На уровне вашей статистики. При анализе падений через GitLab API вы можете автоматически помечать такие сбои как инфраструктурные (flaky из-за соседей): если на одном runner.id интервалы [started_at, finished_at] двух джоб Check-world пересекаются, это почти со 100% вероятностью перегрузка хоста.
+Нужен ли вам Python- или SQL-алгоритм, который по выгруженным из GitLab API данным автоматически найдет все упавшие джобы, пересекавшиеся по времени на одном runner.id, чтобы отделить реальные баги от падений из-за перегрузки раннеров?
+
 
