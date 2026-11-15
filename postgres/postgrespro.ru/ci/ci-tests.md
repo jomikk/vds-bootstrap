@@ -23,7 +23,9 @@
 В начале обещавшие успех
 От промедленья долгого ... 
 
-## Подготовка
+## Работа с GitLab API
+
+#### Подготовка
 
 Создаем в GitLab персональный токен доступа:
 [User Settings]/[Preferences] -> [Access] -> [Personal access tokens]
@@ -34,7 +36,7 @@
 test -f ~/.gitlab_token || install -m 600 /dev/null ~/.gitlab_token
 ```
 
-Вырианты применения.
+#### Вырианты применения.
 
 Вариант 1: 
 Не экспортировать, а читать по требованию через функцию или алиас, который читает файл в момент вызова,
@@ -180,6 +182,19 @@ echo "job : ${job}, status : ${status}"
 }
 ```
 
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-gl
+    version-api-gl
+  }
+}
+```
+
 ```bash
 {
   {
@@ -191,8 +206,9 @@ echo "job : ${job}, status : ${status}"
     pipelines-check-gl 0 && echo "Ok" || echo "Err"
     pipelines-check-gl 1509658 && echo "Ok" || echo "Err"
     
-    # filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
-    # pipelines-gl "${filter}" 150
+    filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+    pipelines-gl "${filter}" 250
+    pipelines-parent-gl "${filter}" 250
   }
 }
 ```
@@ -295,6 +311,24 @@ echo "job : ${job}, status : ${status}"
         .id, .iid, .status, .ref, (.sha[0:8]), (.created_at // "")
       ] | @tsv'
     pipelines-gl "${filter}" 2000
+    # Замеччание !!!
+    # Использование "${project}/pipelines/?order_by=id&sort=desc&per_page=${per_page}&page=${page}"
+    # для последовательного постраничного запроса информации о пайплайнах,
+    # наталкивается на досадное осложнение - некоторые пайплайны не попадают в выборку, хотя видимых причин 
+    # для непопадания нет. Пример, известно что пайплайн 1509658 существует, запускается и работате, но 
+    # в выборку никак не хочет попадать:
+    # pipeline : 1509711, iid : 348661, status : canceled, ref
+    # pipeline : 1509710, iid : 348660, status : manual, ref: 
+    # pipeline : 1509690, iid : 348653, status : manual, ref: 
+    # pipeline : 1509683, iid : 348646, status : manual, ref: 
+    # pipeline : 1509675, iid : 348639, status : manual, ref: 
+    # pipeline : 1509668, iid : 348632, status : manual, ref: 
+    # pipeline : 1509660, iid : 348625, status : manual, ref: 
+    # pipeline : 1509653, iid : 348618, status : running, ref:
+    # pipeline : 1509646, iid : 348611, status : manual, ref: 
+    # pipeline : 1509639, iid : 348604, status : manual, ref: 
+    # Далее см ## Link-beca3eea-3e17-4ca5-8064-445d18be9e82
+    
     
     filter='.[] | [
         .pipeline.id,
@@ -413,7 +447,7 @@ echo "job : ${job}, status : ${status}"
 
 ```bash
 {
-  # Для всех найденных по фильтру джобах определяем статус окончания и идентификатор ранера.
+  # Для всех найденных по фильтру джоб определяем: статус окончания и идентификатор ранера.
   {
     export pipeline=1509658
     export project="https://git.postgrespro.ru/api/v4/projects/2"
@@ -654,49 +688,76 @@ INSERT INTO pxtest1 VALUES ('fff');
 Повторяемый тест в CI: https://git.postgrespro.ru/pgpro-dev/postgrespro/-/jobs/13508975
 
 
-page = 110
-pipeline : 1509799, iid : 348706, status : skipped, ref:
-pipeline : 1509798, iid : 348705, status : skipped, ref:
-pipeline : 1509776, iid : 348704, status : skipped, ref:
-pipeline : 1509775, iid : 348703, status : skipped, ref:
-pipeline : 1509768, iid : 348696, status : manual, ref: 
-pipeline : 1509750, iid : 348689, status : manual, ref: 
-pipeline : 1509734, iid : 348682, status : failed, ref: 
-pipeline : 1509713, iid : 348663, status : manual, ref: 
-pipeline : 1509712, iid : 348662, status : canceled, ref
-pipeline : 1509711, iid : 348661, status : canceled, ref
-pipeline : 1509710, iid : 348660, status : manual, ref: 
-pipeline : 1509690, iid : 348653, status : manual, ref: 
-pipeline : 1509683, iid : 348646, status : manual, ref: 
-pipeline : 1509675, iid : 348639, status : manual, ref: 
-pipeline : 1509668, iid : 348632, status : manual, ref: 
-pipeline : 1509660, iid : 348625, status : manual, ref: 
-pipeline : 1509653, iid : 348618, status : running, ref:
-pipeline : 1509646, iid : 348611, status : manual, ref: 
-pipeline : 1509639, iid : 348604, status : manual, ref: 
-pipeline : 1509629, iid : 348597, status : manual, ref:
-page = 111
-pipeline : 1509622, iid : 348590, status : manual, ref: 
-pipeline : 1509615, iid : 348583, status : manual, ref: 
-pipeline : 1509608, iid : 348576, status : manual, ref: 
-pipeline : 1509601, iid : 348569, status : manual, ref: 
-pipeline : 1509519, iid : 348562, status : manual, ref: 
-pipeline : 1509492, iid : 348554, status : manual, ref: 
-pipeline : 1509485, iid : 348548, status : manual, ref: 
-pipeline : 1509478, iid : 348541, status : manual, ref: 
-pipeline : 1509471, iid : 348534, status : manual, ref: 
-pipeline : 1509459, iid : 348527, status : canceled, ref
-pipeline : 1509458, iid : 348526, status : manual, ref: 
-pipeline : 1509456, iid : 348525, status : canceled, ref
-pipeline : 1509455, iid : 348524, status : canceled, ref
-pipeline : 1509454, iid : 348523, status : canceled, ref
-pipeline : 1509453, iid : 348522, status : canceled, ref
-pipeline : 1509452, iid : 348521, status : canceled, ref
-pipeline : 1509451, iid : 348520, status : canceled, ref
-pipeline : 1509441, iid : 348513, status : canceled, ref
-pipeline : 1509423, iid : 348506, status : canceled, ref
-pipeline : 1509416, iid : 348499, status : canceled, ref
-page = 112
-pipeline : 1509408, iid : 348492, status : manual, ref: 
-pipeline : 1509375, iid : 348485, status : manual, ref: 
-pipeline : 1509363, iid : 348478, status : manual, ref: 
+
+```bash
+# ======================================================================================================================
+# === Link =============================================================================================================
+# ======================================================================================================================
+```
+## Link-beca3eea-3e17-4ca5-8064-445d18be9e82
+
+Пайплайн 1509658 может не попадать в общую выгрузку по двум основным причинам: либо это дочерний пайплайн (child pipeline), 
+который скрыт из общего списка по умолчанию, либо произошло смещение страниц (offset drift) при создании новых запусков во время выгрузки.
+
+1. Это дочерний пайплайн (Child Pipeline)
+
+По умолчанию эндпоинт списка пайплайнов возвращает только корневые запуски и исключает дочерние, если не указан специальный фильтр. При этом прямой запрос к джобам по его ID (GET /projects/:id/pipelines/1509658/jobs) отрабатывает штатно. [1] (https://gitlab.com/gitlab-org/gitlab/-/blob/ea8e9be05beabd007ad6dcb12d299000e018bd52/doc/api/pipelines.md), [2] (https://forum.gitlab.com/t/project-pipelines-api-not-showing-child-pipelines/60993), [3] (https://gitlab.com/gitlab-org/gitlab/-/merge_requests/36494)
+• Проверка. Выполните прямой запрос GET ${project}/pipelines/1509658 и посмотрите на поле "source" в ответе. Если там указано "parent_pipeline", то это дочерний пайплайн.
+• Решение. В версиях GitLab 17.0 и выше добавьте в запрос параметр source=parent_pipeline для получения таких запусков. В более старых версиях получить их ID можно только через эндпоинт GET /projects/:id/pipelines/:parent_id/bridges родительского пайплайна. [1] (https://gitlab.com/gitlab-org/gitlab/-/issues/456868), [2] (https://gitlab.com/gitlab-org/gitlab/-/blob/ea8e9be05beabd007ad6dcb12d299000e018bd52/doc/api/pipelines.md), [3] (https://forum.gitlab.com/t/project-pipelines-api-not-showing-child-pipelines/60993)
+
+2. Смещение страниц при активном CI/CD (Offset Pagination)
+
+Вы используете стандартную пагинацию с параметром page и сортировкой по убыванию (order_by=id&sort=desc). Если в процессе вашего перебора страниц в проекте запустился хотя бы один новый пайплайн, весь список в базе данных сдвигается вниз.
+• Механика пропуска. Запись, которая стояла последней на странице N, при запросе страницы N+1 сдвигается на первую позицию следующей страницы, а другая запись на стыке страниц может быть пропущена или продублирована. [1] (https://gitlab.com/gitlab-org/gitlab/-/issues/22355)
+• Решение. Для гарантированной выгрузки без пропусков используйте Keyset-пагинацию (параметр pagination=keyset) или сортировку по возрастанию (sort=asc), при которой новые записи добавляются в конец списка и не сдвигают уже прочитанные страницы. [1] (https://docs.gitlab.com/api/rest/), [2] (https://gitlab.com/gitlab-org/gitlab/-/issues/22355)
+
+3. Ограничение на 10 000 записей
+
+Если пайплайн 1509658 является старым и находится далеко в истории проекта, вы могли упереться в системный лимит GitLab.
+• Особенности лимита. Для списков свыше 10 000 записей стандартная offset-пагинация перестает корректно отдавать заголовки X-Total и X-Total-Pages, а при глубоком переборе может обрывать выдачу. [1] (https://docs.gitlab.com/api/rest/)
+• Решение. Используйте параметр pagination=keyset (подробнее в документации GitLab REST API) или фильтруйте выгрузку по временным интервалам с помощью параметров updated_after и updated_before.
+Чтобы точно определить причину и подобрать правильный запрос, подскажите:
+• Какое значение указано в поле source при прямом запросе GET ${project}/pipelines/1509658
+• Какую версию GitLab вы используете
+На основе этих данных я помогу составить рабочий скрипт для полной выгрузки без пропусков.
+
+В вашем логе видно, что iid идут ровно с шагом в 1 (348632, 348625, 348618...), а глобальные id скачут на 7-8 единиц, что подтверждает создание дочерних пайплайнов (внутренний счетчик iid для них не увеличивается). Получить их можно двумя способами в зависимости от версии вашего GitLab.
+
+Способ 1. Прямая фильтрация по source (GitLab 17.0 и выше)
+
+В свежих версиях GitLab добавили возможность запрашивать дочерние пайплайны напрямую через тот же эндпоинт, если явно указать их источник.
+• Запрос. Добавьте в URL параметр source=parent_pipeline (например, GET ${project}/pipelines?source=parent_pipeline&per_page=100).
+• Результат. Эндпоинт вернет список исключительно дочерних пайплайнов проекта, минуя родительские. Чтобы собрать полную базу, вам нужно сделать два отдельных прохода: без фильтра (для родительских) и с фильтром source=parent_pipeline (для дочерних).
+
+Способ 2. Через Bridge-джобы родителя (для всех версий GitLab)
+
+Если у вас версия GitLab ниже 17.0 или вы хотите сохранить строгую иерархию «родитель — ребенок», дочерние пайплайны извлекаются через триггер-задачи (bridges) каждого родительского пайплайна.
+• Запрос. Для каждого найденного родительского ID (например, 1509653) выполните запрос GET ${project}/pipelines/1509653/bridges.
+• Извлечение ID. В ответе вернется массив объектов-триггеров. Внутри каждого объекта будет вложенное поле downstream_pipeline, которое содержит id, iid и status нужного вам дочернего пайплайна (в вашем случае там окажется 1509658 для родителя 1509653).
+
+Как сделать выгрузку в bash без пропусков
+
+Чтобы объединить оба списка или пройтись по bridge-джобам, можно использовать утилиту jq прямо в цикле выгрузки.
+• Для GitLab 17.0+. Просто продублируйте ваш текущий цикл, добавив &source=parent_pipeline в строку запроса.
+• Для старых версий. Внутри цикла перебора родительских пайплайнов добавьте подзапрос к /bridges и парсите ID через jq -r '.[].downstream_pipeline.id // empty'.
+Какую версию GitLab вы используете (можно посмотреть через GET /api/v4/version) и на каком языке написан ваш скрипт выгрузки? Я напишу готовый кусок кода с учетом пагинации.
+
+У вас установлена версия GitLab 19.5.1, поэтому вы можете использовать самый быстрый способ — прямую фильтрацию дочерних пайплайнов через параметр source=parent_pipeline без необходимости опрашивать каждый родительский пайплайн отдельно.
+
+Что нужно изменить в запросе
+
+Для получения всех дочерних пайплайнов (включая 1509658) добавьте фильтр источника в ваш текущий URL:
+• Новый URL: GET "${project}/pipelines?source=parent_pipeline&order_by=id&sort=desc&per_page=${per_page}&page=${page}"
+
+Рекомендуемый алгоритм полной выгрузки
+
+Поскольку эндпоинт /pipelines без параметров возвращает только обычные (родительские) запуски, а с параметром source=parent_pipeline — только дочерние, для сбора 100% данных используйте два прохода.
+• Первый проход (родительские). Выполняйте ваш исходный запрос ${project}/pipelines?order_by=id&sort=desc... как и раньше.
+• Второй проход (дочерние). Запустите тот же цикл пагинации, но добавьте в URL параметр &source=parent_pipeline. В этой выборке гарантированно окажется пайплайн 1509658 и остальные пропущенные ID (между 1509653 и 1509660).
+• Защита от пропусков при активном CI. Если во время выгрузки в проекте продолжают запускаться новые пайплайны, добавьте в оба запроса параметр updated_before с текущим временем старта скрипта в формате ISO 8601 (например, &updated_before=2026-11-15T18:57:00Z). Это зафиксирует верхнюю границу списка и предотвратит сдвиг страниц.
+Нужна ли вам связь между родительским и дочерним пайплайном (знать, какой именно родитель запустил 1509658), или достаточно просто получить общий плоский список всех ID и джоб?
+
+
+
+
+

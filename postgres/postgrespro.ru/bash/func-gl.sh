@@ -1,6 +1,7 @@
 #!/bin/bash
 
 env-gl() {
+  export api="https://git.postgrespro.ru/api/v4/"
   export project="https://git.postgrespro.ru/api/v4/projects/2"
   export cilog=~/sandbox/gitlab-ci
 
@@ -19,6 +20,39 @@ curl-gl() {
 # jq -c .	✅ весь JSON, компактно
 # jq -r '.[] | @json'	✅ каждый элемент массива как JSON-строка
 # jq -r '.[] | .id'	✅ id каждого элемента
+
+version-api-gl(){
+  # Получить версию Апи доступную на GitLab.
+
+  local buffer=${cilog}/tmp/buffer.log
+  local header=${cilog}/tmp/header.log
+
+  # local filter='. | .id'
+
+  echo -n "version-api-gl : Request of api version : ... "
+  for attempt in {1..10}; do
+    {
+      curl-gl \
+        --request GET "${api}/version" \
+        --dump-header ${header}
+    } > ${buffer}
+
+    # Если файл существует и его размер > 0
+    if [ -s ${header} ]; then
+
+      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
+
+      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
+        echo "number of attempts to request : ${attempt}"
+        cat ${buffer} | jq .
+        return 0
+      fi
+      break
+    fi
+  done
+  echo "number of attempts to request : ${attempt}"
+  return 1
+}
 
 pipelines-gl() {
   # Прочитать последние pages страниц с пайплайнами
@@ -68,6 +102,53 @@ pipelines-gl() {
   echo "pipelines-gl : ${page} pages (0 is all) -> ${pipelines}"
 }
 
+pipelines-parent-gl() {
+  # Прочитать последние pages страниц с пайплайнами
+
+  # order_by=id : Сортировать по ID пайплайна.
+  # sort=desc   : В порядке убывания (сначала самые большие ID, то есть самые новые).
+  # per_page=20 : Ограничить количество результатов на одной странице до 20 штук .
+
+  local filter=${1:-'.[]'}
+  local pages=${2:-10}
+
+  local pipelines=${cilog}/pipelines-parent-gl-filter.log
+  local buffer=${cilog}/tmp/buffer.log
+  local header=${cilog}/tmp/header.log
+  local per_page=20
+
+  rm -f ${pipelines}
+  mkdir -p ${cilog}/tmp
+
+  page=1
+  while true; do
+    echo -n "pipelines-parent-gl : Request of page : ${page} with per_page : ${per_page} ... "
+    for attempt in {1..10}; do
+      # Выполняем запрос и сохраняем заголовок и фильтр в файл /?order_by=id&sort=desc&per_page=${per_page}&page=${page}"
+      {
+        curl-gl \
+          --request GET "${project}/pipelines/?source=parent_pipeline&order_by=id&sort=desc&per_page=${per_page}&page=${page}" \
+          --dump-header ${header} |
+        jq -r "${filter}"
+      } > ${buffer}
+
+      # Извлекаем номер следующей страницы (если заголовка нет, будет пусто)
+      next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' ${header})
+      # Если файл существует и его размер > 0
+      if [ -s ${header} ]; then
+        echo "${page}" >> ${pipelines}
+        cat ${buffer} >> ${pipelines}
+        page=${next_page}
+        break
+      fi
+    done
+    echo "number of attempts to request : ${attempt}"
+    # Если страница пустая или 0, цикл завершится
+    [ -z "$page" ] && page=0
+    (( page > pages || page == 0 )) && break
+  done
+  echo "pipelines-parent-gl : ${page} pages (0 is all) -> ${pipelines}"
+}
 
 pipelines-check-gl() {
   # Проверить доступность пайплайна по идентификатору.

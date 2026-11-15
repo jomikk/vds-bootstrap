@@ -4727,7 +4727,10 @@ select min(id), max(id) from gitlab_pipelines;
 
 select * from gitlab_pipelines where id = 1509658;
 
-select runner_id, count(*) as count from gitlab_jobs group by runner_id;
+select runner_id, count(*) as count from gitlab_jobs group by runner_id order by count desc;
+
+
+select * from gitlab_jobs where runner_id = 471 order by started_at desc;
 
 
 
