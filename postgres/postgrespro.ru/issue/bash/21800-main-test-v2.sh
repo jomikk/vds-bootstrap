@@ -11,8 +11,10 @@
     env-pg ~/issues/21800/ent
 
     echo "=== test ${item} : torn pg_control in base backups ==="
-
-    git-pg 'origin/21800-std-17.12'
+    # Повторяется
+    git-pg 'a7efb15ce4a5ab2b685e4fba82a5f17b16b5505a'
+    # Исправлено
+    # git-pg 'origin/21800-std-15.20'
     install-pg
     init-pg
     start-pg
