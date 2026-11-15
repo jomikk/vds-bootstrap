@@ -20,10 +20,8 @@
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Database.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Database.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-gl.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-gl.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main/response.log" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main/response.log" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/histogram.png" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/histogram.png" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -74,6 +72,7 @@
     "Makefile Target.print-cxx.executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "Python.Task-PGPRO-14980.executor": "Run",
+    "Python.ci-runners (1).executor": "Run",
     "Python.ci-runners.executor": "Run",
     "Python.diff-cherry-2D.executor": "Run",
     "Python.diff-cherry-3D.executor": "Run",
@@ -138,7 +137,29 @@
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue/python" />
     </key>
   </component>
-  <component name="RunManager" selected="Python.ci-runners">
+  <component name="RunManager" selected="Python.ci-runners (1)">
+    <configuration name="ci-runners (1)" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="notes-by" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/postgres/postgrespro.ru/ci" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-runners.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
     <configuration name="ci-runners" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="notes-by" />
       <option name="ENV_FILES" value="" />
@@ -153,28 +174,6 @@
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
       <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/task-python/ci-runners.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
-    <configuration name="diff-cherry-plots" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
-      <module name="notes-by" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/postgres/postgrespro.ru/git" />
-      <option name="IS_MODULE_SDK" value="true" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/postgres/postgrespro.ru/git/diff-cherry-plots.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -251,11 +250,11 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="Python.ci-runners (1)" />
         <item itemvalue="Python.ci-runners" />
         <item itemvalue="Python.history-merge-master" />
         <item itemvalue="Python.gumtree-actions-v2" />
         <item itemvalue="Python.gumtree-actions" />
-        <item itemvalue="Python.diff-cherry-plots" />
       </list>
     </recent_temporary>
   </component>
