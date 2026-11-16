@@ -6,6 +6,12 @@
 
 [Внутренние и внешние семинары](https://confluence.postgrespro.ru/spaces/LIFE/pages/2654408)
 
+[GitLab runners: ldap группы](https://confluence.postgrespro.ru/spaces/INF4DEV/pages/374315022)
+[GitLab - новые веянья про хуки на python](https://confluence.postgrespro.ru/spaces/INF4DEV/pages/366641460)
+
+[️OpenNebula](https://confluence.postgrespro.ru/spaces/INF4DEV/pages/366662280)
+[OpenNebula: Hotplug CPU и памяти](https://confluence.postgrespro.ru/spaces/INF4DEV/pages/402328361)
+
 Проблемы 
 [Чем полезна билдфарма для разработки](https://confluence.postgrespro.ru/spaces/DEV/pages/319798239/2026-01-16+%E2%80%94+%D0%A0%D0%B5%D1%82%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82%D0%B8%D0%B2%D0%B0+%D1%80%D0%B5%D0%BB%D0%B8%D0%B7%D0%BE%D0%B2+2025?focusedCommentId=329747878#comment-329747878)
 
