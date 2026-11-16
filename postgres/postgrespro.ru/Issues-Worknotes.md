@@ -8208,6 +8208,10 @@ git log --oneline --graph --all -10
 sshpass -p 'packer' ssh packer@10.5.56.57
 ```
 ```bash
+# Погоняем тест на ВМ
+sshpass -p 'packer' ssh packer@10.5.51.11
+```
+```bash
 # Список сессий
 tmux ls
 # Новая сессия:
