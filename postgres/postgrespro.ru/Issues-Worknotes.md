@@ -8040,6 +8040,137 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
 - Данные восстановились корректно
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-21871
+
+```bash
+{
+  # ps aux | grep -E '[p]ostgres([[:space:]]|:)'
+  {
+    source "${ppg}/bash/func-pg.sh"
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      # 'origin/21871-std-18.7-10.11.2026'
+      'origin/ent-master'
+    );
+    for branch in "${branches[@]}"; do
+      {
+        echo "Ent / branch : ${branch} ... "
+        kill-pg
+        env-pg ~/issues/21871/ent
+        git-pg ${branch}
+        # для origin/ent-master делаем черепик основной правки, для проведения теста.
+        git -C ${repo} cherry-pick 255b5e747cb30c38925e24c0195e4745be21bf15
+        install-pg
+        init-pg
+        # cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
+        start-pg
+      }
+      {
+        begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+        token_time=$(date +%s.%6N)
+
+        tokens=(
+          'Aborted'
+          'Segmentation'
+          'VALGRINDERROR'
+        );
+
+        cd ${build} && (
+          export PROVE_TESTS=t/039_end_of_wal.pl
+
+          echo "- 1.1 -"
+          make -sj$(nproc) -C src/test/recovery check
+          echo "- 1.2 -"
+          make -sj$(nproc) -C src/test/recovery installcheck
+          # make -sj$(nproc) -C src/test/regress installcheck
+          # echo "- 1.3 -"
+          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
+          # psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
+
+          # echo "- 1.4 -"
+          # psql-c "select  sum (total_bytes) from pg_backend_memory_contexts where name = 'TopTransactionContext';"
+          # echo "- 1.5 -"
+          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
+        )
+
+        log-token-pg
+
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
+
+        cd ${build} && (
+          export PROVE_TESTS=t/039_end_of_wal.pl
+
+          echo "- 3.1 -"
+          make -sj$(nproc) -C src/test/recovery check
+          echo "- 3.2 -"
+          make -sj$(nproc) -C src/test/recovery installcheck
+          # echo "- 3.2 -"
+          # make -sj$(nproc) -C src/test/regress installcheck
+          # echo "- 3 -"
+          # make -sj$(nproc) -C src/test installcheck
+        )
+
+        log-token-pg
+
+        echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+        sleep 5
+
+        since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
+        coredumpctl --no-pager --since="${since_time}" --until="now" # 1>/dev/null 2>&1;
+      }
+    done
+  }
+  # coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
+```
+
+```bash
+# 1. Переключится на ветку, куда нужно перенести коммит
+git checkout -f origin/ent-master
+
+# 2. Примените нужный коммит по его хешу
+git cherry-pick 255b5e747cb30c38925e24c0195e4745be21bf15
+
+# 3. Быстрая проверка перед тестом
+git log --oneline --graph --all -10
+```
+
+
+```bash
+{
+  {
+    files=(
+      "${ppg}/bash/func-pg.sh"
+      "${ppg}/issue/bash/21871-main-test-v1.sh"
+    ); 
+  }
+  
+  # ... 
+}
+```
+
+
+
 
 
 
@@ -8050,9 +8181,8 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
   {
     files=(
       "${ppg}/bash/func-pg.sh"
-      "${ppg}/issue/bash/21800-main-test-v1.sh"
-      "${ppg}/issue/bash/21800-main-test-v2.sh"
-    );
+      "${ppg}/issue/bash/21871-main-test-v1.sh"
+    ); 
   }
   
   {
@@ -8095,3 +8225,66 @@ tmux detach
 
 assusnode5
 631 (jomikk-clone-1014)
+
+
+
+```text
+## График выпуска релизов PostgresPro 2026Q4 + Major
+
+Ключевые даты 2026Q4:
+
+▪️ 17.11.2026 — Stop merge Std
+
+▪️ 20.11.2026 — PostgreSQL Win 14-18
+
+▪️ 25.11.2026 — Std 14.25.1
+▪️ 26.11.2026 — Std 15.20.1
+▪️ 27.11.2026 — Std 16.16.1
+▪️ 01.12.2026 — Std 17.12.1
+▪️ 03.12.2026 — Std 18.7.1
+▪️ 08.12.2026 — Std cert
+
+▪️ 03.12.2026 — Stop merge Ent
+
+▪️ 07.12.2026 — Ent 14.25.1
+▪️ 08.12.2026 — Ent 15.20.1
+▪️ 09.12.2026 — Ent 16.16.1
+▪️ 11.12.2026 — Ent 17.12.1
+▪️ 15.12.2026 — Ent 18.7.1
+▪️ 18.12.2026 — Ent cert
+
+▪️ 16.12.2026 — 17.12.1 Ent-for-1C
+▪️ 17.12.2026 — 18.7.1 Ent-for-1C
+
+▪️ 18.12.2026 — 17.12.1 Std Trial 
+▪️ 21.12.2026 — 18.7.1 Std Trial 
+▪️ 22.12.2026 — 17.12.1 Ent Trial 
+▪️ 23.12.2026 — 18.7.1 Ent Trial 
+▪️ 24.12.2026 — 17.12.1 Ent-for-1C Trial 
+▪️ 25.12.2026 — 18.7.1 Ent-for-1C Trial 
+▪️ 12.01.2027 — 17.12.1 Std CERT Trial 
+▪️ 13.01.2027 — 18.7.1 Std CERT Trial 
+▪️ 14.01.2027 — 17.12.1 Ent CERT Trial 
+▪️ 15.01.2027 — 18.7.1 Ent CERT Trial 
+
+▪️ 10.12.2026 — Sdm 14.25.1
+▪️ 23.12.2026 — Sdm 18.7.1
+▪️ 15.01.2027 — Sdm cert
+
+▪️ 26.01.2027 — PostgreSQL-for-1С 14-18
+
+Ключевые даты Major:
+
+▪️ 27.11.2026 — PostgreSQL 19.0 Win
+▪️ 03.12.2026 — Stop merge 19.0.1
+▪️ 19.01.2027 — 19.0.1 Core 
+▪️ 20.01.2027 — 19.0.1 Ent/Std/Ent-for-1C/Trials
+▪️ 10.02.2027 — PostgreSQL-for-1С  19.0
+
+
+Общий график выпуска релизов 2026Q4 + Major можно найти здесь — https://confluence.postgrespro.ru/x/J7qwFg
+
+```
+
+
+
