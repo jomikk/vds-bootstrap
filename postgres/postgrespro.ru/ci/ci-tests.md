@@ -9,8 +9,15 @@
 [GitLab runners: ldap группы](https://confluence.postgrespro.ru/spaces/INF4DEV/pages/374315022)
 [GitLab - новые веянья про хуки на python](https://confluence.postgrespro.ru/spaces/INF4DEV/pages/366641460)
 
+- spaces/DVP
+[Переход на OpenNebula](https://confluence.postgrespro.ru/spaces/DVP/pages/333220166)
+[Разграничение инфраструктуры между боевой и разработкой](https://confluence.postgrespro.ru/spaces/DVP/pages/286152041)
+
+- spaces/INF4DEV
 [️OpenNebula](https://confluence.postgrespro.ru/spaces/INF4DEV/pages/366662280)
 [OpenNebula: Hotplug CPU и памяти](https://confluence.postgrespro.ru/spaces/INF4DEV/pages/402328361)
+
+
 
 Проблемы 
 [Чем полезна билдфарма для разработки](https://confluence.postgrespro.ru/spaces/DEV/pages/319798239/2026-01-16+%E2%80%94+%D0%A0%D0%B5%D1%82%D1%80%D0%BE%D1%81%D0%BF%D0%B5%D0%BA%D1%82%D0%B8%D0%B2%D0%B0+%D1%80%D0%B5%D0%BB%D0%B8%D0%B7%D0%BE%D0%B2+2025?focusedCommentId=329747878#comment-329747878)
@@ -84,7 +91,7 @@ fi
 Если скрипты запускаются через `bash script.sh` или cron, `.bashrc` там не подхватывается и токен надо читать в самом скрипте. 
 
 
-## Примеры использования
+## Простые примеры использования
 
 ```bash
 # Проверяем статусы джоб на пайплайне
@@ -188,6 +195,8 @@ echo "job : ${job}, status : ${status}"
 }
 ```
 
+
+## Примеры использования GitLab API, функциональный подход
 
 ```bash
 {
@@ -301,6 +310,20 @@ echo "job : ${job}, status : ${status}"
   cd ${home}
 }
 
+```
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-pg.sh
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-pg ${cilog}/pgpro
+    start-pg
+  }
+  cd ${home}
+}
 ```
 
 
