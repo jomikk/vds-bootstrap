@@ -8170,23 +8170,37 @@ git log --oneline --graph --all -10
 ```
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-21887
 
-
-
-
-## VM #1 - packer@10.5.56.57
 
 ```bash
 {
   {
     files=(
       "${ppg}/bash/func-pg.sh"
-      "${ppg}/issue/bash/21871-main-test-v1.sh"
+      "${ppg}/issue/bash/21887-main-test-v1.sh"
+    ); 
+  }
+  
+  # ... 
+}
+```
+
+
+
+## VM #1 - packer@x.x.x.x
+
+```bash
+{
+  {
+    files=(
+      "${ppg}/bash/func-pg.sh"
+      "${ppg}/issue/bash/21887-main-test-v1.sh"
     ); 
   }
   
   {
-    vm='packer@10.5.56.57'
+    vm='packer@10.5.51.11'
     pass='packer'
   
     for file in "${files[@]}"; do

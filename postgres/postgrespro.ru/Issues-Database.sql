@@ -4735,9 +4735,63 @@ select * from gitlab_jobs where runner_id = 471 order by started_at desc;
 
 
 select min(started_at),  max(started_at) as count from gitlab_jobs;
+-- > 2026-08-05 07:46:30.798000 +00:00, 2026-11-14 16:09:24.371000 +00:00
 
 
+/*
+1. Детальный поиск упавших джоб с информацией о «соседях»
+
+Этот запрос находит каждую упавшую задачу (status = 'failed'), вычисляет,
+сколько других задач работало на том же runner_id в этот же отрезок времени,
+и возвращает их ID, имена и длительность пересечения в секундах.
+*/
+WITH job_intervals AS (
+    SELECT
+        id,
+        pipeline_id,
+        status,
+        name,
+        stage,
+        runner_id,
+        duration,
+        started_at,
+        started_at + (COALESCE(duration, 0) * interval '1 second') AS finished_at
+    FROM gitlab_jobs
+    WHERE started_at IS NOT NULL
+      AND runner_id IS NOT NULL
+      AND duration > 0
+)
+SELECT
+    f.id AS failed_job_id,
+    f.pipeline_id AS failed_pipeline_id,
+    f.name AS failed_job_name,
+    f.runner_id,
+    f.started_at,
+    round(f.duration, 1) AS duration_sec,
+    count(n.id) AS concurrent_neighbors_count,
+    array_agg(n.id ORDER BY n.started_at) AS neighbor_job_ids,
+    array_agg(n.name ORDER BY n.started_at) AS neighbor_job_names,
+    round(
+            sum(
+                    EXTRACT(EPOCH FROM (
+                        LEAST(f.finished_at, n.finished_at) - GREATEST(f.started_at, n.started_at)
+                        ))
+            )::numeric,
+            1
+    ) AS total_overlap_sec
+FROM job_intervals f
+         JOIN job_intervals n
+              ON f.runner_id = n.runner_id
+                  AND f.id <> n.id
+                  -- Условие пересечения двух временных интервалов:
+                  AND f.started_at < n.finished_at
+                  AND f.finished_at > n.started_at
+WHERE f.status = 'failed'
+GROUP BY
+    f.id, f.pipeline_id, f.name, f.runner_id, f.started_at, f.duration
+ORDER BY
+    f.started_at DESC;
 
 
-
+-- sum(duration_sec) = 24397327.0 === 282 машино дней.
 

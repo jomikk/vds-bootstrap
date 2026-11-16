@@ -260,10 +260,11 @@ install-pg(){
     echo "install ..."
     make -sj$(nproc) install-world-bin
     make -sj$(nproc) -C contrib/pageinspect install
-    make -sj$(nproc) -C contrib/test_decoding install
+    # make -sj$(nproc) -C contrib/test_decoding install
     make -sj$(nproc) -C src/test/modules/injection_points install
     make -sj$(nproc) -C src/test/modules/test_slru install
-    make -sj$(nproc) -C src/test/modules/test_atomic_group install
+    # make -sj$(nproc) -C src/test/modules/test_atomic_group install
+    make -sj$(nproc) -C contrib/postgres_fdw
   )
   goto home
 }
