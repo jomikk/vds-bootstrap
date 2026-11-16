@@ -4820,11 +4820,128 @@ select
  order by started_at desc;
 
 
+/*
+
+2. Сводная аналитика по раннерам (рейтинг проблемных машин)
+
+Для инфраструктурной команды, соберем статистику,
+на каких именно runner_id параллельный запуск чаще всего приводит к падениям.
+Сравнивается доля сбоев при одиночном запуске с долей сбоев при параллельной работе.
+*/
+with job_intervals as (
+    select
+        id,
+        status,
+        runner_id,
+        started_at,
+        started_at + (coalesce(duration, 0) * interval '1 second') as finished_at
+    from gitlab_jobs
+    where started_at is not null
+      and runner_id is not null
+      and duration > 0
+      and stage = 'Check-world' -- можно убрать или изменить фильтр по стейджу
+),
+     concurrency_flags as (
+         select
+             j.id,
+             j.runner_id,
+             j.status,
+             exists (
+                 select 1
+                 from job_intervals other
+                 where other.runner_id = j.runner_id
+                   and other.id <> j.id
+                   and j.started_at < other.finished_at
+                   and j.finished_at > other.started_at
+             ) as had_concurrent_job
+         from job_intervals j
+     )
+select
+    runner_id,
+    count(*) filter (where not had_concurrent_job) as solo_runs,
+    round(
+            100.0 * count(*) filter (where not had_concurrent_job and status = 'failed')
+                / nullif(count(*) filter (where not had_concurrent_job), 0),
+            1
+    ) as solo_fail_rate_pct,
+    count(*) filter (where had_concurrent_job) as concurrent_runs,
+    round(
+            100.0 * count(*) filter (where had_concurrent_job and status = 'failed')
+                / nullif(count(*) filter (where had_concurrent_job), 0),
+            1
+    ) as concurrent_fail_rate_pct
+from concurrency_flags
+group by runner_id
+having count(*) filter (where had_concurrent_job) > 0
+order by concurrent_fail_rate_pct desc nulls last;
 
 
 
 
 
+Ниже приведена доработанная версия запроса. В ней устранены оба искажения: теперь целевые джобы Check-world проверяются на пересечение с любыми задачами на том же runner_id (независимо от их стейджа), а задачи с длительностью менее 120 секунд исключены, чтобы отсечь мгновенные падения из-за ошибок компиляции в ветках.
+sql
+WITH all_jobs AS (
+    SELECT
+        id,
+        status,
+        stage,
+        runner_id,
+        duration,
+        started_at,
+        started_at + (COALESCE(duration, 0) * interval '1 second') AS finished_at
+    FROM gitlab_jobs
+    WHERE started_at IS NOT NULL
+      AND runner_id IS NOT NULL
+      AND duration > 0
+),
+     target_jobs AS (
+         -- Берем только интересующий стейдж и отсекаем быстрые падения (< 2 мин)
+         SELECT *
+         FROM all_jobs
+         WHERE stage = 'Check-world'
+           AND duration > 120
+     ),
+     concurrency_flags AS (
+         SELECT
+             t.id,
+             t.runner_id,
+             t.status,
+             t.duration,
+             EXISTS (
+                 -- Ищем пересечения со ВСЕМИ джобами на этом раннере (любой стейдж)
+                 SELECT 1
+                 FROM all_jobs other
+                 WHERE other.runner_id = t.runner_id
+                   AND other.id <> t.id
+                   AND t.started_at < other.finished_at
+                   AND t.finished_at > other.started_at
+             ) AS had_concurrent_job
+         FROM target_jobs t
+     )
+SELECT
+    runner_id,
+    -- Одиночные запуски (когда на ВМ больше ничего не крутилось)
+    count(*) FILTER (WHERE NOT had_concurrent_job) AS solo_runs,
+    round(
+            100.0 * count(*) FILTER (WHERE NOT had_concurrent_job AND status = 'failed')
+                / NULLIF(count(*) FILTER (WHERE NOT had_concurrent_job), 0),
+            1
+    ) AS solo_fail_pct,
+    round(avg(duration) FILTER (WHERE NOT had_concurrent_job AND status = 'success'), 0) AS solo_avg_sec,
+
+    -- Параллельные запуски (когда на ВМ был хотя бы один сосед)
+    count(*) FILTER (WHERE had_concurrent_job) AS concurrent_runs,
+    round(
+            100.0 * count(*) FILTER (WHERE had_concurrent_job AND status = 'failed')
+                / NULLIF(count(*) FILTER (WHERE had_concurrent_job), 0),
+            1
+    ) AS concurrent_fail_pct,
+    round(avg(duration) FILTER (WHERE had_concurrent_job AND status = 'success'), 0) AS concurrent_avg_sec
+FROM concurrency_flags
+GROUP BY runner_id
+HAVING count(*) FILTER (WHERE had_concurrent_job) > 0
+ORDER BY concurrent_fail_pct DESC NULLS LAST;
 
 
 
