@@ -4738,15 +4738,20 @@ select min(started_at),  max(started_at) as count from gitlab_jobs;
 -- > 2026-08-05 07:46:30.798000 +00:00, 2026-11-14 16:09:24.371000 +00:00
 
 
-/* PGPRO-16485
+/*
+PGPRO-16485, Нерегулярные ошибки регрессионных тестов в CI (например prepared_xacts)
+
 1. Детальный поиск упавших джоб с информацией о «соседях»
 
-Этот запрос находит каждую упавшую задачу (status = 'failed'), вычисляет,
+Находим каждую упавшую задачу (status = 'failed'), вычисляем,
 сколько других задач работало на том же runner_id в этот же отрезок времени,
 и возвращает их ID, имена и длительность пересечения в секундах.
+
+-- За три месяца эта сумма составляет: sum(duration_sec) = 24397327.0 === 282 машино дней.
+
 */
-WITH job_intervals AS (
-    SELECT
+with job_intervals as (
+    select
         id,
         pipeline_id,
         status,
@@ -4755,47 +4760,64 @@ WITH job_intervals AS (
         runner_id,
         duration,
         started_at,
-        started_at + (COALESCE(duration, 0) * interval '1 second') AS finished_at
-    FROM gitlab_jobs
-    WHERE started_at IS NOT NULL
-      AND runner_id IS NOT NULL
-      AND duration > 0
+        started_at + (coalesce(duration, 0) * interval '1 second') as finished_at
+    from gitlab_jobs
+    where started_at is not null
+      and runner_id is not null
+      and duration > 0
 )
-SELECT
-    f.id AS failed_job_id,
-    f.pipeline_id AS failed_pipeline_id,
-    f.name AS failed_job_name,
+select
+    f.id as failed_job_id,
+    f.pipeline_id as failed_pipeline_id,
+    f.name as failed_job_name,
     f.runner_id,
     f.started_at,
-    round(f.duration, 1) AS duration_sec,
-    count(n.id) AS concurrent_neighbors_count,
-    array_agg(n.id ORDER BY n.started_at) AS neighbor_job_ids,
-    array_agg(n.name ORDER BY n.started_at) AS neighbor_job_names,
+    round(f.duration, 1) as duration_sec,
+    count(n.id) as concurrent_neighbors_count,
+    array_agg(n.id order by n.started_at) as neighbor_job_ids,
+    array_agg(n.name order by n.started_at) as neighbor_job_names,
     round(
             sum(
-                    EXTRACT(EPOCH FROM (
-                        LEAST(f.finished_at, n.finished_at) - GREATEST(f.started_at, n.started_at)
+                    extract(epoch from (
+                        least(f.finished_at, n.finished_at) - greatest(f.started_at, n.started_at)
                         ))
             )::numeric,
             1
-    ) AS total_overlap_sec
-FROM job_intervals f
-         JOIN job_intervals n
-              ON f.runner_id = n.runner_id
-                  AND f.id <> n.id
-                  -- Условие пересечения двух временных интервалов:
-                  AND f.started_at < n.finished_at
-                  AND f.finished_at > n.started_at
-WHERE f.status = 'failed'
-GROUP BY
+    ) as total_overlap_sec
+from job_intervals f
+         join job_intervals n
+              on f.runner_id = n.runner_id
+                  and f.id <> n.id
+                  -- условие пересечения двух временных интервалов:
+                  and f.started_at < n.finished_at
+                  and f.finished_at > n.started_at
+where f.status = 'failed'
+group by
     f.id, f.pipeline_id, f.name, f.runner_id, f.started_at, f.duration
-ORDER BY
-    f.started_at DESC;
+order by
+    f.started_at desc;
 
 -- sum(duration_sec) = 24397327.0 === 282 машино дней.
 
 
-
+-- 13415490,1509658,
+-- AMD64 Debian 13 (extra flags), 471,
+-- 2026-11-02 08:03:15.695000 +00:00, 2362.9, 8,
+-- "{13415037,13415148,13415150,13415429,13415465,13415824,13415849,13416831}"
+-- https://git.postgrespro.ru/pgpro-dev/postgrespro/-/jobs/13415490/viewer
+-- как раз падение на prepared_xacts в regress, одновременно 9 потоков.
+select
+  pipeline_id as pipeline,
+  id as job,
+  status
+  name,
+  stage,
+  duration,
+  runner_id as runner,
+  started_at
+  from gitlab_jobs
+ where id in (13415490,13415037,13415148,13415150,13415429,13415465,13415824,13415849,13416831)
+ order by started_at desc;
 
 
 
