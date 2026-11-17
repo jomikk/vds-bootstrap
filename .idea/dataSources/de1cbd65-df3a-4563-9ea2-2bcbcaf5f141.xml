@@ -66275,8 +66275,8 @@ false Zulu
     </sequence>
     <table id="14700" parent="575" name="gitlab_failed_collaborating_jobs">
       <DetailsLevel>2</DetailsLevel>
-      <ObjectId>16423</ObjectId>
-      <StateNumber>707</StateNumber>
+      <ObjectId>16449</ObjectId>
+      <StateNumber>717</StateNumber>
       <AccessMethodId>2</AccessMethodId>
       <OwnerName>jomikk</OwnerName>
     </table>
@@ -165105,74 +165105,74 @@ pg_catalog</CollationParentNames>
       <DefaultExpression>nextval(&apos;gitlab_failed_collaborating_jobs_item_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>integer|0s</StoredType>
-      <SequenceId>16422</SequenceId>
+      <SequenceId>16448</SequenceId>
       <TypeId>23</TypeId>
     </column>
     <column id="41468" parent="14700" name="failed_job_id">
       <NotNull>1</NotNull>
       <Position>2</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
     <column id="41469" parent="14700" name="failed_pipeline_id">
       <Position>3</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
     <column id="41470" parent="14700" name="failed_job_name">
       <Position>4</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
     <column id="41471" parent="14700" name="runner_id">
       <NotNull>1</NotNull>
       <Position>5</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
     <column id="41472" parent="14700" name="started_at">
       <NotNull>1</NotNull>
       <Position>6</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>timestamp with time zone|0s</StoredType>
       <TypeId>1184</TypeId>
     </column>
     <column id="41473" parent="14700" name="duration_section">
       <Position>7</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>numeric(10,1 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
     <column id="41474" parent="14700" name="concurrent_neighbors_count">
       <NotNull>1</NotNull>
       <Position>8</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
     <column id="41475" parent="14700" name="neighbor_job_ids">
       <NotNull>1</NotNull>
       <Position>9</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>bigint[]|0s</StoredType>
       <TypeId>1016</TypeId>
     </column>
-    <column id="41476" parent="14700" name="neighbor_job_names">
+    <column id="41476" parent="14700" name="neighbor_pipeline_ids">
       <NotNull>1</NotNull>
       <Position>10</Position>
-      <StateNumber>707</StateNumber>
-      <StoredType>text[]|0s</StoredType>
-      <TypeId>1009</TypeId>
+      <StateNumber>717</StateNumber>
+      <StoredType>bigint[]|0s</StoredType>
+      <TypeId>1016</TypeId>
     </column>
     <column id="41477" parent="14700" name="total_overlap_sec">
       <Position>11</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>numeric(12,1 digit)|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
@@ -165180,41 +165180,47 @@ pg_catalog</CollationParentNames>
       <DefaultExpression>now()</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>12</Position>
-      <StateNumber>707</StateNumber>
+      <StateNumber>717</StateNumber>
       <StoredType>timestamp with time zone|0s</StoredType>
       <TypeId>1184</TypeId>
     </column>
     <index id="41479" parent="14700" name="idx_gitlab_failed_collaborating_jobs_id">
       <ColNames>failed_job_id</ColNames>
-      <ObjectId>16438</ObjectId>
-      <StateNumber>708</StateNumber>
+      <ObjectId>16464</ObjectId>
+      <StateNumber>718</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
     <index id="41480" parent="14700" name="idx_gitlab_failed_collaborating_jobs_pipeline">
       <ColNames>failed_pipeline_id</ColNames>
-      <ObjectId>16439</ObjectId>
-      <StateNumber>709</StateNumber>
+      <ObjectId>16465</ObjectId>
+      <StateNumber>719</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
     <index id="41481" parent="14700" name="idx_gitlab_failed_collaborating_jobs_runner">
       <ColNames>runner_id</ColNames>
-      <ObjectId>16440</ObjectId>
-      <StateNumber>710</StateNumber>
+      <ObjectId>16466</ObjectId>
+      <StateNumber>720</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
     <index id="41482" parent="14700" name="idx_gitlab_failed_collaborating_jobs_started">
       <ColNames>started_at</ColNames>
-      <ObjectId>16441</ObjectId>
-      <StateNumber>711</StateNumber>
+      <ObjectId>16467</ObjectId>
+      <StateNumber>721</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
     <index id="41483" parent="14700" name="idx_gitlab_failed_collaborating_jobs_neighbors">
       <ColNames>neighbor_job_ids</ColNames>
-      <ObjectId>16442</ObjectId>
-      <StateNumber>712</StateNumber>
+      <ObjectId>16468</ObjectId>
+      <StateNumber>722</StateNumber>
       <AccessMethodId>2742</AccessMethodId>
     </index>
-    <column id="41484" parent="14701" name="item">
+    <index id="41484" parent="14700" name="idx_gitlab_failed_collaborating_jobs_neighbors_pipeline">
+      <ColNames>neighbor_pipeline_ids</ColNames>
+      <ObjectId>16469</ObjectId>
+      <StateNumber>723</StateNumber>
+      <AccessMethodId>2742</AccessMethodId>
+    </index>
+    <column id="41485" parent="14701" name="item">
       <DefaultExpression>nextval(&apos;gitlab_jobs_item_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -165223,61 +165229,61 @@ pg_catalog</CollationParentNames>
       <SequenceId>16399</SequenceId>
       <TypeId>23</TypeId>
     </column>
-    <column id="41485" parent="14701" name="id">
+    <column id="41486" parent="14701" name="id">
       <Position>2</Position>
       <StateNumber>684</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="41486" parent="14701" name="pipeline_id">
+    <column id="41487" parent="14701" name="pipeline_id">
       <Position>3</Position>
       <StateNumber>684</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="41487" parent="14701" name="status">
+    <column id="41488" parent="14701" name="status">
       <Position>4</Position>
       <StateNumber>684</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="41488" parent="14701" name="name">
+    <column id="41489" parent="14701" name="name">
       <Position>5</Position>
       <StateNumber>684</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="41489" parent="14701" name="stage">
+    <column id="41490" parent="14701" name="stage">
       <Position>6</Position>
       <StateNumber>684</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="41490" parent="14701" name="duration">
+    <column id="41491" parent="14701" name="duration">
       <Position>7</Position>
       <StateNumber>684</StateNumber>
       <StoredType>numeric|0s</StoredType>
       <TypeId>1700</TypeId>
     </column>
-    <column id="41491" parent="14701" name="created_at">
+    <column id="41492" parent="14701" name="created_at">
       <Position>8</Position>
       <StateNumber>684</StateNumber>
       <StoredType>timestamp with time zone|0s</StoredType>
       <TypeId>1184</TypeId>
     </column>
-    <column id="41492" parent="14701" name="runner_id">
+    <column id="41493" parent="14701" name="runner_id">
       <Position>9</Position>
       <StateNumber>684</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="41493" parent="14701" name="started_at">
+    <column id="41494" parent="14701" name="started_at">
       <Position>10</Position>
       <StateNumber>684</StateNumber>
       <StoredType>timestamp with time zone|0s</StoredType>
       <TypeId>1184</TypeId>
     </column>
-    <column id="41494" parent="14701" name="loaded_at">
+    <column id="41495" parent="14701" name="loaded_at">
       <DefaultExpression>now()</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>11</Position>
@@ -165285,19 +165291,19 @@ pg_catalog</CollationParentNames>
       <StoredType>timestamp with time zone|0s</StoredType>
       <TypeId>1184</TypeId>
     </column>
-    <index id="41495" parent="14701" name="idx_gitlab_jobs_id">
+    <index id="41496" parent="14701" name="idx_gitlab_jobs_id">
       <ColNames>id</ColNames>
       <ObjectId>16409</ObjectId>
       <StateNumber>685</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="41496" parent="14701" name="idx_gitlab_jobs_pipeline">
+    <index id="41497" parent="14701" name="idx_gitlab_jobs_pipeline">
       <ColNames>pipeline_id</ColNames>
       <ObjectId>16410</ObjectId>
       <StateNumber>686</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="41497" parent="14701" name="idx_gitlab_jobs_status">
+    <index id="41498" parent="14701" name="idx_gitlab_jobs_status">
       <ColNames>status</ColNames>
       <ObjectId>16411</ObjectId>
       <StateNumber>687</StateNumber>
@@ -165306,7 +165312,7 @@ pg_catalog</CollationParentNames>
       <CollationIds>100</CollationIds>
       <CollationParentNames>pg_catalog</CollationParentNames>
     </index>
-    <index id="41498" parent="14701" name="idx_gitlab_jobs_stage">
+    <index id="41499" parent="14701" name="idx_gitlab_jobs_stage">
       <ColNames>stage</ColNames>
       <ObjectId>16412</ObjectId>
       <StateNumber>688</StateNumber>
@@ -165315,26 +165321,26 @@ pg_catalog</CollationParentNames>
       <CollationIds>100</CollationIds>
       <CollationParentNames>pg_catalog</CollationParentNames>
     </index>
-    <index id="41499" parent="14701" name="idx_gitlab_jobs_runner_started">
+    <index id="41500" parent="14701" name="idx_gitlab_jobs_runner_started">
       <ColNames>runner_id
 started_at</ColNames>
       <ObjectId>16419</ObjectId>
       <StateNumber>705</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="41500" parent="14701" name="idx_gitlab_jobs_runner">
+    <index id="41501" parent="14701" name="idx_gitlab_jobs_runner">
       <ColNames>runner_id</ColNames>
       <ObjectId>16413</ObjectId>
       <StateNumber>689</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="41501" parent="14701" name="idx_gitlab_jobs_started">
+    <index id="41502" parent="14701" name="idx_gitlab_jobs_started">
       <ColNames>started_at</ColNames>
       <ObjectId>16414</ObjectId>
       <StateNumber>690</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <column id="41502" parent="14702" name="item">
+    <column id="41503" parent="14702" name="item">
       <DefaultExpression>nextval(&apos;gitlab_pipelines_item_seq&apos;::regclass)</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>1</Position>
@@ -165343,43 +165349,43 @@ started_at</ColNames>
       <SequenceId>16384</SequenceId>
       <TypeId>23</TypeId>
     </column>
-    <column id="41503" parent="14702" name="id">
+    <column id="41504" parent="14702" name="id">
       <Position>2</Position>
       <StateNumber>678</StateNumber>
       <StoredType>bigint|0s</StoredType>
       <TypeId>20</TypeId>
     </column>
-    <column id="41504" parent="14702" name="iid">
+    <column id="41505" parent="14702" name="iid">
       <Position>3</Position>
       <StateNumber>678</StateNumber>
       <StoredType>integer|0s</StoredType>
       <TypeId>23</TypeId>
     </column>
-    <column id="41505" parent="14702" name="status">
+    <column id="41506" parent="14702" name="status">
       <Position>4</Position>
       <StateNumber>678</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="41506" parent="14702" name="ref">
+    <column id="41507" parent="14702" name="ref">
       <Position>5</Position>
       <StateNumber>678</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="41507" parent="14702" name="sha">
+    <column id="41508" parent="14702" name="sha">
       <Position>6</Position>
       <StateNumber>678</StateNumber>
       <StoredType>text|0s</StoredType>
       <TypeId>25</TypeId>
     </column>
-    <column id="41508" parent="14702" name="created_at">
+    <column id="41509" parent="14702" name="created_at">
       <Position>7</Position>
       <StateNumber>678</StateNumber>
       <StoredType>timestamp with time zone|0s</StoredType>
       <TypeId>1184</TypeId>
     </column>
-    <column id="41509" parent="14702" name="loaded_at">
+    <column id="41510" parent="14702" name="loaded_at">
       <DefaultExpression>now()</DefaultExpression>
       <NotNull>1</NotNull>
       <Position>8</Position>
@@ -165387,19 +165393,19 @@ started_at</ColNames>
       <StoredType>timestamp with time zone|0s</StoredType>
       <TypeId>1184</TypeId>
     </column>
-    <index id="41510" parent="14702" name="idx_gitlab_pipelines_id">
+    <index id="41511" parent="14702" name="idx_gitlab_pipelines_id">
       <ColNames>id</ColNames>
       <ObjectId>16394</ObjectId>
       <StateNumber>679</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="41511" parent="14702" name="idx_gitlab_pipelines_iid">
+    <index id="41512" parent="14702" name="idx_gitlab_pipelines_iid">
       <ColNames>iid</ColNames>
       <ObjectId>16395</ObjectId>
       <StateNumber>680</StateNumber>
       <AccessMethodId>403</AccessMethodId>
     </index>
-    <index id="41512" parent="14702" name="idx_gitlab_pipelines_status">
+    <index id="41513" parent="14702" name="idx_gitlab_pipelines_status">
       <ColNames>status</ColNames>
       <ObjectId>16396</ObjectId>
       <StateNumber>681</StateNumber>
@@ -165408,7 +165414,7 @@ started_at</ColNames>
       <CollationIds>100</CollationIds>
       <CollationParentNames>pg_catalog</CollationParentNames>
     </index>
-    <index id="41513" parent="14702" name="idx_gitlab_pipelines_ref">
+    <index id="41514" parent="14702" name="idx_gitlab_pipelines_ref">
       <ColNames>ref</ColNames>
       <ObjectId>16397</ObjectId>
       <StateNumber>682</StateNumber>
@@ -165417,7 +165423,7 @@ started_at</ColNames>
       <CollationIds>100</CollationIds>
       <CollationParentNames>pg_catalog</CollationParentNames>
     </index>
-    <index id="41514" parent="14702" name="idx_gitlab_pipelines_created">
+    <index id="41515" parent="14702" name="idx_gitlab_pipelines_created">
       <ColNames>created_at</ColNames>
       <ObjectId>16398</ObjectId>
       <StateNumber>683</StateNumber>
