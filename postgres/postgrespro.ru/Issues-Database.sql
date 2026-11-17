@@ -4740,33 +4740,52 @@ select min(started_at),  max(started_at) as count from gitlab_jobs;
 select * from gitlab_failed_collaborating_jobs order by started_at desc;
 
 -- failed_other = failed_this когда в данном стайдже это одна ошибка
-select
-       (select count(*) from gitlab_jobs
-         where pipeline_id = failed_pipeline_id
-           and stage = (select stage from gitlab_jobs
-                         where pipeline_id = failed_pipeline_id and id = failed_job_id)) as all_jobs_on_pipeline,
-       (select count(*) from gitlab_jobs
-        where pipeline_id = failed_pipeline_id
-          and status = 'success'
-          and stage = (select stage from gitlab_jobs
-                       where pipeline_id = failed_pipeline_id and id = failed_job_id)) as success_jobs_on_pipeline,
-       (select count(*) from gitlab_jobs
-        where pipeline_id = failed_pipeline_id
-          and status = 'failed'
-          and stage = (select stage from gitlab_jobs
-                       where pipeline_id = failed_pipeline_id and id = failed_job_id)) as failed_jobs_on_pipeline,
-       (select count(*) from gitlab_jobs
-        where pipeline_id = failed_pipeline_id
-          and (stage, name) = (select stage, name from gitlab_jobs
-                               where pipeline_id = failed_pipeline_id and id = failed_job_id)) count_job_on_pipeline,
-       (select count(*) from gitlab_jobs
-        where pipeline_id = failed_pipeline_id
-          and status = 'failed'
-          and (stage, name) = (select stage, name from gitlab_jobs
-                       where pipeline_id = failed_pipeline_id and id = failed_job_id)) count_failed_job_on_pipeline,
-       *
-  from gitlab_failed_collaborating_jobs
- where 1=1 -- runner_id = 471
+with job_analiz as (select (select count(*)
+                            from gitlab_jobs
+                            where pipeline_id = failed_pipeline_id
+                              and stage = (select stage
+                                           from gitlab_jobs
+                                           where pipeline_id = failed_pipeline_id
+                                             and id = failed_job_id)) as      all_jobs_on_pipeline,
+                           (select count(*)
+                            from gitlab_jobs
+                            where pipeline_id = failed_pipeline_id
+                              and status = 'success'
+                              and stage = (select stage
+                                           from gitlab_jobs
+                                           where pipeline_id = failed_pipeline_id
+                                             and id = failed_job_id)) as      success_jobs_on_pipeline,
+                           (select count(*)
+                            from gitlab_jobs
+                            where pipeline_id = failed_pipeline_id
+                              and status = 'failed'
+                              and stage = (select stage
+                                           from gitlab_jobs
+                                           where pipeline_id = failed_pipeline_id
+                                             and id = failed_job_id)) as      failed_jobs_on_pipeline,
+                           (select count(*)
+                            from gitlab_jobs
+                            where pipeline_id = failed_pipeline_id
+                              and (stage, name) = (select stage, name
+                                                   from gitlab_jobs
+                                                   where pipeline_id = failed_pipeline_id
+                                                     and id = failed_job_id)) count_job_on_pipeline,
+                           (select count(*)
+                            from gitlab_jobs
+                            where pipeline_id = failed_pipeline_id
+                              and status = 'failed'
+                              and (stage, name) = (select stage, name
+                                                   from gitlab_jobs
+                                                   where pipeline_id = failed_pipeline_id
+                                                     and id = failed_job_id)) count_failed_job_on_pipeline,
+                           *
+                    from gitlab_failed_collaborating_jobs)
+select * from job_analiz
+ --where failed_pipeline_id = 1482027;
+ where failed_jobs_on_pipeline = 1 -- runner_id = 471
+   and count_job_on_pipeline = 1
+  and count_failed_job_on_pipeline = 1;
+
    and ( failed_pipeline_id = 1509658 or 1509658 = ANY(neighbor_pipeline_ids) )
  order by started_at desc;
 
