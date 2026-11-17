@@ -19,12 +19,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-research-v1.sql" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Buffer-Notes.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Buffer-Notes.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Database.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Database.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-database-ddl-v1.sql" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-database-ddl-v1.sql" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -648,7 +645,7 @@
       <workItem from="1793853352005" duration="25429000" />
       <workItem from="1793943718990" duration="17285000" />
       <workItem from="1794042311993" duration="26677000" />
-      <workItem from="1794895544319" duration="6983000" />
+      <workItem from="1794895544319" duration="10616000" />
     </task>
     <servers />
   </component>

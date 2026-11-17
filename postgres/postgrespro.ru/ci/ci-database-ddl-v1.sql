@@ -2,7 +2,6 @@
 drop table if exists gitlab_pipelines cascade;
 drop table if exists gitlab_jobs cascade;
 
-
 -- таблица для пайплайнов
 create table if not exists gitlab_pipelines (
   item          serial,
