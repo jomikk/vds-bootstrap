@@ -4738,6 +4738,8 @@ select min(started_at),  max(started_at) as count from gitlab_jobs;
 -- > 2026-08-05 07:46:30.798000 +00:00, 2026-11-14 16:09:24.371000 +00:00
 
 
+select * from gitlab_failed_collaborating_jobs where runner_id = 471 order by started_at;
+
 /*
 PGPRO-16485, Нерегулярные ошибки регрессионных тестов в CI (например prepared_xacts)
 
@@ -4779,7 +4781,8 @@ select
   round(f.duration, 1) as duration_sec,
   count(n.id) as concurrent_neighbors_count,
   array_agg(n.id order by n.started_at) as neighbor_job_ids,
-  array_agg(n.name order by n.started_at) as neighbor_job_names,
+  array_agg(n.pipeline_id order by n.started_at) as neighbor_pipeline_ids,
+  --array_agg(n.name order by n.started_at) as neighbor_job_names,
   round(
     sum(
       extract(epoch from (

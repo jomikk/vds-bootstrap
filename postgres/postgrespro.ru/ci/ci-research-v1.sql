@@ -1,4 +1,6 @@
 
+drop table if exists gitlab_failed_collaborating_jobs;
+
 -- Неудачные попытки (ошибки) совместной работы джоб CI.
 create table if not exists gitlab_failed_collaborating_jobs(
   item                        serial,
@@ -10,7 +12,7 @@ create table if not exists gitlab_failed_collaborating_jobs(
   duration_section            numeric(10, 1),
   concurrent_neighbors_count  bigint not null,
   neighbor_job_ids            bigint[] not null,
-  neighbor_job_names          text[] not null,
+  neighbor_pipeline_ids       bigint[] not null,
   total_overlap_sec           numeric(12, 1),
   analyzed_at                 timestamptz not null default now()
 );
@@ -28,6 +30,9 @@ create index if not exists idx_gitlab_failed_collaborating_jobs_started
 -- GIN-индекс для быстрого поиска конкретной соседней джобы внутри массива neighbor_job_ids
 create index if not exists idx_gitlab_failed_collaborating_jobs_neighbors
           on gitlab_failed_collaborating_jobs using gin (neighbor_job_ids);
+
+create index if not exists idx_gitlab_failed_collaborating_jobs_neighbors_pipeline
+          on gitlab_failed_collaborating_jobs using gin (neighbor_pipeline_ids);
 
 
 /*
@@ -64,7 +69,7 @@ insert into gitlab_failed_collaborating_jobs(failed_job_id,
                                              duration_section,
                                              concurrent_neighbors_count,
                                              neighbor_job_ids,
-                                             neighbor_job_names,
+                                             neighbor_pipeline_ids,
                                              total_overlap_sec)
 select
     f.id as failed_job_id,
@@ -75,7 +80,7 @@ select
     round(f.duration, 1) as duration_section,
     count(n.id) as concurrent_neighbors_count,
     array_agg(n.id order by n.started_at) as neighbor_job_ids,
-    array_agg(n.name order by n.started_at) as neighbor_job_names,
+    array_agg(n.pipeline_id order by n.started_at) as neighbor_pipeline_ids,
     round(
             sum(
                     extract(epoch from (
