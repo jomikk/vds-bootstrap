@@ -43,4 +43,6 @@ create index if not exists idx_gitlab_jobs_stage    on gitlab_jobs (stage);
 create index if not exists idx_gitlab_jobs_runner   on gitlab_jobs (runner_id);
 create index if not exists idx_gitlab_jobs_started  on gitlab_jobs (started_at);
 
-CREATE INDEX idx_gitlab_jobs_runner_started ON gitlab_jobs (runner_id, started_at);
+create index idx_gitlab_jobs_runner_started on gitlab_jobs (runner_id, started_at);
+
+

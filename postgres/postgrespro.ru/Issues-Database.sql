@@ -4749,53 +4749,55 @@ PGPRO-16485, Нерегулярные ошибки регрессионных т
 
 -- За три месяца эта сумма составляет: sum(duration_sec) = 24397327.0 === 282 машино дней.
 
+
+Ваш тест отработал **полностью успешно** на исправлении и упал на коммитах до исправления на первой же итерации
+проверил корректность фикса «Avoid torn copy of the control file in base backups».
+
 */
 with job_intervals as (
-    select
-        id,
-        pipeline_id,
-        status,
-        name,
-        stage,
-        runner_id,
-        duration,
-        started_at,
-        started_at + (coalesce(duration, 0) * interval '1 second') as finished_at
-    from gitlab_jobs
-    where started_at is not null
-      and runner_id is not null
-      and duration > 0
+  select
+      id,
+      pipeline_id,
+      status,
+      name,
+      stage,
+      runner_id,
+      duration,
+      started_at,
+      started_at + (coalesce(duration, 0) * interval '1 second') as finished_at
+  from gitlab_jobs
+  where started_at is not null
+    and runner_id is not null
+    and duration > 0
 )
 select
-    f.id as failed_job_id,
-    f.pipeline_id as failed_pipeline_id,
-    f.name as failed_job_name,
-    f.runner_id,
-    f.started_at,
-    round(f.duration, 1) as duration_sec,
-    count(n.id) as concurrent_neighbors_count,
-    array_agg(n.id order by n.started_at) as neighbor_job_ids,
-    array_agg(n.name order by n.started_at) as neighbor_job_names,
-    round(
-            sum(
-                    extract(epoch from (
-                        least(f.finished_at, n.finished_at) - greatest(f.started_at, n.started_at)
-                        ))
-            )::numeric,
-            1
-    ) as total_overlap_sec
-from job_intervals f
-         join job_intervals n
-              on f.runner_id = n.runner_id
-                  and f.id <> n.id
-                  -- условие пересечения двух временных интервалов:
-                  and f.started_at < n.finished_at
-                  and f.finished_at > n.started_at
-where f.status = 'failed'
-group by
-    f.id, f.pipeline_id, f.name, f.runner_id, f.started_at, f.duration
-order by
-    f.started_at desc;
+  f.id as failed_job_id,
+  f.pipeline_id as failed_pipeline_id,
+  f.name as failed_job_name,
+  f.runner_id,
+  f.started_at,
+  round(f.duration, 1) as duration_sec,
+  count(n.id) as concurrent_neighbors_count,
+  array_agg(n.id order by n.started_at) as neighbor_job_ids,
+  array_agg(n.name order by n.started_at) as neighbor_job_names,
+  round(
+    sum(
+      extract(epoch from (
+        least(f.finished_at, n.finished_at) - greatest(f.started_at, n.started_at)
+      ))
+    )::numeric,
+    1
+  ) as total_overlap_sec
+  from job_intervals f
+  join job_intervals n
+    on f.runner_id = n.runner_id
+   and f.id <> n.id
+       -- условие пересечения двух временных интервалов:
+   and f.started_at < n.finished_at
+   and f.finished_at > n.started_at
+ where f.status = 'failed'
+ group by f.id, f.pipeline_id, f.name, f.runner_id, f.started_at, f.duration
+order by f.runner_id, f.started_at desc;
 
 -- sum(duration_sec) = 24397327.0 === 282 машино дней.
 
