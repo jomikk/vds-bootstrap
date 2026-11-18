@@ -21,7 +21,7 @@ curl-gl() {
 # jq -r '.[] | @json'	✅ каждый элемент массива как JSON-строка
 # jq -r '.[] | .id'	✅ id каждого элемента
 
-ask-api-gl(){
+api-gl(){
   # Получить версию Апи доступную на GitLab.
 
   local buffer=${cilog}/tmp/buffer.log
@@ -56,12 +56,12 @@ ask-api-gl(){
 
 version-gl(){
   # Получить версию GitLab.
-  ask-api-gl 'version'
+  api-gl 'version'
 }
 
 user-gl(){
   # Запрос данных о текущем пользователе, которому принадлежит PRIVATE-TOKEN
-  ask-api-gl 'user'
+  api-gl 'user'
 }
 
 
