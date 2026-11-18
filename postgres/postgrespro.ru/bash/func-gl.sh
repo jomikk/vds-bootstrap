@@ -16,12 +16,101 @@ curl-gl() {
   curl --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
 }
 
+_request_raw_gl() {
+  # Использование: _gl_request_raw <METHOD> <URL> [JSON_DATA]
+  local method="$1"
+  local url="$2"
+  local data="${3:-}"
+
+  # TODO: Если будет предполагаться параллельная работа, то стоит сделать через mktemp
+  local header="${cilog}/tmp/header.log"
+  local buffer="${cilog}/tmp/buffer.log"
+
+  local curl_args=(
+    --request "${method}"
+    --dump-header "${header}"
+  )
+
+  mkdir -p "${cilog}" "${cilog}/tmp"
+
+  # Если передано тело запроса, добавляем заголовок Content-Type и данные
+  if [[ -n "$data" ]]; then
+    curl_args+=(
+      --header "Content-Type: application/json"
+      --data "${data}"
+    )
+  fi
+
+  local attempt=0
+  for attempt in {1..10}; do
+    : > "${header}"
+    curl-gl "${curl_args[@]}" "${url}" > "${buffer}"
+
+    if [ -s "${header}" ]; then
+      local http_status
+      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
+
+      # Успешные коды для GET/POST/PUT/DELETE: 200, 201 (Created), 202 (Accepted), 204 (No Content)
+      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
+        # Если ответ не пустой (не 204 No Content), отдаем его в stdout
+        if [ -s "${buffer}" ]; then
+          cat "${buffer}"
+        else
+          echo "{}"
+        fi
+        return 0
+      fi
+
+      echo "HTTP error ${http_status} (${method} ${url})" >&2
+      # При ошибке 4xx/5xx выводим тело ответа с описанием ошибки GitLab в stderr
+      cat "${buffer}" >&2
+      return 1
+    fi
+  done
+
+  echo "Failed after ${attempt} attempts (${method} ${url})" >&2
+  return 1
+}
+
+api-gl() {
+  local ask=""
+  local method="GET"
+  local data=""
+  local jq_filter="."
+  local jq_raw=""
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -X|--method)          method="${2^^}"; shift 2 ;;
+      --method=*)           method="${1#*=}"; method="${method^^}"; shift ;;
+      -d|--data)            data="$2"; shift 2 ;;
+      --data=*)             data="${1#*=}"; shift ;;
+      -f|--filtr|--filter)  jq_filter="$2"; shift 2 ;;
+      --filtr=*|--filter=*) jq_filter="${1#*=}"; shift ;;
+      -r|--raw)             jq_raw="-r"; shift ;;
+      *)                    [[ -z "$ask" ]] && ask="$1"; shift ;;
+    esac
+  done
+
+  echo "api/${ask} [${method}] : Requesting..." >&2
+
+  _request_raw_gl "${method}" "${api}/${ask}" "${data}" | jq ${jq_raw} "${jq_filter}"
+}
+
+api-gl-post() {
+  # Шорткат специально для POST-запросов
+  api-gl --method POST "$@"
+}
+
+
+
+
 # jq .	✅ весь JSON, pretty-print
 # jq -c .	✅ весь JSON, компактно
 # jq -r '.[] | @json'	✅ каждый элемент массива как JSON-строка
 # jq -r '.[] | .id'	✅ id каждого элемента
 
-api-gl(){
+api-gl2(){
   # Запрос к API GitLab.
   local ask=${1:-''}
 
