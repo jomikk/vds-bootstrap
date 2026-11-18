@@ -205,7 +205,22 @@ echo "job : ${job}, status : ${status}"
   }
   {
     env-gl
-    version-api-gl
+    version-gl
+  }
+}
+```
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-gl
+    # user-gl && echo "Ok" || echo "Err"
+    ask-api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
+    # ask-project-gl && echo "Ok" || echo "Err"
+    # runners-gl && echo "Ok" || echo "Err"
   }
 }
 ```

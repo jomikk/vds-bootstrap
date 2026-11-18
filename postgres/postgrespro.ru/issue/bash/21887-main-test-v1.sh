@@ -16,11 +16,11 @@
   {
     branches=(
       'origin/21887-ent-18.7'
-      # 'origin/21887-ent-17.12'
-      # 'origin/21887-ent-16.16'
-      # 'origin/21887-ent-15.20'
-      # 'origin/21887-ent-14.25'
-      # 'origin/21887-ent-14.25'
+      'origin/21887-ent-17.12'
+      'origin/21887-ent-16.16'
+      'origin/21887-ent-15.20'
+      'origin/21887-ent-14.25'
+      'origin/21887-ent-14.25'
       # 'origin/ent-master'
     );
     for branch in "${branches[@]}"; do

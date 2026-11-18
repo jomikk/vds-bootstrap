@@ -2,7 +2,7 @@
 
 env-gl() {
   export api="https://git.postgrespro.ru/api/v4/"
-  export project="https://git.postgrespro.ru/api/v4/projects/2"
+  export project="${api}/projects/2"
   export cilog=~/sandbox/gitlab-ci
 
   mkdir -p ${cilog};
@@ -21,7 +21,85 @@ curl-gl() {
 # jq -r '.[] | @json'	✅ каждый элемент массива как JSON-строка
 # jq -r '.[] | .id'	✅ id каждого элемента
 
-version-api-gl(){
+ask-api-gl(){
+  # Получить версию Апи доступную на GitLab.
+
+  local buffer=${cilog}/tmp/buffer.log
+  local header=${cilog}/tmp/header.log
+
+  local ask=${1:-''}
+
+  echo -n "api/${ask} : Request of data : ... "
+  for attempt in {1..10}; do
+    {
+      curl-gl \
+        --request GET "${api}/${ask}" \
+        --dump-header ${header}
+    } > ${buffer}
+
+    # Если файл существует и его размер > 0
+    if [ -s ${header} ]; then
+
+      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
+
+      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
+        echo "number of attempts to request : ${attempt}"
+        cat ${buffer} | jq .
+        return 0
+      fi
+      break
+    fi
+  done
+  echo "number of attempts to request : ${attempt}"
+  return 1
+}
+
+version-gl(){
+  # Получить версию GitLab.
+  ask-api-gl 'version'
+}
+
+user-gl(){
+  # Запрос данных о текущем пользователе, которому принадлежит PRIVATE-TOKEN
+  ask-api-gl 'user'
+}
+
+
+
+ask-project-gl(){
+  # Получить версию Апи доступную на GitLab.
+
+  local buffer=${cilog}/tmp/buffer.log
+  local header=${cilog}/tmp/header.log
+
+  local ask=${1:-''}
+
+  echo -n "version-gl : Request of api version : ... "
+  for attempt in {1..10}; do
+    {
+      curl-gl \
+        --request GET "${project}/${ask}" \
+        --dump-header ${header}
+    } > ${buffer}
+
+    # Если файл существует и его размер > 0
+    if [ -s ${header} ]; then
+
+      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
+
+      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
+        echo "number of attempts to request : ${attempt}"
+        cat ${buffer} | jq .
+        return 0
+      fi
+      break
+    fi
+  done
+  echo "number of attempts to request : ${attempt}"
+  return 1
+}
+
+runners-gl(){
   # Получить версию Апи доступную на GitLab.
 
   local buffer=${cilog}/tmp/buffer.log
@@ -29,11 +107,11 @@ version-api-gl(){
 
   # local filter='. | .id'
 
-  echo -n "version-api-gl : Request of api version : ... "
+  echo -n "runners-gl : Request of runners  : ... "
   for attempt in {1..10}; do
     {
       curl-gl \
-        --request GET "${api}/version" \
+        --request GET "${project}/runners" \
         --dump-header ${header}
     } > ${buffer}
 
