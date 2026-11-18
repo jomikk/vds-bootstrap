@@ -214,7 +214,7 @@ api-gl-post() {
   api-gl --method POST "$@"
 }
 
-api-gl-pages() {
+api-pages-gl() {
   # Потоковая выгрузка страниц с сохранением на диск и поддержкой докачки (--start-page).
   # Использование:
   #   # Обычный запуск (перезаписывает файл):
@@ -252,7 +252,9 @@ api-gl-pages() {
     return 1
   fi
 
-  local page_buf="${cilog}/tmp/page_filtered.log"
+  local page_raw="${cilog}/tmp/page_raw.json"
+  local page_hdr="${cilog}/tmp/page_hdr.log"
+
   mkdir -p "${cilog}/tmp" "$(dirname "${out_file}")"
 
   # Очищаем выходной файл только если начинаем с 1-й страницы и не передан явный --append
@@ -267,18 +269,20 @@ api-gl-pages() {
   while [[ -n "$page" && "$page" -gt 0 ]]; do
     echo -n "${ask%%?*} : Request of page : ${page} (per_page=${per_page}) ... " >&2
 
-    if ! _gl_request_raw "GET" "${api}/${ask}${sep}per_page=${per_page}&page=${page}" "${header}" | jq -r "${jq_filter}" > "${page_buf}"; then
-      echo "" >&2
-      echo "FAILED on page ${page}. Для продолжения с этого места запустите с ключом: --start-page ${page}" >&2
+    if ! _request_raw_gl \
+      --method "GET" \
+      --url "${project}/${ask}${sep}per_page=${per_page}&page=${page}" \
+      --header "${page_hdr}" \
+      --out "${page_raw}"; then
+      echo "FAILED on page ${page}..." >&2
       return 1
     fi
 
-    # Атомарно дописываем отфильтрованную страницу в целевой файл
+    # Верхний уровень сам фильтрует скачанный файл страницы и дописывает в итог
     [[ "$mark_pages" == true ]] && echo "${page}" >> "${out_file}"
-    cat "${page_buf}" >> "${out_file}"
+    jq -r "${jq_filter}" "${page_raw}" >> "${out_file}"
 
-    local next_page
-    next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' "${header}")
+    local next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' "${page_hdr}")
     echo "ok (next: ${next_page:-end})" >&2
 
     page="${next_page:-0}"
