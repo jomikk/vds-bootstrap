@@ -16,7 +16,7 @@ curl-gl() {
   curl --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
 }
 
-_request_raw_gl() {
+_request_raw_gl2() {
   # Использование: _gl_request_raw <METHOD> <URL> [JSON_DATA]
   local method="$1"
   local url="$2"
@@ -72,7 +72,7 @@ _request_raw_gl() {
   return 1
 }
 
-api-gl() {
+api-gl2() {
   local ask=""
   local method="GET"
   local data=""
@@ -97,54 +97,199 @@ api-gl() {
   _request_raw_gl "${method}" "${api}/${ask}" "${data}" | jq ${jq_raw} "${jq_filter}"
 }
 
+_request_raw_gl() {
+  # Транспортный слой.
+  # Ключи:
+  #   -X, --method <METHOD>   HTTP-метод (по умолчанию GET)
+  #   -u, --url <URL>         Полный URL запроса
+  #   -d, --data <JSON>       Тело запроса (опционально)
+  #   -o, --out <FILE>        Файл для сохранения тела ответа (если не задан -> stdout)
+  #   -H, --header <FILE>     Файл для сохранения HTTP-заголовков (опционально)
+
+  local method="GET"
+  local url=""
+  local data=""
+  local out_file=""
+  local header_file=""
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -X|--method) method="${2^^}"; shift 2 ;;
+      -u|--url)    url="$2"; shift 2 ;;
+      -d|--data)   data="$2"; shift 2 ;;
+      -o|--out)    out_file="$2"; shift 2 ;;
+      -H|--header) header_file="$2"; shift 2 ;;
+      *)           echo "_request_raw_gl: unknown argument $1" >&2; return 1 ;;
+    esac
+  done
+
+  if [[ -z "$url" ]]; then
+    echo "_request_raw_gl: not specified --url" >&2
+    return 1
+  fi
+
+  local tmp_body tmp_head
+  tmp_body=$(mktemp)
+  tmp_head=$(mktemp)
+  trap 'rm -f "${tmp_body}" "${tmp_head}"' RETURN
+
+  local curl_args=(
+    --request "${method}"
+    --dump-header "${tmp_head}"
+  )
+
+  if [[ -n "$data" ]]; then
+    curl_args+=(
+      --header "Content-Type: application/json"
+      --data "${data}"
+    )
+  fi
+
+  local attempt=0
+  for attempt in {1..10}; do
+    : > "${tmp_head}"
+    curl-gl "${curl_args[@]}" "${url}" > "${tmp_body}"
+
+    if [[ -s "${tmp_head}" ]]; then
+      local http_status
+      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${tmp_head}")
+
+      # Если верхний уровень запросил заголовки в конкретный файл — отдаем их туда
+      [[ -n "$header_file" ]] && cp "${tmp_head}" "${header_file}"
+
+      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
+        if [[ -n "$out_file" ]]; then
+          cp "${tmp_body}" "${out_file}"
+        else
+          [[ -s "${tmp_body}" ]] && cat "${tmp_body}" || echo "{}"
+        fi
+        return 0
+      fi
+
+      echo "HTTP error ${http_status} (${method} ${url})" >&2
+      [[ -s "${tmp_body}" ]] && cat "${tmp_body}" >&2
+      return 1
+    fi
+  done
+
+  echo "Failed after ${attempt} attempts (${method} ${url})" >&2
+  return 1
+}
+
+api-gl() {
+  local ask=""
+  local method="GET"
+  local data=""
+  local jq_filter="."
+  local jq_raw=""
+  local out_file=""
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -X|--method)   method="${2^^}"; shift 2 ;;
+      -d|--data)     data="$2"; shift 2 ;;
+      -f|--filter)   jq_filter="$2"; shift 2 ;;
+      --filter=*)    jq_filter="${1#*=}"; shift ;;
+      -r|--raw)      jq_raw="-r"; shift ;;
+      -o|--out)      out_file="$2"; shift 2 ;;
+      *)             [[ -z "$ask" ]] && ask="$1"; shift ;;
+    esac
+  done
+
+  local req_args=(--method "${method}" --url "${api}/${ask}")
+  [[ -n "$data" ]] && req_args+=(--data "${data}")
+
+  echo "api/${ask} [${method}] : Requesting..." >&2
+
+  if [[ -n "$out_file" ]]; then
+    _request_raw_gl "${req_args[@]}" | jq ${jq_raw} "${jq_filter}" > "${out_file}"
+  else
+    _request_raw_gl "${req_args[@]}" | jq ${jq_raw} "${jq_filter}"
+  fi
+}
+
+
 api-gl-post() {
   # Шорткат специально для POST-запросов
   api-gl --method POST "$@"
 }
 
-api-gl-all() {
-  # Автоматически обходит все страницы по заголовку x-next-page.
-  # Использование: api-gl-all "projects/123/pipelines?source=parent_pipeline" --filtr '.[].id'
+api-gl-pages() {
+  # Потоковая выгрузка страниц с сохранением на диск и поддержкой докачки (--start-page).
+  # Использование:
+  #   # Обычный запуск (перезаписывает файл):
+  #   api-gl-pages "projects/123/pipelines?order_by=id&sort=desc" --filtr '.[]' --out out.log
+  #
+  #   # Продолжение после сбоя со 150-й страницы (дописывает в конец существующего файла):
+  #   api-gl-pages "projects/123/pipelines?order_by=id&sort=desc" --filtr '.[]' --start-page 150 --out out.log
+
   local ask=""
-  local jq_filter="."
-  local jq_raw=""
+  local jq_filter=".[]"
+  local start_page=1
+  local max_pages=0        # 0 = выгружать до конца; если задано > 0, определяет верхнюю границу номера страницы
   local per_page=100
+  local out_file=""
+  local mark_pages=false
+  local append_mode=false
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      -f|--filtr|--filter) jq_filter="$2"; shift 2 ;;
-      --filtr=*|--filter=*) jq_filter="${1#*=}"; shift ;;
-      -r|--raw) jq_raw="-r"; shift ;;
-      -p|--per-page) per_page="$2"; shift 2 ;;
-      *) [[ -z "$ask" ]] && ask="$1"; shift ;;
+      -f|--filter)          jq_filter="$2"; shift 2 ;;
+      --filter=*)           jq_filter="${1#*=}"; shift ;;
+      -s|--start-page)      start_page="$2"; shift 2 ;;
+      --start-page=*)       start_page="${1#*=}"; shift ;;
+      -p|--pages)           max_pages="$2"; shift 2 ;;
+      --per-page)           per_page="$2"; shift 2 ;;
+      -o|--out)             out_file="$2"; shift 2 ;;
+      --mark-pages)         mark_pages=true; shift ;;
+      --append)             append_mode=true; shift ;;
+      *)                    [[ -z "$ask" ]] && ask="$1"; shift ;;
     esac
   done
 
-  local header="${cilog}/tmp/header.log"
-  local page=1
+  if [[ -z "$out_file" ]]; then
+    echo "Ошибка: не указан выходной файл (--out)" >&2
+    return 1
+  fi
+
+  local page_buf="${cilog}/tmp/page_filtered.log"
+  mkdir -p "${cilog}/tmp" "$(dirname "${out_file}")"
+
+  # Очищаем выходной файл только если начинаем с 1-й страницы и не передан явный --append
+  if (( start_page == 1 )) && [[ "$append_mode" == false ]]; then
+    : > "${out_file}"
+  fi
+
   local sep="?"
   [[ "$ask" == *"?"* ]] && sep="&"
 
-  echo "api/${ask} : Fetching paginated list..." >&2
+  local page="${start_page}"
+  while [[ -n "$page" && "$page" -gt 0 ]]; do
+    echo -n "${ask%%?*} : Request of page : ${page} (per_page=${per_page}) ... " >&2
 
-  # Внутренний генератор страниц: отдает JSON-массив каждой страницы в общий пайп
-  _stream_pages() {
-    while [[ -n "$page" ]]; do
-      echo -n "  -> page ${page}... " >&2
-      local url="${api}/${ask}${sep}per_page=${per_page}&page=${page}"
+    if ! _gl_request_raw "GET" "${api}/${ask}${sep}per_page=${per_page}&page=${page}" "${header}" | jq -r "${jq_filter}" > "${page_buf}"; then
+      echo "" >&2
+      echo "FAILED on page ${page}. Для продолжения с этого места запустите с ключом: --start-page ${page}" >&2
+      return 1
+    fi
 
-      _gl_fetch_raw "${url}" "${header}" || return 1
+    # Атомарно дописываем отфильтрованную страницу в целевой файл
+    [[ "$mark_pages" == true ]] && echo "${page}" >> "${out_file}"
+    cat "${page_buf}" >> "${out_file}"
 
-      # Извлекаем номер следующей страницы из заголовка x-next-page (без учета регистра)
-      page=$(awk 'BEGIN{IGNORECASE=1} /^x-next-page:/ {gsub(/\r/,"",$2); print $2}' "${header}")
-      echo "ok" >&2
-    done
-  }
+    local next_page
+    next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' "${header}")
+    echo "ok (next: ${next_page:-end})" >&2
 
-  # jq -s 'add // []' склеивает массивы со всех страниц в один общий массив,
-  # а затем применяет пользовательский фильтр jq_filter
-  _stream_pages | jq -s ${jq_raw} "(add // []) | ${jq_filter}"
+    page="${next_page:-0}"
+    if (( max_pages > 0 && page > max_pages )); then
+      break
+    fi
+  done
+
+  echo "Done -> ${out_file}" >&2
 }
+
 
 
 
