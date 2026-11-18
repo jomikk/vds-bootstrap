@@ -8445,6 +8445,8 @@ Use code with caution.
       "${ppg}/issue/plsql/21887-pgbench-init-fdw.sql"
       "${ppg}/issue/plsql/21887-tx-stress.sql"
       "${ppg}/issue/plsql/21887-batch-insert.sql"
+      "${ppg}/issue/plsql/21887-async-queries.sql" 
+      "${ppg}/issue/plsql/21887-async-init.sql"
     ); 
   }
   
@@ -8465,6 +8467,8 @@ Use code with caution.
       "${ppg}/issue/plsql/21887-pgbench-init-fdw.sql"
       "${ppg}/issue/plsql/21887-tx-stress.sql"
       "${ppg}/issue/plsql/21887-batch-insert.sql"
+      "${ppg}/issue/plsql/21887-async-queries.sql" 
+      "${ppg}/issue/plsql/21887-async-init.sql"
     ); 
   }
   

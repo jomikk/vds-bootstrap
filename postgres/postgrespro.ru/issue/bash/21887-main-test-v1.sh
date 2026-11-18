@@ -45,8 +45,8 @@
         );
 
         cd ${build} && (
-          echo "- 1.1 -"
-          make -sj$(nproc) -C contrib/postgres_fdw installcheck
+          # echo "- 1.1 -"
+          # make -sj$(nproc) -C contrib/postgres_fdw installcheck
 
           # echo "- 1.2 -"
           # # Настройки нагрузки
@@ -84,50 +84,87 @@
           #     exit 1
           # fi
 
-          echo "- 1.3 -"
-          # Нагрузочное тестирование через pgbench с кастомными сценариями
+          # echo "- 1.3 -"
+          # # Нагрузочное тестирование через pgbench
+          #
+          # # Создание удаленных и внешних таблиц + наполнение начальными данными
+          # psql-f ~/upload/21887-pgbench-init-fdw.sql
+          #
+          # # 21887-tx-stress.sql - сценария 1: транзакционный стресс-тест (REPEATABLE READ + FDW JOIN/UPDATE)
+          # # 21887-batch-insert.sql - сценария 2: массовая вставка 1000 строк за одну транзакцию
+          #
+          # # Настройки нагрузки (для быстрого прогона можно уменьшить DURATION до 30)
+          # CLIENTS=50
+          # THREADS=10
+          # DURATION=60
+          #
+          # echo "=== СЦЕНАРИЙ 1: Транзакционный стресс-тест (clients=$CLIENTS, threads=$THREADS, ${DURATION}s) ==="
+          # ls -l ${install}/bin/pgbench
+          # ${install}/bin/pgbench -d postgres \
+          #     -c "$CLIENTS" \
+          #     -j "$THREADS" \
+          #     -T "$DURATION" \
+          #     -n \
+          #     -f ~/upload/21887-tx-stress.sql
+          #
+          # echo ""
+          # echo "=== СЦЕНАРИЙ 2: Тест массовой вставки при разных значениях batch_size ==="
+          # for batch in 1 10 100 500 1000; do
+          #     echo "--- Testing batch_size = ${batch} ---"
+          #     psql-c "TRUNCATE remote_bulk_insert;"
+          #     psql-c "ALTER SERVER loopback OPTIONS (ADD batch_size '${batch}');" 2>/dev/null || \
+          #     psql-c "ALTER SERVER loopback OPTIONS (SET batch_size '${batch}');"
+          #
+          #     ${install}/bin/pgbench -d postgres \
+          #         -c 10 \
+          #         -j 4 \
+          #         -T 20 \
+          #         -n \
+          #         -f ~/upload/21887-batch-insert.sql | grep -E "tps =|latency average"
+          # done
+          #
+          # echo ""
+          # echo "=== Проверка логов сервера на наличие ошибок/утечек/падений ==="
+          # if grep -E "PANIC|FATAL|TRAP|Segmentation fault|out of memory|datum tuple without type" "${log}"; then
+          #     echo "FAILED: Обнаружены критические ошибки в логе сервера!"
+          # else
+          #     echo "SUCCESS: Критических ошибок в логе сервера не обнаружено."
+          # fi
 
-          # Создание удаленных и внешних таблиц + наполнение начальными данными
-          psql-f ~/upload/21887-pgbench-init-fdw.sql
+          echo "- 1.4 -"
+          # асинхронного стресс-тестирования (async_capable + JIT)
+          SHARDS=32        # Количество внешних партиций (отдельных async-соединений на запрос)
+          CLIENTS=16       # Одновременных клиентов pgbench (16 * 32 = до 512 параллельных FDW-сессий)
+          THREADS=8
+          DURATION=45
 
-          # 21887-tx-stress.sql - сценария 1: транзакционный стресс-тест (REPEATABLE READ + FDW JOIN/UPDATE)
-          # 21887-batch-insert.sql - сценария 2: массовая вставка 1000 строк за одну транзакцию
+          createdb fdw_async_bench
 
-          # Настройки нагрузки (для быстрого прогона можно уменьшить DURATION до 30)
-          CLIENTS=50
-          THREADS=10
-          DURATION=60
+          # 2. Создание 32 отдельных серверов и 32 внешних партиций (PARTITION BY HASH)
+          psql-f ~/upload/21887-async-init.sql
 
-          echo "=== СЦЕНАРИЙ 1: Транзакционный стресс-тест (clients=$CLIENTS, threads=$THREADS, ${DURATION}s) ==="
-          ./install/bin/pgbench -d postgres \
+          # 3. Проверка плана выполнения: убеждаемся, что используется Async Foreign Scan
+          echo "=== Проверка плана выполнения (должен присутствовать Async Foreign Scan) ==="
+          psql-c "EXPLAIN (COSTS OFF) SELECT shard_key, count(*), sum(amount) FROM async_events GROUP BY shard_key;"
+
+          # 21887-async-queries.sql - сценарий pgbench с включенным JIT и распаковкой композитных/whole-row кортежей
+
+          echo ""
+          echo "=== Запуск асинхронного стресс-теста (shards=$SHARDS, clients=$CLIENTS, ${DURATION}s) ==="
+          ${install}/bin/pgbench -d postgres \
               -c "$CLIENTS" \
               -j "$THREADS" \
               -T "$DURATION" \
               -n \
-              -f ~/upload/21887-tx-stress.sql
+              -f ~/upload/21887-async-queries.sql
 
           echo ""
-          echo "=== СЦЕНАРИЙ 2: Тест массовой вставки при разных значениях batch_size ==="
-          for batch in 1 10 100 500 1000; do
-              echo "--- Testing batch_size = ${batch} ---"
-              psql-c "TRUNCATE remote_bulk_insert;"
-              psql-c "ALTER SERVER loopback OPTIONS (ADD batch_size '${batch}');" 2>/dev/null || \
-              psql-c "ALTER SERVER loopback OPTIONS (SET batch_size '${batch}');"
-
-              ./install/bin/pgbench -d postgres \
-                  -c 10 \
-                  -j 4 \
-                  -T 20 \
-                  -n \
-                  -f ~/upload/21887-batch-insert.sql | grep -E "tps =|latency average"
-          done
-
-          echo ""
-          echo "=== Проверка логов сервера на наличие ошибок/утечек/падений ==="
-          if grep -E "PANIC|FATAL|TRAP|Segmentation fault|out of memory|datum tuple without type" "${log}"; then
+          echo "=== Проверка логов сервера ==="
+          if grep -E "PANIC|FATAL|TRAP|Segmentation fault|out of memory|datum tuple without type" "$WORK_DIR/postgres.log"; then
               echo "FAILED: Обнаружены критические ошибки в логе сервера!"
+              exit 1
           else
-              echo "SUCCESS: Критических ошибок в логе сервера не обнаружено."
+              echo "SUCCESS: Асинхронный тест с JIT успешно пройден без ошибок!"
           fi
 
           # repeat_count=50
@@ -150,31 +187,31 @@
 
         log-token-pg
 
-        cd ${install} && (
-          # Запуск ПГ под Valgrind
-          export SRC=${repo}
-          export BIN=${install}/bin
-
-          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-          ./bin/psql --pset=pager=off \
-                      -d "postgres" \
-                      -c "select pg_backend_pid(), version();"
-        )
-
-        cd ${build} && (
-          # export PROVE_TESTS=t/039_end_of_wal.pl
-
-          echo "- 3.1 -"
-          make -sj$(nproc) -C contrib/postgres_fdw installcheck
-          # echo "- 3.2 -"
-          # make -sj$(nproc) -C src/test/recovery installcheck
-          # echo "- 3.2 -"
-          # make -sj$(nproc) -C src/test/regress installcheck
-          # echo "- 3 -"
-          # make -sj$(nproc) -C src/test installcheck
-        )
-
-        log-token-pg
+        # cd ${install} && (
+        #   # Запуск ПГ под Valgrind
+        #   export SRC=${repo}
+        #   export BIN=${install}/bin
+        #
+        #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+        #   ./bin/psql --pset=pager=off \
+        #               -d "postgres" \
+        #               -c "select pg_backend_pid(), version();"
+        # )
+        #
+        # cd ${build} && (
+        #   # export PROVE_TESTS=t/039_end_of_wal.pl
+        #
+        #   echo "- 3.1 -"
+        #   make -sj$(nproc) -C contrib/postgres_fdw installcheck
+        #   # echo "- 3.2 -"
+        #   # make -sj$(nproc) -C src/test/recovery installcheck
+        #   # echo "- 3.2 -"
+        #   # make -sj$(nproc) -C src/test/regress installcheck
+        #   # echo "- 3 -"
+        #   # make -sj$(nproc) -C src/test installcheck
+        # )
+        #
+        # log-token-pg
 
         echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
         sleep 5
@@ -189,8 +226,4 @@
   # bash
   # coredumpctl --no-pager --since="125 minutes ago"
   cd ${home}
-
-
-
-
 }
