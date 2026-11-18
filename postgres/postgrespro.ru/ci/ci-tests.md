@@ -218,9 +218,10 @@ echo "job : ${job}, status : ${status}"
   {
     env-gl
     # user-gl && echo "Ok" || echo "Err"
-    ask-api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
-    # ask-project-gl && echo "Ok" || echo "Err"
+    api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
+    # project-gl && echo "Ok" || echo "Err"
     # runners-gl && echo "Ok" || echo "Err"
+    # project-gl 'runners' && echo "Ok" || echo "Err"
   }
 }
 ```

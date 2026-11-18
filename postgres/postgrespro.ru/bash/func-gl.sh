@@ -22,12 +22,11 @@ curl-gl() {
 # jq -r '.[] | .id'	✅ id каждого элемента
 
 api-gl(){
-  # Получить версию Апи доступную на GitLab.
+  # Запрос к API GitLab.
+  local ask=${1:-''}
 
   local buffer=${cilog}/tmp/buffer.log
   local header=${cilog}/tmp/header.log
-
-  local ask=${1:-''}
 
   echo -n "api/${ask} : Request of data : ... "
   for attempt in {1..10}; do
@@ -64,72 +63,13 @@ user-gl(){
   api-gl 'user'
 }
 
-
-
-ask-project-gl(){
-  # Получить версию Апи доступную на GitLab.
-
-  local buffer=${cilog}/tmp/buffer.log
-  local header=${cilog}/tmp/header.log
-
+project-gl(){
   local ask=${1:-''}
-
-  echo -n "version-gl : Request of api version : ... "
-  for attempt in {1..10}; do
-    {
-      curl-gl \
-        --request GET "${project}/${ask}" \
-        --dump-header ${header}
-    } > ${buffer}
-
-    # Если файл существует и его размер > 0
-    if [ -s ${header} ]; then
-
-      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
-
-      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
-        echo "number of attempts to request : ${attempt}"
-        cat ${buffer} | jq .
-        return 0
-      fi
-      break
-    fi
-  done
-  echo "number of attempts to request : ${attempt}"
-  return 1
+  api-gl "projects/2/${ask}"
 }
 
 runners-gl(){
-  # Получить версию Апи доступную на GitLab.
-
-  local buffer=${cilog}/tmp/buffer.log
-  local header=${cilog}/tmp/header.log
-
-  # local filter='. | .id'
-
-  echo -n "runners-gl : Request of runners  : ... "
-  for attempt in {1..10}; do
-    {
-      curl-gl \
-        --request GET "${project}/runners" \
-        --dump-header ${header}
-    } > ${buffer}
-
-    # Если файл существует и его размер > 0
-    if [ -s ${header} ]; then
-
-      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
-
-      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
-        echo "number of attempts to request : ${attempt}"
-        cat ${buffer} | jq .
-        return 0
-      fi
-      break
-    fi
-  done
-  echo "number of attempts to request : ${attempt}"
-  return 1
+  project-gl 'runners'
 }
 
 pipelines-gl() {
