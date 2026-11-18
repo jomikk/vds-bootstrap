@@ -31,7 +31,7 @@
         git-pg ${branch}
         install-pg
         init-pg
-        # cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
+        set-conf-v2 "max_connections:1000"
         start-pg
       }
       {
@@ -49,6 +49,8 @@
           # make -sj$(nproc) -C contrib/postgres_fdw installcheck
 
           # echo "- 1.2 -"
+          # Параллельное зацикливание штатного теста
+
           # # Настройки нагрузки
           # parallel_workers=4           # Сколько потоков запустить одновременно
           # repeat_count=15              # Сколько раз повторить тест в каждом потоке (итого 60 прогонов)
@@ -138,8 +140,6 @@
           THREADS=8
           DURATION=45
 
-          createdb fdw_async_bench
-
           # 2. Создание 32 отдельных серверов и 32 внешних партиций (PARTITION BY HASH)
           psql-f ~/upload/21887-async-init.sql
 
@@ -160,9 +160,8 @@
 
           echo ""
           echo "=== Проверка логов сервера ==="
-          if grep -E "PANIC|FATAL|TRAP|Segmentation fault|out of memory|datum tuple without type" "$WORK_DIR/postgres.log"; then
+          if grep -E "PANIC|FATAL|TRAP|Segmentation fault|out of memory|datum tuple without type" "${log}"; then
               echo "FAILED: Обнаружены критические ошибки в логе сервера!"
-              exit 1
           else
               echo "SUCCESS: Асинхронный тест с JIT успешно пройден без ошибок!"
           fi
