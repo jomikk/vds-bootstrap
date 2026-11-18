@@ -4781,13 +4781,13 @@ with job_analiz as (select (select count(*)
                            *
                     from gitlab_failed_collaborating_jobs)
 select * from job_analiz
- --where failed_pipeline_id = 1482027;
  where failed_jobs_on_pipeline = 1 -- runner_id = 471
    and count_job_on_pipeline = 1
   and count_failed_job_on_pipeline = 1;
 
-   and ( failed_pipeline_id = 1509658 or 1509658 = ANY(neighbor_pipeline_ids) )
- order by started_at desc;
+--where failed_pipeline_id = 1482027;
+--   and ( failed_pipeline_id = 1509658 or 1509658 = ANY(neighbor_pipeline_ids) )
+-- order by started_at desc;
 
 
 select stage, name from gitlab_jobs

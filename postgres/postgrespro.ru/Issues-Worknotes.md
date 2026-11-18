@@ -8175,6 +8175,260 @@ git log --oneline --graph --all -10
 ## https://jira.postgrespro.ru/browse/PGPRO-21887
 
 
+
+```markdown
+
+mGit:
+https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/21887-ent-14.25
+https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/21887-ent-15.20
+https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/21887-ent-16.16
+https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/21887-ent-17.12
+https://git.postgrespro.ru/pgpro-dev/postgrespro/-/tree/21887-ent-18.7
+
+
+
+Стресс-тестирование postgres_fdw
+
+Описание: в условиях конкуренции за ресурсы позволяют воспроизвести гонки потоков, таймауты и просадки производительности.
+
+1. Параллельное зацикливание штатного теста (метод Buildfarm)
+
+В рассылке разработчиков PostgreSQL (pgsql-hackers) для воспроизведения нестабильных падений
+при высокой нагрузке на CPU и автовакуум используется многократный параллельный прогон 
+основного регрессионного файла postgres_fdw.sql.
+
+Как запустить:
+В contrib/postgres_fdw/Makefile дублируется имя теста в переменной REGRESS (например, 20–50 раз подряд) 
+и запускают make check с флагом параллелизма (-j8 или -j16).
+
+Что проверяет:
+При одновременной работе 10+ копий теста на одном инстансе проявляются плавающие ошибки из-за фонового autovacuum, 
+изменения физического порядка страниц (ctid) и задержек планировщика.
+
+Дополнительные условия: если от дублирования переменная REGRESS будет слишком длинной то, 
+вопрос, сколько гарантированно может быть прочитано в скрипте линукс и как это узнать:
+- Просмотр общего ограничения длины аргументов командной строки (ARG_MAX): `getconf ARG_MAX`
+- Просмотр ограничения длины одного аргумента MAX_ARG_STRLEN — это жёстко заданная константа ядра Linux,
+  не экспортируется через getconf, можно вычислить самостоятельно в терминале: `echo $(( $(getconf PAGE_SIZE) * 32 ))`
+
+  
+2. Нагрузочное тестирование через pgbench с кастомными сценариями
+
+Стандартная утилита pgbench позволяет нагрузить FDW-соединения сотнями одновременных клиентских сессий, чего не делают обычные регрессионные тесты.
+• Транзакционный стресс-тест (REPEATABLE READ). Для каждого удаленного запроса postgres_fdw принудительно открывает транзакцию с уровнем изоляции REPEATABLE READ (согласно документации PostgreSQL). Запуск pgbench -c 50 -j 10 -T 300 поверх внешних таблиц жестко нагружает менеджер соединений (connection cache) и выявляет утечки дескрипторов или деградацию при переключении контекста.
+• Тест массовой вставки (batch_size). Кастомный SQL-скрипт для pgbench с вставкой больших объемов строк (INSERT INTO foreign_table SELECT ...) при разных значениях опции сервера batch_size (от 1 до 1000) проверяет пропускную способность сетевого буфера libpq и выделение памяти на стороне координатора.
+
+3. Асинхронный партиционированный скан (async_capable)
+
+Один из самых тяжелых функциональных сценариев для CPU и сетевого стека — параллельный опрос десятков шардов.
+• Схема теста. Создается секционированная таблица (PARTITION BY HASH), в которой 32 или 64 партиции являются внешними таблицами (CREATE FOREIGN TABLE), ссылающимися на разные серверы (или разные базы на том же хосте) с включенной опцией async_capable = 'true'.
+• Нагрузка. Выполнение тяжелых аналитических запросов (Append с агрегацией и сортировкой) в 10–20 параллельных потоков заставляет бэкенд одновременно управлять сотнями асинхронных соединений libpq, что быстро выявляет зависания по таймаутам опроса сокетов (epoll/poll) при нехватке процессорного времени.
+
+4. Стресс-тест с искусственной деградацией сети (tc netem)
+
+Чтобы проверить устойчивость postgres_fdw к тормозам «соседей» по виртуальной машине без запуска второго check-world, в Linux используют утилиту tc (Traffic Control) на петлевом интерфейсе lo.
+• Настройка. Добавление искусственной задержки и джиттера на localhost (например, tc qdisc add dev lo root netem delay 20ms 10ms) во время прогона make -C contrib/postgres_fdw check моментально выявляет все места, где логика пула соединений, keep_connections или обработка SIGINT/SIGTERM при отмене запроса (cancel request) завязаны на жесткие тайминги.
+Нужен ли вам готовый SQL-скрипт инициализации и сценарий для pgbench, который развернет партиционированную схему с 32 внешними таблицами (async_capable) для стресс-теста вашего раннера?
+
+
+Новые знания:
+
+Ключ при запуске кластера ПГ `-k /tmp`
+Ключ -k /tmp (сокращение от unix_socket_directories) при запуске сервера postgres указывает директорию, в которой PostgreSQL создаст файл Unix-доменного сокета для локальных подключений.
+
+Как это работает в контексте запуска
+
+В команде pg_ctl -D "$PGDATA" -o "-p $PGPORT -k /tmp" start:
+• -o "..." передает опции напрямую исполняемому файлу сервера postgres.
+• -k /tmp переопределяет параметр конфигурации unix_socket_directories. В результате сервер создаст скрытый файл сокета /tmp/.s.PGSQL.55432 (и lock-файл /tmp/.s.PGSQL.55432.lock).
+
+Зачем это нужно в тестовом скрипте
+
+• Единый путь для клиента и сервера. В разных сборках PostgreSQL (например, из системных пакетов Debian/Ubuntu против ручной сборки из исходников) дефолтная папка для сокетов различается: системные пакеты используют /var/run/postgresql, а сборка из исходников — /tmp.
+• Защита от проблем с правами. Если пользователь gitlab-runner запускает временно собранный бинарник, у него обычно нет прав на запись в системную директорию /var/run/postgresql. Явное указание -k /tmp гарантирует, что сервер успешно создаст сокет, а psql и pg_regress смогут подключиться к нему локально без ошибок.
+(Примечание: для полной изоляции параллельных воркеров на одном раннере вместо /tmp в -k часто передают индивидуальную папку внутри директории сборки, а клиенту указывают её через переменную PGHOST).
+Нужен ли пример того, как изолировать сокеты через отдельную папку и переменную PGHOST, чтобы избежать пересечений в общем /tmp?
+
+
+
+
+Н
+
+```
+
+```markdown
+тесты для проверки после ванильного коммита "Introduce attribute versioning to prevent unsafe deforming"
+
+Коммит "Introduce attribute versioning to prevent unsafe deforming" закрывает класс уязвимостей и ошибок типа type confusion при распаковке кортежей (tuple deforming / JIT-компиляция выражений). Проблема возникает, когда дескриптор кортежа (TupleDesc) или композитного типа изменяется прямо во время выполнения запроса или внутри кэшированного плана (например, из-за ALTER TYPE, ALTER TABLE или в возвращающих RECORD функциях), и движок пытается прочитать байты старого/нового формата по неактуальным смещениям и типам.
+Для проверки этого патча (в том числе в связке с postgres_fdw, JIT и регрессионными тестами ядра) необходимо прогнать следующие группы сценариев.
+
+1. Изменение структуры таблицы и композитного типа во время активного курсора
+
+Главный вектор атаки и сбоя — изменение схемы между фетчами одного открытого курсора (FETCH), когда деформирование кортежей уже инициализировано.
+• Подмена колонок через ALTER TABLE (локально и через postgres_fdw). Открыть курсор DECLARE c CURSOR FOR SELECT * FROM foreign_table;, сделать FETCH 1 FROM c;, затем в другой сессии (или на удаленном сервере) изменить тип колонки (ALTER TABLE ... ALTER COLUMN ... TYPE text вместо int), добавить/удалить колонку и продолжить FETCH ALL FROM c;. Запрос должен либо безопасно выбросить ошибку несовместимости типов, либо корректно перестроить TupleDesc без чтения мусора из памяти и падения SIGSEGV.
+• Изменение CREATE TYPE ... AS (композитные типы). Использовать композитный тип в качестве колонки таблицы или возвращаемого значения функции, открыть курсор, выполнить ALTER TYPE ... ADD ATTRIBUTE или ALTER ATTRIBUTE ... TYPE, и продолжить чтение из курсора или кэшированного PL/pgSQL-плана.
+
+2. Стресс-тестирование с принудительным JIT (jit_above_cost = 0)
+
+Механизм tuple deforming напрямую компилируется в машинный код через LLVM JIT (slot_compile_deform). Ошибки версионирования атрибутов чаще всего приводят к сегфолтам именно при включенном JIT.
+• Настройка сессии. Перед прогоном тестов установить:sql
+SET jit = on;
+SET jit_above_cost = 0;
+SET jit_inline_above_cost = 0;
+SET jit_optimize_above_cost = 0;
+Use code with caution.
+• Что прогнать с JIT. Повторно запустить регрессионные тесты alter_table, plpgsql, rowtypes, join и contrib/postgres_fdw с этими параметрами. Если версионирование атрибутов реализовано корректно, JIT-скомпилированная функция распаковки не обратится за пределы выделенного буфера кортежа.
+
+3. Конкурентные DDL и DML в две сессии (isolationtester / pgbench)
+
+Проверка отсутствия гонок (race conditions) при инвалидации кэша отношений (relcache / typcache) во время массового сканирования.
+• Сессия 1 (поток чтения/записи). В бесконечном цикле выполняет SELECT и UPDATE по партиционированной таблице и внешней таблице postgres_fdw (включая RETURNING * и обращение к системным или композитным полям t.*).
+• Сессия 2 (поток DDL). В цикле выполняет безопасные или меняющие физическое представление операции: ALTER TABLE ... ADD COLUMN ... DEFAULT ..., ALTER TABLE ... DROP COLUMN ..., ALTER FOREIGN TABLE ... ALTER COLUMN ... TYPE ....
+• Критерий успеха. Отсутствие падений бэкенда (PANIC / Segmentation fault), ошибок invalid memory alloc request size и срабатывания Assert в сборках с --enable-cassert.
+
+4. Функции, возвращающие RECORD и полиморфные типы (anyelement)
+
+Именно в SRF (Set-Returning Functions) и PL/pgSQL кэшированный TupleDesc часто переиспользуется между вызовами.
+• Динамический RECORD в SELECT. Вызов функции RETURNS SETOF record в списке выборки (SELECT my_srf() FROM ...), где на первой строке возвращается структура (int, text), а на второй — (text, numeric) или меняются атрибуты передаваемого внутрь RECORD.
+• Передача ROW во внешнюю таблицу. Выполнение SELECT f_table FROM f_table; (whole-row reference) через postgres_fdw при рассинхронизации схемы между локальной внешней таблицей и удаленной таблицей.
+
+Готовый SQL-скрипт для быстрой проверки в psql
+
+Вы можете выполнить этот минимальный воспроизводящий сценарий с включенным JIT и cassert:
+sql
+SET jit = on;
+SET jit_above_cost = 0;
+
+CREATE TYPE comp_v1 AS (a int, b text);
+CREATE TABLE test_deform (id int, data comp_v1);
+INSERT INTO test_deform VALUES (1, ROW(10, 'hello')), (2, ROW(20, 'world'));
+
+BEGIN;
+DECLARE cur CURSOR FOR SELECT id, (data).* FROM test_deform;
+FETCH 1 FROM cur;
+
+-- Меняем структуру композитного типа прямо посреди работы курсора
+ALTER TYPE comp_v1 ALTER ATTRIBUTE a TYPE text;
+ALTER TYPE comp_v1 ADD ATTRIBUTE c numeric DEFAULT 99.9;
+
+-- Следующий FETCH не должен вызывать SIGSEGV или чтение битых указателей
+FETCH ALL FROM cur;
+COMMIT;
+
+DROP TABLE test_deform;
+DROP TYPE comp_v1;
+Use code with caution.
+Нужен ли вам специфический тест для isolationtester (.spec-файл), который проверяет конкурентный ALTER FOREIGN TABLE и FETCH из postgres_fdw в две сессии?
+
+Ниже приведен готовый .spec-файл для isolationtester, который проверяет сценарии конкурентного изменения структуры таблицы и композитного типа во время активного курсора и чтения через postgres_fdw (с принудительно включенным JIT).
+Этот тест проверяет, что изменение схемы в сессии s2 (как через ALTER FOREIGN TABLE, так и через изменение удаленной таблицы и ALTER TYPE) не вызывает type confusion, срабатывания Assert или SIGSEGV при продолжении FETCH в сессии s1.
+
+Файл спецификации: fdw_attr_versioning.spec
+
+Сохраните этот код в директорию contrib/postgres_fdw/specs/fdw_attr_versioning.spec (или в src/test/isolation/specs/).
+spec
+setup
+{
+CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+
+    -- Подключаем loopback-сервер на текущую тестовую БД
+    DO $$
+    BEGIN
+        EXECUTE format(
+            'CREATE SERVER loopback FOREIGN DATA WRAPPER postgres_fdw OPTIONS (dbname %L, port %L)',
+            current_database(),
+            current_setting('port')
+        );
+    END $$;
+
+    CREATE USER MAPPING FOR CURRENT_USER SERVER loopback;
+
+    CREATE TYPE fdw_comp_type AS (x int, y text);
+
+    CREATE TABLE remote_ver_tbl (
+        id int,
+        payload text,
+        comp fdw_comp_type
+    );
+
+    INSERT INTO remote_ver_tbl VALUES
+        (1, 'row_one', ROW(100, 'alpha')),
+        (2, 'row_two', ROW(200, 'beta')),
+        (3, 'row_three', ROW(300, 'gamma'));
+
+    CREATE FOREIGN TABLE foreign_ver_tbl (
+        id int,
+        payload text,
+        comp fdw_comp_type
+    ) SERVER loopback OPTIONS (table_name 'remote_ver_tbl');
+}
+
+teardown
+{
+DROP FOREIGN TABLE IF EXISTS foreign_ver_tbl;
+DROP TABLE IF EXISTS remote_ver_tbl;
+DROP TYPE IF EXISTS fdw_comp_type;
+DROP USER MAPPING IF EXISTS FOR CURRENT_USER SERVER loopback;
+DROP SERVER IF EXISTS loopback;
+}
+
+session s1
+setup
+{
+SET jit = on;
+SET jit_above_cost = 0;
+SET jit_inline_above_cost = 0;
+SET jit_optimize_above_cost = 0;
+}
+step s1_begin       { BEGIN; }
+step s1_cursor      { DECLARE c1 CURSOR FOR SELECT id, payload, (comp).* FROM foreign_ver_tbl ORDER BY id; }
+step s1_fetch_one   { FETCH 1 FROM c1; }
+step s1_fetch_rest  { FETCH ALL FROM c1; }
+step s1_select_all  { SELECT id, payload, (comp).* FROM foreign_ver_tbl ORDER BY id; }
+step s1_commit      { COMMIT; }
+
+session s2
+step s2_alter_ft_type   { ALTER FOREIGN TABLE foreign_ver_tbl ALTER COLUMN id TYPE bigint; }
+step s2_alter_ft_drop   { ALTER FOREIGN TABLE foreign_ver_tbl DROP COLUMN payload; }
+step s2_alter_comp_type { ALTER TYPE fdw_comp_type ALTER ATTRIBUTE x TYPE text; }
+step s2_alter_rem_type  { ALTER TABLE remote_ver_tbl ALTER COLUMN id TYPE text; }
+
+# 1. Изменение типа колонки внешней таблицы посреди работы курсора
+permutation s1_begin s1_cursor s1_fetch_one s2_alter_ft_type s1_fetch_rest s1_commit
+
+# 2. Удаление колонки внешней таблицы посреди работы курсора
+permutation s1_begin s1_cursor s1_fetch_one s2_alter_ft_drop s1_fetch_rest s1_commit
+
+# 3. Изменение композитного типа, распаковываемого через (comp).*, во время FETCH
+permutation s1_begin s1_cursor s1_fetch_one s2_alter_comp_type s1_fetch_rest s1_commit
+
+# 4. Рассинхронизация типов: удаленная таблица сменила int на text, а внешняя еще нет
+permutation s2_alter_rem_type s1_select_all
+Use code with caution.
+
+Как запустить этот тест
+
+Для запуска вам понадобится собранный бинарник pg_isolation_regress (собирается автоматически при make в src/test/isolation) и запущенный инстанс PostgreSQL (или через make check внутри contrib/postgres_fdw, если прописать тест в Makefile).
+• Добавление в contrib/postgres_fdw/Makefile. Добавьте в Makefile модуля строку:makefile
+ISOLATION = fdw_attr_versioning
+Use code with caution.
+• Запуск. Выполните из корня дерева исходников:bash
+make -C contrib/postgres_fdw installcheck
+Use code with caution.
+(или make -C contrib/postgres_fdw check, если хотите прогон на временном кластере).
+
+На что смотреть в результате
+
+При первом запуске isolationtester создаст файл с фактическим выводом и сравнит его с эталонным (.out).
+• Корректное поведение. В первых трех пермутациях PostgreSQL должен либо безопасно завершить FETCH ALL с учетом новой версии атрибутов, либо выбросить штатную SQL-ошибку (например, ERROR: cached plan must not change result type или ошибку несовместимости типов), а в четвертой — корректно преобразовать текст в int или выдать ошибку парсинга invalid input syntax for type integer.
+• Признак бага в патче. Любое падение сервера (server closed the connection unexpectedly), срабатывание TRAP: FailedAssertion в логе постмастера или возврат мусорных значений вместо чисел/строк.
+Нужен ли вам готовый эталонный .out-файл для этого теста, чтобы сразу положить его в contrib/postgres_fdw/expected/ и включить в CI-прогон?
+
+
+```
+
+
+
 ```bash
 {
   {
