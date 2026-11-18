@@ -553,13 +553,13 @@ psql-tAq(){
 
 psql-f(){
   export port="${1:-""}"
-  goto install && ./bin/psql --pset=pager=off -d postgres -q -f "$1"
+  goto install && ./bin/psql --pset=pager=off -d postgres -q -f $1
   goto home
 }
 
 psql-f-tAq(){
   export port="${1:-""}"
-  goto install && ./bin/psql --pset=pager=off -d postgres -t -A -q -f "$1"
+  goto install && ./bin/psql --pset=pager=off -d postgres -t -A -q -f $1
   goto home
 }
 
