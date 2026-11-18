@@ -220,13 +220,12 @@ echo "job : ${job}, status : ${status}"
     # Версия GitLab.
     api-gl 'version' && echo "Ok" || echo "Err"
     # Данных о пользователе PRIVATE-TOKEN в запросе
-    api-gl 'user' && echo "Ok" || echo "Err"
+    # api-gl 'user' && echo "Ok" || echo "Err"
     
-    api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
+    # api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
     
-    # project-gl && echo "Ok" || echo "Err"
-    # runners-gl && echo "Ok" || echo "Err"
-    # project-gl 'runners' && echo "Ok" || echo "Err"
+    filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+    api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter=${filter} --pages 2 --out ${cilog}/out.log
   }
 }
 ```
