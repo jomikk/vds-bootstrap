@@ -102,6 +102,49 @@ api-gl-post() {
   api-gl --method POST "$@"
 }
 
+api-gl-all() {
+  # Автоматически обходит все страницы по заголовку x-next-page.
+  # Использование: api-gl-all "projects/123/pipelines?source=parent_pipeline" --filtr '.[].id'
+  local ask=""
+  local jq_filter="."
+  local jq_raw=""
+  local per_page=100
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -f|--filtr|--filter) jq_filter="$2"; shift 2 ;;
+      --filtr=*|--filter=*) jq_filter="${1#*=}"; shift ;;
+      -r|--raw) jq_raw="-r"; shift ;;
+      -p|--per-page) per_page="$2"; shift 2 ;;
+      *) [[ -z "$ask" ]] && ask="$1"; shift ;;
+    esac
+  done
+
+  local header="${cilog}/tmp/header.log"
+  local page=1
+  local sep="?"
+  [[ "$ask" == *"?"* ]] && sep="&"
+
+  echo "api/${ask} : Fetching paginated list..." >&2
+
+  # Внутренний генератор страниц: отдает JSON-массив каждой страницы в общий пайп
+  _stream_pages() {
+    while [[ -n "$page" ]]; do
+      echo -n "  -> page ${page}... " >&2
+      local url="${api}/${ask}${sep}per_page=${per_page}&page=${page}"
+
+      _gl_fetch_raw "${url}" "${header}" || return 1
+
+      # Извлекаем номер следующей страницы из заголовка x-next-page (без учета регистра)
+      page=$(awk 'BEGIN{IGNORECASE=1} /^x-next-page:/ {gsub(/\r/,"",$2); print $2}' "${header}")
+      echo "ok" >&2
+    done
+  }
+
+  # jq -s 'add // []' склеивает массивы со всех страниц в один общий массив,
+  # а затем применяет пользовательский фильтр jq_filter
+  _stream_pages | jq -s ${jq_raw} "(add // []) | ${jq_filter}"
+}
 
 
 
