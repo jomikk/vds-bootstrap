@@ -127,11 +127,14 @@ fi
     # api-gl 'projects/2/runners'
     # api-gl 'application/statistics'
     # api-gl '/runners/471/jobs'
+    # api-gl 'labels'
     
     # Branches API, Commits API
     # ------------------------------------------------------------------------------------------------------------------
     # api-pages-gl 'repository/branches' --pages 5 --out ${cilog}/output.log
     # api-pages-gl 'repository/commits' --pages 5 --out ${cilog}/output.log
+    # api-pages-gl 'labels' --pages 5 --out ${cilog}/output.log
+    api-pages-gl 'pipeline_schedules' --pages 5 --out ${cilog}/output.log # ? Скудненькое расписание
     
     # Данные о pipelines начиная с последних, в списке будут только родительские pipeline.
     # ------------------------------------------------------------------------------------------------------------------
