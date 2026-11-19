@@ -93,124 +93,9 @@ fi
 и токен необходимо читать в самом скрипте. 
 
 
-## Простые примеры использования
-
-```bash
-# Проверяем статусы джоб на пайплайне
-export job=13515166
-export pipeline=1509658
-export project="https://git.postgrespro.ru/api/v4/projects/2"
-
-gl-curl --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true" | \
-jq -r '.[] | "\(.name): \(.status)"' | grep 'AMD64 Debian 13 (extra flags):'
-```
-
-```bash
-# Статус по джобе
-export job=13515166
-export project="https://git.postgrespro.ru/api/v4/projects/2"
-
-gl-curl --request GET "${project}/jobs/${job}" | \
-jq -r '"Job \(.id) (\(.name)): \(.status)\nstage: \(.stage)\nref: \(.ref)\nduration: \(.duration)s\n\(.web_url)"'
-```
-
-```bash
-# Повторить джобу
-export job=13515166
-export project="https://git.postgrespro.ru/api/v4/projects/2"
-
-retry_job=$(gl-curl --request POST "${project}/jobs/${job}/retry" | jq -r '.id')
-```
-
-```bash
-export job=13516224
-export project="https://git.postgrespro.ru/api/v4/projects/2"
-
-status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
-echo "job : ${job}, status : ${status}"
-```
-
-```bash
-{
-  # Получить для джобы статус, данные о ранере и трейс исполнения
-  {
-    export job=13469667
-    export project="https://git.postgrespro.ru/api/v4/projects/2"
-    export cilog=~/sandbox/ci-tests
-  }
-  {
-    gl-token() {
-      cat ~/.gitlab_token
-    }
-    gl-curl() {
-      curl  --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
-    }
-  
-    for func in gl-token gl-curl; do
-      export -f "${func}"
-    done
-  }
-  {
-    mkdir -p ${cilog} ${cilog}/tmp ${cilog}/failed
-    
-    resp=${cilog}/tmp/response-${job}
-    trace=${cilog}/trace-by-job-${job}.log
-    
-    for attempt_status in {1..10}; do
-      gl-curl --request GET "${project}/jobs/${job}" > ${resp}
-      status=$(jq -r '.status' ${resp})
-      status=${status:-null}
-      if [ -z "${status}" ] || [ "${status}" = "null" ]; then
-        sleep 2
-      else
-        break
-      fi
-    done
-      
-    for attempt_runner in {1..10}; do
-      gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
-      runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
-      runner=${runner:-null}
-      if [ -z "${runner}" ] || [ "${runner}" = "null" ]; then
-        sleep 2
-      else
-        break
-      fi
-    done
-    
-    {
-      echo '# ================================================================'
-      echo "job : ${job}, status (${attempt_status}) : ${status}, runner id (${attempt_runner}) : ${runner}"
-      echo "trace : ${trace}"
-      echo
-      grep 'CI_RUNNER' ${trace}
-    }
-  }
-}
-```
-```bash
-{
-  # Посмотреть лог CI
-  export cilog=~/sandbox/ci-tests
-  export job=13469667
-  sed -E 's/\[([0-9;]+m)/\x1b[\1/g' ${cilog}/trace-by-job-${job} 
-}
-```
-
-
 ## Примеры использования GitLab API, функциональный подход
 
-```bash
-{
-  {
-    source ${ppg}/bash/func-gl.sh
-  }
-  {
-    env-gl
-    version-gl
-  }
-}
-```
+Файл ресурс функций и переменных окружения - `${ppg}/bash/func-gl.sh`
 
 ```bash
 {
@@ -223,7 +108,7 @@ echo "job : ${job}, status : ${status}"
     # Версия GitLab.
     api-gl 'version' && echo "Ok" || echo "Err"
     
-    # Данные о пользователе PRIVATE-TOKEN из запроса
+    # Данные о пользователе PRIVATE-TOKEN (персонального ключа доступа) запроса
     # api-gl 'user' && echo "Ok" || echo "Err"
     
     # api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
@@ -1101,6 +986,109 @@ Ubuntu из коробки настроена на автоматическое 
 ## Trash (remove when done)
 
 
+## Простые примеры использования
+
+```bash
+# Проверяем статусы джоб на пайплайне
+export job=13515166
+export pipeline=1509658
+export project="https://git.postgrespro.ru/api/v4/projects/2"
+
+gl-curl --request GET "${project}/pipelines/${pipeline}/jobs?include_retried=true" | \
+jq -r '.[] | "\(.name): \(.status)"' | grep 'AMD64 Debian 13 (extra flags):'
+```
+
+```bash
+# Статус по джобе
+export job=13515166
+export project="https://git.postgrespro.ru/api/v4/projects/2"
+
+gl-curl --request GET "${project}/jobs/${job}" | \
+jq -r '"Job \(.id) (\(.name)): \(.status)\nstage: \(.stage)\nref: \(.ref)\nduration: \(.duration)s\n\(.web_url)"'
+```
+
+```bash
+# Повторить джобу
+export job=13515166
+export project="https://git.postgrespro.ru/api/v4/projects/2"
+
+retry_job=$(gl-curl --request POST "${project}/jobs/${job}/retry" | jq -r '.id')
+```
+
+```bash
+export job=13516224
+export project="https://git.postgrespro.ru/api/v4/projects/2"
+
+status=$(gl-curl --request GET "${project}/jobs/${job}" | jq -r '.status')
+echo "job : ${job}, status : ${status}"
+```
+
+```bash
+{
+  # Получить для джобы статус, данные о ранере и трейс исполнения
+  {
+    export job=13469667
+    export project="https://git.postgrespro.ru/api/v4/projects/2"
+    export cilog=~/sandbox/ci-tests
+  }
+  {
+    gl-token() {
+      cat ~/.gitlab_token
+    }
+    gl-curl() {
+      curl  --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
+    }
+  
+    for func in gl-token gl-curl; do
+      export -f "${func}"
+    done
+  }
+  {
+    mkdir -p ${cilog} ${cilog}/tmp ${cilog}/failed
+    
+    resp=${cilog}/tmp/response-${job}
+    trace=${cilog}/trace-by-job-${job}.log
+    
+    for attempt_status in {1..10}; do
+      gl-curl --request GET "${project}/jobs/${job}" > ${resp}
+      status=$(jq -r '.status' ${resp})
+      status=${status:-null}
+      if [ -z "${status}" ] || [ "${status}" = "null" ]; then
+        sleep 2
+      else
+        break
+      fi
+    done
+      
+    for attempt_runner in {1..10}; do
+      gl-curl --request GET "${project}/jobs/${job}/trace" > ${trace}
+      runner=$(sed -n 's/.*CI_RUNNER_ID="\([0-9]*\)".*/\1/p' "${trace}" | head -n1)
+      runner=${runner:-null}
+      if [ -z "${runner}" ] || [ "${runner}" = "null" ]; then
+        sleep 2
+      else
+        break
+      fi
+    done
+    
+    {
+      echo '# ================================================================'
+      echo "job : ${job}, status (${attempt_status}) : ${status}, runner id (${attempt_runner}) : ${runner}"
+      echo "trace : ${trace}"
+      echo
+      grep 'CI_RUNNER' ${trace}
+    }
+  }
+}
+```
+```bash
+{
+  # Посмотреть лог CI
+  export cilog=~/sandbox/ci-tests
+  export job=13469667
+  sed -E 's/\[([0-9;]+m)/\x1b[\1/g' ${cilog}/trace-by-job-${job} 
+}
+```
 
 
 
