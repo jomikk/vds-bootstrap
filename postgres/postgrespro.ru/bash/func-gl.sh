@@ -5,16 +5,21 @@ env-gl() {
   export project="${api}/projects/2"
   export cilog=~/sandbox/gitlab-ci
 
+
+  mkdir -p ${cilog};
+}
+
+filter-gl() {
   # JSON - filters
   # jq .                   весь JSON, pretty-print
   # jq -c .                весь JSON, компактно
   # jq -r '.[] | @json'    каждый элемент массива как JSON-строка
   # jq -r '.[] | .id'      id каждого элемента
 
+
   filter_pipelines='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
   filter_jobs='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
 
-  mkdir -p ${cilog};
 }
 
 token-gl() {
