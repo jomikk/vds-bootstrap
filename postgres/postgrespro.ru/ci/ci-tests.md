@@ -107,24 +107,30 @@ fi
     filter-gl
     
     # Версия GitLab.
-    api-gl 'version' && echo "Ok" || echo "Err"
+    # ------------------------------------------------------------------------------------------------------------------
+    api-gl 'version'
     
     # Данные о пользователе PRIVATE-TOKEN (персонального ключа доступа) запроса
-    # api-gl 'user' && echo "Ok" || echo "Err"
+    # ------------------------------------------------------------------------------------------------------------------
+    api-gl 'user'
     
     # Подробная информация о персональном ключе доступа запроса
-    # api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
+    # ------------------------------------------------------------------------------------------------------------------
+    # api-gl 'personal_access_tokens/self'
     
     # Подробные данные о runners проекта, необходимы права уровеня Auditor или Maintainer
     # Note: В редакции GitLab Community Edition (CE) роли Auditor не существует ни на уровне всего инстанса, 
     #       ни на уровне отдельного проекта. Это функция исключительно платной версии GitLab Enterprise Edition (EE).
-    # api-gl 'projects/2/runners' && echo -e "\nOk" || echo -e "\nErr"
+    # ------------------------------------------------------------------------------------------------------------------
+    api-gl 'projects/2/runners'
     
     # Данные о pipelines начиная с последних
+    # ------------------------------------------------------------------------------------------------------------------
     # rm -f ${cilog}/out-pipelines.log
     # api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${filter_pipelines}" --pages 5 --out ${cilog}/out-pipelines.log
     
     # Данные о jobs на pipeline с идентификатором 1509658
+    # ------------------------------------------------------------------------------------------------------------------
     # rm -f ${cilog}/out-jobs.log
     # api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter "${filter_jobs}" --pages 2 --out ${cilog}/out-jobs.log
   }

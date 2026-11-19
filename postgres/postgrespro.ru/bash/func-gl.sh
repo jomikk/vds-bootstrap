@@ -110,7 +110,7 @@ _request_raw_gl() {
       fi
 
       echo "HTTP error ${http_status} (${method} ${url})" >&2
-      [[ -s "${tmp_body}" ]] && cat "${tmp_body}" >&2
+      [[ -s "${tmp_body}" ]] && cat "${tmp_body}" # >&2
       return 1
     fi
   done
