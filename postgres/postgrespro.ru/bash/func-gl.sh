@@ -5,7 +5,12 @@ env-gl() {
   export project="${api}/projects/2"
   export cilog=~/sandbox/gitlab-ci
 
-  # Filters
+  # JSON - filters
+  # jq .                   весь JSON, pretty-print
+  # jq -c .                весь JSON, компактно
+  # jq -r '.[] | @json'    каждый элемент массива как JSON-строка
+  # jq -r '.[] | .id'      id каждого элемента
+
   filter_pipelines='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
   filter_jobs='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
 
@@ -215,56 +220,6 @@ api-pages-gl() {
   done
 
   echo "Done -> ${out_file}" >&2
-}
-
-
-
-
-# jq .	✅ весь JSON, pretty-print
-# jq -c .	✅ весь JSON, компактно
-# jq -r '.[] | @json'	✅ каждый элемент массива как JSON-строка
-# jq -r '.[] | .id'	✅ id каждого элемента
-
-api-gl2(){
-  # Запрос к API GitLab.
-  local ask=${1:-''}
-
-  local buffer=${cilog}/tmp/buffer.log
-  local header=${cilog}/tmp/header.log
-
-  echo -n "api/${ask} : Request of data : ... "
-  for attempt in {1..10}; do
-    {
-      curl-gl \
-        --request GET "${api}/${ask}" \
-        --dump-header ${header}
-    } > ${buffer}
-
-    # Если файл существует и его размер > 0
-    if [ -s ${header} ]; then
-
-      http_status=$(sed -n '1s/^[^ ]* *\([0-9]\{3\}\).*/\1/p' "${header}")
-
-      if [[ "$http_status" =~ ^2[0-9]{2}$ ]]; then
-        echo "number of attempts to request : ${attempt}"
-        cat ${buffer} | jq .
-        return 0
-      fi
-      break
-    fi
-  done
-  echo "number of attempts to request : ${attempt}"
-  return 1
-}
-
-version-gl(){
-  # Получить версию GitLab.
-  api-gl 'version'
-}
-
-user-gl(){
-  # Запрос данных о текущем пользователе, которому принадлежит PRIVATE-TOKEN
-  api-gl 'user'
 }
 
 project-gl(){
