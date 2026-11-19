@@ -15,7 +15,16 @@ filter-gl() {
   # jq -r '.[] | @json'    каждый элемент массива как JSON-строка
   # jq -r '.[] | .id'      id каждого элемента
 
-  filter_jobs_tvs='.[] | [
+  jq_tvs_pipelines='.[] | [
+    .id,
+    .iid,
+    .status,
+    .ref,
+    (.sha[0:8]),
+    (.created_at // "")
+  ] | @tsv'
+
+  jq_tvs_jobs='.[] | [
     .pipeline.id,
     .id,
     .status,
@@ -27,8 +36,8 @@ filter-gl() {
     (.started_at // "")
   ] | @tsv'
 
-  filter_pipelines='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
-  filter_jobs='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
+  jq_pipelines='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+  jq_jobs='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
 
 }
 
@@ -157,13 +166,6 @@ api-gl-post() {
 }
 
 api-pages-gl() {
-  # Потоковая выгрузка страниц с сохранением на диск и поддержкой докачки (--start-page).
-  # Использование:
-  #   # Обычный запуск (перезаписывает файл):
-  #   api-gl-pages "projects/123/pipelines?order_by=id&sort=desc" --filtr '.[]' --out out.log
-  #
-  #   # Продолжение после сбоя со 150-й страницы (дописывает в конец существующего файла):
-  #   api-gl-pages "projects/123/pipelines?order_by=id&sort=desc" --filtr '.[]' --start-page 150 --out out.log
 
   local ask=""
   local jq_filter=".[]"
@@ -241,9 +243,10 @@ project-gl(){
   api-gl "projects/2/${ask}"
 }
 
-runners-gl(){
-  project-gl 'runners'
-}
+# ======================================================================================================================
+# ======================================================================================================================
+# ======================================================================================================================
+
 
 pipelines-gl() {
   # Прочитать последние pages страниц с пайплайнами

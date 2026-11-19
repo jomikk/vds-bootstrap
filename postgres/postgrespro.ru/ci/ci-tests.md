@@ -119,20 +119,40 @@ fi
     # api-gl 'personal_access_tokens/self'
     
     # Подробные данные о runners проекта, необходимы права уровеня Auditor или Maintainer
-    # Note: В редакции GitLab Community Edition (CE) роли Auditor не существует ни на уровне всего инстанса, 
-    #       ни на уровне отдельного проекта. Это функция исключительно платной версии GitLab Enterprise Edition (EE).
+    # Note: В редакции GitLab Community Edition (CE) нет роли Auditor, 
+    #       это функция исключительно платной версии GitLab Enterprise Edition (EE).
     # ------------------------------------------------------------------------------------------------------------------
     api-gl 'projects/2/runners'
     
-    # Данные о pipelines начиная с последних
+    # Данные о pipelines начиная с последних, в списке будут только родительские pipeline.
     # ------------------------------------------------------------------------------------------------------------------
-    # rm -f ${cilog}/out-pipelines.log
-    # api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${filter_pipelines}" --pages 5 --out ${cilog}/out-pipelines.log
+    # api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${jq_pipelines}" --pages 5 --out ${cilog}/out-pipelines.log
+    
+    # Данные о pipelines начиная с последних, в списке будут дочерние pipeline (GitLab 17.0 и выше).
+    # ------------------------------------------------------------------------------------------------------------------
+    # api-pages-gl 'pipelines/?source=parent_pipeline&order_by=id&sort=desc' --filter "${jq_pipelines}" --pages 5 --out ${cilog}/out-pipelines-childes.log  
     
     # Данные о jobs на pipeline с идентификатором 1509658
     # ------------------------------------------------------------------------------------------------------------------
-    # rm -f ${cilog}/out-jobs.log
-    # api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter "${filter_jobs}" --pages 2 --out ${cilog}/out-jobs.log
+    # api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter "${jq_jobs}" --pages 2 --out ${cilog}/out-jobs.log
+    
+  
+    # Собирает связи parent_id -> child_id для переданного списка ID пайплайнов.
+    {
+      pipelines=${cilog}/out-pipelines.log
+      bridges=${cilog}/out-bridges.log
+      : > "${bridges}"
+      
+      api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${jq_tvs_pipelines}" --pages 5 --out ${pipelines}
+      
+      jq_bridges='.[] | select(.downstream_pipeline != null) | "\(.pipeline.id),\(.downstream_pipeline.id),\(.name),\(.downstream_pipeline.status)"'
+
+      while IFS=$'\t' read -r pipeline _; do
+        [[ -z "${pipeline}" ]] && continue
+        api-pages-gl "pipelines/${pipeline}/bridges" --filter "${jq_bridges}" --append --out "${bridges}"
+      done < "${cilog}/out-pipelines.log"
+    }
+
   }
 }
 ```
