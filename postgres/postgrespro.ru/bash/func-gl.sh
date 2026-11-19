@@ -5,7 +5,6 @@ env-gl() {
   export project="${api}/projects/2"
   export cilog=~/sandbox/gitlab-ci
 
-
   mkdir -p ${cilog};
 }
 
@@ -16,6 +15,17 @@ filter-gl() {
   # jq -r '.[] | @json'    каждый элемент массива как JSON-строка
   # jq -r '.[] | .id'      id каждого элемента
 
+  filter_jobs_tvs='.[] | [
+    .pipeline.id,
+    .id,
+    .status,
+    .name,
+    .stage,
+    (.duration // ""),
+    (.created_at // ""),
+    (.runner.id // ""),
+    (.started_at // "")
+  ] | @tsv'
 
   filter_pipelines='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
   filter_jobs='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'

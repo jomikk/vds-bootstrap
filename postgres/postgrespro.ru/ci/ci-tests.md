@@ -104,6 +104,7 @@ fi
   }
   {
     env-gl
+    filter-gl
     
     # Версия GitLab.
     api-gl 'version' && echo "Ok" || echo "Err"
@@ -113,15 +114,13 @@ fi
     
     # api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
     
-    rm -f ${cilog}/out.log
-    
     # Данные о pipelines начиная с последних
-    # filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
-    api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${filter_pipeline}" --pages 2 --out ${cilog}/out.log
+    # rm -f ${cilog}/out-pipelines.log
+    # api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${filter_pipelines}" --pages 5 --out ${cilog}/out-pipelines.log
     
     # Данные о jobs на pipeline с идентификатором 1509658
-    # filter='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
-    # api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter "${filter}" --pages 2 --out ${cilog}/out.log
+    rm -f ${cilog}/out-jobs.log
+    api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter "${filter_jobs}" --pages 2 --out ${cilog}/out-jobs.log
   }
 }
 ```
