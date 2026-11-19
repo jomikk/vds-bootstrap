@@ -186,7 +186,7 @@ api-pages-gl() {
 
   local page="${start_page}"
   while [[ -n "$page" && "$page" -gt 0 ]]; do
-    echo -n "${ask%%?*} : Request of page : ${page} (per_page=${per_page}) ... " >&2
+    echo -n "[api] ${ask%%\?*}, request of page (per_page=${per_page}) : ${page} ... " >&2
 
     if ! _request_raw_gl \
       --method "GET" \
@@ -202,7 +202,7 @@ api-pages-gl() {
     jq -r "${jq_filter}" "${page_raw}" >> "${out_file}"
 
     local next_page=$(sed -n 's/^[Xx]-[Nn]ext-[Pp]age: *\([0-9]\+\).*/\1/p' "${page_hdr}")
-    echo "ok (next: ${next_page:-end})" >&2
+    echo "ok (next page : ${next_page:-end})" >&2
 
     page="${next_page:-0}"
     if (( max_pages > 0 && page > max_pages )); then

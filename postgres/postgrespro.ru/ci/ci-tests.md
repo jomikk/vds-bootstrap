@@ -217,15 +217,18 @@ echo "job : ${job}, status : ${status}"
   }
   {
     env-gl
+    
     # Версия GitLab.
     api-gl 'version' && echo "Ok" || echo "Err"
+    
     # Данных о пользователе PRIVATE-TOKEN в запросе
     # api-gl 'user' && echo "Ok" || echo "Err"
     
     # api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
     
-    filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
-    api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter=${filter} --pages 2 --out ${cilog}/out.log
+    rm -f ${cilog}/out.log
+    filter='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
+    api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter "${filter}" --pages 2 --out ${cilog}/out.log
   }
 }
 ```
