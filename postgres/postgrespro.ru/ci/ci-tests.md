@@ -115,7 +115,9 @@ fi
     # Подробная информация о персональном ключе доступа запроса
     # api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
     
-    # Подробные данные о runners проекта, необходимы права 
+    # Подробные данные о runners проекта, необходимы права уровеня Auditor или Maintainer
+    # Note: В редакции GitLab Community Edition (CE) роли Auditor не существует ни на уровне всего инстанса, 
+    #       ни на уровне отдельного проекта. Это функция исключительно платной версии GitLab Enterprise Edition (EE).
     api-gl 'projects/2/runners' && echo -e "\nOk" || echo -e "\nErr"
     
     
