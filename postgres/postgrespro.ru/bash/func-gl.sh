@@ -5,6 +5,10 @@ env-gl() {
   export project="${api}/projects/2"
   export cilog=~/sandbox/gitlab-ci
 
+  # Filters
+  filter_pipelines='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+  filter_jobs='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
+
   mkdir -p ${cilog};
 }
 
