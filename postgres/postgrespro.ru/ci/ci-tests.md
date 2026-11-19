@@ -95,6 +95,8 @@ fi
 
 ## Примеры использования GitLab API, функциональный подход
 
+Документация [REST API resources](https://docs.gitlab.com/api/api_resources/)
+
 Файл ресурс функций и переменных окружения - `${ppg}/bash/func-gl.sh`
 
 ```bash
@@ -112,7 +114,7 @@ fi
     
     # Данные о пользователе PRIVATE-TOKEN (персонального ключа доступа) запроса
     # ------------------------------------------------------------------------------------------------------------------
-    api-gl 'user'
+    # api-gl 'user'
     
     # Подробная информация о персональном ключе доступа запроса
     # ------------------------------------------------------------------------------------------------------------------
@@ -122,7 +124,14 @@ fi
     # Note: В редакции GitLab Community Edition (CE) нет роли Auditor, 
     #       это функция исключительно платной версии GitLab Enterprise Edition (EE).
     # ------------------------------------------------------------------------------------------------------------------
-    api-gl 'projects/2/runners'
+    # api-gl 'projects/2/runners'
+    # api-gl 'application/statistics'
+    # api-gl '/runners/471/jobs'
+    
+    # Branches API, Commits API
+    # ------------------------------------------------------------------------------------------------------------------
+    # api-pages-gl 'repository/branches' --pages 5 --out ${cilog}/output.log
+    # api-pages-gl 'repository/commits' --pages 5 --out ${cilog}/output.log
     
     # Данные о pipelines начиная с последних, в списке будут только родительские pipeline.
     # ------------------------------------------------------------------------------------------------------------------
@@ -138,59 +147,27 @@ fi
     
   
     # Собирает связи parent_id -> child_id для переданного списка ID пайплайнов.
-    {
-      pipelines=${cilog}/out-pipelines.log
-      bridges=${cilog}/out-bridges.log
-      : > "${bridges}"
-      
-      api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${jq_tvs_pipelines}" --pages 5 --out ${pipelines}
-      
-      jq_bridges='.[] | select(.downstream_pipeline != null) | "\(.pipeline.id),\(.downstream_pipeline.id),\(.name),\(.downstream_pipeline.status)"'
-
-      while IFS=$'\t' read -r pipeline _; do
-        [[ -z "${pipeline}" ]] && continue
-        api-pages-gl "pipelines/${pipeline}/bridges" --filter "${jq_bridges}" --append --out "${bridges}"
-      done < "${cilog}/out-pipelines.log"
-    }
-    
-    api-pages-gl "pipelines/1551258/bridges" --filter "${jq_bridges}" --out ${cilog}/out-bridges-1551258.log
-    # ${cilog}/out-bridges-1551258.log -> {пусто}
+    # {
+    #   pipelines=${cilog}/out-pipelines.log
+    #   bridges=${cilog}/out-bridges.log
+    #   : > "${bridges}"
+    #   
+    #   api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${jq_tvs_pipelines}" --pages 5 --out ${pipelines}
+    #   
+    #   jq_bridges='.[] | select(.downstream_pipeline != null) | "\(.pipeline.id),\(.downstream_pipeline.id),\(.name),\(.downstream_pipeline.status)"'
+    # 
+    #   while IFS=$'\t' read -r pipeline _; do
+    #     [[ -z "${pipeline}" ]] && continue
+    #     api-pages-gl "pipelines/${pipeline}/bridges" --filter "${jq_bridges}" --append --out "${bridges}"
+    #   done < "${cilog}/out-pipelines.log"
+    # }
+    # 
+    # api-pages-gl "pipelines/1551258/bridges" --filter "${jq_bridges}" --out ${cilog}/out-bridges-1551258.log
+    # # ${cilog}/out-bridges-1551258.log -> {пусто}
   }
 }
 ```
 
-```bash
-{
-  {
-    source ${ppg}/bash/func-gl.sh
-  }
-  {
-    env-gl
-    
-    pipelines-check-gl 0 && echo "Ok" || echo "Err"
-    pipelines-check-gl 1509658 && echo "Ok" || echo "Err"
-    
-    filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
-    pipelines-gl "${filter}" 250
-    pipelines-parent-gl "${filter}" 250
-  }
-}
-```
-
-```bash
-{
-  {
-    source ${ppg}/bash/func-gl.sh
-  }
-  {
-    env-gl
-    
-    filter='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
-    jobs-gl 1509658 "${filter}" 1
-    # jobs-gl 0 "${filter}"
-  }
-}
-```
 
 ```bash
 {
@@ -1123,8 +1100,74 @@ echo "job : ${job}, status : ${status}"
 ```
 
 
+```bash
+{
+  {
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-gl
+    
+    pipelines-check-gl 0 && echo "Ok" || echo "Err"
+    pipelines-check-gl 1509658 && echo "Ok" || echo "Err"
+    
+    filter='.[] | "pipeline : \(.id), iid : \(.iid), status : \(.status), ref: \(.ref), sha: \(.sha[0:8]), created: \(.created_at // "null")"'
+    pipelines-gl "${filter}" 250
+    pipelines-parent-gl "${filter}" 250
+  }
+}
+```
+
+```bash
+{
+  {
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-gl
+    
+    filter='.[] | "pipeline : \(.pipeline.id), job : \(.id), status : \(.status), name : \(.name), stage : \(.stage), duration : \(.duration), created: \(.created_at // "null"), runner_id: \(.runner.id // "null"), started: \(.started_at // "null")"'
+    jobs-gl 1509658 "${filter}" 1
+    # jobs-gl 0 "${filter}"
+  }
+}
+```
 
 
+graph BT
+
+main.yml --> .gitlab-ci.yaml
+
+subgraph "dev/ci/piplines"
+project-soft/main.yml -- выбор ветки --> main.yml
+project-soft/jobs/downstream_pipeline_folder/job1.yml --> project-soft/main.yml
+project-soft/jobs/job2.yml --> project-soft/main.yml
+project-soft/jobs/.../... --> project-soft/main.yml
+project-soft/jobs/jobN.yml --> project-soft/main.yml
+end
+
+subgraph "project-soft"
+.gitlab-ci.yaml
+
+end
 
 
+$ git grep -n "trigger:" project-soft
+project-soft/jobs/include/run.yml:7:  # Jobs run config should implement the script:, run:, or trigger: keyword.
+project-soft/jobs/other/test-automation.yml:15:  trigger:
+project-soft/jobs/other/test-automation.yml:25:  trigger:
+project-soft/jobs/other/test-automation.yml:32:  trigger:
+project-soft/jobs/other/test-automation.yml:39:  trigger:
 
+Результат git grep расставил все точки над i: все дочерние пайплайны вашего проекта описываются
+в одном файле project-soft/jobs/other/test-automation.yml (строки 15, 25, 32 и 39 — это 4 разных триггера на автоматизированные тестовые прогоны). 
+Папки downstream_pipeline_folder на Mermaid-схеме действительно больше нет — её перенесли в jobs/other/.
+
+Что это окончательно подтверждает
+
+• Вложенность строго одноуровневая. Все 4 директивы trigger: находятся в одном файле на уровне родительского пайплайна (project-soft). Внутри самих запускаемых тестовых пайплайнов (таких как 1551258) больше нет ни одного trigger:, поэтому «внуков» в вашей архитектуре CI не бывает.
+• Максимально простой сбор связей. Для построения полной картины «родитель → ребенок» вам достаточно:
+1. Выгрузить список корневых пайплайнов (pipelines/?order_by=id&sort=desc).
+2. Пройтись по ним один раз через pipelines/${pid}/bridges — в ответе вернутся те самые 4 bridge-джобы из test-automation.yml с их downstream_pipeline.id.
+3. Загрузить джобы для каждого найденного downstream_pipeline.id (и для самого родителя).
+Нужен ли вам итоговый комплексный скрипт (Bash + SQL), который за один запуск выгружает корневые пайплайны, забирает их bridges, выкачивает джобы для родителей и детей и заливает всё в таблицы PostgreSQL?
