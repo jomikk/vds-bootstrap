@@ -152,7 +152,9 @@ fi
         api-pages-gl "pipelines/${pipeline}/bridges" --filter "${jq_bridges}" --append --out "${bridges}"
       done < "${cilog}/out-pipelines.log"
     }
-
+    
+    api-pages-gl "pipelines/1551258/bridges" --filter "${jq_bridges}" --out ${cilog}/out-bridges-1551258.log
+    # ${cilog}/out-bridges-1551258.log -> {пусто}
   }
 }
 ```

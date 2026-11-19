@@ -192,7 +192,7 @@ api-pages-gl() {
   done
 
   if [[ -z "$out_file" ]]; then
-    echo "Ошибка: не указан выходной файл (--out)" >&2
+    echo "Error: no output file specified (--out)" >&2
     return 1
   fi
 
