@@ -112,15 +112,20 @@ fi
     # Данные о пользователе PRIVATE-TOKEN (персонального ключа доступа) запроса
     # api-gl 'user' && echo "Ok" || echo "Err"
     
+    # Подробная информация о персональном ключе доступа запроса
     # api-gl 'personal_access_tokens/self' && echo "Ok" || echo "Err"
+    
+    # Подробные данные о runners проекта, необходимы права 
+    api-gl 'projects/2/runners' && echo -e "\nOk" || echo -e "\nErr"
+    
     
     # Данные о pipelines начиная с последних
     # rm -f ${cilog}/out-pipelines.log
     # api-pages-gl 'pipelines/?order_by=id&sort=desc' --filter "${filter_pipelines}" --pages 5 --out ${cilog}/out-pipelines.log
     
     # Данные о jobs на pipeline с идентификатором 1509658
-    rm -f ${cilog}/out-jobs.log
-    api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter "${filter_jobs}" --pages 2 --out ${cilog}/out-jobs.log
+    # rm -f ${cilog}/out-jobs.log
+    # api-pages-gl 'pipelines/1509658/jobs?include_retried=true' --filter "${filter_jobs}" --pages 2 --out ${cilog}/out-jobs.log
   }
 }
 ```

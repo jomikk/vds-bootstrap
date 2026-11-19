@@ -151,7 +151,6 @@ api-gl() {
   fi
 }
 
-
 api-gl-post() {
   # Шорткат специально для POST-запросов
   api-gl --method POST "$@"
