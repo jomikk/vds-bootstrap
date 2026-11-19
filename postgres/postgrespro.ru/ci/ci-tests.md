@@ -118,8 +118,7 @@ fi
     # Подробные данные о runners проекта, необходимы права уровеня Auditor или Maintainer
     # Note: В редакции GitLab Community Edition (CE) роли Auditor не существует ни на уровне всего инстанса, 
     #       ни на уровне отдельного проекта. Это функция исключительно платной версии GitLab Enterprise Edition (EE).
-    api-gl 'projects/2/runners' && echo -e "\nOk" || echo -e "\nErr"
-    
+    # api-gl 'projects/2/runners' && echo -e "\nOk" || echo -e "\nErr"
     
     # Данные о pipelines начиная с последних
     # rm -f ${cilog}/out-pipelines.log
@@ -231,7 +230,6 @@ fi
   }
   cd ${home}
 }
-
 ```
 
 ```bash
