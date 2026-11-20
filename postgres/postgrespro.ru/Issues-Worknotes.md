@@ -7935,21 +7935,6 @@ ssh -p 22070 test@tstfrm4.l.postgrespro.ru
 ```
 
 
-## https://jira.postgrespro.ru/browse/PGPRO-14728
-
-```bash
-{
-  {
-    files=(
-      "${ppg}/bash/func-pg.sh"
-      "${ppg}/bash/14728-main-test-v1.sh"
-    ); 
-  }
-  
-  # ... 
-}
-```
-
 ## https://jira.postgrespro.ru/browse/PGPRO-21800
 
 ```bash
@@ -8469,6 +8454,29 @@ Use code with caution.
 
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-14728
+
+
+
+
+
+
+
+
+```bash
+{
+  {
+    files=(
+      "${ppg}/bash/func-pg.sh"
+      "${ppg}/issue/bash/14728-main-atomic-group-stress-v1.sh"
+      "${ppg}/issue/bash/14728-atomic-group-stress.sh"
+    ); 
+  }
+  
+  # ... 
+}
+```
+
 
 
 ## VM #1 - packer@x.x.x.x
@@ -8478,12 +8486,8 @@ Use code with caution.
   {
     files=(
       "${ppg}/bash/func-pg.sh"
-      "${ppg}/issue/bash/21887-main-test-v1.sh"
-      "${ppg}/issue/plsql/21887-pgbench-init-fdw.sql"
-      "${ppg}/issue/plsql/21887-tx-stress.sql"
-      "${ppg}/issue/plsql/21887-batch-insert.sql"
-      "${ppg}/issue/plsql/21887-async-queries.sql" 
-      "${ppg}/issue/plsql/21887-async-init.sql"
+      "${ppg}/issue/bash/14728-main-atomic-group-stress-v1.sh"
+      "${ppg}/issue/bash/14728-atomic-group-stress.sh"
     ); 
   }
   
