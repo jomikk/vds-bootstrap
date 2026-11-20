@@ -8456,12 +8456,16 @@ Use code with caution.
 
 ## https://jira.postgrespro.ru/browse/PGPRO-14728
 
+```bash
+# Посмотрите синтаксис в грамматике вашего патча. 
+# Выполните поиск по изменениям в парсере SQL или регрессионных тестах вашего коммита:bash
+{
+  git fetch --all
+  git checkout -f 'origin/14728-ent-master'
+  git grep -n "PREPARE TRANSACTION" src/backend/parser/gram.y
+}
 
-
-
-
-
-
+```
 
 ```bash
 {

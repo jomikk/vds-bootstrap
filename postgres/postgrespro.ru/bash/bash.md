@@ -655,4 +655,33 @@ journalctl --list-boots | grep 2026-10
 ```
 
 
+```text
+Почему так ошибка
+/install/bin$ psql
+Command 'psql' not found, but can be installed with:
+sudo apt install postgresql-client-common
 
+/install/bin$ ls -l
+total 59496
+...
+-rwxr-xr-x 1 packer packer   558136 Nov 20 10:01 pgbench
+-rwxr-xr-x 1 packer packer 45088216 Nov 20 10:01 postgres
+-rwxr-xr-x 1 packer packer  1688584 Nov 20 10:01 psql
+-rwxr-xr-x 1 packer packer   284224 Nov 20 10:01 reindexdb
+-rwxr-xr-x 1 packer packer   302888 Nov 20 10:01 vacuumdb
+-rwxr-xr-x 1 packer packer   126432 Nov 20 10:01 vacuumlo
+
+А так нет
+/build/install/bin$ ./psql  -d postgres
+psql (20devel)
+Type "help" for help.
+postgres=# \q
+как исправить?
+
+
+В Linux (в отличие от Windows) оболочка Bash по умолчанию не ищет исполняемые файлы в текущей директории (.) 
+из соображений безопасности — она просматривает только папки, перечисленные в переменной окружения $PATH.
+Поэтому команда ./psql (с явным указанием пути) работает, а просто psql пытается найти 
+системный клиент в /usr/bin и не находит его.
+
+```

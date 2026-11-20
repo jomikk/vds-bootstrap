@@ -4,7 +4,21 @@
 
 set -euo pipefail
 
-# Настройки подключения и нагрузки
+# Укажите путь к директории сборки (можно переопределить при запуске: PG_INSTALL_DIR=/path ./script.sh)
+PG_INSTALL_DIR="${PG_INSTALL_DIR:-${install}}"
+
+echo " -> pwd : $(pwd)"
+echo " -> PG_INSTALL_DIR: ${PG_INSTALL_DIR}"
+
+if [[ ! -x "${PG_INSTALL_DIR}/bin/psql" ]]; then
+    echo "Ошибка: не найден исполняемый файл ${PG_INSTALL_DIR}/bin/psql" >&2
+    echo "Укажите верный путь через PG_INSTALL_DIR=/путь/до/install" >&2
+    exit 1
+fi
+
+export PATH="${PG_INSTALL_DIR}/bin:${PATH}"
+export LD_LIBRARY_PATH="${PG_INSTALL_DIR}/lib:${LD_LIBRARY_PATH:-}"
+
 export PGHOST="${PGHOST:-/tmp}"
 export PGPORT="${PGPORT:-5432}"
 export PGDATABASE="${PGDATABASE:-atomic_stress_db}"
@@ -19,7 +33,21 @@ EXPECTED_TOTAL=$((WRITERS * ROWS_PER_WRITER))
 WORK_DIR=$(mktemp -d /tmp/atomic_group_stress.XXXXXX)
 trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$WORK_DIR"' EXIT
 
-# 1. Подготовка тестовой БД и таблицы (нужен max_prepared_transactions >= 100 в postgresql.conf)
+# 2. Проверка обязательных настроек сервера (enable_tx_groups и max_prepared_transactions)
+TX_GROUPS_ENABLED=$(psql -d postgres -t -A -c "SHOW enable_tx_groups;")
+MAX_PREP_TX=$(psql -d postgres -t -A -c "SHOW max_prepared_transactions;")
+
+if [[ "${TX_GROUPS_ENABLED}" != "on" ]]; then
+    echo "Ошибка: enable_tx_groups выключен (${TX_GROUPS_ENABLED}). Добавьте 'enable_tx_groups = true' в postgresql.conf и перезапустите сервер." >&2
+    exit 1
+fi
+
+if (( MAX_PREP_TX < WRITERS * 2 )); then
+    echo "Ошибка: max_prepared_transactions=${MAX_PREP_TX} слишком мало. Установите минимум 64." >&2
+    exit 1
+fi
+
+# 3. Подготовка тестовой БД и таблиц
 psql -d postgres -v ON_ERROR_STOP=1 <<EOF
 DROP DATABASE IF EXISTS ${PGDATABASE};
 CREATE DATABASE ${PGDATABASE};
@@ -35,7 +63,6 @@ CREATE TABLE target_table (
 
 CREATE INDEX idx_target_batch ON target_table (batch_id);
 
--- Таблица для фиксации факта нарушения атомарности изнутри pgbench
 CREATE TABLE visibility_anomalies (
     detected_at timestamptz DEFAULT now(),
     iso_level   text,
@@ -44,8 +71,7 @@ CREATE TABLE visibility_anomalies (
 );
 EOF
 
-# 2. Создаем кастомный SQL-сценарий для читателей pgbench
-# Проверяем видимость как в READ COMMITTED, так и в REPEATABLE READ
+# 4. Сценарий для 32 конкурентных читателей pgbench
 cat <<EOF > "${WORK_DIR}/reader.sql"
 -- Проверка 1: READ COMMITTED (ловит гонки в ProcArray в момент обновления статуса XID)
 BEGIN ISOLATION LEVEL READ COMMITTED;
@@ -66,43 +92,50 @@ HAVING count(*) <> ${EXPECTED_TOTAL};
 COMMIT;
 EOF
 
-# 3. Запускаем фоновый цикл координатора писателей (8 воркеров + COMMIT ATOMIC GROUP)
+# 5. Фоновый координатор 8 параллельных писателей
 (
     batch_id=1
+    committed_batches=0
+    rolled_back_batches=0
     end_time=$((SECONDS + DURATION))
 
     while (( SECONDS < end_time )); do
         group_name="grp_${batch_id}"
         pids=()
 
-        # Запускаем N параллельных писателей в фоне
         for w in $(seq 1 "${WRITERS}"); do
-            gid="gid_${batch_id}_w${w}"
             psql -q -v ON_ERROR_STOP=1 -c "
-                BEGIN;
+                BEGIN TRANSACTION IN GROUP '${group_name}';
                 INSERT INTO target_table (batch_id, worker_id, row_num, payload)
                 SELECT ${batch_id}, ${w}, g, repeat('x', 64)
                 FROM generate_series(1, ${ROWS_PER_WRITER}) g;
-                PREPARE TRANSACTION '${gid}' ATOMIC GROUP '${group_name}';
+                PREPARE TRANSACTION IN GROUP;
             " >/dev/null &
             pids+=($!)
         done
 
-        # Ждем, пока все 8 воркеров дойдут до состояния PREPARED
+        # Ждем, пока все 8 воркеров перейдут в состояние prepared
         for pid in "${pids[@]}"; do
             wait "$pid"
         done
 
-        # Атомарно фиксируем всю группу разом (главный момент для гонки с читателями)
-        psql -q -v ON_ERROR_STOP=1 -c "COMMIT PREPARED ATOMIC GROUP '${group_name}';" >/dev/null
+        # Каждый 5-й батч откатываем через ROLLBACK GROUP, остальные фиксируем через COMMIT GROUP IN
+        if (( batch_id % 5 == 0 )); then
+            psql -q -v ON_ERROR_STOP=1 -c "ROLLBACK GROUP '${group_name}';" >/dev/null
+            rolled_back_batches=$((rolled_back_batches + 1))
+        else
+            psql -q -v ON_ERROR_STOP=1 -c "COMMIT GROUP IN '${group_name}';" >/dev/null
+            committed_batches=$((committed_batches + 1))
+        fi
 
         batch_id=$((batch_id + 1))
     done
-    echo "[Writers] Завершено батчей: $((batch_id - 1))"
+
+    echo "[Writers] Завершено: committed=${committed_batches}, rolled_back=${rolled_back_batches}"
 ) &
 WRITER_COORDINATOR_PID=$!
 
-# 4. Запускаем 32 потока читателей в pgbench параллельно с писателями
+# 6. Запуск pgbench
 echo "=== Старт стресс-теста (${WRITERS} writers, ${READERS} readers, ${DURATION}s) ==="
 pgbench \
     -c "${READERS}" \
@@ -111,25 +144,26 @@ pgbench \
     -n \
     -f "${WORK_DIR}/reader.sql"
 
-# Ждем корректного завершения последнего батча писателей
 wait "${WRITER_COORDINATOR_PID}"
 
-# 5. Итоговая проверка инвариантов
+# 7. Финальная проверка инвариантов и очистки метаданных групп
 echo ""
 echo "=== Проверка результатов теста ==="
 psql -v ON_ERROR_STOP=1 <<EOF
 SELECT
-    count(DISTINCT batch_id) AS total_committed_batches,
-    count(*) AS total_rows_inserted
+    count(DISTINCT batch_id) AS total_visible_batches,
+    count(*) AS total_visible_rows,
+    (SELECT count(*) FROM pg_atomic_group_members) AS leaked_group_members
 FROM target_table;
 
 SELECT * FROM visibility_anomalies;
 EOF
 
 ANOMALIES_COUNT=$(psql -t -A -c "SELECT count(*) FROM visibility_anomalies;")
+LEAKED_MEMBERS=$(psql -t -A -c "SELECT count(*) FROM pg_atomic_group_members;")
 
-if [[ "${ANOMALIES_COUNT}" -gt 0 ]]; then
-    echo "FAILED: Обнаружены разрывы видимости (${ANOMALIES_COUNT} раз)! Смотрите таблицу visibility_anomalies."
+if [[ "${ANOMALIES_COUNT}" -gt 0 || "${LEAKED_MEMBERS}" -gt 0 ]]; then
+    echo "FAILED: Обнаружены аномалии видимости (${ANOMALIES_COUNT}) или зависшие участники групп (${LEAKED_MEMBERS})!"
     exit 1
 else
     echo "SUCCESS: Ни одного разрыва видимости не обнаружено. Атомарность группы подтверждена."

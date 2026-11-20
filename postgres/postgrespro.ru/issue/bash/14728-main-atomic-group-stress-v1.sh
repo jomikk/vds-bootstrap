@@ -28,6 +28,7 @@
         init-pg
         set-conf-v2 "max_connections:1000"
         set-conf-v2 "max_prepared_transactions:64"
+        set-conf-v2 "enable_tx_groups:true"
         # cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
         start-pg
       }
@@ -43,6 +44,8 @@
 
         cd ${install}/bin && (
           echo "- 1.1 -"
+          echo "pwd: $(pwd)"
+          echo "PG_INSTALL_DIR: ${PG_INSTALL_DIR}"
           ${home}/14728-atomic-group-stress.sh
         )
 
