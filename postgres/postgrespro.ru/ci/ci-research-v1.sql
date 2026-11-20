@@ -102,5 +102,3 @@ order by f.runner_id, f.started_at desc;
 
 
 
-
-CHECKPOINT;

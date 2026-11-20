@@ -45,10 +45,3 @@ create index if not exists idx_gitlab_jobs_started  on gitlab_jobs (started_at);
 create index idx_gitlab_jobs_runner_started on gitlab_jobs (runner_id, started_at);
 
 
- SELECT gid, transaction, status FROM pg_atomic_group_members WHERE gid = 'g_mixed';
-
- -- БАГ: команда проходит успешно, фиксируя только половину группы (значение 1), хотя в группе есть failed участник
- COMMIT GROUP IN 'g_mixed';
-
- -- В таблице появляется только 1 строка вместо 2 (атомарность группы нарушена)
- SELECT * FROM test_tab;
