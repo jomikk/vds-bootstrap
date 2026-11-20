@@ -198,5 +198,148 @@ Use code with caution.
 
 
 
+14728-repro-unprepared-crash.sh
+
+
+
+```perl
+# ---
+# Check that not_prepared group members are cleaned up after immediate crash recovery
+# ---
+$psql1 = $node_primary->background_psql('postgres');
+$psql1->query_safe(qq{
+	BEGIN TRANSACTION IN GROUP 'g_unprepared_crash';
+	INSERT INTO test_tab VALUES (999);
+});
+
+# Провоцируем создание .signal файла на диске перед падением
+$node_primary->safe_psql('postgres', qq{ CHECKPOINT; });
+@members = get_group_members($node_primary, 1, 'g_unprepared_crash', 'not_prepared');
+
+# Жесткий рестарт без вызова PREPARE TRANSACTION IN GROUP
+$node_primary->stop('immediate');
+$node_primary->start;
+
+# После рестарта группа не должна содержать зависших not_prepared участников
+get_group_members($node_primary, 0, 'g_unprepared_crash', 'not_prepared');
+
+# Имя группы 'g_unprepared_crash' должно быть снова доступно для работы
+$node_primary->safe_psql('postgres', qq{
+	BEGIN TRANSACTION IN GROUP 'g_unprepared_crash';
+	INSERT INTO test_tab VALUES (1000);
+	PREPARE TRANSACTION IN GROUP;
+	COMMIT GROUP IN 'g_unprepared_crash';
+});
+
+```
+он же на баш 14728-repro-unprepared-crash.sh
+
+=== Состояние до краша ===
+gid         | transaction |    status    | prepared | owner  | database
+--------------------+-------------+--------------+----------+--------+----------
+g_unprepared_crash |         681 | not_prepared | infinity | packer | postgres
+(1 row)
+
+Файлы в pg_twophase до краша:
+total 4
+drwx------  2 packer packer  60 Nov 20 11:53 .
+drwx------ 20 packer packer 580 Nov 20 11:53 ..
+-rw-------  1 packer packer  60 Nov 20 11:53 00000000000002A9.signal
+
+=== Выполняем pg_ctl stop -m immediate и перезапуск ===
+WARNING:  terminating connection due to immediate shutdown command
+server closed the connection unexpectedly
+This probably means the server terminated abnormally
+before or while processing the request.
+connection to server was lost
+
+=== Состояние ПОСЛЕ Crash Recovery ===
+gid         | transaction | status | prepared | owner  | database
+--------------------+-------------+--------+----------+--------+----------
+g_unprepared_crash |         681 | failed | infinity | packer | postgres
+(1 row)
+
+Файлы в pg_twophase после рестарта:
+total 4
+drwx------  2 packer packer  60 Nov 20 11:53 .
+drwx------ 20 packer packer 580 Nov 20 11:53 ..
+-rw-------  1 packer packer  60 Nov 20 11:53 00000000000002A9.signal
+
+BUG REPRODUCED: После Crash Recovery в pg_atomic_group_members осталось 1 зависших записей (status=not_prepared)!
+Попытка повторно использовать имя группы 'g_unprepared_crash':
+
+```text
+Поведение оказалось задуманной архитектурой (by design), а не случайной утечкой, хотя оно несет важное ограничение при эксплуатации после сбоев.
+
+Что на самом деле произошло при рестарте
+
+1. Транзакция не «потерялась» — она перешла в статус failed.
+   До краша участник имел статус not_prepared (transaction = 681), а при восстановлении из WAL (Crash Recovery) ядро прочитало файл 00000000000002A9.signal в pg_twophase, поняло, что транзакция не дошла до PREPARE, и намеренно пометило её как failed.
+2. Зачем авторы патча так сделали.
+   Это защита от «молчаливой неполной фиксации»: представьте, что 7 из 8 воркеров успели сделать PREPARE, а 8-й упал при краше. Если бы 8-й просто удалился при рестарте, координатор мог бы по ошибке выполнить COMMIT GROUP IN для оставшихся 7 воркеров, потеряв данные 8-го. Перевод 8-го участника в статус failed блокирует COMMIT GROUP IN (ошибкой ERROR: group "g_unprepared_crash" is failed) и принуждает координатора выполнить ROLLBACK GROUP 'g_unprepared_crash'.
+
+В чем реальная недоработка (и что стоит уточнить у разработчика)
+
+Даже если перевод группы в состояние failed сделан намеренно для безопасности, в текущем поведении есть два спорных момента:
+• Файл 00000000000002A9.signal остается в pg_twophase после рестарта. Если администратор или координатор не вызовет вручную ROLLBACK GROUP для всех групп, застигнутых крашем (особенно если имена групп генерировались динамически и координатор после падения не знает их список), эти .signal-файлы и записи в pg_atomic_group_members будут копиться вечно.
+• Проверить, удаляет ли ROLLBACK GROUP 'g_unprepared_crash' этот файл. Попробуйте выполнить ROLLBACK GROUP 'g_unprepared_crash'; после такого рестарта — если он корректно очищает и запись в pg_atomic_group_members, и файл 00000000000002A9.signal, значит штатный механизм очистки предусмотрен именно через ROLLBACK GROUP.
+Нужен ли вам краткий отчет для разработчика патча с описанием этого сценария (not_prepared -> failed после CHECKPOINT + immediate stop и сохранением .signal файла до ручного ROLLBACK GROUP)?
+
+
+```
+
+
+```markdown
+Ниже приведен структурированный технический отчет для разработчика патча. Его можно скопировать напрямую в комментарий к задаче или в PR.
+
+Отчет по тестированию: поведение not_prepared участников atomic group после Crash Recovery
+
+
+Сводка результатов стресс-тестирования
+
+Проведено нагрузочное тестирование функциональности atomic group:
+1. Конкурентная видимость (pgbench, 8 writers + 32 readers, 120s): выполнено 99 групповых коммитов (COMMIT GROUP IN), 24 групповых отката (ROLLBACK GROUP) и 8530 проверок снимков (READ COMMITTED и REPEATABLE READ). Разрывов видимости (частичного отображения батчей) не зафиксировано (0 аномалий).
+2. Аварийное восстановление (10 циклов pg_ctl stop -m immediate под нагрузкой): все зафиксированные группы восстановились атомарно (136 батчей, 0 битых транзакций).
+
+Обнаруженное поведение (вопрос по дизайну и очистке .signal файлов)
+
+При аварийной остановке сервера (stop -m immediate) в момент, 
+когда один или несколько участников группы находятся в состоянии not_prepared и успел пройти CHECKPOINT, 
+после рестарта происходит следующее:
+1. В pg_twophase создается сигнальный файл *.signal (например, 00000000000002A9.signal), который сохраняется на диске после рестарта.
+2. В системном представлении pg_atomic_group_members участник переходит из статуса not_prepared в статус failed.
+3. Попытка создать новую транзакцию в группе с тем же именем или закоммитить группу блокируется ошибкой:
+ERROR: group "g_unprepared_crash" is failed
+
+Шаги для воспроизведения
+
+sql
+-- Сессия 1 (удерживаем транзакцию открытой без PREPARE):
+BEGIN TRANSACTION IN GROUP 'g_unprepared_crash';
+INSERT INTO test_tab VALUES (999);
+
+-- Сессия 2 (создаем .signal файл и роняем сервер):
+CHECKPOINT;
+-- Далее: pg_ctl stop -m immediate && pg_ctl start
+
+-- После рестарта:
+SELECT * FROM pg_atomic_group_members WHERE gid = 'g_unprepared_crash';
+-- Возвращает: transaction = 681 | status = failed | prepared = infinity
+-- Файл 00000000000002A9.signal остается в pg_twophase.
+Use code with caution.
+
+Вопросы к реализации
+
+1. Ожидаемое поведение: перевод not_prepared участника в статус failed после краша выглядит логичной защитой от неполного коммита группы. Однако должен ли файл *.signal оставаться в pg_twophase после рестарта до вызова ROLLBACK GROUP, или его стоит удалять при восстановлении?
+2. Очистка после сбоя: если внешний координатор потерял список динамически сгенерированных gid при аварии, штатный способ очистки таких групп для администратора — выборка SELECT DISTINCT gid FROM pg_atomic_group_members WHERE status = 'failed' и вызов ROLLBACK GROUP '<gid>'?
+Нужна ли помощь в подготовке теста для физической реплики (Hot Standby) для проверки atomic group при репликации WAL?
+
+```
+
+
+
+
+
+
 
 

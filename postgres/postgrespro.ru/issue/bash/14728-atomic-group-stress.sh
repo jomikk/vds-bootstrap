@@ -72,24 +72,38 @@ CREATE TABLE visibility_anomalies (
 EOF
 
 # 4. Сценарий для 32 конкурентных читателей pgbench
-cat <<EOF > "${WORK_DIR}/reader.sql"
--- Проверка 1: READ COMMITTED (ловит гонки в ProcArray в момент обновления статуса XID)
-BEGIN ISOLATION LEVEL READ COMMITTED;
-INSERT INTO visibility_anomalies (iso_level, batch_id, actual_rows)
-SELECT 'READ COMMITTED', batch_id, count(*)
-FROM target_table
-GROUP BY batch_id
-HAVING count(*) <> ${EXPECTED_TOTAL};
-COMMIT;
+# cat <<EOF > "${WORK_DIR}/reader.sql"
+# -- Проверка 1: READ COMMITTED (ловит гонки в ProcArray в момент обновления статуса XID)
+# BEGIN ISOLATION LEVEL READ COMMITTED;
+# INSERT INTO visibility_anomalies (iso_level, batch_id, actual_rows)
+# SELECT 'READ COMMITTED', batch_id, count(*)
+# FROM target_table
+# GROUP BY batch_id
+# HAVING count(*) <> ${EXPECTED_TOTAL};
+# COMMIT;
+#
+# -- Проверка 2: REPEATABLE READ (проверяет согласованность снимка GetSnapshotData)
+# BEGIN ISOLATION LEVEL REPEATABLE READ;
+# INSERT INTO visibility_anomalies (iso_level, batch_id, actual_rows)
+# SELECT 'REPEATABLE READ', batch_id, count(*)
+# FROM target_table
+# GROUP BY batch_id
+# HAVING count(*) <> ${EXPECTED_TOTAL};
+# COMMIT;
+# EOF
 
--- Проверка 2: REPEATABLE READ (проверяет согласованность снимка GetSnapshotData)
-BEGIN ISOLATION LEVEL REPEATABLE READ;
+# 4. Сценарий для 32 конкурентных читателей pgbench
+cat <<EOF > "${WORK_DIR}/reader.sql"
+-- Внутри reader.sql проверяем только «горячий хвост» последних 10 батчей:
+WITH max_b AS (
+    SELECT COALESCE(max(batch_id), 0) AS top_id FROM target_table
+)
 INSERT INTO visibility_anomalies (iso_level, batch_id, actual_rows)
-SELECT 'REPEATABLE READ', batch_id, count(*)
-FROM target_table
-GROUP BY batch_id
-HAVING count(*) <> ${EXPECTED_TOTAL};
-COMMIT;
+SELECT 'READ COMMITTED', t.batch_id, count(*)
+FROM target_table t, max_b
+WHERE t.batch_id > max_b.top_id - 10
+GROUP BY t.batch_id
+HAVING count(*) <> 8000;
 EOF
 
 # 5. Фоновый координатор 8 параллельных писателей

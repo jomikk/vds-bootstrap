@@ -8464,7 +8464,71 @@ Use code with caution.
   git checkout -f 'origin/14728-ent-master'
   git grep -n "PREPARE TRANSACTION" src/backend/parser/gram.y
 }
+```
 
+```bash
+{
+  # ps aux | grep -E '[p]ostgres([[:space:]]|:)'
+  {
+    source ${ppg}/bash/func-pg.sh
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      'origin/14728-ent-master'
+      # 'origin/14728-ent-19.1'
+    );
+    for branch in "${branches[@]}"; do
+      {
+        echo "Ent / branch : ${branch} ... "
+        kill-pg
+        env-pg ~/issues/14728/ent
+        git-pg ${branch}
+        install-pg
+        init-pg
+        set-conf-v2 "max_connections:1000"
+        set-conf-v2 "max_prepared_transactions:64"
+        set-conf-v2 "enable_tx_groups:true"
+        # cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
+        start-pg
+      }
+      {
+        begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+        token_time=$(date +%s.%6N)
+
+        tokens=(
+          'Aborted'
+          'Segmentation'
+          'VALGRINDERROR'
+        );
+
+        cd ${install}/bin && (
+          echo "- 1.1 -"
+          echo "pwd: $(pwd)"
+        )
+
+        log-token-pg
+
+        echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+        sleep 5
+
+        since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
+        coredumpctl --no-pager --since="${since_time}" --until="now" # 1>/dev/null 2>&1;
+      }
+    done
+  }
+
+  # coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
 ```
 
 ```bash
@@ -8474,6 +8538,8 @@ Use code with caution.
       "${ppg}/bash/func-pg.sh"
       "${ppg}/issue/bash/14728-main-atomic-group-stress-v1.sh"
       "${ppg}/issue/bash/14728-atomic-group-stress.sh"
+      "${ppg}/issue/bash/14728-atomic_group_crash_test.sh"
+      "${ppg}/issue/bash/14728-repro-unprepared-crash.sh"
     ); 
   }
   
@@ -8492,6 +8558,8 @@ Use code with caution.
       "${ppg}/bash/func-pg.sh"
       "${ppg}/issue/bash/14728-main-atomic-group-stress-v1.sh"
       "${ppg}/issue/bash/14728-atomic-group-stress.sh"
+      "${ppg}/issue/bash/14728-atomic_group_crash_test.sh"
+      "${ppg}/issue/bash/14728-repro-unprepared-crash.sh"
     ); 
   }
   

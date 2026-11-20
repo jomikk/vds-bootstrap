@@ -19,11 +19,13 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/14728-atomic_group_crash_test.sh" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/14728-repro-unprepared-crash.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/bash.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/bash.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/14728-atomic-group-stress.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/14728-atomic-group-stress.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/14728-main-atomic-group-stress-v1.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/14728-main-atomic-group-stress-v1.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/scratch/14728-readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/scratch/14728-readme.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -650,7 +652,7 @@
       <workItem from="1794895544319" duration="22510000" />
       <workItem from="1794977667092" duration="33960000" />
       <workItem from="1795064668692" duration="24298000" />
-      <workItem from="1795150247870" duration="8981000" />
+      <workItem from="1795150247870" duration="12808000" />
     </task>
     <servers />
   </component>

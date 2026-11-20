@@ -46,7 +46,9 @@
           echo "- 1.1 -"
           echo "pwd: $(pwd)"
           echo "PG_INSTALL_DIR: ${PG_INSTALL_DIR}"
-          ${home}/14728-atomic-group-stress.sh
+          # ${home}/14728-atomic-group-stress.sh
+          # ${home}/14728-atomic_group_crash_test.sh
+          ${home}/14728-repro-unprepared-crash.sh
         )
 
         log-token-pg
