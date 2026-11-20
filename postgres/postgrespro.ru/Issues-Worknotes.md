@@ -8690,7 +8690,7 @@ Use code with caution.
       "${ppg}/bash/func-pg.sh"
       "${ppg}/issue/bash/14728-main-atomic-group-stress-v1.sh"
       "${ppg}/issue/bash/14728-atomic-group-stress.sh"
-      "${ppg}/issue/bash/14728-atomic_group_crash_test.sh"
+      "${ppg}/issue/bash/14728-atomic-group-crash-test.sh"
       "${ppg}/issue/bash/14728-repro-unprepared-crash.sh"
       "${ppg}/issue/bash/14728-atomic-group-standby-stress.sh"
     ); 
@@ -8711,7 +8711,7 @@ Use code with caution.
       "${ppg}/bash/func-pg.sh"
       "${ppg}/issue/bash/14728-main-atomic-group-stress-v1.sh"
       "${ppg}/issue/bash/14728-atomic-group-stress.sh"
-      "${ppg}/issue/bash/14728-atomic_group_crash_test.sh"
+      "${ppg}/issue/bash/14728-atomic-group-crash-test.sh"
       "${ppg}/issue/bash/14728-repro-unprepared-crash.sh"
       "${ppg}/issue/bash/14728-atomic-group-standby-stress.sh"
     ); 

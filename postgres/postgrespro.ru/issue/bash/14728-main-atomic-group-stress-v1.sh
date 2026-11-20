@@ -48,7 +48,7 @@
           echo "pwd: $(pwd)"
           echo "PG_INSTALL_DIR: ${PG_INSTALL_DIR}"
           # ${home}/14728-atomic-group-stress.sh
-          # ${home}/14728-atomic_group_crash_test.sh
+          # ${home}/14728-atomic-group-crash-test.sh
           # ${home}/14728-repro-unprepared-crash.sh
           ${home}/14728-atomic-group-standby-stress.sh
         )
