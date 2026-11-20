@@ -8509,9 +8509,161 @@ Use code with caution.
           'VALGRINDERROR'
         );
 
-        cd ${install}/bin && (
+        cd ${build} && (
           echo "- 1.1 -"
           echo "pwd: $(pwd)"
+           psql-c "CREATE TABLE IF NOT EXISTS test_tab (id INT);"
+
+          # echo "Frame #1"
+          # # Сессия 1: открываем транзакцию в группе в фоне без PREPARE
+          # psql-c "BEGIN TRANSACTION IN GROUP 'g_unprepared_crash'; INSERT INTO test_tab VALUES (999); SELECT pg_sleep(30);" &
+          # PID=$!
+          # sleep 1
+          # echo "Frame #2"
+          # # Сессия 2: записываем .signal на диск и роняем сервер
+          # psql-c "CHECKPOINT;"
+          # ${install}/bin/pg_ctl -D "${data}" stop -m immediate
+          # wait "${PID}" 2>/dev/null || true
+          # echo "Frame #3"
+          # # Перезапуск и проверка состояния
+          # start-pg
+          # psql-c "SELECT * FROM pg_atomic_group_members WHERE gid = 'g_unprepared_crash';"
+          # ls -la "${data}/pg_twophase"
+          # echo "Frame #4"
+          # psql-c "ROLLBACK GROUP 'g_unprepared_crash';"
+          # psql-c "SELECT * FROM pg_atomic_group_members WHERE gid = 'g_unprepared_crash';"
+          # ls -la "${data}/pg_twophase"
+          
+
+          echo "=== Шаг 1: Создаем 3 смешанные группы (по 2 prepared + 2 not_prepared) ==="
+          pids=()
+          for g in 1 2 3; do
+              gname="g_mixed_${g}"
+              # 2 подготовленных участника (создадут state-файлы)
+              for w in 1 2; do
+                  psql-c "BEGIN TRANSACTION IN GROUP '${gname}'; INSERT INTO test_tab VALUES (${g}); PREPARE TRANSACTION IN GROUP;"
+              done
+              # 2 неподготовленных участника (создадут .signal файлы после CHECKPOINT)
+              for w in 3 4; do
+                  psql-c "BEGIN TRANSACTION IN GROUP '${gname}'; INSERT INTO test_tab VALUES (${g}); SELECT pg_sleep(30);" &
+                  pids+=($!)
+              done
+          done
+          
+          sleep 1
+          psql-c "CHECKPOINT;"
+          
+          echo "Файлов в pg_twophase до краша (ожидаем 12: 6 state + 6 .signal):"
+          ls -1 "${data}/pg_twophase" | wc -l
+          
+          echo "=== Шаг 2: Первый краш (immediate) и рестарт ==="
+          ${install}/bin/pg_ctl -D "${data}" stop -m immediate >/dev/null
+          for pid in "${pids[@]}"; do wait "$pid" 2>/dev/null || true; done
+          start-pg
+
+          echo "Статусы участников после 1-го рестарта:"
+          psql-c "SELECT gid, status, count(*) FROM pg_atomic_group_members GROUP BY gid, status ORDER BY gid, status;"
+          echo "Файлов в pg_twophase после 1-го рестарта:"
+          ls -la "${data}/pg_twophase"
+          
+          echo "=== Шаг 3: Проверка запрета COMMIT GROUP IN для смешанной (частично failed) группы ==="
+          if psql-c "COMMIT GROUP IN 'g_mixed_1';" 2>/tmp/commit_err.log; then
+              echo "BUG: COMMIT GROUP IN 'g_mixed_1' прошел успешно, хотя в группе есть failed участники!"
+              exit 1
+          else
+              echo "OK: Коммит заблокирован ожидаемой ошибкой:"
+              cat /tmp/commit_err.log
+              rm -f /tmp/commit_err.log
+          fi
+
+          echo "=== Шаг 4: Откат всех групп + второй краш сразу после отката ==="
+          for g in 1 2 3; do
+              psql-c "ROLLBACK GROUP 'g_mixed_${g}';"
+          done
+
+          # Роняем сервер сразу после ROLLBACK GROUP (до очередного CHECKPOINT)
+          ${install}/bin/pg_ctl -D "${data}" stop -m immediate >/dev/null
+          start-pg
+
+          echo "=== Шаг 5: Финальная проверка после 2-го рестарта ==="
+          psql-c "SELECT * FROM pg_atomic_group_members;"
+          echo "Содержимое pg_twophase (должно быть пусто):"
+          ls -la "${data}/pg_twophase"
+          
+          LEFTOVER_FILES=$(ls -1 "${data}/pg_twophase" | wc -l)
+          if [[ "${LEFTOVER_FILES}" -ne 0 ]]; then
+              echo "BUG: В pg_twophase остались неубранные файлы (${LEFTOVER_FILES} шт.)!"
+              exit 1
+          fi
+          echo "SUCCESS: Все 12 файлов (state и .signal) полностью удалены, частичный коммит заблокирован!"
+          
+
+# баг-репорт для разработчика задачи 14728
+# ### Баг: `COMMIT GROUP IN` разрешает фиксацию группы при наличии участников в статусе `failed` после Crash Recovery
+# 
+# #### Описание проблемы
+# Если в транзакционной группе (`atomic group`) часть участников успела выполнить `PREPARE TRANSACTION IN GROUP`, 
+# а часть осталась в состоянии `not_prepared` в момент аварийного завершения работы сервера (`stop -m immediate` после `CHECKPOINT`), 
+# то после рестарта неподготовленные участники переходят в статус `failed`.
+# 
+# При последующем вызове `COMMIT GROUP IN '<gid>'` сервер не блокирует фиксацию 
+# (в отличие от ситуации, когда вся группа состоит из `failed` участников, 
+# или когда есть `not_prepared` участники), и частично фиксирует группу (только `prepared` транзакции), нарушая атомарность группы.
+# 
+# #### Шаги воспроизведения
+# 1. В группе `'g_mixed_1'` запустить 2 транзакции с `PREPARE TRANSACTION IN GROUP` и 2 транзакции оставить открытыми (`BEGIN TRANSACTION IN GROUP 'g_mixed_1'` без `PREPARE`).
+# 2. Выполнить `CHECKPOINT;` (в `pg_twophase` создаются 2 state-файла и 2 `.signal`-файла).
+# 3. Остановить сервер через `pg_ctl stop -m immediate` и запустить заново.
+# 4. Проверить `SELECT gid, status, count(*) FROM pg_atomic_group_members WHERE gid = 'g_mixed_1' GROUP BY 1, 2;`:
+#    - `failed | 2`
+#    - `prepared | 2`
+# 5. Выполнить `COMMIT GROUP IN 'g_mixed_1';`.
+# 
+# #### Фактический результат
+# `COMMIT GROUP IN 'g_mixed_1'` завершается успешно (`COMMIT`), фиксируя только 2 из 4 транзакций группы.
+# 
+# #### Ожидаемый результат
+# `COMMIT GROUP IN 'g_mixed_1'` должен завершаться ошибкой (аналогично `ERROR: group "g_mixed_1" is failed`), разрешая для такой группы только `ROLLBACK GROUP 'g_mixed_1'`.
+
+#  Ниже приведен минимальный SQL-скрипт воспроизведения (разделенный на 3 логических шага, так как требуется перезапуск сервера между сессиями):
+#  
+#  Шаг 1. Подготовка данных и краш (Сессия 1 + Сессия 2)
+#  
+#  • Сессия 1 (удерживаем второй участник группы открытым без PREPARE):sql
+
+#  CREATE TABLE test_tab (id int);
+#  
+#  -- Участник 1: доводим до PREPARED
+#  BEGIN TRANSACTION IN GROUP 'g_mixed';
+#  INSERT INTO test_tab VALUES (1);
+#  PREPARE TRANSACTION IN GROUP;
+#  
+#  -- Участник 2: оставляем открытым (not_prepared)
+#  BEGIN TRANSACTION IN GROUP 'g_mixed';
+#  INSERT INTO test_tab VALUES (2);
+#  Use code with caution.
+
+#  • Сессия 2 (сбрасываем .signal на диск и аварийно роняем сервер):sql
+#  CHECKPOINT;
+#  -- Далее в терминале: pg_ctl -D $PGDATA stop -m immediate && pg_ctl -D $PGDATA start
+#  -- Далее в терминале: ${install}/bin/pg_ctl -D ${data} stop -m immediate && start-pg
+#  Use code with caution.
+#  
+#  Шаг 2. Проверка после рестарта (Сессия 3)
+#  
+#  sql
+#  -- Видим смешанное состояние: 1 prepared и 1 failed
+#  SELECT gid, transaction, status FROM pg_atomic_group_members WHERE gid = 'g_mixed';
+#  
+#  -- БАГ: команда проходит успешно, фиксируя только половину группы (значение 1), хотя в группе есть failed участник
+#  COMMIT GROUP IN 'g_mixed';
+#  
+#  -- В таблице появляется только 1 строка вместо 2 (атомарность группы нарушена)
+#  SELECT * FROM test_tab;
+#  Use code with caution.
+#  Нужно ли оформить этот сценарий в виде готового теста для Perl TAP (001_atomic_group.pl), чтобы разработчик мог сразу добавить его в регрессионный набор патча?
+
+    
         )
 
         log-token-pg
@@ -8540,6 +8692,7 @@ Use code with caution.
       "${ppg}/issue/bash/14728-atomic-group-stress.sh"
       "${ppg}/issue/bash/14728-atomic_group_crash_test.sh"
       "${ppg}/issue/bash/14728-repro-unprepared-crash.sh"
+      "${ppg}/issue/bash/14728-atomic-group-standby-stress.sh"
     ); 
   }
   
@@ -8560,6 +8713,7 @@ Use code with caution.
       "${ppg}/issue/bash/14728-atomic-group-stress.sh"
       "${ppg}/issue/bash/14728-atomic_group_crash_test.sh"
       "${ppg}/issue/bash/14728-repro-unprepared-crash.sh"
+      "${ppg}/issue/bash/14728-atomic-group-standby-stress.sh"
     ); 
   }
   

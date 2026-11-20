@@ -526,12 +526,22 @@ stop-pg-v2(){
   goto home
 }
 
-psql-c(){
-  export sql="${1:-"select 1;"}"
-  goto install && ./bin/psql --pset=pager=off -d postgres -q -c "${sql}"
-  goto home
-}
+#psql-c(){
+#  export sql="${1:-"select 1;"}"
+#  goto install && ./bin/psql --pset=pager=off -d postgres -q -c "${sql}"
+#  goto home
+#}
 
+psql-c() {
+  local sql="${1:-"select 1;"}"
+  local rc=0
+
+  goto install || return 1
+  ./bin/psql --pset=pager=off -v ON_ERROR_STOP=1 -d postgres -q -c "${sql}" || rc=$?
+  goto home || true
+
+  return "${rc}"
+}
 
 psql-biha-c(){
   export sql="${1:-"select 1;"}"

@@ -5027,6 +5027,17 @@ ORDER BY concurrent_fail_pct DESC NULLS LAST;
 
 
 
+select version();
+  CREATE TABLE test_tab (id int);
+
+  -- Участник 1: доводим до PREPARED
+  BEGIN TRANSACTION IN GROUP 'g_mixed';
+  INSERT INTO test_tab VALUES (1);
+  PREPARE TRANSACTION IN GROUP;
+
+  -- Участник 2: оставляем открытым (not_prepared)
+  BEGIN TRANSACTION IN GROUP 'g_mixed';
+  INSERT INTO test_tab VALUES (2);
 
 
 

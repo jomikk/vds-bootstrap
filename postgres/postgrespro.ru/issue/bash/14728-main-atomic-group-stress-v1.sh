@@ -29,6 +29,7 @@
         set-conf-v2 "max_connections:1000"
         set-conf-v2 "max_prepared_transactions:64"
         set-conf-v2 "enable_tx_groups:true"
+        set-conf-v2 "max_standby_streaming_delay:-1"
         # cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
         start-pg
       }
@@ -48,7 +49,8 @@
           echo "PG_INSTALL_DIR: ${PG_INSTALL_DIR}"
           # ${home}/14728-atomic-group-stress.sh
           # ${home}/14728-atomic_group_crash_test.sh
-          ${home}/14728-repro-unprepared-crash.sh
+          # ${home}/14728-repro-unprepared-crash.sh
+          ${home}/14728-atomic-group-standby-stress.sh
         )
 
         log-token-pg
