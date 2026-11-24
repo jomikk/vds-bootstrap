@@ -8708,6 +8708,8 @@ Use code with caution.
     files=(
       "${ppg}/bash/func-pg.sh"
       "${ppg}/issue/bash/21909-main-btree_index-v1.sh"
+      "${ppg}/issue/plsql/21909-btree-parallel-saop.sql"
+      "${ppg}/issue/bash/21909-init-btree-parallel-saop.sql"
     ); 
   }
   # ... 
@@ -8715,7 +8717,114 @@ Use code with caution.
 ```
 
 
+scp ${file} ${vm}:~/upload
+issues/14728/ent/build/install/data/postgresql.log
 
+
+
+
+
+## https://jira.postgrespro.ru/browse/PGPRO-21895
+
+
+
+```bash
+{
+  # ps aux | grep -E '[p]ostgres([[:space:]]|:)'
+  {
+    source "${ppg}/bash/func-pg.sh"
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      # 'origin/21871-std-18.7-10.11.2026'
+      'origin/ent-master'
+    );
+    for branch in "${branches[@]}"; do
+      {
+        echo "Ent / branch : ${branch} ... "
+        kill-pg
+        env-pg ~/issues/21895/ent
+        git-pg ${branch}
+        # для origin/ent-master делаем черепик основной правки, для проведения теста.
+        # git -C ${repo} cherry-pick 255b5e747cb30c38925e24c0195e4745be21bf15
+        install-pg
+        init-pg
+        # cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
+        start-pg
+      }
+      {
+        begin_time=$(date +'%Y-%m-%d %H:%M:%S')
+        token_time=$(date +%s.%6N)
+
+        tokens=(
+          'Aborted'
+          'Segmentation'
+          'VALGRINDERROR'
+        );
+
+        cd ${build} && (
+          echo "- 1.1 -"
+          # make -sj$(nproc) -C src/test/recovery check
+          # echo "- 1.2 -"
+          # make -sj$(nproc) -C src/test/recovery installcheck
+          # make -sj$(nproc) -C src/test/regress installcheck
+          # echo "- 1.3 -"
+          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
+          # psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
+
+          # echo "- 1.4 -"
+          # psql-c "select  sum (total_bytes) from pg_backend_memory_contexts where name = 'TopTransactionContext';"
+          # echo "- 1.5 -"
+          # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
+        )
+
+        log-token-pg
+
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
+
+        cd ${build} && (
+          echo "- 3.1 -"
+          # make -sj$(nproc) -C src/test/recovery check
+          # echo "- 3.2 -"
+          # make -sj$(nproc) -C src/test/recovery installcheck
+          # echo "- 3.2 -"
+          # make -sj$(nproc) -C src/test/regress installcheck
+          # echo "- 3 -"
+          # make -sj$(nproc) -C src/test installcheck
+        )
+
+        log-token-pg
+
+        echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
+        sleep 5
+
+        since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
+        echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
+        coredumpctl --no-pager --since="${since_time}" --until="now" # 1>/dev/null 2>&1;
+      }
+    done
+  }
+  # coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
+```
 
 
 
@@ -8735,6 +8844,8 @@ Use code with caution.
       "${ppg}/issue/bash/14728-atomic-group-standby-stress.sh"
       
       "${ppg}/issue/bash/21909-main-btree_index-v1.sh"
+      "${ppg}/issue/plsql/21909-btree-parallel-saop.sql"
+      "${ppg}/issue/bash/21909-init-btree-parallel-saop.sql"
     ); 
   }
   
@@ -8752,6 +8863,30 @@ Use code with caution.
       fi
     done
     sshpass -p ${pass} ssh -T ${vm} "ls -la ~/upload;"
+  }
+}
+```
+
+
+```bash
+{
+  {
+    files=(
+      "/home/packer/issues/14728/ent/build/install/data/postgresql.log"
+    ); 
+  }
+  
+  {
+    vm='packer@10.5.51.11'
+    pass='packer'
+  
+    for file in "${files[@]}"; do
+      echo "Upload : ${file} to VM ${vm}"
+      sshpass -p ${pass} scp ${vm}:${file} "${ppg}/issue/upload/21909"
+    
+      file_local="${file##*/}"
+      sshpass -p ${pass} ssh -T ${vm} "ls -l ${ppg}/issue/upload/21909/${file_local}"
+    done
   }
 }
 ```

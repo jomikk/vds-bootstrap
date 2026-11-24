@@ -39,13 +39,15 @@
         );
 
         cd ${build} && (
-          echo "- 1.1 -"
-          make -sj$(nproc) -C src/test/regress installcheck
+          # echo "- 1.1 -"
+          # make -sj$(nproc) -C src/test/regress installcheck
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
-          # echo "- 1.2 -"
+          echo "- 1.2 -"
+          psql-f ~/upload/21909-init-btree-parallel-saop.sql
           # make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
           # make -sj$(nproc) -C src/test/regress installcheck
-          # echo "- 1.3 -"
+          echo "- 1.3 -"
+          ./bin/pgbench -d postgres -c 8 -j 4 -T 45 -n -f ~/upload/21909-btree-parallel-saop.sql
           # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
           # psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
 
@@ -69,9 +71,12 @@
         )
 
         cd ${build} && (
-          echo "- 3.1 -"
-          make -sj$(nproc) -C src/test/regress installcheck
-          # echo "- 3.2 -"
+          # echo "- 3.1 -"
+          # make -sj$(nproc) -C src/test/regress installcheck
+          echo "- 3.2 -"
+          psql-f ~/upload/21909-init-btree-parallel-saop.sql
+          echo "- 3.3 -"
+          ./bin/pgbench -d postgres -c 8 -j 4 -T 45 -n -f ~/upload/21909-btree-parallel-saop.sql
           # make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
           # echo "- 3.2 -"
           # make -sj$(nproc) -C src/test/regress installcheck
