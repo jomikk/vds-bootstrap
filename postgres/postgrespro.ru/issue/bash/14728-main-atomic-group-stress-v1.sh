@@ -16,7 +16,7 @@
   {
     branches=(
       'origin/14728-ent-master'
-      # 'origin/14728-ent-19.1'
+      'origin/14728-ent-19.1'
     );
     for branch in "${branches[@]}"; do
       {
@@ -49,8 +49,8 @@
           echo "PG_INSTALL_DIR: ${PG_INSTALL_DIR}"
           # ${home}/14728-atomic-group-stress.sh
           # ${home}/14728-atomic-group-crash-test.sh
-          # ${home}/14728-repro-unprepared-crash.sh
-          ${home}/14728-atomic-group-standby-stress.sh
+          ${home}/14728-repro-unprepared-crash.sh
+          # ${home}/14728-atomic-group-standby-stress.sh
         )
 
         log-token-pg

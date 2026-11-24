@@ -8457,7 +8457,6 @@ Use code with caution.
 ## https://jira.postgrespro.ru/browse/PGPRO-14728
 
 ```bash
-# Посмотрите синтаксис в грамматике вашего патча. 
 # Выполните поиск по изменениям в парсере SQL или регрессионных тестах вашего коммита:bash
 {
   git fetch --all
@@ -8700,6 +8699,25 @@ Use code with caution.
 }
 ```
 
+## https://jira.postgrespro.ru/browse/PGPRO-21909
+
+
+```bash
+{
+  {
+    files=(
+      "${ppg}/bash/func-pg.sh"
+      "${ppg}/issue/bash/21909-main-btree_index-v1.sh"
+    ); 
+  }
+  # ... 
+}
+```
+
+
+
+
+
 
 
 ## VM #1 - packer@x.x.x.x
@@ -8709,11 +8727,14 @@ Use code with caution.
   {
     files=(
       "${ppg}/bash/func-pg.sh"
+      
       "${ppg}/issue/bash/14728-main-atomic-group-stress-v1.sh"
       "${ppg}/issue/bash/14728-atomic-group-stress.sh"
       "${ppg}/issue/bash/14728-atomic-group-crash-test.sh"
       "${ppg}/issue/bash/14728-repro-unprepared-crash.sh"
       "${ppg}/issue/bash/14728-atomic-group-standby-stress.sh"
+      
+      "${ppg}/issue/bash/21909-main-btree_index-v1.sh"
     ); 
   }
   
