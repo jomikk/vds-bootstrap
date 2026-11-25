@@ -8745,7 +8745,7 @@ issues/14728/ent/build/install/data/postgresql.log
   {
     branches=(
       # 'origin/21871-std-18.7-10.11.2026'
-      'origin/ent-master'
+      'origin/21895-std-19'
     );
     for branch in "${branches[@]}"; do
       {
@@ -8757,6 +8757,8 @@ issues/14728/ent/build/install/data/postgresql.log
         # git -C ${repo} cherry-pick 255b5e747cb30c38925e24c0195e4745be21bf15
         install-pg
         init-pg
+        set-conf-v2 "shared_preload_libraries:'pg_stat_statements'"
+        set-conf-v2 "shared_preload_libraries:'pgpro_stat_statements'"
         # cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
         start-pg
       }
@@ -8845,7 +8847,7 @@ issues/14728/ent/build/install/data/postgresql.log
       
       "${ppg}/issue/bash/21909-main-btree_index-v1.sh"
       "${ppg}/issue/plsql/21909-btree-parallel-saop.sql"
-      "${ppg}/issue/bash/21909-init-btree-parallel-saop.sql"
+      "${ppg}/issue/plsql/21909-init-btree-parallel-saop.sql"
     ); 
   }
   
@@ -8869,6 +8871,9 @@ issues/14728/ent/build/install/data/postgresql.log
 
 
 ```bash
+# [12:43:26.471] jomikk@fedora:postgrespro.ru$ ff=/home/packer/issues/14728/ent/build/install/data/postgresql.log
+# [12:44:12.913] jomikk@fedora:postgrespro.ru$ scp packer@10.5.51.11:$ff ~/
+
 {
   {
     files=(

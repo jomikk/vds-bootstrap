@@ -266,7 +266,7 @@ install-pg(){
     # make -sj$(nproc) -C src/test/modules/test_atomic_group install
     make -sj$(nproc) -C contrib/postgres_fdw
     make -sj$(nproc) -C contrib/pg_stat_statements
-    # make -sj$(nproc) -C contrib/pgpro_stat_statements
+    make -sj$(nproc) -C src/test/modules/pgpro_stat_statements
   )
   goto home
 }

@@ -5040,4 +5040,31 @@ select version();
   INSERT INTO test_tab VALUES (2);
 
 
+-- ================================================================================================
 
+create or replace function test_func_1() returns void as
+$$
+begin
+    perform 1;
+end
+$$ language plpgsql;
+
+create or replace function test_func_2() returns void as
+$$
+begin
+    perform test_func_1();
+end
+$$ language plpgsql;
+
+select test_func_2();
+
+
+-- create extension pgpro_stats_2;
+create extension pg_stat_statements;
+
+set pg_stat_statements.track = 'all';
+select pg_stat_statements_reset(0, 0, 0) is not null as t;
+
+select test_func_2();
+
+select query, calls from pg_stat_statements order by 1;
