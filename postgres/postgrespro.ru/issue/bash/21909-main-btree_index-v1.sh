@@ -20,13 +20,23 @@
     for branch in "${branches[@]}"; do
       {
         echo "Ent / branch : ${branch} ... "
+
+        # Обязательные настройки AddressSanitizer для PostgreSQL
+        export ASAN_LOG_PREFIX=~/upload/pg_btree_asan.log
+        rm -f ${ASAN_LOG_PREFIX}
+        # export ASAN_OPTIONS="detect_leaks=0:abort_on_error=1:disable_coredump=0:unmap_shadow_on_exit=1:log_path=${ASAN_LOG_PREFIX}"
+        export ASAN_OPTIONS="detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0:log_path=${ASAN_LOG_PREFIX}"
+
         kill-pg
         env-pg ~/issues/14728/ent
         git-pg ${branch}
-        install-pg
+        install-asan-pg
         init-pg
         cat ${repo}/src/test/modules/test_atomic_group/test_atomic_group.conf >> ${conf}
         start-pg
+
+        nm -C ${install}/bin/postgres | grep -m 5 "__asan_init"
+
       }
       {
         begin_time=$(date +'%Y-%m-%d %H:%M:%S')
@@ -40,14 +50,14 @@
 
         cd ${build} && (
           # echo "- 1.1 -"
-          # make -sj$(nproc) -C src/test/regress installcheck
+          make -sj$(nproc) -C src/test/regress installcheck
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
           echo "- 1.2 -"
           psql-f ~/upload/21909-init-btree-parallel-saop.sql
           # make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
           # make -sj$(nproc) -C src/test/regress installcheck
           echo "- 1.3 -"
-          ${install}/bin/pgbench -d postgres -c 8 -j 4 -T 45 -n -f ~/upload/21909-btree-parallel-saop.sql
+          ${install}/bin/pgbench -d postgres -c 12 -j 4 -T 600 -n -f ~/upload/21909-btree-parallel-saop.sql
           # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
           # psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
 
@@ -71,12 +81,12 @@
         )
 
         cd ${build} && (
-          # echo "- 3.1 -"
+          echo "- 3.1 -"
           # make -sj$(nproc) -C src/test/regress installcheck
-          echo "- 3.2 -"
-          psql-f ~/upload/21909-init-btree-parallel-saop.sql
-          echo "- 3.3 -"
-          ${install}/bin/pgbench -d postgres -c 8 -j 4 -T 45 -n -f ~/upload/21909-btree-parallel-saop.sql
+          # echo "- 3.2 -"
+          # psql-f ~/upload/21909-init-btree-parallel-saop.sql
+          # echo "- 3.3 -"
+          # ${install}/bin/pgbench -d postgres -c 12 -j 4 -T 600 -n -f ~/upload/21909-btree-parallel-saop.sql
           # make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
           # echo "- 3.2 -"
           # make -sj$(nproc) -C src/test/regress installcheck

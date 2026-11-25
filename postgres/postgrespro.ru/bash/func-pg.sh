@@ -271,6 +271,35 @@ install-pg(){
   goto home
 }
 
+install-asan-pg(){
+  local port=${1:-5432}
+  goto build && (
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CPPFLAGS="-Og -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-sanitize=nonnull-attribute -fstack-protector" \
+    LDFLAGS="-fsanitize=address -fsanitize=undefined -static-libasan" \
+    $(realpath --relative-to=$(pwd) ${repo})/configure \
+      --enable-debug \
+      --enable-tap-tests \
+      --enable-cassert \
+      --enable-injection-points \
+      --prefix="${install}" --with-pgport="${port}" \
+      --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+    make -sj$(nproc) -C contrib/pageinspect install
+    make -sj$(nproc) -C src/test/modules/injection_points install
+    # make -sj$(nproc) -C contrib/test_decoding install
+    # make -sj$(nproc) -C src/test/modules/test_slru install
+    # make -sj$(nproc) -C src/test/modules/test_atomic_group install
+    # make -sj$(nproc) -C contrib/postgres_fdw
+    # make -sj$(nproc) -C contrib/pg_stat_statements
+    # make -sj$(nproc) -C src/test/modules/pgpro_stat_statements
+  )
+  goto home
+}
+
 install-pg-v2(){
   local port=${1:-5432}
   goto build && (
