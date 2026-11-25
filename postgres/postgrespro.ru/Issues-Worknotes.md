@@ -8849,7 +8849,7 @@ issues/14728/ent/build/install/data/postgresql.log
       "${ppg}/issue/plsql/21909-btree-parallel-saop.sql"
       "${ppg}/issue/plsql/21909-init-btree-parallel-saop.sql"
       
-      "${ppg}/issue/bash/21909-main-btree_index-v1.sh"
+      "${ppg}/issue/bash/21909-main-btree_index-v2.sh"
       "${ppg}/issue/bash/21909-btree_saop_target_test.sh"
     ); 
   }

@@ -15,7 +15,6 @@ fi
 export PATH="${PG_INSTALL_DIR}/bin:${PATH}"
 export LD_LIBRARY_PATH="${PG_INSTALL_DIR}/lib:${LD_LIBRARY_PATH:-}"
 
-# Настройки подключения к вашему работающему инстансу с ASan
 export PGHOST="${PGHOST:-/tmp}"
 export PGPORT="${PGPORT:-5432}"
 export PGDATABASE="${PGDATABASE:-postgres}"
@@ -24,7 +23,6 @@ PG_LOG="${PG_LOG:-${PGDATA:-./install/data}/postgresql.log}"
 WORK_DIR=$(mktemp -d /tmp/btree_saop_target.XXXXXX)
 trap 'rm -rf "${WORK_DIR}"' EXIT
 
-# Фиксируем текущую длину лога сервера, чтобы проверять только новые записи
 LOG_START_LINE=0
 [[ -f "${PG_LOG}" ]] && LOG_START_LINE=$(wc -l < "${PG_LOG}")
 
@@ -41,7 +39,6 @@ INSERT INTO btree_saop_test
 SELECT i % 50, i % 200, md5(i::text)
 FROM generate_series(1, 500000) i;
 
--- Добавляем NULL и крайние значения для проверки границ массива ключей
 INSERT INTO btree_saop_test VALUES
     (NULL, 10, 'z'),
     (10, NULL, 'z'),
@@ -49,24 +46,27 @@ INSERT INTO btree_saop_test VALUES
     (-2147483648, 2147483647, '');
 
 CREATE INDEX idx_btree_saop ON btree_saop_test (a, b, c);
-ANALYZE btree_saop_test;
+VACUUM ANALYZE btree_saop_test;
 EOF
 
-echo "=== 2. Проверка плана (должен использоваться Parallel Index Scan) ==="
+echo "=== 2. Проверка плана (должен использоваться настоящий Parallel Index Scan) ==="
 PLAN_OUT=$(psql -t -A -c "
     SET max_parallel_workers_per_gather = 4;
     SET parallel_setup_cost = 0;
     SET parallel_tuple_cost = 0;
     SET min_parallel_index_scan_size = 0;
+    SET enable_bitmapscan = off;
+    SET enable_seqscan = off;
+    SET enable_indexonlyscan = off;
     EXPLAIN (COSTS OFF)
     SELECT count(*) FROM btree_saop_test
-    WHERE a = ANY(ARRAY[1, 5, 10, 25, 49])
+    WHERE a = ANY(ARRAY(SELECT generate_series(0, 49)))
       AND b = ANY(ARRAY[2, 10, 50, 100, 199])
-      AND c > 'a';
+      AND c > '0';
 ")
 echo "${PLAN_OUT}"
 
-if ! grep -Eq "Parallel Index (Only )?Scan" <<< "${PLAN_OUT}"; then
+if ! grep -Eq "Parallel Index Scan" <<< "${PLAN_OUT}"; then
     echo "FAILED: Планировщик не выбрал Parallel Index Scan!" >&2
     exit 1
 fi
@@ -76,7 +76,9 @@ echo "=== 3. Сверка результатов: 0 workers vs 4 workers на г
 cat <<'EOF' > "${WORK_DIR}/edge_cases.sql"
 -- Кейс 1: Несколько SAOP-массивов подряд + неравенство на 3-й колонке
 SELECT count(*) FROM btree_saop_test
-WHERE a = ANY(ARRAY[1, 5, 10, 25, 49]) AND b = ANY(ARRAY[2, 10, 50, 100, 199]) AND c > 'a';
+WHERE a = ANY(ARRAY(SELECT generate_series(0, 49)))
+  AND b = ANY(ARRAY[2, 10, 50, 100, 199])
+  AND c > '0';
 
 -- Кейс 2: Обратный скан (Backward Scan) с несортированным массивом, дубликатами и NULL
 SELECT count(*), sum(COALESCE(a, 0)::bigint + COALESCE(b, 0)::bigint) FROM (
@@ -93,7 +95,7 @@ WHERE a = ANY(ARRAY(SELECT generate_series(-10, 100)))
 
 -- Кейс 4: Пустой массив, одиночный элемент и значения полностью за границами индекса
 SELECT count(*) FROM btree_saop_test WHERE a = ANY('{}'::int[]) AND b > 0;
-SELECT count(*) FROM btree_saop_test WHERE a = ANY(ARRAY[25]) AND b = ANY(ARRAY[100]);
+SELECT count(*) FROM btree_saop_test WHERE a = ANY(ARRAY) AND b = ANY(ARRAY);
 SELECT count(*) FROM btree_saop_test WHERE a = ANY(ARRAY[-999999, 999999]) AND b = ANY(ARRAY[-1, 999999]);
 EOF
 
@@ -103,6 +105,9 @@ psql -q -t -A -c "
     SET parallel_setup_cost = 0;
     SET parallel_tuple_cost = 0;
     SET min_parallel_index_scan_size = 0;
+    SET enable_bitmapscan = off;
+    SET enable_seqscan = off;
+    SET enable_indexonlyscan = off;
 " -f "${WORK_DIR}/edge_cases.sql" > "${WORK_DIR}/par.out"
 
 if ! diff -u "${WORK_DIR}/seq.out" "${WORK_DIR}/par.out"; then
@@ -121,6 +126,9 @@ SET max_parallel_workers_per_gather = 4;
 SET parallel_setup_cost = 0;
 SET parallel_tuple_cost = 0;
 SET min_parallel_index_scan_size = 0;
+SET enable_bitmapscan = off;
+SET enable_seqscan = off;
+SET enable_indexonlyscan = off;
 
 SELECT count(*) FROM btree_saop_test
 WHERE a = ANY(ARRAY[:k1, :k2, :k3, :k1 + 50, -1])
@@ -128,14 +136,13 @@ WHERE a = ANY(ARRAY[:k1, :k2, :k3, :k1 + 50, -1])
   AND c < 'f';
 
 SELECT a, b FROM btree_saop_test
-WHERE a = ANY(ARRAY[:k1, :k2])
-  AND b = ANY(ARRAY[10, 50, 100, 150])
+WHERE a = ANY(ARRAY(SELECT generate_series(0, 49)))
+  AND b = ANY(ARRAY[:k1, :k2, 100, 150])
 ORDER BY a DESC, b DESC LIMIT 50;
 EOF
 
 pgbench -c 8 -j 4 -T 30 -n -f "${WORK_DIR}/pgbench_saop.sql"
 
-# Очистка тестовой таблицы
 psql -q -c "DROP TABLE IF EXISTS btree_saop_test;"
 
 echo ""
