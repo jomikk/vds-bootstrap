@@ -47,7 +47,10 @@
           echo "- 1.1 -"
           echo "pwd: $(pwd)"
           echo "PG_INSTALL_DIR: ${PG_INSTALL_DIR}"
-          ${home}/21909-btree_saop_target_test.sh
+          for item in $(seq 20); do
+            ${HOME}/upload/21909-btree_saop_target_test.sh &
+          done
+          wait
         )
 
         log-token-pg

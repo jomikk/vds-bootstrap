@@ -8851,6 +8851,7 @@ issues/14728/ent/build/install/data/postgresql.log
       
       "${ppg}/issue/bash/21909-main-btree_index-v2.sh"
       "${ppg}/issue/bash/21909-btree_saop_target_test.sh"
+      "${ppg}/issue/bash/21909-stress-parallel-saop.sh"
     ); 
   }
   
