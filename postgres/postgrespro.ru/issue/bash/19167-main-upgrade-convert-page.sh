@@ -25,7 +25,9 @@
     echo "Ent 1 ... "
     env-pg ~/issues/19167/ent
     # git-pg origin/19167-ent-master
+
     git-pg origin/19167-ent-18.7
+
     # git-pg origin/ent-master
     # git-pg 61e6f3f21e43330cc4d4d71105181a97ec957766
     # patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
