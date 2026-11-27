@@ -24,7 +24,8 @@
   {
     echo "Ent 1 ... "
     env-pg ~/issues/19167/ent
-    git-pg origin/19167-ent-master
+    # git-pg origin/19167-ent-master
+    git-pg origin/19167-ent-18.7
     # git-pg origin/ent-master
     # git-pg 61e6f3f21e43330cc4d4d71105181a97ec957766
     # patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
@@ -38,10 +39,11 @@
     # Std --------------------------------------------------------------------------------------------------------------
     env-pg ~/issues/19167/std
 
-    # cd ${install} && (
-    #  gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
-    # )
-    # psql-f "${ppg}/issue/plsql/16750-c-std-data-1.sql"
+     cd ${install} && (
+      gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
+     )
+    psql-f "${ppg}/issue/plsql/16750-c-std-data-1.sql"
+    # psql-c "create table test(a int); insert into test select g from generate_series(1,100000) g;"
     # export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
     stop-pg
 
@@ -70,20 +72,23 @@
     #   ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
     # )
 
-    cd ${install}
+   cd ${install}
+#    ./bin/psql --pset=pager=off \
+#                -d postgres \
+#                -f "${ppg}/issue/plsql/16750-c-ent-data-1.sql"
 
-    # for thread in $(seq 20);do
-    #  (
-    #    echo "pwd :: $(pwd)"
-    #    ./bin/psql --pset=pager=off \
-    #               -d postgres \
-    #               -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
-    #    ./bin/psql --pset=pager=off \
-    #             -d demo \
-    #             -f "${ppg}/sql-by-tasks/16750-c-air.sql"
-    #  ) &
-    #done
-    #wait
+     for thread in $(seq 20);do
+      (
+        echo "pwd :: $(pwd)"
+        ./bin/psql --pset=pager=off \
+                   -d postgres \
+                   -f "${ppg}/issue/plsql/16750-c-ent-data-1.sql"
+        ./bin/psql --pset=pager=off \
+                 -d demo \
+                 -f "${ppg}/issue/plsql/16750-c-air.sql"
+      ) &
+    done
+    wait
     stop-pg
 
     tokens=(
