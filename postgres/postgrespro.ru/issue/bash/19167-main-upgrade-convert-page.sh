@@ -16,7 +16,7 @@
     echo "Std ... "
     kill-pg
     env-pg ~/issues/19167/std
-    git-pg origin/std-14
+    git-pg origin/std-18
     install-pg
     init-pg
     start-pg
@@ -25,6 +25,8 @@
     echo "Ent 1 ... "
     env-pg ~/issues/19167/ent
     git-pg origin/19167-ent-master
+    # git-pg origin/ent-master
+    # git-pg 61e6f3f21e43330cc4d4d71105181a97ec957766
     # patch-pg ${ppg}/patch/task/18928-v-elog-v1.patch
     install-pg
     init-pg
@@ -36,17 +38,17 @@
     # Std --------------------------------------------------------------------------------------------------------------
     env-pg ~/issues/19167/std
 
-    cd ${install} && (
-      gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
-    )
-    psql-f "${ppg}/sql-by-tasks/16750-c-std-data-1.sql"
-    export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
+    # cd ${install} && (
+    #  gunzip -c "/home/jomikk/Documents/Education/demodb/demo-20250901-3m.sql.gz" | ./bin/psql -d postgres
+    # )
+    # psql-f "${ppg}/issue/plsql/16750-c-std-data-1.sql"
+    # export fp="$(psql-tAq 'select pg_relation_filepath('\''idx_readings_2025_11_brin'\'');')"
     stop-pg
 
-    echo "fp : ${data}/${fp}"
-    test -f ${data}//${fp} && (
-      dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
-    ) || echo 'the file is NOT corrupted'
+    # echo "fp : ${data}/${fp}"
+    # test -f ${data}//${fp} && (
+    #  dd if=/dev/urandom of=${data}/${fp} bs=8192 count=1 conv=notrunc && echo 'the file is corrupted'
+    # ) || echo 'the file is NOT corrupted'
 
     export std=${install}
 
@@ -57,7 +59,7 @@
       echo "pwd : $(pwd)"
       ./bin/pg_upgrade -B ./bin -D ./data  -b ${std}/bin -d ${std}/data
     )
-    set-conf-v2 "io_method:io_uring"
+    # set-conf-v2 "io_method:io_uring"
     start-pg
 
     # cd ${install} && (
@@ -70,18 +72,18 @@
 
     cd ${install}
 
-    for thread in $(seq 20);do
-      (
-        echo "pwd :: $(pwd)"
-        ./bin/psql --pset=pager=off \
-                   -d postgres \
-                   -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
-        ./bin/psql --pset=pager=off \
-                 -d demo \
-                 -f "${ppg}/sql-by-tasks/16750-c-air.sql"
-      ) &
-    done
-    wait
+    # for thread in $(seq 20);do
+    #  (
+    #    echo "pwd :: $(pwd)"
+    #    ./bin/psql --pset=pager=off \
+    #               -d postgres \
+    #               -f "${ppg}/sql-by-tasks/16750-c-ent-data-1.sql"
+    #    ./bin/psql --pset=pager=off \
+    #             -d demo \
+    #             -f "${ppg}/sql-by-tasks/16750-c-air.sql"
+    #  ) &
+    #done
+    #wait
     stop-pg
 
     tokens=(
