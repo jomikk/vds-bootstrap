@@ -8838,20 +8838,7 @@ issues/14728/ent/build/install/data/postgresql.log
   {
     files=(
       "${ppg}/bash/func-pg.sh"
-      
-      "${ppg}/issue/bash/14728-main-atomic-group-stress-v1.sh"
-      "${ppg}/issue/bash/14728-atomic-group-stress.sh"
-      "${ppg}/issue/bash/14728-atomic-group-crash-test.sh"
-      "${ppg}/issue/bash/14728-repro-unprepared-crash.sh"
-      "${ppg}/issue/bash/14728-atomic-group-standby-stress.sh"
-      
-      "${ppg}/issue/bash/21909-main-btree_index-v1.sh"
-      "${ppg}/issue/plsql/21909-btree-parallel-saop.sql"
-      "${ppg}/issue/plsql/21909-init-btree-parallel-saop.sql"
-      
-      "${ppg}/issue/bash/21909-main-btree_index-v2.sh"
-      "${ppg}/issue/bash/21909-btree_saop_target_test.sh"
-      "${ppg}/issue/bash/21909-stress-parallel-saop.sh"
+      "${ppg}/issue/bash/19148-upgrade-analyze-test.sh"
     ); 
   }
   
