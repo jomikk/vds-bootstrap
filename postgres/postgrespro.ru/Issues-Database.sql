@@ -4747,6 +4747,12 @@ select runner_id, stage, status,  count(*) as count
 -- что соответствовало - повторению на одном коммите, джоба под name = 'AMD64 Debian 13 (extra flags)' и для stage = 'Check-world'
 -- основной признак каждое падение теста не повторялось после повторного выполнения джобы
 
+select  min(started_at) as begin,  max(started_at) as end
+from gitlab_jobs
+where pipeline_id = 1509658
+  and name = 'AMD64 Debian 13 (extra flags)'
+  and stage = 'Check-world';
+
 select name, stage, status,  count(*) as count
 from gitlab_jobs
 where pipeline_id = 1509658
@@ -4785,6 +4791,9 @@ select * from gitlab_failed_collaborating_jobs where failed_job_id in (13681378,
 select * from gitlab_jobs where id = 13681378; --2026-11-13 19:49:47.307000 +00:00
 
 select * from gitlab_jobs where runner_id = 471 and  item between 80000 and 80500; --2026-11-13 19:49:47.307000 +00:00
+
+
+select * from gitlab_jobs where pipeline_id = 1509658 and  item between 80000 and 80500; --2026-11-13 19:49:47.307000 +00:00
 
 
 
