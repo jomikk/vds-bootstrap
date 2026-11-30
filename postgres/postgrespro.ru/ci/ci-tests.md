@@ -647,6 +647,20 @@ gl-curl .../pipelines/${pipeline}/jobs | jq -r '.[].stage' | sort -u
 | AMD64 Debian 13 \(extra flags\) | Check-world | failed | 4 |
 | AMD64 Debian 13 \(extra flags\) | Check-world | success | 377 |
 
+Список джоб, работа которых закончилась с ошибкой на падении теста (по идентификатору джобы, через апи доступен трейс)
+
+| pipeline\_id | runner\_id | job\_id |
+| :--- | :--- | :--- |
+| 1509658 | 471 | 13681378 |
+| 1509658 | 471 | 13415490 |
+| 1509658 | 1546 | 13609861 |
+| 1509658 | 1549 | 13611116 |
+
+
+
+
+
+
 
 
 https://git.postgrespro.ru/pgpro-dev/postgrespro/-/jobs/13415490

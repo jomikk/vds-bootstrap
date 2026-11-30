@@ -4744,7 +4744,7 @@ select runner_id, stage, status,  count(*) as count
 
 -- Проведено исследование на pipeline_id = 1509658 в project_id = 2,
 -- производился перезапуск одной и той же джобы независимо от финального статуса,
--- что соответствовало - повторению на одном коммите, состояния под name = 'AMD64 Debian 13 (extra flags)' и stage = 'Check-world'
+-- что соответствовало - повторению на одном коммите, джоба под name = 'AMD64 Debian 13 (extra flags)' и для stage = 'Check-world'
 -- основной признак каждое падение теста не повторялось после повторного выполнения джобы
 
 select name, stage, status,  count(*) as count
@@ -4779,6 +4779,12 @@ order by pipeline_id, runner_id;
 -- | 1509658 | 1546 | 13609861 |
 -- | 1509658 | 1549 | 13611116 |
 
+
+select * from gitlab_failed_collaborating_jobs where failed_job_id in (13681378,13415490,13609861,13611116);
+
+select * from gitlab_jobs where id = 13681378; --2026-11-13 19:49:47.307000 +00:00
+
+select * from gitlab_jobs where runner_id = 471 and  item between 80000 and 80500; --2026-11-13 19:49:47.307000 +00:00
 
 
 
