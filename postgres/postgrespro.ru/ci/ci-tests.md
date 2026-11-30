@@ -637,8 +637,15 @@ gl-curl .../pipelines/${pipeline}/jobs | jq -r '.[].stage' | sort -u
 
 Была задача - https://jira.postgrespro.ru/browse/PGPRO-16485
 
+Проведено исследование на pipeline_id = 1509658 в project_id = 2,
+производился перезапуск одной и той же джобы независимо от финального статуса,
+что соответствовало - повторению на одном коммите, состояния под name = 'AMD64 Debian 13 (extra flags)' и stage = 'Check-world'
+основной признак каждое падение теста не повторялось после повторного выполнения джобы
 
-
+| name | stage | status | count |
+| :--- | :--- | :--- | :--- |
+| AMD64 Debian 13 \(extra flags\) | Check-world | failed | 4 |
+| AMD64 Debian 13 \(extra flags\) | Check-world | success | 377 |
 
 
 

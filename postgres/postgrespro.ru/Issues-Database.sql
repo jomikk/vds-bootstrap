@@ -4742,15 +4742,60 @@ select runner_id, stage, status,  count(*) as count
  group by runner_id, stage, status order by runner_id,stage, status;
 
 
--- Провели исследование на pipeline_id = 1509658 в project_id = 2,
+-- Проведено исследование на pipeline_id = 1509658 в project_id = 2,
 -- производился перезапуск одной и той же джобы независимо от финального статуса,
--- что соответствовало повторению на одном коммите, одного stage = 'Check-world'
--- на котором каждое падение теста не повторялось после повторного выполнения джобы статистика
+-- что соответствовало - повторению на одном коммите, состояния под name = 'AMD64 Debian 13 (extra flags)' и stage = 'Check-world'
+-- основной признак каждое падение теста не повторялось после повторного выполнения джобы
 
-select runner_id, stage, status,  count(*) as count
+select name, stage, status,  count(*) as count
 from gitlab_jobs
 where pipeline_id = 1509658
-group by runner_id, stage, status order by runner_id,stage, status;
+  and name = 'AMD64 Debian 13 (extra flags)'
+  and stage = 'Check-world'
+group by name, stage, status order by name, stage, status;
+
+-- AMD64 Debian 13 (extra flags),Check-world,failed,4
+-- AMD64 Debian 13 (extra flags),Check-world,success,377
+
+-- | name | stage | status | count |
+-- | :--- | :--- | :--- | :--- |
+-- | AMD64 Debian 13 \(extra flags\) | Check-world | failed | 4 |
+-- | AMD64 Debian 13 \(extra flags\) | Check-world | success | 377 |
+
+-- Список джоб, работа которых закончилась с ошибкой на падении теста (по идентификатору джобы через апи доступен трейс)
+
+select pipeline_id, runner_id, id as job_id
+from gitlab_jobs
+where pipeline_id = 1509658
+  and name = 'AMD64 Debian 13 (extra flags)'
+  and stage = 'Check-world'
+  and status = 'failed'
+order by pipeline_id, runner_id;
+
+-- | pipeline\_id | runner\_id | job\_id |
+-- | :--- | :--- | :--- |
+-- | 1509658 | 471 | 13681378 |
+-- | 1509658 | 471 | 13415490 |
+-- | 1509658 | 1546 | 13609861 |
+-- | 1509658 | 1549 | 13611116 |
+
+
+
+
+
+select runner_id, name, stage, status,  count(*) as count
+from gitlab_jobs
+where pipeline_id = 1509658
+  and name = 'AMD64 Debian 13 (extra flags)'
+group by runner_id, name, stage, status order by runner_id, name, stage, status;
+
+
+
+
+select runner_id, name, stage, status,  count(*) as count
+from gitlab_jobs
+where pipeline_id = 1509658
+group by runner_id, name, stage, status order by runner_id, name, stage, status;
 
 
 
