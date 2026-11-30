@@ -36,6 +36,17 @@
 В начале обещавшие успех
 От промедленья долгого ... 
 
+
+## Задачи, сходные с PGPRO-16485
+
+Регулярные ошибки регрессионных тестов в CI
+
+Backlog: 
+PGPRO-21995 Тест src/test/xid-64/t/010_convert_page.pl упал в CI
+PGPRO-21998 Тест src/test/recovery/t/018_page_repair_failure.pl упал в CI
+PGPRO-22017 Упал test/regress/psql
+PGPRO-22020 Тест src/test/modules/test_autovacuum/t/001_parallel_autovacuum.pl упал в CI
+
 ## Работа с GitLab API
 
 #### Персональный токен доступа.
@@ -616,8 +627,20 @@ gl-curl .../pipelines/${pipeline}/jobs | jq -r '.[].stage' | sort -u
 ```
 
 
+## Результат исследования, проблемы падающих тестов на CI с успешным повторным прохождением.
+
+
+
+
+
 ## prepared_xacts
+
 Была задача - https://jira.postgrespro.ru/browse/PGPRO-16485
+
+
+
+
+
 
 https://git.postgrespro.ru/pgpro-dev/postgrespro/-/jobs/13415490
 https://git.postgrespro.ru/pgpro-dev/postgrespro/-/jobs/13415490/viewer

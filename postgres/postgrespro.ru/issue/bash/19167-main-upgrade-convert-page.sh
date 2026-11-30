@@ -26,7 +26,8 @@
     env-pg ~/issues/19167/ent
     # git-pg origin/19167-ent-master
 
-    git-pg origin/19167-ent-18.7
+    # git-pg origin/19167-ent-18.7
+    git-pg 5859eaff185ef7fc60c4ae694f6c675762e83aae
 
     # git-pg origin/ent-master
     # git-pg 61e6f3f21e43330cc4d4d71105181a97ec957766
@@ -79,7 +80,7 @@
 #                -d postgres \
 #                -f "${ppg}/issue/plsql/16750-c-ent-data-1.sql"
 
-     for thread in $(seq 20);do
+     for thread in $(seq 120);do
       (
         echo "pwd :: $(pwd)"
         ./bin/psql --pset=pager=off \

@@ -4727,15 +4727,37 @@ select min(id), max(id) from gitlab_pipelines;
 
 select * from gitlab_pipelines where id = 1509658;
 
+
+-- jobs ...
+
+select min(started_at),  max(started_at) as count from gitlab_jobs;
+-- > 2026-08-05 07:46:30.798000 +00:00, 2026-11-14 16:09:24.371000 +00:00
+
+
 select runner_id, count(*) as count from gitlab_jobs group by runner_id order by count desc;
+
+select runner_id, stage, status,  count(*) as count
+  from gitlab_jobs
+ where runner_id = 471
+ group by runner_id, stage, status order by runner_id,stage, status;
+
+
+-- Провели исследование на pipeline_id = 1509658 в project_id = 2,
+-- производился перезапуск одной и той же джобы независимо от финального статуса,
+-- что соответствовало повторению на одном коммите, одного stage = 'Check-world'
+-- на котором каждое падение теста не повторялось после повторного выполнения джобы статистика
+
+select runner_id, stage, status,  count(*) as count
+from gitlab_jobs
+where pipeline_id = 1509658
+group by runner_id, stage, status order by runner_id,stage, status;
+
 
 
 select * from gitlab_jobs where runner_id = 471 order by started_at desc;
 
 
 
-select min(started_at),  max(started_at) as count from gitlab_jobs;
--- > 2026-08-05 07:46:30.798000 +00:00, 2026-11-14 16:09:24.371000 +00:00
 
 select * from gitlab_failed_collaborating_jobs order by started_at desc;
 
