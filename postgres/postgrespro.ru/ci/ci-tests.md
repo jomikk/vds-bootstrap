@@ -703,7 +703,7 @@ gl-curl .../pipelines/${pipeline}/jobs | jq -r '.[].stage' | sort -u
   source ${ppg}/bash/func-gl.sh
   env-gl
   
-  md-html /tmp/doc.html ~/sandbox/slonik/16485/16485-trace-jobs-failures-v1.md
+  md-html /tmp/doc.html /home/jomikk/sandbox/slonik/16485/16485-jira-povtorny-progon-list-v1.md
 }
 ```
 

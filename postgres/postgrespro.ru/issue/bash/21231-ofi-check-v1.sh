@@ -48,8 +48,8 @@ ppg=${ppg:-${HOME}/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru}
 
 ART_DIR=${HOME}/sandbox/slonik/21231
 CORE_DIR=${HOME}/issues/21231/postgrespro
-CORE_BRANCH=PGPRO-21231-ent-19.1
-OFI_BRANCH=PGPRO-21231-ent-19.1
+CORE_BRANCH=origin/PGPRO-21231-ent-19.1
+OFI_BRANCH=origin/PGPRO-21231-ent-19.1
 LIBFABRIC_BRANCH=v2.6.x
 TEMP_CONFIG=/tmp/21231-temp.conf
 check_rc=
