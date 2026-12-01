@@ -285,6 +285,57 @@ view-job-log() {
   fi
 }
 
+md-html() {
+  local out_html="${1:-}"
+  local md_file="${2:-}"
+
+  if [[ -z "${out_html}" || -z "${md_file}" ]]; then
+    echo "Error: Both output HTML and input Markdown file paths are required. Usage: md-view <out.html> <input.md>" >&2
+    return 1
+  fi
+
+  if [[ ! -f "${md_file}" ]]; then
+    echo "Error: Markdown file not found: ${md_file}" >&2
+    return 1
+  fi
+
+  mkdir -p "$(dirname "${out_html}")"
+
+  {
+    cat <<'EOF'
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="https://jsdelivr.net" rel="stylesheet">
+  <style>
+    pre { background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 0.375rem; padding: 1rem; }
+    code { color: #d63384; }
+    pre code { color: inherit; }
+  </style>
+</head>
+<body>
+  <div class="container my-5">
+EOF
+
+    python3 -c "
+import markdown, sys
+html = markdown.markdown(open(sys.argv[1], encoding='utf-8').read(), extensions=['tables', 'fenced_code'])
+html = html.replace('<table>', '<table class=\"table table-bordered table-striped table-hover\">')
+print(html)
+" "${md_file}"
+
+    cat <<'EOF'
+  </div>
+</body>
+</html>
+EOF
+  } > "${out_html}" && xdg-open "${out_html}" >/dev/null 2>&1 &
+}
+
+
+
 # ======================================================================================================================
 # ======================================================================================================================
 # ======================================================================================================================

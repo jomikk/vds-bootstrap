@@ -696,7 +696,16 @@ gl-curl .../pipelines/${pipeline}/jobs | jq -r '.[].stage' | sort -u
 ```
 
 
-
+```bash
+# sudo dnf install python3-markdown -y
+# python3 -c "import markdown, sys; print(markdown.markdown(open(sys.argv[1]).read(), extensions=['tables', 'fenced_code']))" 16485-trace-jobs-failures-v1.md > /tmp/doc.html && xdg-open /tmp/doc.html
+{
+  source ${ppg}/bash/func-gl.sh
+  env-gl
+  
+  md-html /tmp/doc.html ~/sandbox/slonik/16485/16485-trace-jobs-failures-v1.md
+}
+```
 
 
 https://git.postgrespro.ru/pgpro-dev/postgrespro/-/jobs/13415490
