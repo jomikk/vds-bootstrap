@@ -5150,3 +5150,8 @@ select pg_stat_statements_reset(0, 0, 0) is not null as t;
 select test_func_2();
 
 select query, calls from pg_stat_statements order by 1;
+
+SELECT * FROM pg_stat_statements
+
+SELECT count(*) FROM pg_stat_statements WHERE query is null;
+

@@ -161,7 +161,8 @@ fi
     
     # Данные о job на pipeline с идентификатором 1509658
     # ------------------------------------------------------------------------------------------------------------------
-    # ? api-gl 'projects/2/pipelines/1509658/jobs/13415490'
+    api-gl 'projects/2/jobs/13415490'
+    api-gl 'projects/2/jobs/14046996'
   
     # Собирает связи parent_id -> child_id для переданного списка ID пайплайнов.
     # {
@@ -667,7 +668,32 @@ gl-curl .../pipelines/${pipeline}/jobs | jq -r '.[].stage' | sort -u
 | 1509658 | 1549 | 13611116 |
 
 
+```bash
+{
+  {
+    source ${ppg}/bash/func-gl.sh
+  }
+  {
+    env-gl
+    
+    for job in 13681378 13415490 13609861 13611116; do
+      api-gl "projects/2/jobs/${job}/trace" --no-jq --out "${cilog}/trace-job-${job}.log"
+    done
+  }
+  {
+    # Варианты просмотра лога CI
+    export job=13681378
+    
+    # konsole -e bash -c "sed -E 's/\[([0-9;]+m)/\x1b[\1/g' ${cilog}/trace-job-${job}.log; exec bash" &
+    # konsole --hold -e bash -c "sed -E 's/\[([0-9;]+m)/\x1b[\1/g' '${cilog}/trace-job-${job}.log'" &
+    # Если добавить +G в less -R +G, лог сразу откроется в самом конце
+    # konsole -e bash -c "sed -E 's/\[([0-9;]+m)/\x1b[\1/g' '${cilog}/trace-job-${job}.log' | less -R" &
 
+    view-job-log "${cilog}/trace-job-${job}.log"
+  }
+}
+
+```
 
 
 

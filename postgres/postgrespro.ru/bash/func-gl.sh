@@ -135,16 +135,18 @@ api-gl() {
   local jq_filter="."
   local jq_raw=""
   local out_file=""
+  local use_jq=true
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      -X|--method)   method="${2^^}"; shift 2 ;;
-      -d|--data)     data="$2"; shift 2 ;;
-      -f|--filter)   jq_filter="$2"; shift 2 ;;
-      --filter=*)    jq_filter="${1#*=}"; shift ;;
-      -r|--raw)      jq_raw="-r"; shift ;;
-      -o|--out)      out_file="$2"; shift 2 ;;
-      *)             [[ -z "$ask" ]] && ask="$1"; shift ;;
+      -X|--method)         method="${2^^}"; shift 2 ;;
+      -d|--data)           data="$2"; shift 2 ;;
+      -f|--filter)         jq_filter="$2"; shift 2 ;;
+      --filter=*)          jq_filter="${1#*=}"; shift ;;
+      --no-jq|--raw-body)  use_jq=false; shift ;;
+      -r|--raw)            jq_raw="-r"; shift ;;
+      -o|--out)            out_file="$2"; shift 2 ;;
+      *)                   [[ -z "$ask" ]] && ask="$1"; shift ;;
     esac
   done
 
@@ -153,10 +155,18 @@ api-gl() {
 
   echo "api/${ask} [${method}] : Requesting..." >&2
 
-  if [[ -n "$out_file" ]]; then
-    _request_raw_gl "${req_args[@]}" | jq ${jq_raw} "${jq_filter}" > "${out_file}"
+  if [[ "$use_jq" == true ]]; then
+    if [[ -n "$out_file" ]]; then
+      _request_raw_gl "${req_args[@]}" | jq ${jq_raw} "${jq_filter}" > "${out_file}"
+    else
+      _request_raw_gl "${req_args[@]}" | jq ${jq_raw} "${jq_filter}"
+    fi
   else
-    _request_raw_gl "${req_args[@]}" | jq ${jq_raw} "${jq_filter}"
+    if [[ -n "$out_file" ]]; then
+      _request_raw_gl "${req_args[@]}" --out "${out_file}"
+    else
+      _request_raw_gl "${req_args[@]}"
+    fi
   fi
 }
 
@@ -241,6 +251,38 @@ api-pages-gl() {
 project-gl(){
   local ask=${1:-''}
   api-gl "projects/2/${ask}"
+}
+
+view-job-log() {
+  local log_file="${1:-}"
+
+  if [[ -z "${log_file}" ]]; then
+    echo "Error: Log file path is required. Usage: view-job-log <file_path>" >&2
+    return 1
+  fi
+
+  if [[ ! -f "${log_file}" ]]; then
+    echo "Error: Log file not found: ${log_file}" >&2
+    return 1
+  fi
+
+  local win_title
+  win_title=$(basename "${log_file}")
+  local cmd="sed -E 's/\[([0-9;]+m)/\x1b[\1/g' '${log_file}' | less -R +G"
+
+  if [[ -n "${TMUX:-}" ]]; then
+    tmux new-window -n "${win_title}" "${cmd}"
+  elif command -v konsole >/dev/null 2>&1; then
+    konsole -e bash -c "${cmd}" &
+  elif command -v gnome-terminal >/dev/null 2>&1; then
+    gnome-terminal -- bash -c "${cmd}" &
+  elif command -v xfce4-terminal >/dev/null 2>&1; then
+    xfce4-terminal -e "bash -c \"${cmd}\"" &
+  elif command -v xterm >/dev/null 2>&1; then
+    xterm -e bash -c "${cmd}" &
+  else
+    eval "${cmd}"
+  fi
 }
 
 # ======================================================================================================================

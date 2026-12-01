@@ -279,6 +279,10 @@ https://confluence.postgrespro.ru/display/TechDep/calendars
 
 Занимаемся задачами High, Highest (btree_gist, gbtree, knn) для релизов, включая тестирование перед выпуском pgpro_stats_2.
 
+Основая работа над задачами High, Highest и pgpro_stats_2.0 для релизов, прошла встреча отдела, обсудили предстоящее ревью команды, 
+обсудили опыт использования ИИ в задачах разработки, ревью, слияния веток репозитория, тестирования.
+
+
 [Офис в БЦ Геолог](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=298799619)
 
 [Общий обзор для непрограммистов](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=176788197)
