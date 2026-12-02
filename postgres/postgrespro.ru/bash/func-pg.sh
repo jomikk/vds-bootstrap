@@ -228,15 +228,38 @@ git-reset(){
 
 patch-pg() {
   local patch="${1:-/tmp/empty.patch}"
-  test -d "${repo}" && (
-    : >/tmp/empty.patch
-    test -f "${patch}" && (
-      git -C ${repo} apply --check --allow-empty "${patch}" && (
-        git -C ${repo} apply --allow-empty "${patch}" && echo "git apply ${patch}"
-      ) || exit 0
-    )
-  )
+  : > /tmp/empty.patch
+
+  if [[ ! -d "${repo}" ]]; then
+    echo "Repo directory does not exist: ${repo}" >&2
+    return 1
+  fi
+
+  if [[ ! -f "${patch}" ]]; then
+    echo "Patch does not exist: ${patch}" >&2
+    return 1
+  fi
+
+  if git -C "${repo}" apply --check --allow-empty "${patch}"; then
+    git -C "${repo}" apply --allow-empty "${patch}"
+    echo "git apply ${patch}"
+  else
+    echo "Patch cannot be applied: ${patch}" >&2
+    return 1
+  fi
 }
+
+#patch-pg() {
+#  local patch="${1:-/tmp/empty.patch}"
+#  test -d "${repo}" && (
+#    : >/tmp/empty.patch
+#    test -f "${patch}" && (
+#      git -C ${repo} apply --check --allow-empty "${patch}" && (
+#        git -C ${repo} apply --allow-empty "${patch}" && echo "git apply ${patch}"
+#      )
+#    )
+#  )
+#}
 
 
 # CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes"
@@ -260,16 +283,59 @@ install-pg(){
     echo "install ..."
     make -sj$(nproc) install-world-bin
     make -sj$(nproc) -C contrib/pageinspect install
-    # make -sj$(nproc) -C contrib/test_decoding install
     make -sj$(nproc) -C src/test/modules/injection_points install
     make -sj$(nproc) -C src/test/modules/test_slru install
-    # make -sj$(nproc) -C src/test/modules/test_atomic_group install
     make -sj$(nproc) -C contrib/postgres_fdw
-    # make -sj$(nproc) -C contrib/pg_stat_statements
-    # make -sj$(nproc) -C src/test/modules/pgpro_stat_statements
   )
   goto home
 }
+
+install-ofi-pg() {
+  local port=${1:-5432}
+  local rc=0
+
+  if [[ -z "${LIBFABRIC_PREFIX:-}" ]]; then
+    echo "Error: LIBFABRIC_PREFIX is not set. Run build-libfabric first." >&2
+    return 1
+  fi
+
+  echo "LIBFABRIC_PREFIX : ${LIBFABRIC_PREFIX}"
+
+  goto build || return 1
+
+  {
+    echo "build : $(pwd), port : ${port}"
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes ${CFLAGS:-}" \
+    CPPFLAGS="-DTRACE_BGFREEZER=1 ${CPPFLAGS:-}" \
+    LDFLAGS="${LDFLAGS:-}" \
+    "$(realpath --relative-to="$(pwd)" "${repo}")/configure" \
+      --enable-debug \
+      --enable-tap-tests \
+      --enable-cassert \
+      --enable-injection-points \
+      --enable-ofi-replication \
+      --with-includes="${LIBFABRIC_PREFIX}/include" \
+      --with-libraries="${LIBFABRIC_PREFIX}/lib" \
+      --prefix="${install}" \
+      --with-pgport="${port}" \
+      --quiet && \
+    {
+      echo "install ..."
+      make -sj"$(nproc)" install-world-bin && \
+      make -sj"$(nproc)" -C contrib/pageinspect install && \
+      make -sj"$(nproc)" -C src/test/modules/injection_points install && \
+      make -sj"$(nproc)" -C src/test/modules/test_slru install && \
+      make -sj"$(nproc)" -C contrib/postgres_fdw
+    }
+  } || rc=$?
+
+  goto home || true
+  return "${rc}"
+}
+
+
+
 
 install-asan-pg(){
   local port=${1:-5432}
@@ -488,6 +554,90 @@ install-valgrind(){
   )
   goto home
 }
+
+build-libfabric() {
+  local branch="v2.6.x"
+  local prefix=""
+  local force=false
+
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -b|--branch)   branch="$2"; shift 2 ;;
+      --branch=*)    branch="${1#*=}"; shift ;;
+      -p|--prefix)   prefix="$2"; shift 2 ;;
+      --prefix=*)    prefix="${1#*=}"; shift ;;
+      -f|--force)    force=true; shift ;;
+      -h|--help)
+        echo "Usage: build-libfabric [-b|--branch <branch>] [-p|--prefix <dir>] [-f|--force]"
+        return 0
+        ;;
+      *)
+        echo "Error: Unexpected argument '$1'" >&2
+        return 1
+        ;;
+    esac
+  done
+
+  # If prefix is not explicitly passed, derive it from the branch name (e.g. ~/.local/libfabric-v2.6.x)
+  if [[ -z "${prefix}" ]]; then
+    prefix="${HOME}/.local/libfabric-${branch}"
+  fi
+
+  if [[ "${force}" == false && -f "${prefix}/include/rdma/fabric.h" ]]; then
+    echo "Using existing libfabric installation at ${prefix}"
+  else
+    local src_dir="/tmp/libfabric-src-$$"
+    rm -rf "${src_dir}" "${prefix}"
+
+    echo "Cloning libfabric (branch: ${branch})..."
+    if ! git clone --depth 1 -b "${branch}" "git@git.postgrespro.ru:pgpro-dev/libfabric.git" "${src_dir}" 2>/dev/null \
+      && ! git clone --depth 1 -b "${branch}" "https://git.postgrespro.ru/pgpro-dev/libfabric.git" "${src_dir}"; then
+      echo "Error: Failed to clone libfabric repository" >&2
+      rm -rf "${src_dir}"
+      return 1
+    fi
+
+    echo "Building and installing libfabric into ${prefix}..."
+    (
+      cd "${src_dir}" || exit 1
+      ./autogen.sh || { echo "Error: autogen.sh failed (check autoconf/automake/libtool)" >&2; exit 1; }
+      echo "configure ..."
+      ./configure \
+        --prefix="${prefix}" \
+        --enable-only \
+        --enable-sm2=no \
+        --enable-psm3=yes \
+        --enable-psm3-hwloc \
+        --enable-tcp=yes \
+        --enable-verbs=yes \
+        --enable-udp=yes \
+        --enable-rxm=yes \
+        --enable-rxd=yes \
+        --enable-shm=yes \
+        --with-dlopen=no \
+        --quiet || { echo "Error: configure libfabric failed" >&2; exit 1; }
+      echo "install ..."
+      make -sj"$(nproc)" && make -sj"$(nproc)" install \
+        || { echo "Error: make/install libfabric failed" >&2; exit 1; }
+    )
+    local build_rc=$?
+    rm -rf "${src_dir}"
+
+    if [[ "${build_rc}" -ne 0 ]]; then
+      return "${build_rc}"
+    fi
+    echo "libfabric successfully installed to ${prefix}"
+  fi
+
+  # Export paths for subsequent PostgreSQL configure/build steps
+  export LIBFABRIC_PREFIX="${prefix}"
+  export PKG_CONFIG_PATH="${prefix}/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+  export LD_LIBRARY_PATH="${prefix}/lib:${LD_LIBRARY_PATH:-}"
+  export CPPFLAGS="-I${prefix}/include ${CPPFLAGS:-}"
+  export CFLAGS="-I${prefix}/include ${CFLAGS:-}"
+  export LDFLAGS="-L${prefix}/lib -Wl,-rpath,${prefix}/lib ${LDFLAGS:-}"
+}
+
 
 init-pg(){
   goto install && ./bin/initdb -D ${data} -k 2> initdb.log

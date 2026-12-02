@@ -42,7 +42,8 @@
 # =============================================================================
 {
   {
-    source ~/upload/func-pg.sh
+    # source ~/upload/func-pg.sh
+    source ${ppg}/bash/func-pg.sh
   }
   {
     killall postgres
@@ -68,20 +69,27 @@
 
         ofi='contrib/pgpro_ofi_replication'
         cd ${repo} && {
-          rm -rf ${ofi}
-          mkdir -p ${ofi}
-          cd ${ofi} && {
-            hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_ofi_replication.git'
-            hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_ofi_replication.git'
-            git-check ${branch} '-crf'
-            git rev-parse --verify ${branch} >/dev/null 2>&1
-            git apply ${ofi}/patches/*.patch || { echo "FAIL: git apply"; exit 1; }
-          }
-          cd ${repo}
+          for p in ${ofi}/patches/*.patch; do
+            # echo "Patch : ${p}"
+            patch-pg ${p} # || { echo "Error applying $p"; break; }
+            echo "--- # ---"
+          done
+#          rm -rf ${ofi}
+#          mkdir -p ${ofi}
+#          cd ${ofi} && {
+#            hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_ofi_replication.git'
+#            hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_ofi_replication.git'
+#            git-check ${branch} '-crf'
+#            git rev-parse --verify ${branch} >/dev/null 2>&1
+#            git apply ${ofi}/patches/*.patch || { echo "FAIL: git apply"; exit 1; }
+#          }
+#          cd ${repo}
           git -C ${repo} status --short
         }
-        exit 0;
-        install-pg
+
+        build-libfabric
+
+        install-ofi-pg
         init-pg
         start-pg
       }
@@ -95,8 +103,24 @@
           'VALGRINDERROR'
         );
 
+        # 1. Принудительно выбираем программный провайдер (tcp или shm — для тестов на одном хосте)
+        export FI_PROVIDER="tcp"
+        # При необходимости отладки можно включить логи libfabric:
+        # export FI_LOG_LEVEL="warn"   # или "info" / "debug" при поиске падений
+
+        # 2. Пути к вашей собранной библиотеке libfabric (если не вшили -Wl,-rpath)
+        export LD_LIBRARY_PATH="/tmp/libfabric-install/lib:${LD_LIBRARY_PATH:-}"
+        export PATH="/tmp/libfabric-install/bin:${PATH}"
+
+
         cd ${build} && (
           echo "- 1.1 -"
+          psql-c "SELECT * FROM pg_available_extensions WHERE name = 'pgpro_ofi_replication';"
+          echo "- 1.2 -"
+          # Пробная установка в тестовую БД (или проверка загрузки shared library)
+          psql-c "LOAD 'pgpro_ofi_replication';"
+          echo "- 1.3 -"
+          make -C contrib/pgpro_ofi_replication prove_installcheck PROVE_FLAGS="--verbose"
           # make -sj$(nproc) -C src/test/regress installcheck
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
           # echo "- 1.2 -"

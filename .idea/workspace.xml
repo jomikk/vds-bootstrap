@@ -19,6 +19,9 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/21231-pgpro_ofi_replication-check-v1.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/21231-pgpro_ofi_replication-check-v1.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -655,7 +658,7 @@
       <workItem from="1795758219649" duration="13107000" />
       <workItem from="1796015731376" duration="27280000" />
       <workItem from="1796102571964" duration="24902000" />
-      <workItem from="1796188097158" duration="4382000" />
+      <workItem from="1796188097158" duration="17004000" />
     </task>
     <servers />
   </component>
