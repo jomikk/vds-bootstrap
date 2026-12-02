@@ -91,6 +91,7 @@
 
         install-ofi-pg
         init-pg
+        cat ${repo}/contrib/pgpro_ofi_replication/pgpro_ofi_replication.conf >> ${conf}
         start-pg
       }
       {
@@ -98,28 +99,26 @@
         token_time=$(date +%s.%6N)
 
         tokens=(
+          'ERROR'
           'Aborted'
           'Segmentation'
           'VALGRINDERROR'
         );
 
+        ls -la "${install}/share/postgresql/extension/pgpro_ofi_replication"* \
+               "${install}/lib/postgresql/pgpro_ofi_replication.so"
+        ldd "${install}/lib/postgresql/pgpro_ofi_replication.so" | grep fabric
+
+        psql-c "SELECT * FROM pg_available_extensions WHERE name = 'pgpro_ofi_replication';"
+        psql-c "LOAD 'pgpro_ofi_replication';"
+
         # 1. Принудительно выбираем программный провайдер (tcp или shm — для тестов на одном хосте)
-        export FI_PROVIDER="tcp"
         # При необходимости отладки можно включить логи libfabric:
         # export FI_LOG_LEVEL="warn"   # или "info" / "debug" при поиске падений
-
-        # 2. Пути к вашей собранной библиотеке libfabric (если не вшили -Wl,-rpath)
-        export LD_LIBRARY_PATH="/tmp/libfabric-install/lib:${LD_LIBRARY_PATH:-}"
-        export PATH="/tmp/libfabric-install/bin:${PATH}"
-
+        export FI_PROVIDER="tcp"
 
         cd ${build} && (
           echo "- 1.1 -"
-          psql-c "SELECT * FROM pg_available_extensions WHERE name = 'pgpro_ofi_replication';"
-          echo "- 1.2 -"
-          # Пробная установка в тестовую БД (или проверка загрузки shared library)
-          psql-c "LOAD 'pgpro_ofi_replication';"
-          echo "- 1.3 -"
           make -C contrib/pgpro_ofi_replication prove_installcheck PROVE_FLAGS="--verbose"
           # make -sj$(nproc) -C src/test/regress installcheck
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
