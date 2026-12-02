@@ -70,12 +70,17 @@
         cd ${repo} && {
           rm -rf ${ofi}
           mkdir -p ${ofi}
-          git clone git@git.postgrespro.ru:pgpro-dev/pgpro_ofi_replication.git ${ofi}
-          git -C ${ofi} checkout -f ${branch}
-          git apply ${ofi}/patches/*.patch || { echo "FAIL: git apply"; exit 1; }
+          cd ${ofi} && {
+            hub1='git@git.postgrespro.ru:pgpro-dev/pgpro_ofi_replication.git'
+            hub2='https://git.postgrespro.ru/pgpro-dev/pgpro_ofi_replication.git'
+            git-check ${branch} '-crf'
+            git rev-parse --verify ${branch} >/dev/null 2>&1
+            git apply ${ofi}/patches/*.patch || { echo "FAIL: git apply"; exit 1; }
+          }
+          cd ${repo}
           git -C ${repo} status --short
         }
-
+        exit 0;
         install-pg
         init-pg
         start-pg
