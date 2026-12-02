@@ -555,7 +555,36 @@ install-valgrind(){
   goto home
 }
 
+ensure-libfabric-deps() {
+  local required_pkgs=(
+    autoconf
+    automake
+    libtool
+    pkgconf-pkg-config
+    hwloc-devel
+    rdma-core-devel
+    numactl-devel
+  )
+  local missing_pkgs=()
+
+  for pkg in "${required_pkgs[@]}"; do
+    if ! rpm -q "${pkg}" >/dev/null 2>&1; then
+      missing_pkgs+=("${pkg}")
+    fi
+  done
+
+  if [[ ${#missing_pkgs[@]} -gt 0 ]]; then
+    echo "Installing missing packages: ${missing_pkgs[*]}..."
+    sudo dnf install -y -q "${missing_pkgs[@]}" || {
+      echo "Error: Failed to install required packages: ${missing_pkgs[*]}" >&2
+      return 1
+    }
+  fi
+}
+
 build-libfabric() {
+  # rpm -q autoconf automake libtool hwloc-devel rdma-core-devel numactl-devel
+  # sudo dnf install -y autoconf automake libtool pkgconf-pkg-config hwloc-devel rdma-core-devel numactl-devel
   local branch="v2.6.x"
   local prefix=""
   local force=false
@@ -619,6 +648,7 @@ build-libfabric() {
       echo "install ..."
       make -sj"$(nproc)" && make -sj"$(nproc)" install \
         || { echo "Error: make/install libfabric failed" >&2; exit 1; }
+      echo "Check : fi_info -p tcp, fi_info -p psm3, ... "
     )
     local build_rc=$?
     rm -rf "${src_dir}"

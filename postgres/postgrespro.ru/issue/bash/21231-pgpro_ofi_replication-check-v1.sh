@@ -115,11 +115,17 @@
         # 1. Принудительно выбираем программный провайдер (tcp или shm — для тестов на одном хосте)
         # При необходимости отладки можно включить логи libfabric:
         # export FI_LOG_LEVEL="warn"   # или "info" / "debug" при поиске падений
-        export FI_PROVIDER="tcp"
+
+        # при export FI_PROVIDER="tcp":Вы жестко запрещаете libfabric
+        # $ FI_PROVIDER="tcp" fi_info -p psm3
+        # fi_getinfo: -61 (No data available)
+
+        # export FI_PROVIDER="tcp"
 
         cd ${build} && (
           echo "- 1.1 -"
-          make -C contrib/pgpro_ofi_replication prove_installcheck PROVE_FLAGS="--verbose"
+          make -sj$(nproc) -C contrib/pgpro_ofi_replication check # PROVE_FLAGS="--verbose"
+          make -sj$(nproc) -C contrib/pgpro_ofi_replication installcheck
           # make -sj$(nproc) -C src/test/regress installcheck
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
           # echo "- 1.2 -"
