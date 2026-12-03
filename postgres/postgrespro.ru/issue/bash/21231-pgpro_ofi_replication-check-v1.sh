@@ -126,7 +126,10 @@
           echo "- 1.1 -"
           make -sj$(nproc) -C contrib/pgpro_ofi_replication check # PROVE_FLAGS="--verbose"
           make -sj$(nproc) -C contrib/pgpro_ofi_replication installcheck
-          # make -sj$(nproc) -C src/test/regress installcheck
+          echo "- 1.2 -"
+          make -sj$(nproc) -C src/test check
+          make -sj$(nproc) -C src/test installcheck
+
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
           # echo "- 1.2 -"
           # psql-f ~/upload/21909-init-btree-parallel-saop.sql
