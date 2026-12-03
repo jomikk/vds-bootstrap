@@ -137,7 +137,8 @@ fi
     # ------------------------------------------------------------------------------------------------------------------
     # api-gl 'projects/2/runners'
     # api-gl 'application/statistics'
-    # api-gl '/runners/471/jobs'
+    # Эндпоинт GitLab REST API GET /runners/471/jobs возвращает JSON-массив с объектами задач (jobs), которые выполняются или уже были выполнены указанным раннером (с ID 471).
+    # api-page-gl '/runners/471/jobs'
     # api-gl 'labels'
     
     # Branches API, Commits API
