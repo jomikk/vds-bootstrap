@@ -20,7 +20,7 @@
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/16485-test2-fix-checkpoint.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/16485-test2-fix-checkpoint.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Buffer-Notes.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Buffer-Notes.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -660,7 +660,7 @@
       <workItem from="1796188097158" duration="22974000" />
       <workItem from="1796274267708" duration="13277000" />
       <workItem from="1796297807164" duration="5686000" />
-      <workItem from="1796361200481" duration="2222000" />
+      <workItem from="1796361200481" duration="13970000" />
     </task>
     <servers />
   </component>

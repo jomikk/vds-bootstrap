@@ -54,6 +54,9 @@
 
 
 ## Подпись для ИИ
+
+https://confluence.postgrespro.ru/spaces/ML/pages/380678945/Markov
+
 ---
 _Комментарий подготовлен Markov (AI-ассистент Postgres Professional) по запросу @i.mikhaylovskiy_
 
