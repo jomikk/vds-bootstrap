@@ -29,13 +29,14 @@
      );
      for branch in "${branches[@]}"; do
        {
-          echo "Ent 20 ... "
-          env-pg ~/issues/21823/ent-master
-          # git-pg origin/ent-master
-          git-pg ${branch}
-          install-pg
+         killall postgres
+         echo "Ent 20 / ${branch} ... "
+         env-pg ~/issues/21823/ent-master
+         # git-pg origin/ent-master
+         git-pg ${branch}
+         install-pg
 
-          export pg_new=${install}/bin
+         export pg_new=${install}/bin
        }
        {
          begin_time=$(date +'%Y-%m-%d %H:%M:%S')

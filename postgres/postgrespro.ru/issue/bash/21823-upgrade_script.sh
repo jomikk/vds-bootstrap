@@ -84,5 +84,7 @@ du -sh "$PG17_DATA/pg_wal"
     -c "SELECT count(*) FROM pgbench_accounts;" \
     -c "SELECT count(*) FROM pgbench_history;"
 
+"$PG20_BIN/pg_ctl" -D "$PG20_DATA" -m fast stop
+
 echo "Upgrade completed successfully!"
 
