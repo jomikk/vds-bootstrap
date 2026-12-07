@@ -8881,7 +8881,8 @@ issues/14728/ent/build/install/data/postgresql.log
       "${ppg}/bash/func-pg.sh"
       "${ppg}/issue/bash/21823-main-test.sh"
       "${ppg}/issue/bash/21823-upgrade_script.sh"
-    ); 
+      "${ppg}/issue/bash/21823-test-mxact-resetwal.sh"
+    );
   }
   
   {

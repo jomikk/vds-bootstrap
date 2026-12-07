@@ -42,12 +42,19 @@
          begin_time=$(date +'%Y-%m-%d %H:%M:%S')
          token_time=$(date +%s.%6N)
 
-         export CLIENTS=4
-         export THREADS=2
-         export TRANSACTIONS=1000
-         export SCALE=10
+         # cd ${build} && make -C src/bin/pg_upgrade prove_check
+
+         export CLIENTS=13
+         export THREADS=4
+         export TRANSACTIONS=5000
+         export SCALE=50
+
          # ${ppg}/issue/bash/21823-upgrade_script.sh ${pg_old} ${pg_new} ~/issues/21823
-         ~/upload/21823-upgrade_script.sh ${pg_old} ${pg_new} ~/issues/21823 && {
+         # ~/upload/21823-upgrade_script.sh ${pg_old} ${pg_new} ~/issues/21823 && {
+         #   echo "ok - $(date +'%Y-%m-%d %H:%M:%S') - ${branch}" >> ~/upload/21823.log
+         # }
+
+         ~/upload/21823-test-mxact-resetwal.sh ${pg_old} ${pg_new} ~/issues/21823 && {
            echo "ok - $(date +'%Y-%m-%d %H:%M:%S') - ${branch}" >> ~/upload/21823.log
          }
 
