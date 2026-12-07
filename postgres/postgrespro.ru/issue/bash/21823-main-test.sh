@@ -24,8 +24,8 @@
   {
      branches=(
         'origin/21823-ent-master'
-        'origin/21823-ent-19.1'
-        'origin/21823-ent-19.0'
+        # 'origin/21823-ent-19.1'
+        # 'origin/21823-ent-19.0'
      );
      for branch in "${branches[@]}"; do
        {
