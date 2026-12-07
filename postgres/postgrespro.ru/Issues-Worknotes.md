@@ -8879,7 +8879,8 @@ issues/14728/ent/build/install/data/postgresql.log
   {
     files=(
       "${ppg}/bash/func-pg.sh"
-      "${ppg}/issue/bash/19148-upgrade-analyze-test.sh"
+      "${ppg}/issue/bash/21823-main-test.sh"
+      "${ppg}/issue/bash/21823-upgrade_script.sh"
     ); 
   }
   

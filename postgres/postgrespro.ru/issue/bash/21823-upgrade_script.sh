@@ -8,6 +8,9 @@ WORKDIR=$3
 PG17_DATA="$WORKDIR/pg17_data"
 PG20_DATA="$WORKDIR/pg20_data"
 
+test -d ${PG17_DATA} && rm -rf ${PG17_DATA}
+test -d ${PG20_DATA} && rm -rf ${PG20_DATA}
+
 PORT=55432
 
 mkdir -p "$WORKDIR"
@@ -28,13 +31,13 @@ export PGUSER=postgres
 "$PG17_BIN/createdb" benchdb
 
 # 4. Initialize pgbench tables
-"$PG17_BIN/pgbench" -i -s 10 benchdb
+"$PG17_BIN/pgbench" -i -s ${SCALE} benchdb
 
 # 5. Generate WAL with pgbench transactions
 "$PG17_BIN/pgbench" \
-    -c 4 \
-    -j 2 \
-    -t 1000 \
+    -c ${CLIENTS} \
+    -j ${THREADS} \
+    -t ${TRANSACTIONS} \
     -P 1 \
     benchdb
 

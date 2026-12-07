@@ -19,10 +19,10 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/21823-main-test.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/cases/gdb/gdb.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/cases/gdb/gdb.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/21823-main-test.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/21823-main-test.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/21823-upgrade_script.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/21823-upgrade_script.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -662,7 +662,7 @@
       <workItem from="1796274267708" duration="13277000" />
       <workItem from="1796297807164" duration="5686000" />
       <workItem from="1796361200481" duration="14396000" />
-      <workItem from="1796623792938" duration="8466000" />
+      <workItem from="1796623792938" duration="15187000" />
     </task>
     <servers />
   </component>
