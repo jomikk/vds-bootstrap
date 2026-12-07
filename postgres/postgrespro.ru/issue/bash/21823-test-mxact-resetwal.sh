@@ -121,7 +121,7 @@ echo "=== [5] Test pg_resetwal guess = 1 with corrupted pg_control ==="
 dd if=/dev/zero of="$PG20_DATA/global/pg_control" bs=1 count=64 conv=notrunc status=none
 rm -f "$PG20_DATA/pg_multixact/offsets/"*
 
-"$PG20_BIN/pg_resetwal" -f "$PG20_DATA" >/dev/null
+"$PG20_BIN/pg_resetwal" -f -x "$PG20_DATA" >/dev/null
 CTRL_AFTER=$("$PG20_BIN/pg_controldata" "$PG20_DATA")
 echo "${CTRL_AFTER}" | grep -E "NextMultiXactId|NextMultiOffset"
 
