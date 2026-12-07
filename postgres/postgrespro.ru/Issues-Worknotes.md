@@ -8831,6 +8831,47 @@ issues/14728/ent/build/install/data/postgresql.log
 
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-20249
+
+```bash
+{
+  # ps aux | grep -E '[p]ostgres([[:space:]]|:)'
+  {
+    source "${ppg}/bash/func-pg.sh"
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branches=(
+      'origin/20249-ent-master'
+    );
+    for branch in "${branches[@]}"; do
+      {
+        echo "Ent / branch : ${branch} ... "
+        kill-pg
+        env-pg ~/issues/20249/ent
+        git-pg ${branch}
+        install-pg
+        init-pg
+        # start-pg
+        # gdb --args ${install}/bin/postgres -D ${data} -l ${log}
+      }
+    done
+  }
+  # coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
+```
+
+
+
+
 ## VM #1 - packer@x.x.x.x
 
 ```bash
