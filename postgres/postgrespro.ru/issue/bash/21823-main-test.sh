@@ -24,8 +24,8 @@
   {
      branches=(
         'origin/21823-ent-master'
-        # 'origin/21823-ent-19.1'
-        # 'origin/21823-ent-19.0'
+        'origin/21823-ent-19.1'
+        'origin/21823-ent-19.0'
      );
      for branch in "${branches[@]}"; do
        {
@@ -42,7 +42,12 @@
          begin_time=$(date +'%Y-%m-%d %H:%M:%S')
          token_time=$(date +%s.%6N)
 
-         # cd ${build} && make -C src/bin/pg_upgrade prove_check
+         # cd ${build} && {
+         #   make -sj$(nproc) -C src/bin/pg_upgrade check
+         #   make -sj$(nproc) -C src/bin/pg_resetwal check
+         #   make -sj$(nproc) -C src/bin/pg_upgrade installcheck
+         #   make -sj$(nproc) -C src/bin/pg_resetwal installcheck
+         # }
 
          export CLIENTS=13
          export THREADS=4

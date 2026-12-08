@@ -8869,38 +8869,29 @@ issues/14728/ent/build/install/data/postgresql.log
 }
 ```
 
+## https://jira.postgrespro.ru/browse/PGPRO-21823
+
+```text
+Отчёт о тестировании исправления pg_resetwal (запрет MultiXactOffset = 0 и автоопределение 1)
+
+1. TAP-тесты `src/bin/pg_resetwal`, `src/bin/pg_upgrade`.
+2. Проверка исправления на воспроизведении, обновление с 17.6 
+3. Сценарии pg_upgrade 17.6 -> ('origin/21823-ent-master', 'origin/21823-ent-19.1', 'origin/21823-ent-19.0') с активными MultiXact
+   - После `pg_upgrade` подтверждён перенос ненулевых счётчиков (как пример - `NextMultiXactId: 646`, `NextMultiOffset: 1335`).
+   - Запуск `pg_resetwal -f -O 0` отклоняется с кодом возврата `1` (`pg_resetwal: error: next multitransaction offset (-O) must not be 0`).
+   - При повреждении `global/pg_control` и очистке `pg_multixact/offsets/` утилита `pg_resetwal -f` в режиме автоопределения (`GuessControlValues`) корректно выставила начальные значения `NextMultiXactId: 1` и `NextMultiOffset: 1` (вместо невалидного `0`).
+   - Последующий старт кластера, создание тестовой БД, генерация новых конкурентных мультитранзакций (`SELECT ... FOR SHARE`) и `VACUUM FREEZE` отработали штатно — без ошибок `MultiXact ... has invalid offset`, падений и срабатываний Assert.
+```
+
+
+## https://jira.postgrespro.ru/browse/PGPRO-20102
+
 
 
 
 ## VM #1 - packer@x.x.x.x
 
 ```bash
-Ниже приведено готовое краткое описание проведённых тестов и результатов для отчёта по задаче 21823 (включая расширенный сценарий с проверкой режима автоопределения [6]):
-
-Отчёт о тестировании исправления pg_resetwal (запрет MultiXactOffset = 0 и автоопределение 1)
-
-
-1. Штатные тесты репозитория
-
-• Запущены и успешно пройдены стандартные TAP-тесты утилиты (make -C src/bin/pg_resetwal prove_check) и обновления (pg_upgrade).
-
-2. Целевое интеграционное тестирование (pg_upgrade + живые MultiXact + pg_resetwal)
-
-Проведена многоэтапная проверка на кластере с реальными конкурентными мультитранзакциями (SELECT ... FOR SHARE через pgbench, подтверждено наличие живых HEAP_XMAX_IS_MULTI кортежей через pageinspect):
-1. Миграция живых MultiXact (pg_upgrade 17 → 19/master):
-	• Успешно выполнено обновление кластера с сохранением ненулевых счётчиков мультитранзакций (NextMultiXactId: 630, NextMultiOffset: 1286).
-2. Проверка запрета явного задания нулевого смещения (-O 0):
-	• Запуск pg_resetwal -f -O 0 на обновлённом кластере штатно отклоняется с кодом возврата 1 и сообщением:
-pg_resetwal: error: next multitransaction offset (-O) must not be 0.
-3. Штатный сброс WAL поверх мигрированных мультитранзакций (Сценарий А):
-	• После выполнения pg_resetwal -f на кластере с целым pg_control, генерации новой волны мультитранзакций и запуска VACUUM FREEZE по мигрированной таблице ошибок MultiXact ... has invalid offset не возникает, заморозка страниц проходит чисто.
-4. Проверка автоопределения (GuessControlValues) при повреждённом pg_control (Сценарий Б / шаг [6]):
-	• Сэмулировано повреждение заголовка global/pg_control и отсутствие сегментов в pg_multixact/offsets/.
-	• Утилита pg_resetwal -f корректно определила начальное смещение мультитранзакций равным 1 (Latest checkpoint's NextMultiOffset: 1), а не 0.
-	• Последующий старт сервера с угаданным значением NextMultiOffset = 1, создание БД, генерация новых мультитранзакций и выполнение VACUUM FREEZE отработали без ошибок и срабатываний Assert / AddressSanitizer.
-Примечание: текст отчёта структурирован при помощи ИИ по результатам фактических логов прогона и проверен автором.
-Нужно ли подготовить англоязычную версию этого отчёта (например, для комментария в коммитфесте или апстрим-рассылке) или добавить список проверенных веток (ent-master, ent-19.1, ent-19.0)?
-
 {
   {
     files=(

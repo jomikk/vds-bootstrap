@@ -116,12 +116,33 @@ if [[ "${RC_O0}" -eq 0 ]]; then
   exit 1
 fi
 
-# 9. Test pg_resetwal guess = 1 when pg_control is corrupted on upgraded cluster
+# 9.1 Test pg_resetwal guess = 1 when pg_control is corrupted on upgraded cluster
+# echo "=== [5] Test pg_resetwal guess = 1 with corrupted pg_control ==="
+# dd if=/dev/zero of="$PG20_DATA/global/pg_control" bs=1 count=64 conv=notrunc status=none
+# rm -f "$PG20_DATA/pg_multixact/offsets/"*
+#
+# "$PG20_BIN/pg_resetwal" -f -x "$PG20_DATA" >/dev/null
+# CTRL_AFTER=$("$PG20_BIN/pg_controldata" "$PG20_DATA")
+# echo "${CTRL_AFTER}" | grep -E "NextMultiXactId|NextMultiOffset"
+#
+# if ! grep -Eq "NextMultiOffset:[[:space:]]*1$" <<< "${CTRL_AFTER}"; then
+#   echo "FAILED: pg_resetwal guessed NextMultiOffset != 1!" >&2
+#   exit 1
+# fi
+
+# 9.2 Test pg_resetwal guess = 1 when pg_control is corrupted on upgraded cluster
 echo "=== [5] Test pg_resetwal guess = 1 with corrupted pg_control ==="
+
+# 1. Сначала считываем текущий NextXID из целого pg_control (берем число после двоеточия)
+NEXT_XID=$("$PG20_BIN/pg_controldata" "$PG20_DATA" | awk -F'[: ]+' '/Latest checkpoint.s NextXID:/ {print $NF}')
+
+# 2. Портим pg_control и удаляем файлы offsets
 dd if=/dev/zero of="$PG20_DATA/global/pg_control" bs=1 count=64 conv=notrunc status=none
 rm -f "$PG20_DATA/pg_multixact/offsets/"*
 
-"$PG20_BIN/pg_resetwal" -f -x "$PG20_DATA" >/dev/null
+# 3. Передаем сохраненный ${NEXT_XID} в флаг -x
+"$PG20_BIN/pg_resetwal" -f -x "${NEXT_XID}" "$PG20_DATA" >/dev/null
+
 CTRL_AFTER=$("$PG20_BIN/pg_controldata" "$PG20_DATA")
 echo "${CTRL_AFTER}" | grep -E "NextMultiXactId|NextMultiOffset"
 
@@ -129,6 +150,7 @@ if ! grep -Eq "NextMultiOffset:[[:space:]]*1$" <<< "${CTRL_AFTER}"; then
   echo "FAILED: pg_resetwal guessed NextMultiOffset != 1!" >&2
   exit 1
 fi
+
 
 # 10.1 Start upgraded PostgreSQL 20, create new MultiXacts and run VACUUM FREEZE
 # echo "=== [6] Start upgraded cluster, create new MultiXacts & run VACUUM FREEZE ==="
@@ -147,9 +169,9 @@ fi
 # "$PG20_BIN/pg_ctl" -D "$PG20_DATA" -m fast stop >/dev/null
 
 # 10.2 Start upgraded PostgreSQL 20, create new MultiXacts and run VACUUM FREEZE
-echo "=== [6] Start upgraded cluster, create new MultiXacts & run VACUUM FREEZE ==="
-"$PG20_BIN/pg_ctl" -D "$PG20_DATA" \
-    -o "-p $PORT -k $WORKDIR" -l "$WORKDIR/pg20.log" start >/dev/null
+ echo "=== [6] Start upgraded cluster, create new MultiXacts & run VACUUM FREEZE ==="
+ "$PG20_BIN/pg_ctl" -D "$PG20_DATA" \
+     -o "-p $PORT -k $WORKDIR" -l "$WORKDIR/pg20.log" start >/dev/null
 
 "$PG20_BIN/createdb" post_reset_db
 "$PG20_BIN/psql" -d post_reset_db -v ON_ERROR_STOP=1 -q <<'EOF'
@@ -166,39 +188,6 @@ EOF
     -c "VACUUM FREEZE mxact_bench;"
 
 "$PG20_BIN/pg_ctl" -D "$PG20_DATA" -m fast stop >/dev/null
-
-# 10.3 Start upgraded PostgreSQL 20, create new MultiXacts and run VACUUM FREEZE
-#echo "=== [6] Scenario B: Corrupted pg_control -> guess = 1 + VACUUM FREEZE ==="
-#dd if=/dev/zero of="$PG20_DATA/global/pg_control" bs=1 count=64 conv=notrunc status=none
-#rm -f "$PG20_DATA/pg_multixact/offsets/"*
-#
-#"$PG20_BIN/pg_resetwal" -f "$PG20_DATA" >/dev/null
-#CTRL_AFTER=$("$PG20_BIN/pg_controldata" "$PG20_DATA")
-#echo "${CTRL_AFTER}" | grep -E "NextMultiXactId|NextMultiOffset"
-#
-#if ! grep -Eq "NextMultiOffset:[[:space:]]*1$" <<< "${CTRL_AFTER}"; then
-#  echo "FAILED: pg_resetwal guessed NextMultiOffset != 1!" >&2
-#  exit 1
-#fi
-#
-#"$PG20_BIN/pg_ctl" -D "$PG20_DATA" \
-#    -o "-p $PORT -k $WORKDIR" -l "$WORKDIR/pg20.log" start >/dev/null
-#
-#"$PG20_BIN/createdb" post_reset_db
-#"$PG20_BIN/psql" -d post_reset_db -v ON_ERROR_STOP=1 -q <<'EOF'
-#CREATE TABLE mxact_bench (id int PRIMARY KEY, val int, payload text);
-#INSERT INTO mxact_bench SELECT g, 0, repeat('x', 100) FROM generate_series(1, 100) g;
-#EOF
-#
-#"$PG20_BIN/pgbench" -n -c "${CLIENTS}" -j "${THREADS}" -T 4 \
-#    -f "$WORKDIR/gen_mxact.sql" post_reset_db >/dev/null
-#
-#"$PG20_BIN/psql" -d post_reset_db -v ON_ERROR_STOP=1 \
-#    -c "SELECT version();" \
-#    -c "VACUUM FREEZE mxact_bench;"
-#
-#"$PG20_BIN/pg_ctl" -D "$PG20_DATA" -m fast stop >/dev/null
-
 
 # 11. Check logs for ASan / Assert / invalid offset errors
 if grep -E "AddressSanitizer|TRAP:|FailedAssertion|PANIC|has invalid offset" "$WORKDIR/pg17.log" "$WORKDIR/pg20.log"; then

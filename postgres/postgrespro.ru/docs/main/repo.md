@@ -61,6 +61,20 @@
 }
 ```
 
+```bash
+{
+  # GDB dashboard
+  hub1='git@github.com:cyrus-and/gdb-dashboard.git'
+  hub2='https://github.com/cyrus-and/gdb-dashboard.git'
+  
+  source "${ppg}/bash/func-pg.sh"
+  env-pg ~
+  git-repo 'origin/master'
+}
+```
+
+
+
 
 ```bash
     git remote -v | echo "repo : $(cat)"

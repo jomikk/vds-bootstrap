@@ -278,6 +278,17 @@ https://confluence.postgrespro.ru/display/TechDep/calendars
 Основая работа над задачами High, Highest и pgpro_stats_2.0 для релизов, прошла встреча отдела, обсудили предстоящее ревью команды, 
 обсудили опыт использования ИИ в задачах разработки, ревью, слияния веток репозитория, тестирования.
 
+На прошедшей и предстоящей недели в преддверии Stop merge 19.0.1 до 16.12.2026, в работе только задачи в статусе Highest.
+По результатам тестирования, выявлены сегфолты и ассерты в pgpro_stats_2, такие же проблемы с gbtree. 
+Проверяем исправления по pg_upgrade и pg_transfer после ванильных изменений. 
+— 
+▪️ 19.01.2027 — 19.0.1 Core
+▪️ 20.01.2027 — 19.0.1 Ent/Std/Ent-for-1C/Trials
+▪️ 10.02.2027 — PostgreSQL-for-1С  19.0
+
+
+Общий график выпуска релизов 2026Q4 + Major можно найти здесь — https://confluence.postgrespro.ru/x/J7qwFg
+
 
 [Офис в БЦ Геолог](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=298799619)
 
