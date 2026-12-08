@@ -8886,7 +8886,35 @@ issues/14728/ent/build/install/data/postgresql.log
 
 ## https://jira.postgrespro.ru/browse/PGPRO-20102
 
+```text
 
+ Что сделал фикс в contrib/pg_transfer/:
+ - Критическая секция: MarkBufferDirty и работа с VM перенесены внутрь (раньше END_CRIT_SECTION() был до visibilitymap_set — это и был баг из описания задачи).
+ - Блокировка VM-буфера: LockBuffer(vmbuffer, BUFFER_LOCK_EXCLUSIVE) с паттерном check→lock→recheck через !VM_ALL_FROZEN.
+ - HEAP_XMIN_FROZEN добавлен в t_infomask — раньше кортежи получали xmin=Frozen, но бит фриза терялся.
+ - WAL-логирование фриза убрано полностью (решение от 02.12: контриб — «hack», при крае лучше повторить прогон), документировано комментарием в коде; DEBUG1-логирование вынесено из
+   крит-секции.
+ - Makefile: EXTRA_INSTALL = contrib/pg_visibility; TAP-тест: VACUUM (ANALYZE) вместо (FREEZE, ANALYZE), проверка VM pg_visibility()=(t,t,t), новый шаг восстановления исходного
+   тост-oid.
+
+ ⚠️ Нашёл расхождение: ветка 20102-ent-19.1 (5e84f5dffb от 25.11) содержит устаревший вариант фикса — с крит-секцией и локом, но без удаления WAL-логирования, без EXTRA_INSTALL и без
+ VM-проверок/restore-oid в TAP. В fixVersions задачи 19.1 не значится — стоит уточнить у команды, нужна ли её актуализация.
+
+ План исследовательских тестов
+
+ Сохранил в ~/sandbox/slonik/20102/20102-exploratory-tests-v1.md, 15 сценариев в 5 группах:
+ - A. Базовые (★★★): перенос с тостами — содержимое, VM pg_visibility()=(t,t,t), heap_page_items (xmin=2, HEAP_XMIN_FROZEN), тосты на цели; идемпотентность (повторный вызов, короткий
+   путь VM_ALL_FROZEN); restore-oid.
+ - B. Состояния туплов (★★★): in-progress/aborted без VACUUM — по коду HeapTupleSatisfiesVacuum не вызывается, aborted попадут в новую базу замороженными (m.orlov это отмечал — стоит
+   зафиксировать фактическое поведение); dead tuples → WARNING + повторный прогон; unused items — фриз без VACUUM FREEZE.
+ - C. Краш/восстановление (★★★, главный риск — WAL не пишется): kill -9 до и после CHECKPOINT; FPW-поверхность (старые FPW против PageSetLSN-трюка); basebackup; checksums;
+   wal_level=logical.
+ - D. Конкурентность/прерывание: SELECT во время transfer; параллельные freeze; terminate на середине.
+ - E. Стандартные: TAP-тест на обеих ветках, cassert-сборка (нет PANIC — крит-секция теперь шире), DEBUG-логи.
+
+ Могу дальше: прогнать TAP-тест модуля на локальной сборке (у меня в /home/jomikk/issues/14728/ent/ есть собранное ядро) или написать драйвер для сценариев из списка — скажите, с
+ чего начать.
+```
 
 
 ## VM #1 - packer@x.x.x.x
@@ -8896,9 +8924,7 @@ issues/14728/ent/build/install/data/postgresql.log
   {
     files=(
       "${ppg}/bash/func-pg.sh"
-      "${ppg}/issue/bash/21823-main-test.sh"
-      "${ppg}/issue/bash/21823-upgrade_script.sh"
-      "${ppg}/issue/bash/21823-test-mxact-resetwal.sh"
+      "${ppg}/issue/bash/20102-main-test.sh"
     );
   }
   

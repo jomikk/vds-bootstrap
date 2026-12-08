@@ -68,8 +68,8 @@
   hub2='https://github.com/cyrus-and/gdb-dashboard.git'
   
   source "${ppg}/bash/func-pg.sh"
-  env-pg ~
-  git-repo 'origin/master'
+  env-git ~/repo
+  git-hubs 'origin/master'
 }
 ```
 

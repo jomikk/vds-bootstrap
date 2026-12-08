@@ -1,29 +1,34 @@
 #!/bin/bash
 
-env-pg() {
-  export repo=$1;
-  export build=${repo}/build;
-  export install=${build}/install;
-  export data=${install}/data;
+env-git() {
+  export repo=$1
+  export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+  export gitmsg2="%C(auto)%H [%D]%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
 
-  export log=${data}/postgresql.log;
-  export conf=${data}/postgresql.conf;
+  mkdir -p ${repo};
+}
+
+env-pg() {
+  env-git $1
+
+  export build=${repo}/build
+  export install=${build}/install
+  export data=${install}/data
+
+  export log=${data}/postgresql.log
+  export conf=${data}/postgresql.conf
 
   export biha_repo=${repo}/../biha
 
   export valgrind=${2:-"${repo}/.ci/pg_valgrind"}
 
-  export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
-  export gitmsg2="%C(auto)%H [%D]%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
-
   export home=$(pwd);
-  mkdir -p ${repo};
 }
 
 goto(){
-    local directory="${!1:-$1}"
-    [[ -d "${directory}" ]] && cd "${directory}" && true || {
-        echo -e "Failed navigate to \U1F4C1 by : ${directory}" >&2
+    local dir="${!1:-$1}"
+    [[ -d "${dir}" ]] && cd "${dir}" && true || {
+        echo -e "Failed goto \U1F4C1 by : ${dir}" >&2
         false
     }
 }
@@ -44,33 +49,38 @@ git-log(){
 }
 
 git-check() {
+  # The function is executed in the current directory.
+  # -------------------------------------------------------
   # $1 - Switch branches or commits.
   # $2 - Options of the additional action
   # -------------------------------------------------------
-    echo "repo : $(pwd)"
-    (ls -A . 1>/dev/null 2>&1) && (
-      test -z "$(ls -A . )" && (
-        git clone ${hub1} . || git clone ${hub2} .
-      )
+  echo "repo : $(pwd)"
+  (ls -A . 1>/dev/null 2>&1) && (
+    test -z "$(ls -A . )" && (
+      git clone ${hub1} . || git clone ${hub2} .
     )
-    local opts=${2:-'-crf'}
-    [[ "${opts}" =~ [cC] ]] && git clean -dfxq
-    [[ "${opts}" =~ [rR] ]] && git reset --hard
-    [[ "${opts}" =~ [fF] ]] && git fetch --all
-    local checkout=${1:-"origin/master"}
-    git rev-parse --verify "${checkout}" >/dev/null 2>&1 && (
-      git checkout -f "${checkout}"
-      git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
-    ) || echo "${checkout} is not verify"
+  )
+  local opts=${2:-'-crf'}
+  [[ "${opts}" =~ [cC] ]] && git clean -dfxq
+  [[ "${opts}" =~ [rR] ]] && git reset --hard
+  [[ "${opts}" =~ [fF] ]] && git fetch --all
+  local checkout=${1:-"origin/master"}
+  git rev-parse --verify "${checkout}" >/dev/null 2>&1 && (
+    git checkout -f "${checkout}"
+    git --no-pager log -n 5 --date=iso --pretty=format:"${gitmsg}"
+  ) || echo "${checkout} is not verify"
 }
 
-git-repo() {
+git-hubs() {
   local opts=${2:-'-pcrf'}
+  local r=''
   if [[ "${opts}" =~ [pP] ]]; then
-    path="$(echo "${hub1}" | sed -E 's#^git@([^:]+):(.*)\.git$#\1/\2#')"
-    mkdir -p ~/repo/${path}
-    cd ~/repo/${path} && git-check ${1:-"origin/master"} ${2:-'-crf'} || ech "ERROR : not exist is ~/repo/${path}"
+    r="${repo}/$(echo "${hub1}" | sed -E 's#^git@([^:]+):(.*)\.git$#\1/\2#')"
+    mkdir -p ${r}
+  else
+    r=${repo}
   fi
+  cd ${r} && git-check ${1:-"origin/master"} ${2:-'-crf'} || ech "ERROR : not exist is ~/repo/${r}"
 }
 
 git-pg() {
@@ -231,7 +241,7 @@ patch-pg() {
   : > /tmp/empty.patch
 
   if [[ ! -d "${repo}" ]]; then
-    echo "Repo directory does not exist: ${repo}" >&2
+    echo "Repo dir does not exist: ${repo}" >&2
     return 1
   fi
 
