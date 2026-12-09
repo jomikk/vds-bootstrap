@@ -1,5 +1,9 @@
 #!/bin/bash
 
+
+# v.1 Действие-объект действия : install-pg (инсталировать ПГ)
+# v.2 Объект как что-то , какое-то, для чего то : env-pg (Окружение для экземпляра ПГ)
+
 env-git() {
   export repo=$1
   export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"

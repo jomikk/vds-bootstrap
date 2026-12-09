@@ -42,11 +42,11 @@ filter-gl() {
 }
 
 token-gl() {
-  cat ~/.gitlab_token
+  cat ~/.token_gitlab
 }
 
 curl-gl() {
-  curl --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.gitlab_token)" "$@"
+  curl --tlsv1.2 --silent --header "PRIVATE-TOKEN: $(cat ~/.token_gitlab)" "$@"
 }
 
 _request_raw_gl() {
