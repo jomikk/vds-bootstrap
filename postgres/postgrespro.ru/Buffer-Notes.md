@@ -289,6 +289,39 @@ https://confluence.postgrespro.ru/display/TechDep/calendars
 
 Общий график выпуска релизов 2026Q4 + Major можно найти здесь — https://confluence.postgrespro.ru/x/J7qwFg
 
+- Вообще команды в последнее время до 75% времени тратят на баги и поддержку старого, влив ванилы.
+- А каковы причины этого, понятно?
+- Ну факторов всегда несколько, на мой взгляд с одной стороны постоянно растущая сложность системы, а с другой уменьшение команд. Сошлись вместе
+- А мне кажется дело не в этом
+
+Стартап обычно общность людей с горизонтальными отношениями, в корпорации отношения всегда вертикальные. 
+Переход первого во второе иногда становиться фатальным для первого.
+
+Новая функциональность разрабатывается без постановок. В ядре реализовано довольно много сложных алгоритмов обработки и представления данных,
+нет предварительных описаний как работает сейчас, как будет потом, нет блок-схем описывающих текущий или предстоящий процесс обработки данных.
+Задача решается так - посмотрю, погружусь, что-то сделаю, контексты происходящего чаще в головах, а не на бумаге.
+Имплементирован подход кто больше знает тот и решает.
+
+
+
+Virtual Machine 602 (dev0-deb-amd32) on node 'asusnode5'
+возможно root, а пароль packer-pass
+
+$ ssh test@10.5.60.116
+test@10.5.60.116's password: TestPass1
+Linux devci-debian-12-amd32-runner-template 6.1.0-30-686-pae #1 SMP PREEMPT_DYNAMIC Debian 6.1.124-1 (2025-01-12) i686
+
+The programs included with the Debian GNU/Linux system are free software;
+the exact distribution terms for each program are described in the
+individual files in /usr/share/doc/*/copyright.
+
+Debian GNU/Linux comes with ABSOLUTELY NO WARRANTY, to the extent
+permitted by applicable law.
+test@devci-debian-12-amd32-runner-template:~$
+test@devci-debian-12-amd32-runner-template:~$
+test@devci-debian-12-amd32-runner-template:~$
+test@devci-debian-12-amd32-runner-template:~$
+
 
 [Офис в БЦ Геолог](https://confluence.postgrespro.ru/pages/viewpage.action?pageId=298799619)
 

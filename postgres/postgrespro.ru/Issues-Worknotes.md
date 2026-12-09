@@ -8946,6 +8946,8 @@ issues/14728/ent/build/install/data/postgresql.log
 }
 ```
 
+ssh root@10.5.60.116
+
 
 ```bash
 # [12:43:26.471] jomikk@fedora:postgrespro.ru$ ff=/home/packer/issues/14728/ent/build/install/data/postgresql.log
