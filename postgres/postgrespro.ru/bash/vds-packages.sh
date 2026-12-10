@@ -3,48 +3,83 @@ set -euo pipefail
 
 # List of packages for PostgreSQL build, debugging, and development tools
 DEV_PACKAGES=(
-  # Compilers, build systems & debuggers
+  # Compilers, linkers, build systems & caching (GCC + Clang/LLVM)
   build-essential
   gcc
-  gdb
+  clang
+  lld
+  llvm
+  llvm-dev
+  # Runtime libraries for ASan / UBSan / MSan / Profile (required for PostgreSQL sanitizer builds)
+  libclang-rt-dev
   ccache
   pkg-config
+  meson
+  ninja-build
+  autoconf
   automake
   autotools-dev
   libtool
-  systemd-coredump
 
-  # PostgreSQL core & extension build dependencies
+  # Debugging, crash dumps & profiling
+  gdb
+  systemd-coredump
+  libunwind-dev
+  strace
+
+  # Code analysis, LSP & compilation database
+  clangd
+  clang-tidy
+  clang-format
+  bear
+
+  # PostgreSQL core required dependencies
+  bison
+  flex
   libreadline-dev
   zlib1g-dev
-  flex
-  bison
+  libicu-dev
+  icu-devtools
+
+  # PostgreSQL optional features
+  libssl-dev
   libxml2-dev
   libxslt-dev
-  libssl-dev
-  libxml2-utils
-  xsltproc
-  icu-devtools
-  libicu-dev
   liblz4-dev
   libzstd-dev
-  libevent-dev
-  libunwind-dev
+  liburing-dev
+  libcurl4-openssl-dev
   libldap2-dev
-  tcl-dev
+  libkrb5-dev
+  libpam0g-dev
+  libevent-dev
+  uuid-dev
+
+  # Procedural languages
   libperl-dev
   python3-dev
+  tcl-dev
 
-  # TAP tests & documentation
+  # TAP tests & documentation build
   libipc-run-perl
+  libxml2-utils
+  xsltproc
+  docbook-xml
+  docbook-xsl
   pandoc
 
-  # CLI & console tools
+  # Version control, editors & terminal utilities
   git
-  vim
+  vim-gtk3
+  xclip
+  nodejs
+  npm
   tmux
   mc
   micro
+  htop
+  curl
+  unzip
 )
 
 echo "[Info] Installing development and PostgreSQL build packages..."
@@ -54,50 +89,19 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
 
 echo "[Info] All development packages installed successfully."
 
-# Vin
-echo "[Info] Installing Vim with clipboard support, Node.js, and LSP tools..."
+#Vim
+echo "[Info] Installing Vim with clipboard support..."
 DEV_PACKAGES=(
   vim-gtk3
-  curl
-  nodejs
-  npm
-  clangd
   xclip
 )
 
+sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
 sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   -o Dpkg::Progress-Fancy="1" \
   "${DEV_PACKAGES[@]}"
 
-echo "[Info] Installing vim-plug plugin manager..."
-PLUG_VIM_DST="${HOME}/.vim/autoload/plug.vim"
-PLUG_ZIP="${1:-./vim-plug-0.15.0.zip}"   # путь к архиву (можно передать аргументом или положить рядом)
-
-mkdir -p "$(dirname "${PLUG_VIM_DST}")"
-
-echo "[Info] Installing vim-plug plugin manager..."
-if ! curl -fsSL --connect-timeout 5 -o "${PLUG_VIM_DST}" \
-  https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim 2>/dev/null; then
-
-  echo "[Warn] Network unavailable, extracting plug.vim from local archive: ${PLUG_ZIP}"
-  if [[ ! -f "${PLUG_ZIP}" ]]; then
-    echo "Error: Local archive '${PLUG_ZIP}' not found!" >&2
-    exit 1
-  fi
-
-  # Извлекаем именно plug.vim из архива (независимо от имени корневой папки внутри zip)
-  unzip -p "${PLUG_ZIP}" "*/plug.vim" > "${PLUG_VIM_DST}" || {
-    echo "Error: Failed to extract plug.vim from '${PLUG_ZIP}'" >&2
-    exit 1
-  }
-fi
-
-echo "[Info] vim-plug installed to ${PLUG_VIM_DST}"
-# Backup existing .vimrc if present
-if [[ -f "${HOME}/.vimrc" ]]; then
-  cp "${HOME}/.vimrc" "${HOME}/.vimrc.bak.$(date +%s)"
-  echo "[Info] Existing ~/.vimrc backed up."
-fi
+[[ -f "${HOME}/.vimrc" ]] && cp "${HOME}/.vimrc" "${HOME}/.vimrc.bak.$(date +%s)"
 
 echo "[Info] Writing ~/.vimrc..."
 cat <<'EOF' > "${HOME}/.vimrc"
@@ -124,31 +128,8 @@ syntax on
 
 map <S-Down> <C-E>
 map <S-Up> <C-Y>
-
-call plug#begin()
-
-Plug 'tpope/vim-sensible'
-Plug 'preservim/nerdcommenter'
-Plug 'ryanoasis/vim-devicons'
-Plug 'vim-airline/vim-airline'
-Plug 'vim-airline/vim-airline-themes'
-Plug 'neoclide/coc.nvim', {'branch': 'release'}
-
-call plug#end()
-
-autocmd StdinReadPre * let s:std_in=1
-
-let g:airline_theme='deus'
-
-inoremap <expr> <Tab> coc#pum#visible() ? coc#pum#confirm() : "\<Tab>"
 EOF
 
-echo "[Info] Installing Vim plugins via PlugInstall..."
-vim -es -u "${HOME}/.vimrc" -i NONE -c "PlugInstall" -c "qa" || \
-  vim +PlugInstall +qall
+echo "[Info] Basic Vim setup completed!"
 
-echo "[Info] Installing coc.nvim extensions (coc-clangd, coc-sh, coc-json)..."
-vim -c "CocInstall -sync coc-clangd coc-sh coc-json" -c "qall"
-
-echo "[Info] Vim setup completed successfully!"
 

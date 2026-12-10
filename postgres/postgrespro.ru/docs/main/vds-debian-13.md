@@ -302,3 +302,146 @@ Use code with caution.
 
 ```
 
+```bash
+
+# clang
+echo "[Info] Installing Clang compiler, LLD linker, sanitizers, and LLVM tools..."
+CLANG_PACKAGES=(
+  # Core Clang compiler & fast LLD linker
+  clang
+  lld
+  llvm
+
+  # Runtime libraries for ASan / UBSan / MSan / Profile (required for PostgreSQL sanitizer builds)
+  libclang-rt-dev
+
+  # Code analysis, formatting, LSP & compilation database generator
+  clangd
+  clang-tidy
+  clang-format
+  bear
+)
+
+sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+  -o Dpkg::Progress-Fancy="1" \
+  "${CLANG_PACKAGES[@]}"
+
+echo "[Info] Installed versions:"
+clang --version | head -n 1
+ld.lld --version | head -n 1
+clangd --version | head -n 1
+
+echo "[Info] Clang toolchain installation completed!"
+
+```
+
+```bash
+
+# Vim
+echo "[Info] Installing Vim with clipboard support, Node.js, and LSP tools..."
+DEV_PACKAGES=(
+  vim-gtk3
+  curl
+  nodejs
+  npm
+  clangd
+  xclip
+)
+
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+  -o Dpkg::Progress-Fancy="1" \
+  "${DEV_PACKAGES[@]}"
+
+echo "[Info] Installing vim-plug plugin manager..."
+PLUG_VIM_DST="${HOME}/.vim/autoload/plug.vim"
+PLUG_ZIP="${1:-./vim-plug-0.15.0.zip}"   # путь к архиву (можно передать аргументом или положить рядом)
+
+mkdir -p "$(dirname "${PLUG_VIM_DST}")"
+
+echo "[Info] Installing vim-plug plugin manager..."
+if ! curl -fsSL --connect-timeout 5 -o "${PLUG_VIM_DST}" \
+  https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim 2>/dev/null; then
+
+  echo "[Warn] Network unavailable, extracting plug.vim from local archive: ${PLUG_ZIP}"
+  if [[ ! -f "${PLUG_ZIP}" ]]; then
+    echo "Error: Local archive '${PLUG_ZIP}' not found!" >&2
+    exit 1
+  fi
+
+  # Извлекаем именно plug.vim из архива (независимо от имени корневой папки внутри zip)
+  unzip -p "${PLUG_ZIP}" "*/plug.vim" > "${PLUG_VIM_DST}" || {
+    echo "Error: Failed to extract plug.vim from '${PLUG_ZIP}'" >&2
+    exit 1
+  }
+fi
+
+echo "[Info] vim-plug installed to ${PLUG_VIM_DST}"
+# Backup existing .vimrc if present
+if [[ -f "${HOME}/.vimrc" ]]; then
+  cp "${HOME}/.vimrc" "${HOME}/.vimrc.bak.$(date +%s)"
+  echo "[Info] Existing ~/.vimrc backed up."
+fi
+
+echo "[Info] Writing ~/.vimrc..."
+cat <<'EOF' > "${HOME}/.vimrc"
+set encoding=utf-8
+
+set number
+set relativenumber
+
+set ignorecase
+set smartcase
+set hlsearch
+set incsearch
+
+set wildmenu
+set wildmode=longest,list
+
+set clipboard=unnamedplus
+
+colorscheme habamax
+
+set colorcolumn=120
+
+syntax on
+
+map <S-Down> <C-E>
+map <S-Up> <C-Y>
+
+call plug#begin()
+
+Plug 'tpope/vim-sensible'
+Plug 'preservim/nerdcommenter'
+Plug 'ryanoasis/vim-devicons'
+Plug 'vim-airline/vim-airline'
+Plug 'vim-airline/vim-airline-themes'
+Plug 'neoclide/coc.nvim', {'branch': 'release'}
+
+call plug#end()
+
+autocmd StdinReadPre * let s:std_in=1
+
+let g:airline_theme='deus'
+
+inoremap <expr> <Tab> coc#pum#visible() ? coc#pum#confirm() : "\<Tab>"
+EOF
+
+echo "[Info] Installing Vim plugins via PlugInstall..."
+vim -es -u "${HOME}/.vimrc" -i NONE -c "PlugInstall" -c "qa" || \
+  vim +PlugInstall +qall
+
+echo "[Info] Installing coc.nvim extensions (coc-clangd, coc-sh, coc-json)..."
+vim -c "CocInstall -sync coc-clangd coc-sh coc-json" -c "qall"
+
+echo "[Info] Vim setup completed successfully!"
+
+
+```
+
+
+
+
+
+
+

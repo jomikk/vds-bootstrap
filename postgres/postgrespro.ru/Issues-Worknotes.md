@@ -8870,6 +8870,96 @@ issues/14728/ent/build/install/data/postgresql.log
 }
 ```
 
+== PGPRO-20249 большие офсеты v2, запуск 2026-12-10 17:26:12
+--- версии деревьев ---
+std-17.6 [HEAD]: baafa1cd462 2025-10-22 [DOC] Automatic translation update
+20249-ent-master [HEAD]: dfb8de63981 2026-12-03 [PGPRO-20249] Review fixes.
+src : postgres (PostgreSQL) 17.6
+tgt : postgres (PostgreSQL) 20devel
+--- зона O0 -> ent ---
+old control: oldestMulti=1 nextId=2 nextOff=3
+ok    - O0/ent: мультиксакты созданы (nextOff=3)
+ok    - O0/ent: pg_upgrade прошёл
+ok    - O0/ent: assert отсутствует
+ok    - O0/ent: 'Converting pg_multixact files' отработала
+new control: oldestMulti=1 nextId=2 nextOff=2
+ok    - O0/ent: control id/oldest перенесены
+inv   - O0/ent: [F1] nextOff сжат/изменён: было 3, стало 2
+ok    - O0/ent: участники мультиксактов old/new совпадают
+ok    - O0/ent: VACUUM FREEZE прошёл
+inv   - O0/ent: [F4] в логе сервера ERROR:
+2026-12-10 17:26:24.829 MSK [199794] ERROR:  MultiXact 2 has invalid next offset
+--- зона O1 -> ent ---
+FAIL  - O1/ent: datminmxid=1, ожидалось 2147483653
+old control: oldestMulti=2147483653 nextId=2147483656 nextOff=2147483656
+ok    - O1/ent: мультиксакты созданы (nextOff=2147483656)
+ok    - O1/ent: pg_upgrade прошёл
+ok    - O1/ent: assert отсутствует
+ok    - O1/ent: 'Converting pg_multixact files' отработала
+new control: oldestMulti=2147483653 nextId=2147483656 nextOff=4
+ok    - O1/ent: control id/oldest перенесены
+inv   - O1/ent: [F1] nextOff сжат/изменён: было 2147483656, стало 4
+FAIL  - O1/ent: [F2] участники РАЗЛИЧАЮТСЯ
+3d2
+< 751|sh
+6d4
+< 755|sh
+ok    - O1/ent: VACUUM FREEZE прошёл
+inv   - O1/ent: [F4] в логе сервера ERROR:
+2026-12-10 17:26:45.911 MSK [200187] ERROR:  found multixact 2147483655 from before relminmxid 4294967296
+--- зона O2 -> ent ---
+FAIL  - O2/ent: datminmxid=1, ожидалось 4294967290
+old control: oldestMulti=4294967290 nextId=4294967293 nextOff=4294966278
+ok    - O2/ent: мультиксакты созданы (nextOff=4294966278)
+ok    - O2/ent: pg_upgrade прошёл
+ok    - O2/ent: assert отсутствует
+ok    - O2/ent: 'Converting pg_multixact files' отработала
+new control: oldestMulti=4294967290 nextId=4294967293 nextOff=4
+ok    - O2/ent: control id/oldest перенесены
+inv   - O2/ent: [F1] nextOff сжат/изменён: было 4294966278, стало 4
+FAIL  - O2/ent: [F2] участники РАЗЛИЧАЮТСЯ
+3d2
+< 751|sh
+6d4
+< 755|sh
+FAIL  - O2/ent: [F1b] 2^32 не пересечена (NextMultiXactId=4294967293)
+ok    - O2/ent: pg_get_multixact_members(2^32) читается
+ok    - O2/ent: VACUUM FREEZE прошёл
+inv   - O2/ent: [F4] в логе сервера ERROR:
+2026-12-10 17:27:06.965 MSK [200574] ERROR:  found multixact 4294967292 from before relminmxid 4294967296
+2026-12-10 17:27:07.966 MSK [200580] ERROR:  found multixact 4294967292 from before relminmxid 4294967296
+2026-12-10 17:27:07.988 MSK [200585] ERROR:  found multixact 4294967292 from before relminmxid 4294967296
+--- зона O3 -> ent ---
+FAIL  - O3/ent: datminmxid=1, ожидалось 2
+old control: oldestMulti=2 nextId=2 nextOff=3000000000
+ok    - O3/ent: мультиксакты созданы (nextOff=3000000000)
+FAIL  - O3/ent: pg_upgrade rc=1
+Performing Consistency Checks
+-----------------------------
+Checking cluster versions                                     ok
+Checking cluster editions                                     ok
+Checking database connection settings                         ok
+Checking for unsupported encodings                            ok
+Checking names of databases, roles, and tablespaces           ok
+Checking database user is the install user                    ok
+Checking for prepared transactions                            ok
+Checking oldestXID and oldestMultiXid consistency             
+oldestMultiXid (2) in control file is newer than the datminmxid (1) of database "postgres"
+Failure, exiting
+--- зона O4 -> ent ---
+old control: oldestMulti=1 nextId=1 nextOff=0
+FAIL  - O4/ent: мультиксактов нет (nextOff=0)
+ok    - O4/ent: pg_upgrade прошёл
+ok    - O4/ent: assert отсутствует
+ok    - O4/ent: 'Converting pg_multixact files' отработала
+new control: oldestMulti=1 nextId=1 nextOff=1
+ok    - O4/ent: control id/oldest перенесены
+inv   - O4/ent: [F1] nextOff сжат/изменён: было 0, стало 1
+RESULT: big-offsets ok=25 fail=8 inv=7 2026-12-10 17:27:29
+ALLDONE
+
+
+
 ## https://jira.postgrespro.ru/browse/PGPRO-21823
 
 ```text
