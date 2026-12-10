@@ -74,3 +74,6 @@ echo "${ADDUSER} ALL=(ALL) NOPASSWD:ALL" | sudo EDITOR='tee' visudo -f "${SUDOER
 sudo chmod 0440 "${SUDOERS_FILE}"
 
 su - ${ADDUSER}
+
+
+
