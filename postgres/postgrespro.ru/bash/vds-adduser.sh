@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-set -euxo pipefail
+set -euo pipefail
 
 # Parse command-line arguments (-U / --adduser, -H / --password-hash)
-set +x
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -U|--adduser)
@@ -35,7 +34,6 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
-set -x
 
 # Set default username if not provided; leave password hash empty by default
 ADDUSER="${ADDUSER:-user}"
@@ -57,13 +55,11 @@ fi
 # Note: Since the hash contains '$' characters (e.g., $6$salt$hash...), ALWAYS wrap it
 # in single quotes ('...') when passing via CLI or env to prevent bash variable expansion:
 #   ./setup-user.sh -U user -H '$6$...'
-set +x
 if [[ -n "${USER_PASS_HASH}" ]]; then
   printf '%s:%s\n' "${ADDUSER}" "${USER_PASS_HASH}" | sudo chpasswd -e
 else
   printf '%s:%s\n' "${ADDUSER}" "${ADDUSER}" | sudo chpasswd
 fi
-set -x
 
 # Add the user to the sudo group
 sudo usermod -aG sudo "${ADDUSER}"
@@ -75,5 +71,5 @@ sudo chmod 0440 "${SUDOERS_FILE}"
 
 su - ${ADDUSER}
 
-
+echo "pwd : $(pwd)"
 

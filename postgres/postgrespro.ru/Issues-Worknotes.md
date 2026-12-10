@@ -8925,7 +8925,8 @@ issues/14728/ent/build/install/data/postgresql.log
 {
   {
     files=(
-      "${ppg}/bash/dev-install.sh"
+      "${ppg}/bash/vds-adduser.sh"
+      "${ppg}/bash/vds-packages.sh"
     );
   }
   
