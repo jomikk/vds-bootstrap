@@ -8871,8 +8871,7 @@ issues/14728/ent/build/install/data/postgresql.log
     
     cd ${build} && {
       oldinstall="${std}" make -sj$(nproc) -C src/bin/pg_upgrade check \
-      PROVE_TESTS="t/009_multixact_64bit_boundary.pl" \
-      PROVE_FLAGS="--verbose"
+      PROVE_TESTS="t/009_multixact_64bit_boundary.pl" # PROVE_FLAGS="--verbose"
     }
   }
   # coredumpctl --no-pager --since="125 minutes ago"
