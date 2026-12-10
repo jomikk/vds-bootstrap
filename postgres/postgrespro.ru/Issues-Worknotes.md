@@ -8851,7 +8851,6 @@ issues/14728/ent/build/install/data/postgresql.log
     branches=(
       'origin/20249-ent-master'
       'origin/std-17.6'
-      'origin/ent-17'      
     );
     for branch in "${branches[@]}"; do
       {
@@ -8927,6 +8926,7 @@ issues/14728/ent/build/install/data/postgresql.log
     files=(
       "${ppg}/bash/vds-adduser.sh"
       "${ppg}/bash/vds-packages.sh"
+      "${HOME}/Downloads/vim-plug-0.15.0.zip"
     );
   }
   

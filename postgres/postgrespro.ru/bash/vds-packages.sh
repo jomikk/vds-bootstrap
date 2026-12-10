@@ -70,9 +70,29 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   "${DEV_PACKAGES[@]}"
 
 echo "[Info] Installing vim-plug plugin manager..."
-curl -fLo "${HOME}/.vim/autoload/plug.vim" --create-dirs \
-  https://githubusercontent.com
+PLUG_VIM_DST="${HOME}/.vim/autoload/plug.vim"
+PLUG_ZIP="${1:-./vim-plug-0.15.0.zip}"   # путь к архиву (можно передать аргументом или положить рядом)
 
+mkdir -p "$(dirname "${PLUG_VIM_DST}")"
+
+echo "[Info] Installing vim-plug plugin manager..."
+if ! curl -fsSL --connect-timeout 5 -o "${PLUG_VIM_DST}" \
+  https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim 2>/dev/null; then
+
+  echo "[Warn] Network unavailable, extracting plug.vim from local archive: ${PLUG_ZIP}"
+  if [[ ! -f "${PLUG_ZIP}" ]]; then
+    echo "Error: Local archive '${PLUG_ZIP}' not found!" >&2
+    exit 1
+  fi
+
+  # Извлекаем именно plug.vim из архива (независимо от имени корневой папки внутри zip)
+  unzip -p "${PLUG_ZIP}" "*/plug.vim" > "${PLUG_VIM_DST}" || {
+    echo "Error: Failed to extract plug.vim from '${PLUG_ZIP}'" >&2
+    exit 1
+  }
+fi
+
+echo "[Info] vim-plug installed to ${PLUG_VIM_DST}"
 # Backup existing .vimrc if present
 if [[ -f "${HOME}/.vimrc" ]]; then
   cp "${HOME}/.vimrc" "${HOME}/.vimrc.bak.$(date +%s)"
