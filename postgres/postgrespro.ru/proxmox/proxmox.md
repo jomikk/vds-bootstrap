@@ -183,8 +183,8 @@ cd ~/.ssh && (ssh-keygen -C "gitlab-vm" -f gitlab-vm -t rsa -b 4096)
 Скопируем публичный ключ и закрытый для других ВМ на локальный laptop 
 
 ```bash
-sshpass -p 'packer' scp packer@10.5.56.57:~/.ssh/gitlab-vm ~
-sshpass -p 'packer' scp packer@10.5.56.57:~/.ssh/gitlab-vm.pub ~
+sshpass -p 'packer' scp packer@10.5.51.11:~/.ssh/gitlab-vm ~
+sshpass -p 'packer' scp packer@10.5.51.11:~/.ssh/gitlab-vm.pub ~
 ```
 
 Разместим публичный ключ с ВМ из ~/.ssh/gitlab-vm.pub на 
@@ -237,6 +237,38 @@ git remote -v
 # Теперь заработает
 git fetch --all
 ```
+
+test-1@debian:~$ ls -l .ssh
+total 8
+-rw------- 1 root   root   3369 Dec 11 00:07 gitlab-vm
+-rw-r--r-- 1 test-1 test-1  142 Dec 10 21:34 known_hosts
+test-1@debian:~$
+test-1@debian:~$
+test-1@debian:~$
+test-1@debian:~$ sudo cp ../packer/upload/pgpro-test.sh .
+test-1@debian:~$ ./pgpro-test.sh
+postgres: no process found
+Clearing... 100.0% [===================================================================================================]
+Statistics zeroed
+Local storage:
+Cache size (GiB): 0.0 / 5.0 ( 0.00%)
+Ent / branch : origin/ent-master ...
+repo : /home/test-1/ent-master
+HEAD is now at f1bb7c7c0ed [PGPRO-22238] Fix search_path
+Username for 'https://git.postgrespro.ru': ^C
+test-1@debian:~$ chmod 600 ~/.ssh/gitlab-vm
+chmod: changing permissions of '/home/test-1/.ssh/gitlab-vm': Operation not permitted
+test-1@debian:~$ sudo chmod 600 ~/.ssh/gitlab-vm
+test-1@debian:~$ ls -l .ssh
+total 8
+-rw------- 1 root   root   3369 Dec 11 00:07 gitlab-vm
+-rw-r--r-- 1 test-1 test-1  142 Dec 10 21:34 known_hosts
+test-1@debian:~$ sudo chown test-1:test-1 ~/.ssh/gitlab-vm
+test-1@debian:~$ chmod 600 ~/.ssh/gitlab-vm
+test-1@debian:~$ ls -l .ssh
+total 8
+-rw------- 1 test-1 test-1 3369 Dec 11 00:07 gitlab-vm
+-rw-r--r-- 1 test-1 test-1  142 Dec 10 21:34 known_hosts
 
 
 #### tmux.

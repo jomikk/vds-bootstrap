@@ -9152,6 +9152,7 @@ Use code with caution.
       "${ppg}/bash/vds-adduser.sh"
       "${ppg}/bash/vds-packages.sh"
       "${ppg}/bash/pgpro-test.sh"
+      "${HOME}/.ssh/gitlab-vm"
       # "${HOME}/Downloads/vim-plug-0.15.0.zip"
     );
   }
