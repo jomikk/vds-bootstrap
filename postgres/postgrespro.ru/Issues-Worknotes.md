@@ -8850,12 +8850,14 @@ issues/14728/ent/build/install/data/postgresql.log
   {
     branches=(
       'origin/20249-ent-master'
+      'origin/std-17.6'
+      'origin/ent-17'      
     );
     for branch in "${branches[@]}"; do
       {
         echo "Ent / branch : ${branch} ... "
         kill-pg
-        env-pg ~/issues/20249/ent
+        env-pg ~/issues/20249/${branch##*/}
         git-pg ${branch}
         install-pg
         init-pg
@@ -8923,13 +8925,12 @@ issues/14728/ent/build/install/data/postgresql.log
 {
   {
     files=(
-      "${ppg}/bash/func-pg.sh"
-      "${ppg}/issue/bash/20102-main-test.sh"
+      "${ppg}/bash/dev-install.sh"
     );
   }
   
   {
-    vm='packer@10.5.51.11'
+    vm='packer@10.10.15.237'
     pass='packer'
   
     for file in "${files[@]}"; do
@@ -8947,7 +8948,7 @@ issues/14728/ent/build/install/data/postgresql.log
 ```
 
 ssh root@10.5.60.116
-
+ssh packer@10.10.15.237
 
 ```bash
 # [12:43:26.471] jomikk@fedora:postgrespro.ru$ ff=/home/packer/issues/14728/ent/build/install/data/postgresql.log
