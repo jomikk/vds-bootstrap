@@ -1,0 +1,170 @@
+diff --git a/src/bin/pg_upgrade/pg_upgrade.c b/src/bin/pg_upgrade/pg_upgrade.c
+index d8b197c35b9..a50ddb8c7cf 100644
+--- a/src/bin/pg_upgrade/pg_upgrade.c
++++ b/src/bin/pg_upgrade/pg_upgrade.c
+@@ -1082,7 +1082,7 @@ set_frozenxids(bool minmxid_only)
+ 	 * NextMultiXactId to relminmxid/datminmxid.
+ 	 */
+ 	convert_mxid =
+-		minmxid_only &&
++		is_wraparound &&
+ 		old_cluster.edition != PGPRO_ENTERPRISE &&
+ 		GET_MAJOR_VERSION(old_cluster.major_version) > 902;
+ 
+diff --git a/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl b/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
+index e69de29bb2d..a3d7244a6b0 100644
+--- a/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
++++ b/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
+@@ -0,0 +1,152 @@
++# Copyright (c) 2026, PostgreSQL Global Development Group
++
++use strict;
++use warnings FATAL => 'all';
++
++use PostgreSQL::Test::Cluster;
++use PostgreSQL::Test::Utils;
++use Test::More;
++
++# Cross-version upgrade test requires oldinstall pointing to a 32-bit offset
++# PostgreSQL installation (e.g. PG 17).
++if (!defined $ENV{oldinstall})
++{
++	plan skip_all => 'oldinstall is not set';
++}
++
++my $old_bindir = "$ENV{oldinstall}/bin";
++
++# Boundary values right below 2^32 (4294967296)
++my $mxid_boundary = '4294967290';
++my $moff_boundary = '4294967292';
++
++# Initialize old cluster (32-bit MultiXact offsets)
++my $old = PostgreSQL::Test::Cluster->new('old', install_path => $ENV{oldinstall});
++$old->init(extra => ['-k']);
++$old->start;
++
++# Create test table (its initial relminmxid remains 1) and advance datminmxid
++$old->safe_psql('postgres', qq{
++	CREATE TABLE mx_t (id int PRIMARY KEY, v text) WITH (autovacuum_enabled = false);
++	INSERT INTO mx_t VALUES (1, 'a'), (2, 'b');
++	SET allow_system_table_mods = on;
++	UPDATE pg_database SET datminmxid = '$mxid_boundary'::xid;
++	CHECKPOINT;
++});
++
++my $blcksz = $old->safe_psql('postgres', 'SHOW block_size;');
++$old->stop;
++
++# Advance MultiXactId and MultiXactOffset right below 2^32 via pg_resetwal
++command_ok(
++	[
++		"$old_bindir/pg_resetwal",
++		'-f',
++		"--multixact-ids=$mxid_boundary,$mxid_boundary",
++		"--multixact-offset=$moff_boundary",
++		$old->data_dir,
++	],
++	'pg_resetwal advances MultiXact counters near 2^32 boundary');
++
++# Create matching zero-filled SLRU segment files for 32-bit layout
++my $seg_bytes = 32 * $blcksz;
++my $off_segno = int($mxid_boundary / int($blcksz / 4) / 32);
++my $mem_segno = int($moff_boundary / (int($blcksz / 20) * 4) / 32);
++
++unlink glob($old->data_dir . '/pg_multixact/offsets/*');
++unlink glob($old->data_dir . '/pg_multixact/members/*');
++
++for my $path (
++	sprintf('%s/pg_multixact/offsets/%04X', $old->data_dir, $off_segno),
++	sprintf('%s/pg_multixact/members/%04X', $old->data_dir, $mem_segno),
++	sprintf('%s/pg_multixact/members/0000', $old->data_dir))
++{
++	open(my $fh, '>', $path) or die "could not create $path: $!";
++	truncate($fh, $seg_bytes) or die "could not truncate $path: $!";
++	close($fh);
++}
++
++# Helper to generate a real MultiXact via two concurrent FOR SHARE lockers
++sub create_multixact
++{
++	my ($node) = @_;
++
++	my $h1 = $node->background_psql('postgres');
++	my $h2 = $node->background_psql('postgres');
++
++	$h1->query_safe('BEGIN; SELECT * FROM mx_t WHERE id = 1 FOR SHARE;');
++	$h2->query_safe('BEGIN; SELECT * FROM mx_t WHERE id = 1 FOR SHARE;');
++
++	$h1->query_safe('ROLLBACK;');
++	$h2->query_safe('ROLLBACK;');
++
++	$h1->quit;
++	$h2->quit;
++}
++
++# Start old cluster and create 3 real MultiXacts (4294967290..4294967292)
++$old->start;
++for (1 .. 3)
++{
++	create_multixact($old);
++}
++$old->safe_psql('postgres', 'CHECKPOINT;');
++$old->stop;
++
++# Initialize new cluster (64-bit MultiXact offsets) and run pg_upgrade
++my $new = PostgreSQL::Test::Cluster->new('new');
++$new->init;
++
++command_ok(
++	[
++		'pg_upgrade',
++		'--no-sync',
++		'-b', $old_bindir,
++		'-B', $new->config_data('--bindir'),
++		'-d', $old->data_dir,
++		'-D', $new->data_dir,
++		'-p', $old->port,
++		'-P', $new->port,
++	],
++	'pg_upgrade succeeds with MultiXact counters near 2^32');
++
++$new->start;
++
++# Verify that relminmxid=1 was NOT erroneously shifted by +2^32 (to 4294967296)
++my $relminmxid = $new->safe_psql('postgres',
++	"SELECT relminmxid FROM pg_class WHERE relname = 'mx_t';");
++is($relminmxid, '1',
++	'relminmxid remains 1 after pg_upgrade without spurious epoch shift');
++
++my $row_xmax = $new->safe_psql('postgres',
++	'SELECT xmax FROM mx_t WHERE id = 1;');
++is($row_xmax, '4294967292',
++	'existing tuple xmax (4294967292) is preserved');
++
++# Create 5 new MultiXacts on the upgraded cluster so NextMultiXactId crosses 2^32
++for (1 .. 5)
++{
++	create_multixact($new);
++}
++
++my $new_xmax = $new->safe_psql('postgres',
++	'SELECT xmax FROM mx_t WHERE id = 1;');
++cmp_ok($new_xmax, '>=', '4294967296',
++	"new MultiXactId ($new_xmax) successfully crosses 2^32 boundary");
++
++# Ensure member lookup and VACUUM FREEZE work cleanly without invalid offset errors
++my $members_cnt = $new->safe_psql('postgres',
++	'SELECT count(*) FROM mx_t, LATERAL pg_get_multixact_members(xmax) m WHERE id = 1;');
++is($members_cnt, '2',
++	'pg_get_multixact_members reads post-wraparound MultiXact members');
++
++$new->safe_psql('postgres', 'VACUUM FREEZE mx_t;');
++
++my $frozen_relminmxid = $new->safe_psql('postgres',
++	"SELECT relminmxid FROM pg_class WHERE relname = 'mx_t';");
++cmp_ok($frozen_relminmxid, '>=', '4294967296',
++	"VACUUM FREEZE advances relminmxid ($frozen_relminmxid) past 2^32 cleanly");
++
++$new->stop;
++
++done_testing();

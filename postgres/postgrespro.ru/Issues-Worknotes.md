@@ -8833,6 +8833,53 @@ issues/14728/ent/build/install/data/postgresql.log
 
 ## https://jira.postgrespro.ru/browse/PGPRO-20249
 
+
+```bash
+{
+  {
+    source "${ppg}/bash/func-pg.sh"
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branch='origin/std-17.6'
+    echo "Ent / branch : ${branch} ... "
+    kill-pg
+    env-pg ~/issues/20249/${branch##*/}
+    git-pg ${branch}
+    install-pg
+    std=${install}
+  }
+  {
+    branch='origin/20249-ent-master'
+    echo "Ent / branch : ${branch} ... "
+    kill-pg
+    env-pg ~/issues/20249/${branch##*/}
+    git-pg ${branch}
+    patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
+    cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
+    install-pg
+    # init-pg
+    # start-pg
+    # gdb --args ${install}/bin/postgres -D ${data} -l ${log}
+    
+    cd ${build} && {
+      oldinstall="${std}" make -sj$(nproc) -C src/bin/pg_upgrade check \
+      PROVE_TESTS="t/009_multixact_64bit_boundary.pl" \
+      PROVE_FLAGS="--verbose"
+    }
+  }
+  # coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
+```
+
 ```bash
 {
   # ps aux | grep -E '[p]ostgres([[:space:]]|:)'
@@ -8858,8 +8905,9 @@ issues/14728/ent/build/install/data/postgresql.log
         kill-pg
         env-pg ~/issues/20249/${branch##*/}
         git-pg ${branch}
+        [[ 'origin/20249-ent-master' == "${branch}" ]] && patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
         install-pg
-        init-pg
+        # init-pg
         # start-pg
         # gdb --args ${install}/bin/postgres -D ${data} -l ${log}
       }
@@ -8959,6 +9007,93 @@ RESULT: big-offsets ok=25 fail=8 inv=7 2026-12-10 17:27:29
 ALLDONE
 
 
+/home/jomikk/sandbox/slonik/20249/20249-big-offsets-v4.sh:
+>
+/home/jomikk/issues/20249/20249-ent-master/build/install/bin/vacuumdb -U postgres --all --analyze-in-stages --missing-stats-only
+/home/jomikk/issues/20249/20249-ent-master/build/install/bin/vacuumdb -U postgres --all --analyze-only
+Running this script will delete the old cluster's data files:
+./delete_old_cluster.sh
+--- Состояние NEW (ent) сразу после pg_upgrade ---
+Latest checkpoint's NextMultiXactId:  4294967293
+Latest checkpoint's NextMultiOffset:  4
+Latest checkpoint's oldestMultiXid:   4294967290
+=== [5] Пересечение границы 2^32 на новом кластере и VACUUM FREEZE ===
+ERROR:  found multixact 4294967292 from before relminmxid 4294967296
+ERROR:  found multixact 4294967292 from before relminmxid 4294967296
+
+Это баг, и именно в коде патча/ядра при обработке перехода MultiXactId через границу 2^32 (4294967296) — вы поймали реальную регрессию.
+
+Почему это именно баг ядра, а не ошибка теста
+
+1. Что должно было произойти с relminmxid:
+   • При создании таблицы mx_t в старом кластере (17.6) её поле pg_class.relminmxid получило нормальное значение 1.
+   • При pg_upgrade это значение 1 перенеслось в новый кластер (в pg_class.relminmxid по-прежнему хранится 32-битный MultiXactId, где порядок определяется по модулю 2^32 через MultiXactIdPrecedes(), то есть 1 < 4294967292 не выполняется — по круговой арифметике XID/MXID значение 4294967292 находится до 1 на расстоянии 4 шагов!).
+   • Но почему-то в сообщении об ошибке PostgreSQL показал:
+   found multixact 4294967292 from before relminmxid 4294967296
+2. Откуда взялось число 4294967296 (2^32):
+   • В 32-битном pg_class.relminmxid числа 4294967296 не существует (максимум uint32 — 4294967295).
+   • Значение 4294967296 — это 1 с добавленной эпохой 1 (1 * 2^32 + 1 или 0 эпоха после pg_upgrade), то есть 64-битный FullMultiXactId / смещение эпохи!
+   • В pg_upgrade при переносе relminmxid = 1 в новый кластер ему по ошибке была присвоена следующая эпоха (epoch = 1) (как будто 1 уже перешагнуло через 2^32, хотя oldestMultiXid в pg_control был 4294967290, то есть находился в эпохе 0!).
+   • В результате PostgreSQL решил, что relminmxid таблицы равен 1 * 2^32 + 0 = 4294967296 (эпоха 1), а реальный кортеж в этой таблице 4294967292 (эпоха 0) оказался «старше порога заморозки» (4294967292 < 4294967296), и VACUUM / блокировка строки упала с ошибкой целостности данных.
+
+Как убедиться и зафиксировать этот баг для разработчиков
+
+Чтобы воспроизведение было на 100% чистым и неопровержимым:
+1. В чистом тесте НЕ нужно подменять pg_class.relminmxid вручную (так как в реальной жизни у пользователя после долгой работы базы таблица, созданная давно, действительно имеет relminmxid = 1, а oldestMultiXid и NextMultiXactId докрутились до 4294967290).
+2. Проверьте сразу после pg_upgrade (до запуска mx-make на новом кластере), чему равны:
+   • oldestMultiXid и его эпоха в pg_controldata (Latest checkpoint's oldestMultiXid и oldestMultiXid's DB);
+   • SELECT relname, relminmxid FROM pg_class WHERE relname = 'mx_t'; и SELECT datname, datminmxid FROM pg_database;.
+3. Вы увидите, что pg_upgrade при конвертации 32-битного relminmxid = 1 неверно вычислил его эпоху относительно NextMultiXactId = 4294967293 (привязал 1 к эпохе 1 вместо эпохи 0, хотя 1 в старом кластере было меньше 4294967293 в эпохе 0).
+
+
+$ ./repro-20249-relminmxid-2p32.sh
+initdb: --icu-locale not specified, using lc_collate
+initdb: warning: enabling "trust" authentication for local connections
+initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+initdb: --icu-locale not specified, using lc_collate
+initdb: warning: enabling "trust" authentication for local connections
+initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+--- Значения relminmxid и xmax сразу после pg_upgrade ---
+relname | relminmxid
+---------+------------
+mx_t    | 4294967296
+(1 row)
+
+id |    xmax    
+----+------------
+1 | 4294967292
+(1 row)
+
+ERROR:  found multixact 4294967292 from before relminmxid 4294967296
+ERROR:  found multixact 4294967292 from before relminmxid 4294967296
+
+
+Этот вывод на 100% доказывает наличие бага в коде патча pg_upgrade (расширение relminmxid до 64 бит).
+Посмотрите на вывод запроса, выполненного сразу после pg_upgrade (ещё до создания новых транзакций на новом кластере):
+text
+--- Значения relminmxid и xmax сразу после pg_upgrade ---
+relname | relminmxid
+---------+------------
+mx_t    | 4294967296
+(1 row)
+
+id |    xmax    
+----+------------
+1 | 4294967292
+(1 row)
+Use code with caution.
+
+Что именно пошло не так в коде pg_upgrade
+
+1. В вашем форке (ent-master, задача PGPRO-20249) колонка pg_class.relminmxid (как и datminmxid) была расширена до 64 бит (FullMultiXactId).
+2. При конвертации 32-битного relminmxid = 1 из старого кластера (17.6) в 64-битное значение в новом кластере pg_upgrade сравнил 1 с новым 32-битным счётчиком NextMultiXactId = 4294967293:
+   • Поскольку 1 < 4294967293, логика расширения эпохи ошибочно решила, что 1 уже перешагнуло через 32-битную границу (wraparound) и относится к эпохе 1, поэтому записала в pg_class.relminmxid значение 1 * 2^32 + 0 = 4294967296 (вместо 1 в эпохе 0).
+   • В то же время самому кортежу xmax = 4294967292 (поскольку 4294967292 <= 4294967293) была присвоена эпоха 0 (4294967292).
+3. Итог: сразу после pg_upgrade таблица оказалась в неконсистентном состоянии — её relminmxid (4294967296) стал больше, чем живой xmax (4294967292) внутри неё, из-за чего любая последующая попытка заблокировать строку (FOR SHARE) или выполнить VACUUM FREEZE падает с ERROR: found multixact 4294967292 from before relminmxid 4294967296.
+   Этот вывод (SELECT relname, relminmxid + SELECT id, xmax сразу после pg_upgrade) и скрипт repro-20249-relminmxid-2p32.sh можно смело прикреплять в задачу PGPRO-20249 как готовый воспроизводящий кейс для разработчика.
+   Нужна ли помощь в обновлении текста отчёта для задачи PGPRO-20249 с добавлением этого точного вывода relminmxid = 4294967296 и xmax = 4294967292?
+
+
 
 ## https://jira.postgrespro.ru/browse/PGPRO-21823
 
@@ -9014,9 +9149,11 @@ ALLDONE
 {
   {
     files=(
+      "${ppg}/bash/func-pg.sh"
       "${ppg}/bash/vds-adduser.sh"
       "${ppg}/bash/vds-packages.sh"
-      "${HOME}/Downloads/vim-plug-0.15.0.zip"
+      "${ppg}/bash/pgpro-test.sh"
+      # "${HOME}/Downloads/vim-plug-0.15.0.zip"
     );
   }
   
