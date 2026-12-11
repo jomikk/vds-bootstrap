@@ -73,5 +73,8 @@ su - ${ADDUSER}
 
 echo "pwd : $(pwd)"
 
+mkdir -p ~/.ssh
+key="id-$(id -un)-vds"
+cd ~/.ssh && (ssh-keygen -C ${key} -f ${key} -t rsa -b 4096)
 
 
