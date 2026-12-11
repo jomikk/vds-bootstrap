@@ -9142,7 +9142,39 @@ Use code with caution.
 ```
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-19782
+
+
+
+
 ## VM #1 - packer@x.x.x.x
+
+```bash
+{
+  {
+    files=(
+      "${ppg}/bash/func-pg.sh"
+      "${ppg}/issue/bash/19782-main-redefinition-v1.sh"
+    );
+  }
+  
+  {
+    vm='packer@10.5.51.11'
+    pass='packer'
+  
+    for file in "${files[@]}"; do
+      echo "Upload : ${file} to VM ${vm}"
+      sshpass -p ${pass} scp ${file} ${vm}:~/upload
+    
+      file_vm="${file##*/}"
+      if [ "${file_vm##*.}" = "sh" ]; then
+        sshpass -p ${pass} ssh -T ${vm} "chmod +x ~/upload/${file_vm}"
+      fi
+    done
+    sshpass -p ${pass} ssh -T ${vm} "ls -la ~/upload;"
+  }
+}
+```
 
 ```bash
 {
@@ -9210,6 +9242,7 @@ sshpass -p 'packer' ssh packer@10.5.56.57
 ```
 ```bash
 # Погоняем тест на ВМ
+# assusnode5, 631 (jomikk-clone-1014)
 sshpass -p 'packer' ssh packer@10.5.51.11
 ```
 ```bash
