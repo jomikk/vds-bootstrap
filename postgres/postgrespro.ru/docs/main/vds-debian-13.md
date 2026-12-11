@@ -30,6 +30,27 @@
 
 ## Git
 git add -A && git commit -am  "Add VDS bootstrap scripts (info, adduser, packages)" &&  git push origin HEAD:main
+git commit --amend --author="John <jomikk2706@gmail.com>" --no-edit
+git push --force-with-lease origin main
+
+$ git config user.name "John"
+$ git config user.email "jomikk2706@gmail.com"
+$ git commit --amend --reset-author --no-edit
+[main 789b82e] Add VDS bootstrap scripts (info, adduser, packages)
+3 files changed, 344 insertions(+)
+create mode 100755 vds-deb-adduser.sh
+create mode 100755 vds-deb-packages.sh
+create mode 100755 vds-info.sh
+[19:26:57.142] jomikk@fedora:vds-bootstrap$ git push --force-with-lease origin main
+Enumerating objects: 6, done.
+Counting objects: 100% (6/6), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (5/5), done.
+Writing objects: 100% (5/5), 5.07 KiB | 5.07 MiB/s, done.
+Total 5 (delta 0), reused 0 (delta 0), pack-reused 0 (from 0)
+To github.com:jomikk/vds-bootstrap.git
++ 12d8c3b...789b82e main -> main (forced update)
+
 
 ### Hosting
 
