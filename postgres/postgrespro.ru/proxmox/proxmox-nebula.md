@@ -200,6 +200,9 @@ ssh -i ~/.ssh/gitlab-vm -T git@git.postgrespro.ru
 Далее на ВМ создайте файл конфигурации (**~/.ssh/config**):
 
 ```bash
+sudo chown "$(id -un):$(id -gn)" "${HOME}/.ssh/gitlab-vm"
+chmod 600 "${HOME}/.ssh/gitlab-vm"
+
 (test -f ~/.ssh/config || touch ~/.ssh/config) && (
 {
   echo 'Host git.postgrespro.ru';
@@ -219,7 +222,7 @@ loning into 'postgrespro'...
 (git@git.postgrespro.ru) Password: 
 ```
 
-Если репозиторий склонирован по HTTPS, а не SSH. SSH-ключ работает, но remote URL указан как HTTPS.
+Если репозиторий был клонирован по HTTPS, а не SSH. SSH-ключ работает, но remote URL указан как HTTPS.
 
 Шаблон исправления:
 ```bash

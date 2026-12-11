@@ -9207,6 +9207,16 @@ Use code with caution.
 }
 ```
 
+```bash
+# VM, https://one.d.postgrespro.ru/
+sshpass -p 'packer' ssh packer@10.10.15.237
+```
+
+```bash
+# VM, assusnode5, 631 (jomikk-clone-1014)
+sshpass -p 'packer' ssh packer@10.5.51.11
+```
+
 ssh root@10.5.60.116
 ssh packer@10.10.15.237
 
