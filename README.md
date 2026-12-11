@@ -25,13 +25,37 @@ chmod +x *.sh
 ```
 
 ### 3. Provision a user with SSH key access
-Set your public SSH key inside `vds-deb-adduser.sh` (or pass it via environment variable) and run:
+
+#### Step A: Generate an SSH key pair on your local machine (one-time setup)
+On your local OS, create an SSH user key pair consisting of a **private** key and a **public** key (`.pub`). The public key is placed on the VDS inside `~/.ssh/authorized_keys`, while the private key stays strictly on your local client machine.
+
+> In cryptography, the **private key** is your "key" and the **public key** is the "lock" you can place on any server. The private key (without `.pub`) must never leave your local computer or be copied to remote hosts. The public key (`.pub`) is deployed to the VDS in `~/.ssh/authorized_keys`.
+
+```bash
+{
+  SSH_KEY_NAME="id-ed25519-\$(id -un)-vds"
+  SSH_KEY_PATH="\({HOME}/.ssh/\){SSH_KEY_NAME}"
+
+  mkdir -p "\({HOME}/.ssh" && chmod 700 "\){HOME}/.ssh"
+
+  if [[ ! -f "\${SSH_KEY_PATH}" ]]; then
+    ssh-keygen -t ed25519 -C "\({SSH_KEY_NAME}" -f "\){SSH_KEY_PATH}" -N ""
+  fi
+
+  # Display key fingerprint and public key string to copy
+  ssh-keygen -lf "\${SSH_KEY_PATH}.pub"
+  cat "\${SSH_KEY_PATH}.pub"
+}
+```
+
+#### Step B: Create the user and install the public key on the VDS
+Paste the printed `.pub` key string into `vds-deb-adduser.sh` (or pass it via environment variable) and run on the VDS:
 ```bash
 ./vds-deb-adduser.sh -U devuser
 ```
 Verify key-based login in a **new** terminal window before closing your current session:
 ```bash
-ssh -i </path/to/private_key> devuser@<VDS_IP>
+ssh -i ~/.ssh/id-ed25519-<local_user>-vds devuser@<VDS_IP>
 ```
 
 ### 4. Install development toolchains and dependencies
