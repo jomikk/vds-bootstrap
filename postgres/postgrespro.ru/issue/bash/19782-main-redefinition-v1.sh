@@ -52,8 +52,8 @@
           make -sj$(nproc) -C contrib/pgpro_redefinition check
           echo "- 1.2 -"
           make -sj$(nproc) -C contrib/pgpro_redefinition installcheck
-
-          # make -sj$(nproc) -C src/test/regress installcheck
+          echo "- 1.3 -"
+          make -sj$(nproc) -C src/test installcheck
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
           # echo "- 1.2 -"
           # psql-f ~/upload/21909-init-btree-parallel-saop.sql
@@ -72,19 +72,25 @@
 
         log-token-pg
 
-        # cd ${install} && (
+        cd ${install} && (
           # Запуск ПГ под Valgrind
-        #  export SRC=${repo}
-        #  export BIN=${install}/bin
+          export SRC=${repo}
+          export BIN=${install}/bin
 
-        #  ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-        #  ./bin/psql --pset=pager=off \
-        #              -d "postgres" \
-        #              -c "select pg_backend_pid(), version();"
-        #)
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
 
         cd ${build} && (
-          echo "- 3.1 -"
+          echo "- 2.1 -"
+          make -sj$(nproc) -C contrib/pgpro_redefinition check
+          echo "- 2.2 -"
+          make -sj$(nproc) -C contrib/pgpro_redefinition installcheck
+          echo "- 2.3 -"
+          make -sj$(nproc) -C src/test installcheck
+          # echo "- 3.1 -"
           # make -sj$(nproc) -C src/test/regress installcheck
           # echo "- 3.2 -"
           # psql-f ~/upload/21909-init-btree-parallel-saop.sql
