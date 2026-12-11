@@ -8857,13 +8857,13 @@ issues/14728/ent/build/install/data/postgresql.log
     std=${install}
   }
   {
-    branch='origin/20249-ent-master'
+    branch='origin/20249-ent-19.1'
     echo "Ent / branch : ${branch} ... "
     kill-pg
     env-pg ~/issues/20249/${branch##*/}
     git-pg ${branch}
-    patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
-    cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
+    # patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
+    # cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
     install-pg
     # init-pg
     # start-pg
@@ -9182,8 +9182,9 @@ Use code with caution.
   {
     files=(
       "${ppg}/bash/func-pg.sh"
-      "${ppg}/bash/vds-adduser.sh"
-      "${ppg}/bash/vds-packages.sh"
+      "${ppg}/bash/vds-info.sh"
+      "${ppg}/bash/vds-deb-adduser.sh"
+      "${ppg}/bash/vds-deb-packages.sh"
       "${ppg}/bash/pgpro-test.sh"
       "${HOME}/.ssh/gitlab-vm"
       # "${HOME}/Downloads/vim-plug-0.15.0.zip"
