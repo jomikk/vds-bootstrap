@@ -73,8 +73,35 @@ su - ${ADDUSER}
 
 echo "pwd : $(pwd)"
 
-mkdir -p ~/.ssh
-key="id-$(id -un)-vds"
-cd ~/.ssh && (ssh-keygen -C ${key} -f ${key} -t rsa -b 4096)
+# Публичный ключ
+SSH_PUB_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... ваш_публичный_ключ"
+
+# Установка публичного ключа в authorized_keys
+ADDUSER_HOME=$(getent passwd "${ADDUSER}" | cut -d: -f6)
+ADDUSER_GROUP=$(id -gn "${ADDUSER}")
+SSH_DIR="${ADDUSER_HOME}/.ssh"
+AUTH_KEYS="${SSH_DIR}/authorized_keys"
+
+sudo mkdir -p "${SSH_DIR}"
+sudo touch "${AUTH_KEYS}"
+sudo grep -qxF "${SSH_PUB_KEY}" "${AUTH_KEYS}" || printf '%s\n' "${SSH_PUB_KEY}" | sudo tee -a "${AUTH_KEYS}" >/dev/null
+
+sudo chown -R "${ADDUSER}:${ADDUSER_GROUP}" "${SSH_DIR}"
+sudo chmod 700 "${SSH_DIR}"
+sudo chmod 600 "${AUTH_KEYS}"
+
+# Отключение входа по паролю и root-доступа
+sudo mkdir -p /etc/ssh/sshd_config.d
+sudo tee /etc/ssh/sshd_config.d/99-key-only.conf >/dev/null <<'EOF'
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+EOF
+
+sudo sshd -t
+sudo systemctl reload ssh 2>/dev/null || sudo systemctl reload sshd
+
+echo "[Info] Пользователь '${ADDUSER}' настроен. Проверьте вход в новом окне: ssh ${ADDUSER}@<IP>"
 
 

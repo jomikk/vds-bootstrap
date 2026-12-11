@@ -12,9 +12,23 @@
 > Его никому не передают и не копируют на другие сервера или хосты. Публичный ключ (.pub) размещается на VDS в файле ~/.ssh/authorized_keys.
 
 ```bash
-mkdir -p ~/.ssh
-cd ~/.ssh && (ssh-keygen -C "id-$(id -un)-vds" -f "id-$(id -un)-vds" -t rsa -b 4096)
+{
+  SSH_KEY_NAME="id-ed25519-$(id -un)-vds"
+  SSH_KEY_PATH="${HOME}/.ssh/${SSH_KEY_NAME}"
+
+  mkdir -p "${HOME}/.ssh" && chmod 700 "${HOME}/.ssh"
+
+  if [[ ! -f "${SSH_KEY_PATH}" ]]; then
+    ssh-keygen -t ed25519 -C "${SSH_KEY_NAME}" -f "${SSH_KEY_PATH}" -N ""
+  fi
+
+  # The key fingerprint is:
+  ssh-keygen -lf "${SSH_KEY_PATH}.pub"
+  cat "${SSH_KEY_PATH}.pub"
+}
 ```
+
+
 
 ### Hosting
 
