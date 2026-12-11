@@ -104,7 +104,17 @@ EOF
 sudo sshd -t
 sudo systemctl reload ssh 2>/dev/null || sudo systemctl reload sshd
 
-echo "[Info] User '${ADDUSER}' is configured. Verify SSH login in a new window: ssh ${ADDUSER}@<IP>"
+# Detect the primary outbound local IPv4 address via the kernel routing table
+LOCAL_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if ($i=="src") print $(i+1)}')
+
+# Query the external public IPv4 address (useful when the VM is behind NAT)
+PUBLIC_IP=$(curl -fsS --max-time 3 https://ifconfig.me 2>/dev/null || true)
+
+# Prefer the public IP for external SSH access if available; otherwise fall back to the local IP
+SSH_IP="${LOCAL_IP}"
+[[ -n "${PUBLIC_IP}" && "${PUBLIC_IP}" != "${LOCAL_IP}" ]] && SSH_IP="${PUBLIC_IP}"
+
+echo "[Info] User '${ADDUSER}' is configured. Verify SSH login in a new window: ssh ${ADDUSER}@${SSH_IP:-<VDS_IP>}"
 echo "[Info] Switching interactive shell to '${ADDUSER}'..."
 
 # Replace current shell with an interactive login shell of the new user
