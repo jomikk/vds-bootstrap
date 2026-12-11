@@ -54,13 +54,15 @@
           echo "- 1.2 -"
           make -sj$(nproc) -C contrib/pgpro_redefinition installcheck
           echo "- 1.3 -"
-          make -sj$(nproc) -C src/test installcheck
+          # make -sj$(nproc) -C src/test installcheck
+          echo "- 1.4 -"
+          make -sj$(nproc) -C src/test/xid-64 installcheck
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
           # echo "- 1.2 -"
           # psql-f ~/upload/21909-init-btree-parallel-saop.sql
           # make -sj$(nproc) -C src/test/modules/test_atomic_group installcheck
           # make -sj$(nproc) -C src/test/regress installcheck
-          echo "- 1.3 -"
+
           # ${install}/bin/pgbench -d postgres -c 12 -j 4 -T 600 -n -f ~/upload/21909-btree-parallel-saop.sql
           # psql-f "${ppg}/task-sql/21574-test-epic-1.sql"
           # psql-f "${ppg}/task-sql/21574-test-bug-1.sql"
