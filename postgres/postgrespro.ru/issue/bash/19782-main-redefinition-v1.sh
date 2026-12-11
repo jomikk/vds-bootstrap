@@ -15,7 +15,8 @@
   }
   {
     branches=(
-      'origin/19782-ent-19.0-2'
+      # 'origin/19782-ent-19.0-2'
+      '05f745b9d6e60e43b31d0338892661a6293756aa'
     );
     for branch in "${branches[@]}"; do
       {

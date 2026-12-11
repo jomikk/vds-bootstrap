@@ -19,9 +19,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-info.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-adduser.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-deb-adduser.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-packages.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-deb-packages.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-deb-adduser.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-deb-adduser.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main/vds-debian-13.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main/vds-debian-13.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/19782-main-redefinition-v1.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/19782-main-redefinition-v1.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -99,7 +101,7 @@
     "database.data.extractors.current.export.id": "Markdown-Groovy.md.groovy",
     "database.data.extractors.current.id": "Markdown-Groovy.md.groovy",
     "git-widget-placeholder": "main",
-    "last_opened_file_path": "/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/issue/bash",
+    "last_opened_file_path": "/home/jomikk/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru/bash",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -124,8 +126,8 @@
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
-      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash" />
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue/plsql" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/sql-by-tasks" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/upload/20973/fasttruncate" />
@@ -665,7 +667,7 @@
       <workItem from="1796711644388" duration="17424000" />
       <workItem from="1796797983020" duration="24005000" />
       <workItem from="1796883285272" duration="35575000" />
-      <workItem from="1796963850793" duration="19159000" />
+      <workItem from="1796963850793" duration="20111000" />
     </task>
     <servers />
   </component>

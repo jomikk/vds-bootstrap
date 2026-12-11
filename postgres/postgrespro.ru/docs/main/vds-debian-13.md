@@ -48,6 +48,13 @@ curl <Public GitHub>
 scp ~/
 ```
 
+3. Run
+```bash
+./vds-deb-adduser.sh -U <adduser> 
+```
+
+
+
 ## dev-install.sh
 
 ```bash

@@ -73,7 +73,7 @@ sudo chmod 0440 "${SUDOERS_FILE}"
 su - "${ADDUSER}" -c 'echo "[Info] Verified home directory for $(id -un): $(pwd)"'
 
 # Public SSH key (paste the contents of your local ~/.ssh/id_ed25519_vds.pub here)
-SSH_PUB_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... your_public_key"
+SSH_PUB_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIILecpadvVucKvr80d4jEuzKctB5ndazTsndXzZyTsTX id-ed25519-jomikk-vds"
 
 # Resolve target user's home directory and primary group
 ADDUSER_HOME=$(getent passwd "${ADDUSER}" | cut -d: -f6)
