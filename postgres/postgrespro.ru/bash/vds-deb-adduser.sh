@@ -69,19 +69,19 @@ SUDOERS_FILE="/etc/sudoers.d/${ADDUSER}-nopasswd"
 echo "${ADDUSER} ALL=(ALL) NOPASSWD:ALL" | sudo EDITOR='tee' visudo -f "${SUDOERS_FILE}" >/dev/null
 sudo chmod 0440 "${SUDOERS_FILE}"
 
-su - ${ADDUSER}
+# Verify switching to the new user non-interactively (do not use bare 'su -', as it blocks script execution)
+su - "${ADDUSER}" -c 'echo "[Info] Verified home directory for $(id -un): $(pwd)"'
 
-echo "pwd : $(pwd)"
+# Public SSH key (paste the contents of your local ~/.ssh/id_ed25519_vds.pub here)
+SSH_PUB_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... your_public_key"
 
-# Публичный ключ
-SSH_PUB_KEY="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... ваш_публичный_ключ"
-
-# Установка публичного ключа в authorized_keys
+# Resolve target user's home directory and primary group
 ADDUSER_HOME=$(getent passwd "${ADDUSER}" | cut -d: -f6)
 ADDUSER_GROUP=$(id -gn "${ADDUSER}")
 SSH_DIR="${ADDUSER_HOME}/.ssh"
 AUTH_KEYS="${SSH_DIR}/authorized_keys"
 
+# Install public SSH key into authorized_keys without duplicates and set strict permissions
 sudo mkdir -p "${SSH_DIR}"
 sudo touch "${AUTH_KEYS}"
 sudo grep -qxF "${SSH_PUB_KEY}" "${AUTH_KEYS}" || printf '%s\n' "${SSH_PUB_KEY}" | sudo tee -a "${AUTH_KEYS}" >/dev/null
@@ -90,18 +90,23 @@ sudo chown -R "${ADDUSER}:${ADDUSER_GROUP}" "${SSH_DIR}"
 sudo chmod 700 "${SSH_DIR}"
 sudo chmod 600 "${AUTH_KEYS}"
 
-# Отключение входа по паролю и root-доступа
+# Harden SSH daemon: enforce key-based authentication and disable password/root login
+# Use '01-' prefix so it takes precedence over provider defaults (e.g., 50-cloud-init.conf)
 sudo mkdir -p /etc/ssh/sshd_config.d
-sudo tee /etc/ssh/sshd_config.d/99-key-only.conf >/dev/null <<'EOF'
+sudo tee /etc/ssh/sshd_config.d/01-key-only.conf >/dev/null <<'EOF'
 PubkeyAuthentication yes
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
 EOF
 
+# Validate sshd configuration syntax and reload the service without dropping active sessions
 sudo sshd -t
 sudo systemctl reload ssh 2>/dev/null || sudo systemctl reload sshd
 
-echo "[Info] Пользователь '${ADDUSER}' настроен. Проверьте вход в новом окне: ssh ${ADDUSER}@<IP>"
+echo "[Info] User '${ADDUSER}' is configured. Verify SSH login in a new window: ssh ${ADDUSER}@<IP>"
+echo "[Info] Switching interactive shell to '${ADDUSER}'..."
 
+# Replace current shell with an interactive login shell of the new user
+exec sudo -iu "${ADDUSER}"
 
