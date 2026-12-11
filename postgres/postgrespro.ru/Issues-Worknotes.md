@@ -8860,7 +8860,7 @@ issues/14728/ent/build/install/data/postgresql.log
     branch='origin/20249-ent-19.1'
     echo "Ent / branch : ${branch} ... "
     kill-pg
-    env-pg ~/issues/20249/${branch##*/}
+    env-pg ~/issues/20249/20249-ent-master
     git-pg ${branch}
     # patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
     # cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/

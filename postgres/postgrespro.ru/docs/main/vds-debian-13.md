@@ -28,7 +28,8 @@
 }
 ```
 
-
+## Git
+git add -A && git commit -am  "Add VDS bootstrap scripts (info, adduser, packages)" &&  git push origin HEAD:main
 
 ### Hosting
 

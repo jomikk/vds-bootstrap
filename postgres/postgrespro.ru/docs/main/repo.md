@@ -74,6 +74,19 @@
 ```
 
 
+```bash
+{
+  # GDB dashboard
+  hub1='git@github.com:jomikk/vds-bootstrap.git'
+  hub2='https://github.com/jomikk/vds-bootstrap.git'
+  
+  source "${ppg}/bash/func-pg.sh"
+  env-git ~/repo
+  git-hubs 'origin/main'
+}
+```
+
+
 
 
 ```bash
