@@ -8851,23 +8851,27 @@ issues/14728/ent/build/install/data/postgresql.log
     branch='origin/std-17.6'
     echo "Ent / branch : ${branch} ... "
     kill-pg
-    env-pg ~/issues/20249/${branch##*/}
+    env-pg ~/issues/20249/std17
     git-pg ${branch}
     install-pg
     std=${install}
   }
   {
+    # branch='origin/20249-ent-master'
     branch='origin/20249-ent-19.1'
     echo "Ent / branch : ${branch} ... "
     kill-pg
-    env-pg ~/issues/20249/20249-ent-master
+    env-pg ~/issues/20249/ent
     git-pg ${branch}
     # patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
     # cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
+    cp -f ~/sandbox/slonik/20249/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
     install-pg
     # init-pg
     # start-pg
     # gdb --args ${install}/bin/postgres -D ${data} -l ${log}
+    echo "Does it exist - t/009_multixact_64bit_boundary.pl ?"
+    ls -l ${repo}/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
     
     cd ${build} && {
       oldinstall="${std}" make -sj$(nproc) -C src/bin/pg_upgrade check \
