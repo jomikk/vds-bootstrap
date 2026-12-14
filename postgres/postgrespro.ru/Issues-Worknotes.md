@@ -9149,7 +9149,77 @@ Use code with caution.
 
 ## https://jira.postgrespro.ru/browse/PGPRO-19782
 
-udo DEBIAN_FRONTEND=noninteractive apt-get install -y clang lld llvm llvm-dev libclang-rt-dev
+
+DEV_PACKAGES=(
+# Compilers, linkers, build systems & caching (GCC + Clang/LLVM)
+build-essential
+gcc
+clang
+lld
+llvm
+llvm-dev
+# Runtime libraries for ASan / UBSan / MSan / Profile (required for PostgreSQL sanitizer builds)
+libclang-rt-dev
+ccache
+pkg-config
+meson
+ninja-build
+autoconf
+automake
+autotools-dev
+libtool
+)
+
+# Определяем кодовое имя релиза (например, noble, jammy, plucky)
+CODENAME=$(. /etc/os-release && echo "${VERSION_CODENAME}")
+
+# Создаём временный sources.list с зеркалом Яндекса
+TMP_SOURCES=$(mktemp /tmp/yandex-sources.XXXXXX.list)
+cat <<EOF > "${TMP_SOURCES}"
+deb http://yandex.ru ${CODENAME} main restricted universe multiverse
+deb http://yandex.ru ${CODENAME}-updates main restricted universe multiverse
+deb http://yandex.ru ${CODENAME}-backports main restricted universe multiverse
+deb http://yandex.ru ${CODENAME}-security main restricted universe multiverse
+EOF
+
+# Запускаем update и install, указав APT использовать только этот временный файл
+sudo apt-get \
+-o Dir::Etc::sourcelist="${TMP_SOURCES}" \
+-o Dir::Etc::sourceparts="-" \
+update
+
+sudo DEBIAN_FRONTEND=noninteractive apt-get \
+-o Dir::Etc::sourcelist="${TMP_SOURCES}" \
+-o Dir::Etc::sourceparts="-" \
+install -y "${DEV_PACKAGES[@]}"
+
+rm -f "${TMP_SOURCES}"
+
+
+
+
+
+udo DEBIAN_FRONTEND=noninteractive apt-get install -y valgrind clang lld llvm llvm-dev libclang-rt-dev
+
+
+
+
+
+# Получаем список уникальных базовых URL, которые собирается скачать apt-get
+REPO_URLS=$(sudo apt-get --print-uris -y update -dd 2>/dev/null \
+| sed -nE "s|^'(https?://[^/']+).*|\1|p" \
+| sort -u)
+
+for url in ${REPO_URLS}; do
+  echo "[Info] Checking mirror: ${url}"
+  if ! curl -fsI --connect-timeout 5 "${url}" >/dev/null 2>&1; then
+    echo "Error: Mirror '${url}' is unreachable!" >&2
+  fi
+done
+
+
+
+
 
 
 ## VM #1 - packer@x.x.x.x

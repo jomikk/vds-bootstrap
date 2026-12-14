@@ -75,6 +75,51 @@ scp ~/
 ./vds-deb-adduser.sh -U <adduser> 
 ```
 
+Проверка доступности интернета
+
+```bash
+# Быстрая проверка выхода во внешнюю сеть по TCP (таймаут 3 сек)
+# /dev/tcp/${ip}/${port}: встроенный механизм Bash устанавливает TCP-соединение.
+{
+  CHECK_IPS=(
+    "1.1.1.1:443"      # Cloudflare (Global), Reference global Anycast node
+    "8.8.8.8:443"      # Google DNS (Global), Global backup node 
+    "77.88.8.8:443"    # Yandex DNS (RU)
+    "77.88.8.1:443"    # Yandex DNS (RU), Backup
+    "193.0.14.129:53"  # K-Root (RIPE NCC), Internet root DNS servers with local nodes in RU.
+  )
+  
+  HAS_INTERNET=false
+  for target in "${CHECK_IPS[@]}"; do
+    ip="${target%%:*}"
+    port="${target#*:}"
+    # if timeout 3 bash -c "exec 3<>/dev/tcp/${ip}/${port} && exec 3>&-" 2>/dev/null; then
+    if timeout 3 bash -c "cat < /dev/null > /dev/tcp/${ip}/${port}" 2>/dev/null; then
+      echo "[OK] -> ${ip}:${port} "
+      # HAS_INTERNET=true
+      # break
+    else
+      echo "[FAIL] -> ${ip}:${port}"
+    fi
+  done
+}
+```
+
+
+```bash
+traceroute 1.1.1.1 \
+  | sed -nE '2,$ s/[^(]*\(([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)\)[^(]*/\1\n/gp' \
+  | sed '/^$/d' \
+  | while read -r ip; do
+      echo "=== ${ip} ==="
+      # Skip private (RFC 1918) and carrier-grade NAT (CGNAT) (RFC 6598: 100.64.0.0 – 100.127.255.255) addresses.
+      if [[ "${ip}" =~ ^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.) ]]; then
+        echo "=== ${ip} === (Internal / CGNAT hop, skipped)"
+        continue
+      fi
+      whois "${ip}" | grep -iE '^(netname|descr|country|city|address|orgname|organization):' # | head -n 4
+    done
+```
 
 
 ## dev-install.sh

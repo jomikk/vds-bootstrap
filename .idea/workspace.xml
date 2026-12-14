@@ -22,6 +22,7 @@
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/func-pg.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main/vds-debian-13.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main/vds-debian-13.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/19782-main-redefinition-v1.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/19782-main-redefinition-v1.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -667,7 +668,7 @@
       <workItem from="1796797983020" duration="24005000" />
       <workItem from="1796883285272" duration="35575000" />
       <workItem from="1796963850793" duration="25220000" />
-      <workItem from="1797224850722" duration="8957000" />
+      <workItem from="1797224850722" duration="22515000" />
     </task>
     <servers />
   </component>

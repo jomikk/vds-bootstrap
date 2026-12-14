@@ -286,7 +286,7 @@ install-pg(){
     echo "build : $(pwd), port : ${port}"
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
-    CPPFLAGS="-DTRACE_BGFREEZER=1" \
+    CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1" \
     $(realpath --relative-to=$(pwd) ${repo})/configure \
       --enable-debug \
       --enable-tap-tests \
@@ -317,7 +317,7 @@ install-clang-pg(){
     CXX="${cxx}" \
     LDFLAGS="${ldflags}" \
     CFLAGS="-std=gnu17 -g3 -O0 -Wall -Wno-incompatible-pointer-types-discards-qualifiers -Wno-attributes" \
-    CPPFLAGS="-DTRACE_BGFREEZER=1" \
+    CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1" \
     "$(realpath --relative-to="$(pwd)" "${repo}")/configure" \
       --enable-debug \
       --enable-tap-tests \

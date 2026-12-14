@@ -15,8 +15,8 @@
   }
   {
     branches=(
-      # 'origin/19782-ent-19.0-2'
-      '05f745b9d6e60e43b31d0338892661a6293756aa'
+      'origin/19782-ent-19.0-2'
+      # '05f745b9d6e60e43b31d0338892661a6293756aa' # tap install-check in src/test/xid-64 +++ all ok
     );
     for branch in "${branches[@]}"; do
       {
@@ -56,7 +56,7 @@
           echo "- 1.2 -"
           make -sj$(nproc) -C contrib/pgpro_redefinition installcheck
           echo "- 1.3 -"
-          # make -sj$(nproc) -C src/test installcheck
+          make -sj$(nproc) -C src/test installcheck
           echo "- 1.4 -"
           make -sj$(nproc) -C src/test/xid-64 installcheck
           # make -sj$(nproc) -C src/test/modules/test_atomic_group check
@@ -77,24 +77,24 @@
 
         log-token-pg
 
-#        cd ${install} && (
-#          # Запуск ПГ под Valgrind
-#          export SRC=${repo}
-#          export BIN=${install}/bin
+        cd ${install} && (
+          # Запуск ПГ под Valgrind
+          export SRC=${repo}
+          export BIN=${install}/bin
+
+          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
+          ./bin/psql --pset=pager=off \
+                      -d "postgres" \
+                      -c "select pg_backend_pid(), version();"
+        )
 #
-#          ./bin/pg_ctl restart -D ${data} -l ${log} -p ${repo}/.ci/pg_valgrind
-#          ./bin/psql --pset=pager=off \
-#                      -d "postgres" \
-#                      -c "select pg_backend_pid(), version();"
-#        )
-#
-#        cd ${build} && (
-#          echo "- 2.1 -"
-#          make -sj$(nproc) -C contrib/pgpro_redefinition check
-#          echo "- 2.2 -"
-#          make -sj$(nproc) -C contrib/pgpro_redefinition installcheck
-#          echo "- 2.3 -"
-#          make -sj$(nproc) -C src/test installcheck
+        cd ${build} && (
+          echo "- 2.1 -"
+          make -sj$(nproc) -C contrib/pgpro_redefinition check
+          echo "- 2.2 -"
+          make -sj$(nproc) -C contrib/pgpro_redefinition installcheck
+          echo "- 2.3 -"
+          make -sj$(nproc) -C src/test installcheck
 #          # echo "- 3.1 -"
 #          # make -sj$(nproc) -C src/test/regress installcheck
 #          # echo "- 3.2 -"
@@ -106,16 +106,16 @@
 #          # make -sj$(nproc) -C src/test/regress installcheck
 #          # echo "- 3 -"
 #          # make -sj$(nproc) -C src/test installcheck
-#        )
+        )
 #
-#        log-token-pg
+        log-token-pg
 
         echo "--- [If you need to stop the test now, press Ctrl+C.] ---"
         sleep 5
 
         since_time=$(date -d "@${token_time%.*}" +'%Y-%m-%d %H:%M:%S')
         echo "time (begin,since,end) : ${begin_time}, ${since_time}, $(date +'%Y-%m-%d %H:%M:%S')"
-        coredumpctl --no-pager --since="${since_time}" --until="now" # 1>/dev/null 2>&1;
+        sudo coredumpctl --no-pager --since="${since_time}" --until="now" # 1>/dev/null 2>&1;
       }
     done
   }
