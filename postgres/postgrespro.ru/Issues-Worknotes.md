@@ -8865,7 +8865,7 @@ issues/14728/ent/build/install/data/postgresql.log
     git-pg ${branch}
     # patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
     # cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
-    cp -f ~/sandbox/slonik/20249/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
+    # cp -f ~/sandbox/slonik/20249/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
     install-pg
     # init-pg
     # start-pg
@@ -9149,7 +9149,7 @@ Use code with caution.
 
 ## https://jira.postgrespro.ru/browse/PGPRO-19782
 
-
+udo DEBIAN_FRONTEND=noninteractive apt-get install -y clang lld llvm llvm-dev libclang-rt-dev
 
 
 ## VM #1 - packer@x.x.x.x
@@ -9159,6 +9159,7 @@ Use code with caution.
   {
     files=(
       "${ppg}/bash/func-pg.sh"
+      "${ppg}/bash/vds-deb-packages.sh"
       "${ppg}/issue/bash/19782-main-redefinition-v1.sh"
     );
   }
@@ -9191,24 +9192,29 @@ Use code with caution.
       "${ppg}/bash/vds-deb-packages.sh"
       "${ppg}/bash/pgpro-test.sh"
       "${HOME}/.ssh/gitlab-vm"
+      "${ppg}/issue/bash/19782-main-redefinition-v1.sh"
       # "${HOME}/Downloads/vim-plug-0.15.0.zip"
     );
   }
   
   {
-    vm='packer@10.10.15.237'
-    pass='packer'
+    vm='testPRO@10.10.15.237'
+    # pass='packer'
+    key="${HOME}/.ssh/id-ed25519-jomikk-vds"
   
     for file in "${files[@]}"; do
       echo "Upload : ${file} to VM ${vm}"
-      sshpass -p ${pass} scp ${file} ${vm}:~/upload
+      # sshpass -p ${pass} scp ${file} ${vm}:~/upload
+      scp -i ${key} ${file} ${vm}:~/upload
     
       file_vm="${file##*/}"
       if [ "${file_vm##*.}" = "sh" ]; then
-        sshpass -p ${pass} ssh -T ${vm} "chmod +x ~/upload/${file_vm}"
+        # sshpass -p ${pass} ssh -T ${vm} "chmod +x ~/upload/${file_vm}"
+        ssh -i ${key} -T ${vm} "chmod +x ~/upload/${file_vm}"
       fi
     done
-    sshpass -p ${pass} ssh -T ${vm} "ls -la ~/upload;"
+    # sshpass -p ${pass} ssh -T ${vm} "ls -la ~/upload;"
+    ssh -i ${key} -T ${vm} "ls -la ~/upload;"
   }
 }
 ```
@@ -9216,6 +9222,7 @@ Use code with caution.
 ```bash
 # VM, https://one.d.postgrespro.ru/
 sshpass -p 'packer' ssh packer@10.10.15.237
+ssh -i ~/.ssh/id-ed25519-jomikk-vds testPRO@10.10.15.237
 ```
 
 ```bash

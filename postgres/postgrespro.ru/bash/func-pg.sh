@@ -304,6 +304,39 @@ install-pg(){
   goto home
 }
 
+install-clang-pg(){
+  local port=${1:-5432}
+  local cc="${CC:-clang}"
+  local cxx="${CXX:-clang++}"
+  local ldflags="${LDFLAGS:--fuse-ld=lld}"
+
+  goto build && (
+    echo "build : $(pwd), port : ${port}, compiler : ${cc}"
+    echo "configure ..."
+    CC="${cc}" \
+    CXX="${cxx}" \
+    LDFLAGS="${ldflags}" \
+    CFLAGS="-std=gnu17 -g3 -O0 -Wall -Wno-incompatible-pointer-types-discards-qualifiers -Wno-attributes" \
+    CPPFLAGS="-DTRACE_BGFREEZER=1" \
+    "$(realpath --relative-to="$(pwd)" "${repo}")/configure" \
+      --enable-debug \
+      --enable-tap-tests \
+      --enable-cassert \
+      --enable-injection-points \
+      --prefix="${install}" --with-pgport="${port}" \
+      --quiet
+    echo "install ..."
+    make -sj"$(nproc)" install-world-bin
+    make -sj"$(nproc)" -C contrib/pageinspect install
+    make -sj"$(nproc)" -C src/test/modules/injection_points install
+    make -sj"$(nproc)" -C src/test/modules/test_slru install
+    make -sj"$(nproc)" -C contrib/postgres_fdw install
+  )
+  goto home
+}
+
+
+
 install-ofi-pg() {
   local port=${1:-5432}
   local rc=0

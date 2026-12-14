@@ -22,14 +22,15 @@
       {
         echo "Ent / branch : ${branch} ... "
 
-        export ASAN_LOG_PREFIX=~/upload/pg_btree_asan.log && rm -f ${ASAN_LOG_PREFIX}
-        export ASAN_OPTIONS="detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0:log_path=${ASAN_LOG_PREFIX}"
+        # export ASAN_LOG_PREFIX=~/upload/pg_btree_asan.log && rm -f ${ASAN_LOG_PREFIX}
+        # export ASAN_OPTIONS="detect_leaks=0:abort_on_error=1:disable_coredump=0:strict_string_checks=1:check_initialization_order=1:strict_init_order=1:detect_odr_violation=0:detect_stack_use_after_return=0:log_path=${ASAN_LOG_PREFIX}"
 
         kill-pg
         env-pg ~/issues/14728/ent
         git-pg ${branch}
-        install-asan-pg
+        # install-asan-pg
         # install-pg
+        install-clang-pg
         cd ${build} && {
           make -sj$(nproc) -C contrib/pgpro_redefinition install
         }
