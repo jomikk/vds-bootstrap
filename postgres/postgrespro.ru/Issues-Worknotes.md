@@ -9394,6 +9394,28 @@ ssh-keyscan -T 3 10.10.15.237 2>/dev/null
 sshpass -p 'packer' ssh packer@10.5.51.11
 ```
 
+```bash
+{
+  cd ~
+  git clone https://github.com/jomikk/vds-bootstrap.git
+  cd vds-bootstrap && {
+  
+    vds='jomikk@10.5.60.116'
+ 
+    for file in "${files[@]}"; do
+      echo "Upload : ${file} to VM ${vds}"
+      scp ${file} ${vds}:~
+      
+      file_vm="${file##*/}"
+      if [ "${file_vm##*.}" = "sh" ]; then
+        ssh -T ${vds} "chmod +x ~/${file_vm}"
+      fi
+    done
+    ssh -T ${vds} "ls -la ~/upload;"
+  }
+}
+```
+
 ssh root@10.5.60.116
 ssh packer@10.10.15.237
 

@@ -84,7 +84,128 @@ scp ~/
 ```
 
 
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
 
+# -----------------------------------------------------------------------------
+# [1] Outbound internet reachability check via TCP (3-second timeout)
+# -----------------------------------------------------------------------------
+DNS_SERVERS=(
+  "1.1.1.1:53|Cloudflare (fast global privacy-focused DNS)"
+  "1.0.0.1:53|Cloudflare secondary"
+
+  "8.8.8.8:53|Google (benchmark global high availability)"
+  "8.8.4.4:53|Google secondary"
+
+  "9.9.9.9:53|Quad9 (malicious domain threat blocking)"
+  "149.112.112.112:53|Quad9 secondary"
+
+  "208.67.222.222:53|OpenDNS (proven service with anti-phishing)"
+  "208.67.220.220:53|OpenDNS secondary"
+
+  "77.88.8.8:53|Yandex DNS (lowest latency in Russia)"
+  "77.88.8.1:53|Yandex DNS secondary"
+
+  "94.140.14.14:53|AdGuard DNS (blocks ads and trackers)"
+  "94.140.15.15:53|AdGuard DNS secondary"
+
+  "185.228.168.9:53|CleanBrowsing (threat and content filtering)"
+  "185.228.169.9:53|CleanBrowsing secondary"
+
+  "76.76.2.0:53|Control D (fast customizable filtering DNS)"
+  "76.76.10.0:53|Control D secondary"
+
+  "45.90.28.0:53|NextDNS (cloud-based configurable DNS firewall)"
+  "45.90.30.0:53|NextDNS secondary"
+
+  "8.26.56.26:53|Comodo Secure DNS (enterprise threat protection)"
+  "8.20.247.20:53|Comodo Secure DNS secondary"
+)
+
+echo "[Info] Checking outbound internet connectivity..."
+HAS_INTERNET=false
+
+for entry in "${DNS_SERVERS[@]}"; do
+  target="${entry%%|*}"
+  desc="${entry#*|}"
+  ip="${target%%:*}"
+  port="${target#*:}"
+
+  # Alternative without external 'cat' process:
+  # if timeout 3 bash -c "exec 3<>/dev/tcp/${ip}/${port} && exec 3>&-" 2>/dev/null; then
+  if timeout 3 bash -c "cat < /dev/null > /dev/tcp/${ip}/${port}" 2>/dev/null; then
+    printf "[OK]   %-20s (%s)\n" "${target}" "${desc}"
+    HAS_INTERNET=true
+    # Uncomment 'break' below to stop immediately after the first reachable host
+    # break
+  else
+    printf "[FAIL] %-20s (%s)\n" "${target}" "${desc}"
+  fi
+done
+
+if [[ "${HAS_INTERNET}" == "true" ]]; then
+  echo "[Info] Outbound internet access is available."
+else
+  echo "[Warn] No outbound internet access (offline mode)."
+fi
+
+# -----------------------------------------------------------------------------
+# [2] Configured APT repositories reachability check (Debian / Ubuntu)
+# -----------------------------------------------------------------------------
+if command -v apt-get >/dev/null 2>&1; then
+  echo -e "\n[Info] Checking configured APT repositories..."
+
+  # Extract unique base repository URLs from APT configuration
+  mapfile -t REPO_URLS < <(
+    apt-get --print-uris -y update -dd 2>/dev/null \
+
+      | sed -nE "s|^'(https?://[^/']+).*|\1|p" \
+      | sort -u
+  )
+
+  if [[ ${#REPO_URLS[@]} -eq 0 ]]; then
+    echo "[Warn] No HTTP/HTTPS APT repository URLs found."
+  else
+    ALL_REPOS_OK=true
+
+    for url in "${REPO_URLS[@]}"; do
+      # Extract host and port for fallback TCP check if curl is not installed
+      proto="${url%%://*}"
+      host_port="${url#*://}"
+      host="${host_port%%:*}"
+      port="${host_port#*:}"
+      if [[ "${port}" == "${host_port}" ]]; then
+        [[ "${proto}" == "https" ]] && port=443 || port=80
+      fi
+
+      if command -v curl >/dev/null 2>&1; then
+        # -I performs HTTP HEAD request; accepts any valid HTTP status code (even 403/404 on root)
+        if curl -s -o /dev/null --connect-timeout 5 "${url}"; then
+          printf "[OK]   %-35s (APT repository reachable)\n" "${url}"
+        else
+          printf "[FAIL] %-35s (APT repository unreachable)\n" "${url}"
+          ALL_REPOS_OK=false
+        fi
+      else
+        if timeout 5 bash -c "cat < /dev/null > /dev/tcp/${host}/${port}" 2>/dev/null; then
+          printf "[OK]   %-35s (APT repository TCP port %s open)\n" "${url}" "${port}"
+        else
+          printf "[FAIL] %-35s (APT repository TCP port %s closed)\n" "${url}" "${port}"
+          ALL_REPOS_OK=false
+        fi
+      fi
+    done
+
+    if [[ "${ALL_REPOS_OK}" == "true" ]]; then
+      echo "[Info] All configured APT repositories are reachable."
+    else
+      echo "[Warn] One or more APT repositories are unreachable."
+    fi
+  fi
+fi
+
+```
 
 ```bash
 traceroute 1.1.1.1 \

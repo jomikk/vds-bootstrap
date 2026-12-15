@@ -13,12 +13,50 @@ A collection of lightweight, self-contained Bash scripts for provisioning and co
 
 ## Quick Start
 
-### 1. Clone the repository on a fresh VDS
+Usually no local OS is prepared for development and therefore and well:
+
+### 1.1 Clone the repository on a local OS
 ```bash
-git clone https://github.com/jomikk/vds-bootstrap.git
-cd vds-bootstrap
-chmod +x *.sh
+{
+  cd ~
+  git clone https://github.com/jomikk/vds-bootstrap.git
+  cd vds-bootstrap && {
+  
+    vds='<vds_user>@<vds_ip>'
+ 
+    for file in "${files[@]}"; do
+      echo "Upload : ${file} to VM ${vds}"
+      scp ${file} ${vds}:~
+      
+      file_vm="${file##*/}"
+      if [ "${file_vm##*.}" = "sh" ]; then
+        ssh -T ${vds} "chmod +x ~/${file_vm}"
+      fi
+    done
+    ssh -T ${vds} "ls -la ~/upload;"
+  }
+}
 ```
+
+### 1.2 Clone the repository on a not fresh VDS
+```bash
+{
+  git clone https://github.com/jomikk/vds-bootstrap.git
+  cd vds-bootstrap
+  chmod +x *.sh
+}
+
+```
+
+### 1.3 Clone the repository on a fresh VDS
+```bash
+{
+  wget -qO- "https://github.com/jomikk/vds-bootstrap/archive/refs/heads/main.tar.gz" | tar -xz -C "${HOME}"
+  cd vds-bootstrap-main
+  chmod +x *.sh
+}
+```
+
 
 ### 2. Inspect host environment
 ```bash

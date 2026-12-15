@@ -31,7 +31,7 @@
       }
     done
   }
-  # coredumpctl --no-pager --since="125 minutes ago"
+  # coredumpctl --no-pager --since="20 minutes ago"
   cd ${home}
 
 
