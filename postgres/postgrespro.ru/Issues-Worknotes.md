@@ -9401,8 +9401,10 @@ sshpass -p 'packer' ssh packer@10.5.51.11
   cd vds-bootstrap && {
   
     vds='jomikk@188.130.231.100'
-    scp ./* ${vds}:~
-    ssh -T ${vds} "chmod +x ~/*.sh;ls -l ~;"
+    tar -czf - --exclude='.git' ./*.sh ./README.md 2>/dev/null \
+    | ssh -T "${vds}" 'tar -xzf - -C ~ && chmod +x ~/*.sh && ls -l ~'
+#    scp ./* ${vds}:~
+#    ssh -T ${vds} "chmod +x ~/*.sh;ls -l ~;"
   }
 }
 ```

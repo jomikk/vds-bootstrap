@@ -23,8 +23,8 @@ Usually no local OS is prepared for development and therefore and well:
   cd vds-bootstrap && {
   
     vds='<vds_user>@<vds_ip>'
-    scp ./* ${vds}:~
-    ssh -T ${vds} "chmod +x ~/*.sh;ls -l ~;"
+    tar -czf - --exclude='.git' ./*.sh ./README.md 2>/dev/null \
+    | ssh -T "${vds}" 'tar -xzf - -C ~ && chmod +x ~/*.sh && ls -l ~'
   }
 }
 ```
@@ -32,8 +32,9 @@ Usually no local OS is prepared for development and therefore and well:
 ### 1.2 Clone the repository on a not fresh VDS
 ```bash
 {
+  cd ~
   git clone https://github.com/jomikk/vds-bootstrap.git
-  cd vds-bootstrap
+  cd ~/vds-bootstrap
   chmod +x *.sh
 }
 
@@ -97,3 +98,13 @@ ssh -i ~/.ssh/id-ed25519-<local_user>-vds devuser@<VDS_IP>
 ## Notes
 * **Target OS:** Debian 12/13 (`bookworm` / `trixie`) and Ubuntu 22.04/24.04 LTS.
 * **SSH Hardening:** `vds-deb-adduser.sh` writes rules to `/etc/ssh/sshd_config.d/01-key-only.conf` so they take precedence over cloud-init provider defaults (`50-cloud-init.conf`).
+
+```bash
+# Terminate all running processes belonging to the target user
+sudo pkill -9 -u <username>
+# Remove the user account along with their home directory (suppress harmless missing mail spool warning)
+sudo userdel -r <username> 2>/dev/null
+# Clean up custom passwordless sudoers drop-in file
+sudo rm -f "/etc/sudoers.d/<username>-nopasswd"
+```
+

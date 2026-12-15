@@ -5,15 +5,15 @@
 {
   # Коммит в репозиторий vds-bootstrap из проекта notes-by
   # ---------------------------------------------------------
-  message="Update VDS bootstrap scripts, add vds-net-check.sh"
+  message="Update VDS bootstrap, README.md"
   
   repo="/home/jomikk/repo/github.com/jomikk/vds-bootstrap"
   cp -f ${ppg}/bash/vds-bootstrap/*.sh ${repo}
   cp -f ${ppg}/bash/vds-bootstrap/README.md ${repo}
-  cd ${repo} &&{
+  cd ${repo} && {
     git config user.name "John"
     git config user.email "jomikk2706@gmail.com"
-    git add -A && git commit -am  ${message} &&  git push origin HEAD:main
+    git add -A && git commit -am  "${message}" &&  git push origin HEAD:main
   }
 }
 ```
