@@ -21,10 +21,7 @@
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/pgpro-test.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/pgpro-test.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/vds-bootstrap.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/vds-bootstrap.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/vds-deb-adduser.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/vds-deb-adduser.sh" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -670,7 +667,7 @@
       <workItem from="1796883285272" duration="35575000" />
       <workItem from="1796963850793" duration="25220000" />
       <workItem from="1797224850722" duration="29519000" />
-      <workItem from="1797311874531" duration="22463000" />
+      <workItem from="1797311874531" duration="23828000" />
     </task>
     <servers />
   </component>

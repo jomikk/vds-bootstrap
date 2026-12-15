@@ -23,17 +23,8 @@ Usually no local OS is prepared for development and therefore and well:
   cd vds-bootstrap && {
   
     vds='<vds_user>@<vds_ip>'
- 
-    for file in "${files[@]}"; do
-      echo "Upload : ${file} to VM ${vds}"
-      scp ${file} ${vds}:~
-      
-      file_vm="${file##*/}"
-      if [ "${file_vm##*.}" = "sh" ]; then
-        ssh -T ${vds} "chmod +x ~/${file_vm}"
-      fi
-    done
-    ssh -T ${vds} "ls -la ~/upload;"
+    scp ./* ${vds}:~
+    ssh -T ${vds} "chmod +x ~/*.sh;ls -l ~;"
   }
 }
 ```
@@ -51,8 +42,9 @@ Usually no local OS is prepared for development and therefore and well:
 ### 1.3 Clone the repository on a fresh VDS
 ```bash
 {
-  wget -qO- "https://github.com/jomikk/vds-bootstrap/archive/refs/heads/main.tar.gz" | tar -xz -C "${HOME}"
-  cd vds-bootstrap-main
+  cd ~
+  wget -qO- "https://github.com/jomikk/vds-bootstrap/archive/refs/heads/main.tar.gz" | tar -xz -C .
+  cd ~/vds-bootstrap-main
   chmod +x *.sh
 }
 ```
