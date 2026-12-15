@@ -3,16 +3,40 @@
 # Quick outbound internet reachability check via TCP (3-second timeout)
 # /dev/tcp/${ip}/${port}: built-in Bash pseudo-device for opening a TCP connection
 {
-  CHECK_IPS=(
-    "1.1.1.1:443|Cloudflare (Global, Anycast)"
-    "8.8.8.8:443|Google Public DNS (Global, backup)"
-    "77.88.8.8:443|Yandex DNS (RU, primary)"
-    "77.88.8.1:443|Yandex DNS (RU, secondary)"
-    "193.0.14.129:53|K-Root RIPE NCC (Root DNS, local nodes in RU)"
+  DNS_SERVERS=(
+    "1.1.1.1:53|Cloudflare (fast global privacy-focused DNS)"
+    "1.0.0.1:53|Cloudflare secondary"
+
+    "8.8.8.8:53|Google (benchmark global high availability)"
+    "8.8.4.4:53|Google secondary"
+
+    "9.9.9.9:53|Quad9 (malicious domain threat blocking)"
+    "149.112.112.112:53|Quad9 secondary"
+
+    "208.67.222.222:53|OpenDNS (proven service with anti-phishing)"
+    "208.67.220.220:53|OpenDNS secondary"
+
+    "77.88.8.8:53|Yandex DNS (lowest latency in Russia)"
+    "77.88.8.1:53|Yandex DNS secondary"
+
+    "94.140.14.14:53|AdGuard DNS (blocks ads and trackers)"
+    "94.140.15.15:53|AdGuard DNS secondary"
+
+    "185.228.168.9:53|CleanBrowsing (threat and content filtering)"
+    "185.228.169.9:53|CleanBrowsing secondary"
+
+    "76.76.2.0:53|Control D (fast customizable filtering DNS)"
+    "76.76.10.0:53|Control D secondary"
+
+    "45.90.28.0:53|NextDNS (cloud-based configurable DNS firewall)"
+    "45.90.30.0:53|NextDNS secondary"
+
+    "8.26.56.26:53|Comodo Secure DNS (enterprise threat protection)"
+    "8.20.247.20:53|Comodo Secure DNS secondary"
   )
 
   HAS_INTERNET=false
-  for entry in "${CHECK_IPS[@]}"; do
+  for entry in "${DNS_SERVERS[@]}"; do
     target="${entry%%|*}"
     desc="${entry#*|}"
     ip="${target%%:*}"

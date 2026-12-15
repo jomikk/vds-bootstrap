@@ -5,7 +5,7 @@
 {
   # Коммит в репозиторий vds-bootstrap из проекта notes-by
   # ---------------------------------------------------------
-  message="Update VDS bootstrap scripts, ... "
+  message="Update VDS bootstrap scripts, add vds-net-check.sh"
   
   repo="/home/jomikk/repo/github.com/jomikk/vds-bootstrap"
   cp -f ${ppg}/bash/vds-bootstrap/*.sh ${repo}
