@@ -40,9 +40,9 @@ ADDUSER="${ADDUSER:-user}"
 USER_PASS_HASH="${USER_PASS_HASH:-}"
 
 # Clean stale package lists and install sudo and passwd (provides chpasswd)
-sudo rm -rf /var/lib/apt/lists/*
-sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo passwd
+rm -rf /var/lib/apt/lists/*
+DEBIAN_FRONTEND=noninteractive apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo passwd
 
 # Create the user non-interactively if it does not exist yet
 if ! id "${ADDUSER}" >/dev/null 2>&1; then
