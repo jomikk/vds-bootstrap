@@ -23,8 +23,8 @@ Usually no local OS is prepared for development and therefore and well:
   cd vds-bootstrap && {
   
     vds='<vds_user>@<vds_ip>'
-    scp ./* ${vds}:~
-    ssh -T ${vds} "chmod +x ~/*.sh;ls -l ~;"
+    tar -czf - --exclude='.git' ./*.sh ./README.md 2>/dev/null \
+    | ssh -T "${vds}" 'tar -xzf - -C ~ && chmod +x ~/*.sh && ls -l ~'
   }
 }
 ```
@@ -32,8 +32,9 @@ Usually no local OS is prepared for development and therefore and well:
 ### 1.2 Clone the repository on a not fresh VDS
 ```bash
 {
+  cd ~
   git clone https://github.com/jomikk/vds-bootstrap.git
-  cd vds-bootstrap
+  cd ~/vds-bootstrap
   chmod +x *.sh
 }
 
