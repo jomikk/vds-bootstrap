@@ -23,6 +23,8 @@ DEV_PACKAGES=(
 
   # Debugging, crash dumps & profiling
   gdb
+  valgrind
+  libc6-dbg
   systemd-coredump
   libunwind-dev
   strace

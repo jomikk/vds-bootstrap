@@ -7,17 +7,48 @@ A collection of lightweight, self-contained Bash scripts for provisioning and co
 | Script | Description |
 | :--- | :--- |
 | **`vds-info.sh`** | Collects system diagnostics: OS/kernel details, CPU/NUMA topology, RAM/swap, disk usage, `ulimit`, kernel `sysctl` parameters, `cgroup v2` limits, and installed compiler versions. |
+| **`vds-net-check.sh`** | Verifies outbound internet connectivity via TCP probes against global/regional DNS and Anycast endpoints (`443`/`53`) with human-readable status output. |
 | **`vds-deb-adduser.sh`** | Creates a non-root user, configures passwordless `sudo`, installs an SSH public key into `authorized_keys`, and hardens `sshd` to enforce key-only authentication. |
 | **`vds-deb-packages.sh`** | Installs GCC/Clang toolchains, LLD linker, sanitizers (`compiler-rt`), `clangd`, PostgreSQL build dependencies, TAP test tools, and CLI utilities (`vim-gtk3`, `tmux`, `mc`, `micro`). |
 
 ## Quick Start
 
-### 1. Clone the repository on a fresh VDS
+Usually no local OS is prepared for development and therefore and well:
+
+### 1.1 Clone the repository on a local OS
 ```bash
-git clone https://github.com/<your-username>/vds-bootstrap.git
-cd vds-bootstrap
-chmod +x *.sh
+{
+  cd ~
+  git clone https://github.com/jomikk/vds-bootstrap.git
+  cd vds-bootstrap && {
+  
+    vds='<vds_user>@<vds_ip>'
+    scp ./* ${vds}:~
+    ssh -T ${vds} "chmod +x ~/*.sh;ls -l ~;"
+  }
+}
 ```
+
+### 1.2 Clone the repository on a not fresh VDS
+```bash
+{
+  git clone https://github.com/jomikk/vds-bootstrap.git
+  cd vds-bootstrap
+  chmod +x *.sh
+}
+
+```
+
+### 1.3 Clone the repository on a fresh VDS
+```bash
+{
+  cd ~
+  wget -qO- "https://github.com/jomikk/vds-bootstrap/archive/refs/heads/main.tar.gz" | tar -xz -C .
+  cd ~/vds-bootstrap-main
+  chmod +x *.sh
+}
+```
+
 
 ### 2. Inspect host environment
 ```bash

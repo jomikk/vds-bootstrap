@@ -115,8 +115,21 @@ SSH_IP="${LOCAL_IP}"
 [[ -n "${PUBLIC_IP}" && "${PUBLIC_IP}" != "${LOCAL_IP}" ]] && SSH_IP="${PUBLIC_IP}"
 
 echo "[Info] User '${ADDUSER}' is configured. Verify SSH login in a new window: ssh -i ~/.ssh/<private_key_file> ${ADDUSER}@${SSH_IP:-<vds_ip>}"
-echo "[Info] Switching interactive shell to '${ADDUSER}'..."
 
-# Replace current shell with an interactive login shell of the new user
-exec sudo -iu "${ADDUSER}"
+# Clone the vds-bootstrap repository into the new user's home directory before switching shells
+# (Note: any commands placed after 'exec' would never be executed)
+echo "[Info] Cloning vds-bootstrap repository for '${ADDUSER}'..."
+sudo -iu "${ADDUSER}" bash -c '
+  if [[ ! -d "${HOME}/vds-bootstrap" ]]; then
+    git clone https://github.com/jomikk/vds-bootstrap.git "${HOME}/vds-bootstrap"
+    chmod +x "${HOME}/vds-bootstrap"/*.sh
+  else
+    echo "[Info] Directory ~/vds-bootstrap already exists, skipping clone."
+  fi
+'
+
+# Replace current shell with an interactive login shell of the new user inside the cloned repo
+echo "[Info] Switching interactive shell to '${ADDUSER}'..."
+exec sudo -iu "${ADDUSER}" bash -c 'cd "${HOME}/vds-bootstrap" && exec bash -l'
+
 
