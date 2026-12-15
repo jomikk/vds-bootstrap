@@ -8834,6 +8834,41 @@ issues/14728/ent/build/install/data/postgresql.log
 ## https://jira.postgrespro.ru/browse/PGPRO-20249
 
 
+```markdown
+relminmxid — это системный столбец в каталоге pg_class (для каждой таблицы и материализованного представления), 
+который хранит самый старый идентификатор мультитранзакции (MultiXactId), всё ещё присутствующий в незамороженном виде внутри этой таблицы.
+
+Зачем он нужен в PostgreSQL
+
+1. Что такое MultiXactId:
+Когда несколько транзакций одновременно блокируют одну и ту же строку (например, через SELECT ... FOR SHARE или при проверке внешних ключей), 
+   PostgreSQL объединяет их идентификаторы в группу — мультитранзакцию (MultiXact), а в заголовок строки (xmax) записывает её общий номер (MultiXactId).
+2. Роль relminmxid как «нижней границы»:
+	• Значение relminmxid гарантирует, что в данной таблице нет ни одной строки с живым MultiXactId старше 
+   этого порога — все более старые мультитранзакции уже либо очищены, либо «заморожены» (VACUUM FREEZE).
+	• Это прямой аналог поля relfrozenxid (которое отслеживает возраст обычных транзакций XID), только для мультитранзакций.
+3. Защита от переполнения (Wraparound) и очистка SLRU-файлов:
+	• По минимальному значению relminmxid среди всех таблиц базы вычисляется граница всей базы (pg_database.datminmxid), 
+   а по минимуму среди всех баз — граница всего кластера (oldestMultiXid в pg_control).
+	• Как только VACUUM продвигает relminmxid вперёд, PostgreSQL понимает, что старые файлы в каталогах pg_multixact/offsets 
+   и pg_multixact/members больше никому не нужны, и безопасно удаляет их, предотвращая переполнение счётчика (MultiXactId wraparound) и рост диска.
+
+Как посмотреть на практике
+
+Узнать текущее значение relminmxid и «возраст» мультитранзакций для своих таблиц можно запросом:
+sql
+SELECT relname,
+       relminmxid,
+       mxid_age(relminmxid) AS mxid_age
+FROM pg_class
+WHERE relkind IN ('r', 'm')
+ORDER BY mxid_age DESC
+LIMIT 10;
+Use code with caution.
+Нужно ли разобрать подробнее, как VACUUM продвигает relminmxid или почему в pg_class хранится именно порог, а не список всех мультитранзакций?
+
+```
+
 ```bash
 {
   {
@@ -8847,18 +8882,18 @@ issues/14728/ent/build/install/data/postgresql.log
     wait
     ccache -s
   }
-  {
-    branch='origin/std-17.6'
-    echo "Ent / branch : ${branch} ... "
-    kill-pg
-    env-pg ~/issues/20249/std17
-    git-pg ${branch}
-    install-pg
-    std=${install}
-  }
+#  {
+#    branch='origin/std-17.6'
+#    echo "Ent / branch : ${branch} ... "
+#    kill-pg
+#    env-pg ~/issues/20249/std17
+#    git-pg ${branch}
+#    install-pg
+#    std=${install}
+#  }
   {
     # branch='origin/20249-ent-master'
-    branch='origin/20249-ent-19.1'
+    branch='origin/19782-ent-19.0-2'
     echo "Ent / branch : ${branch} ... "
     kill-pg
     env-pg ~/issues/20249/ent
@@ -8866,16 +8901,25 @@ issues/14728/ent/build/install/data/postgresql.log
     # patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
     # cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
     # cp -f ~/sandbox/slonik/20249/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
-    install-pg
-    # init-pg
-    # start-pg
+    # install-pg
+    install-m32
+    cd ${build} && {
+      make -sj$(nproc) -C contrib/pgpro_redefinition install
+    }
+    init-pg
+    start-pg
     # gdb --args ${install}/bin/postgres -D ${data} -l ${log}
-    echo "Does it exist - t/009_multixact_64bit_boundary.pl ?"
-    ls -l ${repo}/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
+    # echo "Does it exist - t/009_multixact_64bit_boundary.pl ?"
+    # ls -l ${repo}/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
     
     cd ${build} && {
-      oldinstall="${std}" make -sj$(nproc) -C src/bin/pg_upgrade check \
-      PROVE_TESTS="t/009_multixact_64bit_boundary.pl" # PROVE_FLAGS="--verbose"
+      # oldinstall="${std}" make -sj$(nproc) -C src/bin/pg_upgrade check \
+      # PROVE_TESTS="t/009_multixact_64bit_boundary.pl" # PROVE_FLAGS="--verbose"
+      
+      echo "- 1.1 -"
+      make -sj$(nproc) -C contrib/pgpro_redefinition check
+      echo "- 1.2 -"
+      make -sj$(nproc) -C contrib/pgpro_redefinition installcheck
     }
   }
   # coredumpctl --no-pager --since="125 minutes ago"
@@ -9218,6 +9262,47 @@ for url in ${REPO_URLS}; do
 done
 
 
+## https://jira.postgrespro.ru/browse/PGPRO-19494
+
+```bash
+{
+  {
+    source "${ppg}/bash/func-pg.sh"
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branch='origin/PGPRO-19494-ent-master'
+    echo "Ent / branch : ${branch} ... "
+    kill-pg
+    env-pg ~/issues/20249/ent
+    git-pg ${branch}
+    # patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
+    # cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
+    # cp -f ~/sandbox/slonik/20249/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
+    install-pg
+    # init-pg
+    # start-pg
+    # gdb --args ${install}/bin/postgres -D ${data} -l ${log}
+    # echo "Does it exist - t/009_multixact_64bit_boundary.pl ?"
+    # ls -l ${repo}/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
+    
+    cd ${build} && {
+      ${ppg}/issue/bash/19494-test-main.sh
+    }
+  }
+  coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
+```
+
+
 
 
 
@@ -9293,6 +9378,13 @@ done
 # VM, https://one.d.postgrespro.ru/
 sshpass -p 'packer' ssh packer@10.10.15.237
 ssh -i ~/.ssh/id-ed25519-jomikk-vds testPRO@10.10.15.237
+```
+
+```bash
+# Баннер SSH и версия ОС (самый информативный способ)
+# Утилита ssh-keyscan запросит у сервера публичные ключи хоста и строку приветствия (баннер), 
+# по которой, часто видна точная версия ОС:
+ssh-keyscan -T 3 10.10.15.237 2>/dev/null
 ```
 
 ```bash
