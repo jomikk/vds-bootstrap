@@ -4,26 +4,29 @@
 # /dev/tcp/${ip}/${port}: built-in Bash pseudo-device for opening a TCP connection
 {
   CHECK_IPS=(
-    "1.1.1.1:443"      # Cloudflare (Global), reference global Anycast node
-    "8.8.8.8:443"      # Google Public DNS (Global), global backup node
-    "77.88.8.8:443"    # Yandex DNS (RU), primary node
-    "77.88.8.1:443"    # Yandex DNS (RU), secondary backup node
-    "193.0.14.129:53"  # K-Root (RIPE NCC), internet root DNS server with local nodes in RU
+    "1.1.1.1:443|Cloudflare (Global, Anycast)"
+    "8.8.8.8:443|Google Public DNS (Global, backup)"
+    "77.88.8.8:443|Yandex DNS (RU, primary)"
+    "77.88.8.1:443|Yandex DNS (RU, secondary)"
+    "193.0.14.129:53|K-Root RIPE NCC (Root DNS, local nodes in RU)"
   )
 
   HAS_INTERNET=false
-  for target in "${CHECK_IPS[@]}"; do
+  for entry in "${CHECK_IPS[@]}"; do
+    target="${entry%%|*}"
+    desc="${entry#*|}"
     ip="${target%%:*}"
     port="${target#*:}"
+
     # Alternative without external 'cat' process:
     # if timeout 3 bash -c "exec 3<>/dev/tcp/${ip}/${port} && exec 3>&-" 2>/dev/null; then
     if timeout 3 bash -c "cat < /dev/null > /dev/tcp/${ip}/${port}" 2>/dev/null; then
-      echo "[OK]   -> ${ip}:${port}"
+      printf "[OK]   %-18s (%s)\n" "${target}" "${desc}"
       HAS_INTERNET=true
       # Uncomment 'break' below to stop immediately after the first reachable host
       # break
     else
-      echo "[FAIL] -> ${ip}:${port}"
+      printf "[FAIL] %-18s (%s)\n" "${target}" "${desc}"
     fi
   done
 
