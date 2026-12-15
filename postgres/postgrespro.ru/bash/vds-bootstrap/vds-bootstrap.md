@@ -1,5 +1,36 @@
 
-## VDS
+## Репозиторий - vds-bootstrap
+
+```bash
+{
+  # Коммит в репозиторий vds-bootstrap из проекта notes-by
+  # ---------------------------------------------------------
+  message="Update VDS bootstrap scripts, ... "
+  
+  repo="/home/jomikk/repo/github.com/jomikk/vds-bootstrap"
+  cp -f ${ppg}/bash/vds-bootstrap/*.sh ${repo}
+  cp -f ${ppg}/bash/vds-bootstrap/README.md ${repo}
+  cd ${repo} &&{
+    git config user.name "John"
+    git config user.email "jomikk2706@gmail.com"
+    git add -A && git commit -am  ${message} &&  git push origin HEAD:main
+  }
+}
+```
+
+```bash
+{
+  # Поменять автора на последнем коммите
+  repo="/home/jomikk/repo/github.com/jomikk/vds-bootstrap"
+  cd ${repo} &&{
+    git config user.name "John"
+    git config user.email "jomikk2706@gmail.com"
+    git commit --amend --reset-author --no-edit
+    git push --force-with-lease origin main
+  }
+}
+```
+
 
 ### Предварительная подготовка
 
@@ -28,29 +59,6 @@
 }
 ```
 
-## Git
-git add -A && git commit -am  "Add VDS bootstrap scripts (info, adduser, packages)" &&  git push origin HEAD:main
-git commit --amend --author="John <jomikk2706@gmail.com>" --no-edit
-git push --force-with-lease origin main
-
-$ git config user.name "John"
-$ git config user.email "jomikk2706@gmail.com"
-$ git commit --amend --reset-author --no-edit
-[main 789b82e] Add VDS bootstrap scripts (info, adduser, packages)
-3 files changed, 344 insertions(+)
-create mode 100755 vds-deb-adduser.sh
-create mode 100755 vds-deb-packages.sh
-create mode 100755 vds-info.sh
-[19:26:57.142] jomikk@fedora:vds-bootstrap$ git push --force-with-lease origin main
-Enumerating objects: 6, done.
-Counting objects: 100% (6/6), done.
-Delta compression using up to 8 threads
-Compressing objects: 100% (5/5), done.
-Writing objects: 100% (5/5), 5.07 KiB | 5.07 MiB/s, done.
-Total 5 (delta 0), reused 0 (delta 0), pack-reused 0 (from 0)
-To github.com:jomikk/vds-bootstrap.git
-+ 12d8c3b...789b82e main -> main (forced update)
-
 
 ### Hosting
 
@@ -75,35 +83,7 @@ scp ~/
 ./vds-deb-adduser.sh -U <adduser> 
 ```
 
-Проверка доступности интернета
 
-```bash
-# Быстрая проверка выхода во внешнюю сеть по TCP (таймаут 3 сек)
-# /dev/tcp/${ip}/${port}: встроенный механизм Bash устанавливает TCP-соединение.
-{
-  CHECK_IPS=(
-    "1.1.1.1:443"      # Cloudflare (Global), Reference global Anycast node
-    "8.8.8.8:443"      # Google DNS (Global), Global backup node 
-    "77.88.8.8:443"    # Yandex DNS (RU)
-    "77.88.8.1:443"    # Yandex DNS (RU), Backup
-    "193.0.14.129:53"  # K-Root (RIPE NCC), Internet root DNS servers with local nodes in RU.
-  )
-  
-  HAS_INTERNET=false
-  for target in "${CHECK_IPS[@]}"; do
-    ip="${target%%:*}"
-    port="${target#*:}"
-    # if timeout 3 bash -c "exec 3<>/dev/tcp/${ip}/${port} && exec 3>&-" 2>/dev/null; then
-    if timeout 3 bash -c "cat < /dev/null > /dev/tcp/${ip}/${port}" 2>/dev/null; then
-      echo "[OK] -> ${ip}:${port} "
-      # HAS_INTERNET=true
-      # break
-    else
-      echo "[FAIL] -> ${ip}:${port}"
-    fi
-  done
-}
-```
 
 
 ```bash
@@ -122,135 +102,6 @@ traceroute 1.1.1.1 \
 ```
 
 
-## dev-install.sh
-
-```bash
-{
-#!/usr/bin/env bash
-set -euo pipefail
-
-# Parse command-line arguments (-U / --adduser, -H / --password-hash)
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -U|--adduser)
-      if [[ -z "${2:-}" ]]; then
-        echo "Error: Option $1 requires a username" >&2
-        exit 1
-      fi
-      ADDUSER="$2"
-      shift 2
-      ;;
-    --adduser=*)
-      ADDUSER="${1#*=}"
-      shift
-      ;;
-    -H|--password-hash)
-      if [[ -z "${2:-}" ]]; then
-        echo "Error: Option $1 requires a SHA-512 password hash" >&2
-        exit 1
-      fi
-      USER_PASS_HASH="$2"
-      shift 2
-      ;;
-    --password-hash=*)
-      USER_PASS_HASH="${1#*=}"
-      shift
-      ;;
-    *)
-      echo "Error: Unknown argument '$1'" >&2
-      exit 1
-      ;;
-  esac
-done
-
-# Set default username if not provided; leave password hash empty by default
-ADDUSER="${ADDUSER:-user}"
-USER_PASS_HASH="${USER_PASS_HASH:-}"
-
-# Clean stale package lists and install sudo and passwd (provides chpasswd)
-sudo rm -rf /var/lib/apt/lists/*
-sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq sudo passwd
-
-# Create the user non-interactively if it does not exist yet
-if ! id "${ADDUSER}" >/dev/null 2>&1; then
-  sudo adduser --disabled-password --gecos "" "${ADDUSER}"
-fi
-
-# Set password: use pre-generated SHA-512 hash if provided, otherwise use username as password.
-# To generate a compatible SHA-512 hash on any Linux host, run:
-#   openssl passwd -6 "my_pass"
-# Note: Since the hash contains '$' characters (e.g., $6$salt$hash...), ALWAYS wrap it
-# in single quotes ('...') when passing via CLI or env to prevent bash variable expansion:
-#   ./setup-user.sh -U user -H '$6$...'
-if [[ -n "${USER_PASS_HASH}" ]]; then
-  printf '%s:%s\n' "${ADDUSER}" "${USER_PASS_HASH}" | sudo chpasswd -e
-else
-  printf '%s:%s\n' "${ADDUSER}" "${ADDUSER}" | sudo chpasswd
-fi
-
-# Add the user to the sudo group
-sudo usermod -aG sudo "${ADDUSER}"
-
-# Configure passwordless sudo with syntax validation via visudo
-SUDOERS_FILE="/etc/sudoers.d/${ADDUSER}-nopasswd"
-echo "${ADDUSER} ALL=(ALL) NOPASSWD:ALL" | sudo EDITOR='tee' visudo -f "${SUDOERS_FILE}" >/dev/null
-sudo chmod 0440 "${SUDOERS_FILE}"
-
-su - ${ADDUSER}
-
-# List of packages for PostgreSQL build, debugging, and development tools
-DEV_PACKAGES=(
-  # Compilers, build systems & debuggers
-  build-essential
-  gcc
-  gdb
-  ccache
-  pkg-config
-  automake
-  autotools-dev
-  libtool
-  systemd-coredump
-
-  # PostgreSQL core & extension build dependencies
-  libreadline-dev
-  zlib1g-dev
-  flex
-  bison
-  libxml2-dev
-  libxslt-dev
-  libssl-dev
-  libxml2-utils
-  xsltproc
-  icu-devtools
-  libicu-dev
-  liblz4-dev
-  libzstd-dev
-  libevent-dev
-  libunwind-dev
-  libldap2-dev
-  tcl-dev
-  libperl-dev
-  python3-dev
-
-  # TAP tests & documentation
-  libipc-run-perl
-  pandoc
-
-  # CLI & console tools
-  git
-  vim
-  tmux
-  mc
-  micro
-)
-
-echo "[Info] Installing development and PostgreSQL build packages..."
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${DEV_PACKAGES[@]}"
-
-echo "[Info] All development packages installed successfully."
-}
-```
 
 
 $ cat /etc/apt/sources.list
@@ -262,87 +113,6 @@ deb http://dist.internal-corp.com/debian/ trixie main contrib non-free
 deb http://dist.internal-corp.com/debian-security/ trixie-security main
 
 
-## System info.
-
-```bash
-{
-  # Body for func - sys-diag() { ... }
-  echo "[Info] Timestamp and host"
-  echo "UTC: $(date -u '+%Y-%m-%d %H:%M:%S UTC') | Local: $(date '+%Y-%m-%d %H:%M:%S %Z')"
-  echo "Host: $(hostname -f 2>/dev/null || hostname) | User: $(id)"
-
-  echo -e "\n[Info] System and kernel information"
-  uname -a
-  if [[ -f /etc/os-release ]]; then
-    grep -E '^(NAME|VERSION|PRETTY_NAME)=' /etc/os-release
-  fi
-  if command -v systemd-detect-virt >/dev/null 2>&1; then
-    echo "Virtualization / Container: $(systemd-detect-virt || true)"
-  fi
-
-  echo -e "\n[Info] CPU topology and load average"
-  uptime
-  command -v lscpu >/dev/null 2>&1 && lscpu | grep -E '^(Architecture|Model name|CPU\(s\)|Thread|Core|Socket|NUMA)' || nproc
-
-  echo -e "\n[Info] RAM and swap usage"
-  free -h
-
-  echo -e "\n[Info] Filesystems disk usage (/, /tmp, /dev/shm, build dir)"
-  # df сам отфильтрует дубликаты, если /tmp на том же разделе, что и /
-  df -hP / /tmp /dev/shm "${build:-.}" 2>/dev/null | awk '!seen[$0]++'
-
-  echo -e "\n[Info] Process resource limits (ulimit)"
-  ulimit -a
-
-  echo -e "\n[Info] Kernel sysctl parameters (memory, shm, core dumps, fs)"
-  sysctl_params=(
-    vm.overcommit_memory
-    vm.overcommit_ratio
-    vm.swappiness
-    vm.max_map_count
-    kernel.shmmax
-    kernel.shmall
-    kernel.sem
-    kernel.core_pattern
-    fs.file-max
-    fs.aio-max-nr
-  )
-  for param in "${sysctl_params[@]}"; do
-    proc_file="/proc/sys/${param//.//}"
-    if [[ -r "${proc_file}" ]]; then
-      # tr сжимает табуляции в одну строку (актуально для многозначного kernel.sem)
-      printf "%-22s = %s\n" "${param}" "$(tr '\t' ' ' < "${proc_file}")"
-    else
-      printf "%-22s = (unavailable)\n" "${param}"
-    fi
-  done
-
-  # Проверка жестких лимитов контейнера/раннера (cgroup v2), которые часто не видны в free -h
-  if [[ -r /sys/fs/cgroup/memory.max || -r /sys/fs/cgroup/cpu.max ]]; then
-    echo -e "\n[Info] Container / cgroup v2 limits"
-    [[ -r /sys/fs/cgroup/memory.max ]] && echo "cgroup memory.max: $(cat /sys/fs/cgroup/memory.max)"
-    [[ -r /sys/fs/cgroup/memory.swap.max ]] && echo "cgroup memory.swap.max: $(cat /sys/fs/cgroup/memory.swap.max)"
-    [[ -r /sys/fs/cgroup/cpu.max ]] && echo "cgroup cpu.max: $(cat /sys/fs/cgroup/cpu.max)"
-  fi
-
-  echo -e "\n[Info] Compiler, build tools and sanitizers"
-  command -v gcc >/dev/null 2>&1 && gcc --version | head -n 1
-  command -v clang >/dev/null 2>&1 && clang --version | head -n 1
-  command -v ld >/dev/null 2>&1 && ld --version | head -n 1
-  command -v meson >/dev/null 2>&1 && echo "meson: $(meson --version)"
-  command -v perl >/dev/null 2>&1 && perl -v | grep -m1 'This is perl'
-  if command -v ccache >/dev/null 2>&1; then
-    echo -e "\n[Info] ccache statistics"
-    ccache -s
-  fi
-
-  echo -e "\n[Info] Relevant build and runtime environment variables"
-  env | grep -E '^(CC|CXX|CFLAGS|CPPFLAGS|LDFLAGS|ASAN_OPTIONS|UBSAN_OPTIONS|PG|FI_|LD_LIBRARY_PATH)=' | sort || echo "(none set)"
-  
-  read -p "press [Enter] to continue ..."
-}
-```
-
 
 ## Settings
 
@@ -353,10 +123,6 @@ deb http://dist.internal-corp.com/debian-security/ trixie-security main
 }
 
 ```
-
-
-
-
 
 ## Other
 

@@ -9294,7 +9294,9 @@ done
     # ls -l ${repo}/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
     
     cd ${build} && {
-      ${ppg}/issue/bash/19494-test-main.sh
+      # ${ppg}/issue/bash/19494-test-main.sh
+      # ${ppg}/issue/bash/19494-test-bufmgr-pinned-array-extend.sh
+      ${ppg}/issue/bash/19494-stress-bufmgr-extend.sh
     }
   }
   coredumpctl --no-pager --since="125 minutes ago"
