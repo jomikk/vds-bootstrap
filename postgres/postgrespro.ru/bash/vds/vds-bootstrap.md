@@ -38,7 +38,8 @@ cd ${notes} && {
 
 ```bash
 cd ${notes} && {
-  git subtree add --prefix=postgres/postgrespro.ru/bash/vds/vds-bootstrap vds-bootstrap main --squash
+  vds_prefix='postgres/postgrespro.ru/bash/vds/vds-bootstrap'
+  git subtree add --prefix=${vds_prefix} vds-bootstrap main --squash
 }
 ```
 
@@ -60,16 +61,11 @@ cd ${notes} && {
 А. После обновления публичного репозитория, необходимо обновить его копию в приватном.
 ```bash
 cd ${notes} && {
-  git subtree pull --prefix=vds-bootstrap public-vds main --squash
-  git push origin main
+  vds_prefix='postgres/postgrespro.ru/bash/vds/vds-bootstrap'
+  git subtree pull --prefix=${vds_prefix} vds-bootstrap main --squash
+  git push origin
 }
 ```
-
-Выполните в корне приватного репозитория:
-bash
-git subtree pull --prefix=vds-bootstrap public-vds main --squash
-git push origin main
-
 
 Б. Если вы поправили файл прямо внутри private-repo/vds-bootstrap/ и хотите отправить эту правку в публичный репозиторий
 
