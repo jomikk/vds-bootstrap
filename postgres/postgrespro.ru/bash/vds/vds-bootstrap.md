@@ -38,7 +38,7 @@ cd ${notes} && {
 
 ```bash
 cd ${notes} && {
-  git subtree add --prefix=${ppg}/bash/vds/vds-bootstrap vds-bootstrap/main --squash
+  git subtree add --prefix=postgres/postgrespro.ru/bash/vds/vds-bootstrap vds-bootstrap main --squash
 }
 ```
 
