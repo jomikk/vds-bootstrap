@@ -62,16 +62,26 @@ cd ${notes} && {
 ```bash
 cd ${notes} && {
   vds_prefix='postgres/postgrespro.ru/bash/vds/vds-bootstrap'
-  git subtree pull --prefix=${vds_prefix} vds-bootstrap main --squash
+  GIT_MERGE_AUTOEDIT=no git subtree pull --prefix=${vds_prefix} vds-bootstrap main --squash
+  # git subtree pull --prefix="${vds_prefix}" vds-bootstrap main --squash -m "Update vds-bootstrap subtree"
   git push origin
 }
 ```
 
-Б. Если вы поправили файл прямо внутри private-repo/vds-bootstrap/ и хотите отправить эту правку в публичный репозиторий
-
-bash
-git subtree push --prefix=vds-bootstrap public-vds main
-Use code with caution.
+Б. Изменения в `vds-bootstrap` сделаны в приватном репозитории, необходимо отправить изменение в публичный репозиторий
+```bash
+cd ${notes} && {
+  git config user.name "John"
+  git config user.email "jomikk2706@gmail.com"
+  
+  vds_prefix='postgres/postgrespro.ru/bash/vds/vds-bootstrap'
+  git subtree push --prefix=${vds_prefix} vds-bootstrap main
+  
+  git add -A
+  git commit -am  "Add or update me notes" 
+  git push origin
+}
+```
 (И не забудьте сделать обычный git push origin main, чтобы сохранить коммит и в приватном репозитории).
 
 В. Клонирование приватного репозитория на новой машине
