@@ -121,8 +121,9 @@ echo "[Info] User '${ADDUSER}' is configured. Verify SSH login in a new window: 
 echo "[Info] Cloning vds-bootstrap repository for '${ADDUSER}'..."
 sudo -iu "${ADDUSER}" bash -c '
   if [[ ! -d "${HOME}/vds-bootstrap" ]]; then
-    git clone https://github.com/jomikk/vds-bootstrap.git "${HOME}/vds-bootstrap"
-    chmod +x "${HOME}/vds-bootstrap"/*.sh
+    wget -qO- "https://github.com/jomikk/vds-bootstrap/archive/refs/heads/main.tar.gz" | tar -xz -C .
+    cd "${HOME}/vds-bootstrap-main"
+    chmod +x *.sh
   else
     echo "[Info] Directory ~/vds-bootstrap already exists, skipping clone."
   fi
