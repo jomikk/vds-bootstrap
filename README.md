@@ -37,7 +37,6 @@ Usually no local OS is prepared for development and therefore and well:
   cd ~/vds-bootstrap
   chmod +x *.sh
 }
-
 ```
 
 ### 1.3 Clone the repository on a fresh VDS
@@ -59,7 +58,8 @@ Usually no local OS is prepared for development and therefore and well:
 ### 3. Provision a user with SSH key access
 
 #### Step A: Generate an SSH key pair on your local machine (one-time setup)
-On your local OS, create an SSH user key pair consisting of a **private** key and a **public** key (`.pub`). The public key is placed on the VDS inside `~/.ssh/authorized_keys`, while the private key stays strictly on your local client machine.
+On your local OS, create an SSH user key pair consisting of a **private** key and a **public** key (`.pub`). 
+The public key is placed on the VDS inside `~/.ssh/authorized_keys`, while the private key stays strictly on your local client machine.
 
 > In cryptography, the **private key** is your "key" and the **public key** is the "lock" you can place on any server. The private key (without `.pub`) must never leave your local computer or be copied to remote hosts. The public key (`.pub`) is deployed to the VDS in `~/.ssh/authorized_keys`.
 
@@ -87,7 +87,7 @@ Paste the printed `.pub` key string into `vds-deb-adduser.sh` (or pass it via en
 ```
 Verify key-based login in a **new** terminal window before closing your current session:
 ```bash
-ssh -i ~/.ssh/id-ed25519-<local_user>-vds devuser@<VDS_IP>
+ssh -i ~/.ssh/id-ed25519-<local_user>-vds devuser@<vpn_ip>
 ```
 
 ### 4. Install development toolchains and dependencies
