@@ -49,16 +49,21 @@ cd ${notes} && {
 git push origin main
 ```
 
-Как работать дальше (повседневный цикл)
+Основные действия:
 
-
-А. Когда вы обновили публичный репозиторий и хотите обновить его копию в приватном
+А. После обновления публичного репозитория, необходимо обновить его копию в приватном.
+```bash
+cd ${notes} && {
+  git subtree pull --prefix=vds-bootstrap public-vds main --squash
+  git push origin main
+}
+```
 
 Выполните в корне приватного репозитория:
 bash
 git subtree pull --prefix=vds-bootstrap public-vds main --squash
 git push origin main
-Use code with caution.
+
 
 Б. Если вы поправили файл прямо внутри private-repo/vds-bootstrap/ и хотите отправить эту правку в публичный репозиторий
 
@@ -137,6 +142,18 @@ Use code with caution.
 Используется хостинг cloud4box.ru, приемлемые цены, несколько локаций серверов.
 
 После оформления заказа, сервер доступен по ssh с паролем под пользователем `root`.
+
+В Linux удобное приложение в виде бибилиотеки ssh коннекторов - https://sshpilot.app/index.html / https://github.com/mfat/sshpilot
+
+Особенность - работает напрямую с системными файлами: "Reads and writes ~/.ssh/config directly". 
+Удаление сервера из интерфейса приложения, физически вырезает соответствующий блок Host ... из ~/.ssh/config.
+
+В приложении есть встроенный механизм резервного копирования. 
+Директории конфигурации и данных в ~/.config/sshpilot/ или ~/.local/share/sshpilot/:
+```bash
+find ~/.config ~/.local/share -iname "*sshpilot*" -o -iname "*ssh*bak*" 2>/dev/null
+```
+
 
 1. По ssh заходим на VDS под учетной записью root
 ```bash
