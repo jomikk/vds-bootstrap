@@ -9296,7 +9296,8 @@ done
     cd ${build} && {
       # ${ppg}/issue/bash/19494-test-main.sh
       # ${ppg}/issue/bash/19494-test-bufmgr-pinned-array-extend.sh
-      ${ppg}/issue/bash/19494-stress-bufmgr-extend.sh
+      # ${ppg}/issue/bash/19494-stress-bufmgr-extend.sh
+      ${ppg}/issue/bash/19494-repro-buildinht-leak.sh
     }
   }
   coredumpctl --no-pager --since="125 minutes ago"
@@ -9304,6 +9305,28 @@ done
 }
 ```
 
+Проведённые тестовые сценарии и результаты
+
+№	Сценарий тестирования	Проверяемый аспект	Результат
+1. Массовое расширение при заполненном кеше (test-bufmgr-bulk-extend.sh)
+Предварительное заполнение shared_buffers грязными страницами (2026 из 2048 буферов dirty), 
+последующая пакетная вставка (INSERT ... SELECT на 50 000 строк) в постоянную 
+таблицу с принудительным CHECKPOINT и VACUUM FREEZE. 
+Работа ExtendBufferedRelShared с BuildInHTRefCountEntry = true при вытеснении грязных victim-буферов; 
+целостность данных и чтение через кешированный blockNum. Ошибок, Assert в логах нет.
+
+2. Конкурентное расширение из 8 параллельных воркеров
+Одновременная массовая вставка в общую постоянную таблицу из 8 сессий на фоне заполненного буферного пула.
+Обработка коллизий в BufTableInsert (existing_id >= 0), корректный возврат лишних victim-буферов при extend_upto.
+Все 120 000 строк записаны корректно, сбоев нет.
+
+3. Краевой случай: переполнение PrivateRefCountArray + bulk extension (test-bufmgr-pinned-array-extend.sh)
+Удержание 10 открытых курсоров по разным таблицам внутри одной транзакции (занятие всех 8 слотов массива 
+и перевод ReservedRefCountSlot = -1) с последующим пакетным расширением таблицы на 40 000 строк при забитом 
+грязными страницами кеше и чтением курсоров после расширения.
+Выполнение ветки BuildInHTRefCountEntry && ReservedRefCountSlot == -1 (NewHashtablePrivateRefCountEntry); 
+сохранность пинов и blockNum у ранее закреплённых буферов.
+Аварийных дампов (coredumps) и нарушений Assert не зафиксировано.
 
 
 

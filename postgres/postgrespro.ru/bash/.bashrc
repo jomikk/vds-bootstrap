@@ -49,7 +49,8 @@ if ! [[ "$PATH" =~ "$HOME/$CL:$HOME/$PY:$HOME" ]]; then
 fi
 export PATH
 
-export notes=$HOME/repo/github.com/jomikk/notes-by/postgres/postgrespro.ru
+export notes=$HOME/repo/github.com/jomikk/notes-by
+export ppg=${notes}/postgres/postgrespro.ru
 
 # Alias
 # ---------------------------------------------------------------------------------------------------------------------
@@ -74,3 +75,5 @@ export TNS_ADMIN=$ORACLE_HOME/lib/network/admin
 source .bashrc_postgres
 export GOROOT=/usr/local/go
 export PATH=$PATH:$GOROOT/bin
+
+

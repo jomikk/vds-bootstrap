@@ -19,10 +19,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash/19494-repro-buildinht-leak.sh" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/Issues-Worknotes.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/vds-bootstrap.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/vds-bootstrap.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/.bashrc" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/.bashrc" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap/vds-bootstrap.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds-bootstrap.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -132,11 +133,11 @@
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/upload/20973/fasttruncate" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds-bootstrap" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/issue/bash" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru" />
       <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/bash" />
-      <recent name="$PROJECT_DIR$/postgres/postgrespro.ru/docs/main" />
     </key>
   </component>
   <component name="RunManager" selected="Python.ci-runners (1)">
@@ -669,6 +670,7 @@
       <workItem from="1796963850793" duration="25220000" />
       <workItem from="1797224850722" duration="29519000" />
       <workItem from="1797311874531" duration="25186000" />
+      <workItem from="1797397924965" duration="19229000" />
     </task>
     <servers />
   </component>
