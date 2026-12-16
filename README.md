@@ -49,6 +49,17 @@ Usually no local OS is prepared for development and therefore and well:
 }
 ```
 
+### Recommended GUI Connection Manager (Linux)
+
+For convenient management and monitoring of multiple VDS instances on Linux, consider **[SSH Pilot](https://sshpilot.app/)** ([GitHub](https://github.com/mfat/sshpilot)) — an open-source SSH and SFTP connection manager with key and secret storage support.
+
+* **Direct `~/.ssh/config` integration:** SSH Pilot reads and writes `~/.ssh/config` directly without maintaining a separate database.
+* **Important caveat:** Deleting a host from the SSH Pilot UI physically removes the corresponding `Host ...` block from your `~/.ssh/config` file.
+* **Configuration & Backups:** The application includes a built-in backup mechanism and stores its configuration and local data under `~/.config/sshpilot/` and `~/.local/share/sshpilot/`. You can locate configuration and backup files with:
+
+```bash
+find ~/.config ~/.local/share -iname "*sshpilot*" -o -iname "*ssh*bak*" 2>/dev/null
+```
 
 ### 2. Inspect host environment
 ```bash
