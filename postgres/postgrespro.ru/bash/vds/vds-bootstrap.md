@@ -62,7 +62,9 @@ cd ${notes} && {
 ```bash
 cd ${notes} && {
   vds_prefix='postgres/postgrespro.ru/bash/vds/vds-bootstrap'
+  # var.1
   GIT_MERGE_AUTOEDIT=no git subtree pull --prefix=${vds_prefix} vds-bootstrap main --squash
+  # var.2
   # git subtree pull --prefix="${vds_prefix}" vds-bootstrap main --squash -m "Update vds-bootstrap subtree"
   git push origin
 }
@@ -70,15 +72,27 @@ cd ${notes} && {
 
 Б. Изменения в `vds-bootstrap` сделаны в приватном репозитории, необходимо отправить изменение в публичный репозиторий
 ```bash
-cd ${notes} && {
+cd "${notes}" && {
+  vds_prefix='postgres/postgrespro.ru/bash/vds/vds-bootstrap'
+
   git config user.name "John"
   git config user.email "jomikk2706@gmail.com"
+    
+  # Фиксируем изменения внутри папки vds-bootstrap отдельным коммитом
+  git add "${vds_prefix}"
+  git commit -m "Update vds-bootstrap scripts, README"
   
-  vds_prefix='postgres/postgrespro.ru/bash/vds/vds-bootstrap'
-  git subtree push --prefix=${vds_prefix} vds-bootstrap main
-  
-  git add -A
-  git commit -am  "Add or update me notes" 
+
+  # Отправляем в публичный репозиторий только историю этой подпапки
+  git subtree push --prefix="${vds_prefix}" vds-bootstrap main
+
+  # Если остались другие правки в приватном репозитории — коммитим их отдельно
+  if [[ -n "$(git status --porcelain)" ]]; then
+    git add -A
+    git commit -m "Add or update my notes"
+  fi
+
+  # Отправляем всё в приватный репозиторий
   git push origin
 }
 ```
@@ -86,8 +100,9 @@ cd ${notes} && {
 
 В. Клонирование приватного репозитория на новой машине
 
-Никаких специальных флагов вроде --recurse-submodules не требуется — обычный git clone сразу скачает и приватный проект, и актуальную копию папки vds-bootstrap внутри него.
-Нужна ли помощь с миграцией уже существующей папки (если в приватном репозитории эта папка уже была создана ранее и при git subtree add возникает конфликт prefix already exists)?
+Никаких специальных флагов вроде --recurse-submodules не требуется, 
+обычный git clone сразу скачает и приватный проект, 
+и актуальную копию папки vds-bootstrap внутри него.
 
 
 ```bash
