@@ -36,7 +36,9 @@ cd ${notes} && {
 Укажите имя поддиректории в --prefix= :
 
 ```bash
-git subtree add --prefix=${ppg}/bash/vds/vds-bootstrap vds-bootstrap main --squash
+cd ${notes} && {
+  git subtree add --prefix=${ppg}/bash/vds/vds-bootstrap vds-bootstrap main --squash
+}
 ```
 
 Флаг --squash объединяет всю историю публичного репозитория в один аккуратный коммит внутри приватного, 
