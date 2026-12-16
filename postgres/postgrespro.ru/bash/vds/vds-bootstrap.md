@@ -33,11 +33,12 @@ cd ${notes} && {
 
 2. Влить публичный репозиторий в нужную поддиректорию (делается один раз)
 
-Укажите имя поддиректории в --prefix= :
+Укажите имя поддиректории в --prefix=, этой директории не должно существовать 
+и в приватном репозитории не должно быть никаких незафиксированных изменений.
 
 ```bash
 cd ${notes} && {
-  git subtree add --prefix=${ppg}/bash/vds/vds-bootstrap vds-bootstrap main --squash
+  git subtree add --prefix=${ppg}/bash/vds/vds-bootstrap vds-bootstrap/main --squash
 }
 ```
 
