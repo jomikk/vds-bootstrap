@@ -23,21 +23,20 @@ setenv_repo() {
   # Built-in dictionary of common C / PostgreSQL development repositories
   local default_alias="pg"
   local -A REPO_CATALOG=(
-    ["pg"]="https://postgresql.org"
-    ["pg-gh"]="https://github.com"
-    ["pgpro-std"]="https://postgrespro.ru"
-    ["pgpro-ent"]="https://postgrespro.ru"
-    ["gcc"]="https://gnu.org"
-    ["gcc-gh"]="https://github.com"
-    ["llvm"]="https://github.com"
-    ["glibc"]="https://sourceware.org"
-    ["valgrind"]="https://sourceware.org"
-    ["vds-bootstrap"]="https://github.com"
+    ["pg"]="https://git.postgresql.org/git/pgrpms.git"
+    ["pg-gh"]="https://github.com/postgres/postgres.git"
+    ["gcc"]="https://gcc.gnu.org/git/gcc.git"
+    ["gcc-gh"]="https://github.com/gcc-mirror/gcc.git"
+    ["llvm"]="https://github.com/llvm/llvm-project.git"
+    ["glibc"]="https://sourceware.org/git/glibc.git"
+    ["valgrind"]="https://sourceware.org/git/valgrind.git"
+    ["vds-bootstrap"]="https://github.com/jomikk/vds-bootstrap.git"
+    ["gdb-dashboard"]="https://github.com/cyrus-and/gdb-dashboard.git"
   )
 
   # Allow -h / --help only as a single standalone argument
   if [[ $# -eq 1 && ( "$1" == "-h" || "$1" == "--help" ) ]]; then
-    sed -n '/^# Usage: setenv_repo/,/^setenv_repo()/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d; s/^# \{0,1\}//'
+    sed -n '/^# Usage: setenv_repo \[PATH\]/,/^setenv_repo()/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d; s/^# \{0,1\}//'
     echo ""
     echo "Built-in repository aliases (default: '${default_alias}'):"
     for key in $(printf '%s\n' "${!REPO_CATALOG[@]}" | sort); do
@@ -152,7 +151,7 @@ setenv_repo() {
 }
 
 
-# Usage: setenv_repo [PATH]
+# Usage: setenv_repo2 [PATH]
 #
 # Sets and exports the 'repo' environment variable as an absolute path
 # and ensures the target directory exists.
