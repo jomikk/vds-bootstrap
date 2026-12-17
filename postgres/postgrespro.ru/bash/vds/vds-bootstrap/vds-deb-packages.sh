@@ -82,6 +82,7 @@ DEV_PACKAGES=(
   htop
   curl
   unzip
+  tree
 )
 
 echo "[Info] Installing development and PostgreSQL build packages..."

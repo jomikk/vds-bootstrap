@@ -235,6 +235,7 @@ setenv_repo2() {
 # Returns:
 #   0 on success, 1 on invalid arguments or error.
 setenv_pg() {
+  # Действует набор параметров как сигнатура, описывая, где ПГ и все его окрестности.
   local repo_arg=""
   local has_repo_arg=false
   local build_arg=""
@@ -389,3 +390,133 @@ EOF
 }
 
 
+# Usage: checkout_repo [REF] [OPTIONS]
+#
+# Clones (if target directory is empty) or resets and updates a Git repository
+# configured via 'setenv_repo' (${repo}, ${link}), checks out the specified
+# branch/tag/commit, and displays the recent commit history.
+#
+# Arguments:
+#   REF (optional)     - Branch, tag, or commit hash to check out.
+#                        If omitted, defaults to 'origin/HEAD' (or origin/main / origin/master).
+#   OPTIONS (optional) - Action flags string (default: '-crf'):
+#                          c / C - Run 'git clean -dfxq' (remove untracked/ignored files)
+#                          r / R - Run 'git reset --hard' (discard local modifications)
+#                          f / F - Run 'git fetch --all --prune' (update remote refs)
+#   -h, --help         - Show this help message (must be the sole argument).
+#
+# Returns:
+#   0 on success, 1 on clone/checkout error or invalid repository state.
+checkout_repo() {
+  # Allow -h / --help only as a single standalone argument
+  if [[ $# -eq 1 && ( "$1" == "-h" || "$1" == "--help" ) ]]; then
+    sed -n '/^# Usage: checkout_repo/,/^checkout_repo()/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d; s/^# \{0,1\}//'
+    return 0
+  fi
+
+  local target_dir="${repo:-$(pwd -P)}"
+  local target_link="${link:-}"
+  local checkout_ref=""
+  local opts="-crf"
+  local has_opts=false
+
+  # Parse positional arguments (REF and/or OPTIONS in any order)
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help)
+        echo "Error: Option '$1' cannot be combined with other arguments." >&2
+        return 1
+        ;;
+      -[cCrRfF]*)
+        if [[ "${has_opts}" == "true" ]]; then
+          echo "Error: Options flag specified multiple times." >&2
+          return 1
+        fi
+        opts="$1"
+        has_opts=true
+        shift
+        ;;
+      -*)
+        echo "Error: Unknown option '$1'." >&2
+        return 1
+        ;;
+      *)
+        if [[ -n "${checkout_ref}" ]]; then
+          echo "Error: Multiple branch/commit references specified ('${checkout_ref}' and '$1')." >&2
+          return 1
+        fi
+        checkout_ref="$1"
+        shift
+        ;;
+    esac
+  done
+
+  if [[ ! -d "${target_dir}" ]]; then
+    echo "[Error] : checkout_repo : Target directory '${target_dir}' does not exist." >&2
+    return 1
+  fi
+
+  cd "${target_dir}" || return 1
+  echo "[Info] : checkout_repo : repo=${target_dir}" >&2
+
+  # 1. Clone if directory is completely empty
+  if [[ -z "$(ls -A . 2>/dev/null)" ]]; then
+    if [[ -z "${target_link}" ]]; then
+      echo "[Error] : checkout_repo : Directory is empty, but 'link' is not set (run setenv_repo first)." >&2
+      return 1
+    fi
+    echo "[Info] : checkout_repo : Cloning '${target_link}'..." >&2
+    if ! git clone "${target_link}" .; then
+      echo "[Error] : checkout_repo : Failed to clone '${target_link}'." >&2
+      return 1
+    fi
+  fi
+
+  # Verify we are inside a valid Git working tree before destructive reset/clean
+  if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "[Error] : checkout_repo : '${target_dir}' is not a Git repository." >&2
+    return 1
+  fi
+
+  # 2. Apply cleanup / reset / fetch actions according to flags
+  if [[ "${opts}" =~ [cC] ]]; then
+    echo "[Info] : checkout_repo : Cleaning untracked files (git clean -dfxq)..." >&2
+    git clean -dfxq
+  fi
+
+  if [[ "${opts}" =~ [rR] ]]; then
+    echo "[Info] : checkout_repo : Resetting working tree (git reset --hard)..." >&2
+    git reset --hard
+  fi
+
+  if [[ "${opts}" =~ [fF] ]]; then
+    echo "[Info] : checkout_repo : Fetching remotes (git fetch --all --prune)..." >&2
+    git fetch --all --prune
+  fi
+
+  # 3. Resolve default branch if REF was not explicitly provided
+  if [[ -z "${checkout_ref}" ]]; then
+    if git rev-parse --verify "origin/HEAD" >/dev/null 2>&1; then
+      checkout_ref="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo "origin/HEAD")"
+    elif git rev-parse --verify "origin/master" >/dev/null 2>&1; then
+      checkout_ref="origin/master"
+    elif git rev-parse --verify "origin/main" >/dev/null 2>&1; then
+      checkout_ref="origin/main"
+    else
+      checkout_ref="HEAD"
+    fi
+  fi
+
+  # 4. Verify and check out target ref, then show summary
+  if git rev-parse --verify "${checkout_ref}^{commit}" >/dev/null 2>&1; then
+    git checkout -f "${checkout_ref}"
+    local log_fmt="${gitmsg:-%C(auto)%h %d %s (%cr) <%an>%Creset}"
+    echo "[Done] : checkout_repo : Checked out '${checkout_ref}' (HEAD=$(git rev-parse --short HEAD))" >&2
+    git --no-pager log -n 5 --date=iso --pretty=format:"${log_fmt}"
+    echo ""
+    return 0
+  else
+    echo "[Error] : checkout_repo : Reference '${checkout_ref}' could not be verified." >&2
+    return 1
+  fi
+}
