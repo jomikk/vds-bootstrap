@@ -47,9 +47,13 @@ setenv_repo() {
   export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
   export gitmsg2="%C(auto)%H [%D]%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
 
-  mkdir -p "${repo}"
-  echo "[Done] : setenv_repo : repo=${repo}" >&2
-  return 0
+  if mkdir -p "${repo}"; then
+    echo "[Done] : setenv_repo : repo=${repo}" >&2
+    return 0
+  else
+    echo "[Error] : setenv_repo : Failed to create directory '${repo}'." >&2
+    return 1
+  fi
 }
 
 

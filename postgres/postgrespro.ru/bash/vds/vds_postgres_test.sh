@@ -98,6 +98,12 @@ setenv_repo_test() {
   _assert_repo "Quoted leading tilde (~) path" 0 "${HOME}/projects/my_repo" "~/projects/my_repo"
   export HOME="${orig_home}"
 
+  # 6. Directory creation failure cases (must return 1)
+  local regular_file="${sandbox}/not_a_dir"
+  touch "${regular_file}"
+  _assert_repo "Error: path component is a regular file" 1 "" "${regular_file}/sub_repo"
+  _assert_repo "Error: uncreatable system path (/proc)" 1 "" "/proc/setenv_repo_forbidden"
+
   # Cleanup sandbox and restore working directory
   cd "${orig_pwd}"
   rm -rf "${sandbox}"
@@ -106,6 +112,7 @@ setenv_repo_test() {
   echo "[Summary] Passed: ${passed}, Failed: ${failed}"
   [[ "${failed}" -eq 0 ]]
 }
+
 
 
 # Usage: setenv_pg_test
