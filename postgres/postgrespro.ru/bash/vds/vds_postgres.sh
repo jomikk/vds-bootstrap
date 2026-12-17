@@ -1,6 +1,157 @@
 #!/bin/bash
 
 
+# Usage: setenv_repo [PATH] [--clone=ALIAS_OR_URL]
+#
+# Sets and exports 'repo' (and optionally 'link') environment variables
+# and ensures the target repository directory exists.
+#
+# Arguments:
+#   PATH (optional, positional) - Relative or absolute path to the repository directory.
+#                                 Trailing path components do not need to exist yet.
+#                                 If omitted or empty, defaults to the current working directory.
+#
+# Options:
+#   --clone=ALIAS_OR_URL        - Resolve a repository alias from the built-in catalog
+#                                 (e.g., pg, pgpro-std, pgpro-ent, gcc, llvm, vds-bootstrap)
+#                                 or accept a direct Git URL, exporting it as 'link'.
+#   -h, --help                  - Show this help message (must be the sole argument).
+#
+# Returns:
+#   0 on success, 1 on invalid arguments or directory creation failure.
+setenv_repo() {
+  # Built-in dictionary of common C / PostgreSQL development repositories
+  local default_alias="pg"
+  local -A REPO_CATALOG=(
+    ["pg"]="https://postgresql.org"
+    ["pg-gh"]="https://github.com"
+    ["pgpro-std"]="https://postgrespro.ru"
+    ["pgpro-ent"]="https://postgrespro.ru"
+    ["gcc"]="https://gnu.org"
+    ["gcc-gh"]="https://github.com"
+    ["llvm"]="https://github.com"
+    ["glibc"]="https://sourceware.org"
+    ["valgrind"]="https://sourceware.org"
+    ["vds-bootstrap"]="https://github.com"
+  )
+
+  # Allow -h / --help only as a single standalone argument
+  if [[ $# -eq 1 && ( "$1" == "-h" || "$1" == "--help" ) ]]; then
+    sed -n '/^# Usage: setenv_repo/,/^setenv_repo()/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d; s/^# \{0,1\}//'
+    echo ""
+    echo "Built-in repository aliases (default: '${default_alias}'):"
+    for key in $(printf '%s\n' "${!REPO_CATALOG[@]}" | sort); do
+      if [[ "${key}" == "${default_alias}" ]]; then
+        printf "  %-16s -> %s (default)\n" "${key}" "${REPO_CATALOG[${key}]}"
+      else
+        printf "  %-16s -> %s\n" "${key}" "${REPO_CATALOG[${key}]}"
+      fi
+    done
+    return 0
+  fi
+
+  local target_path=""
+  local has_path=false
+  local clone_arg=""
+
+  # Parse arguments (at most 1 positional path and optional --clone=...)
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -h|--help)
+        echo "Error: Option '$1' cannot be combined with other arguments." >&2
+        return 1
+        ;;
+      --clone=*)
+        if [[ -n "${clone_arg}" ]]; then
+          echo "Error: Option '--clone=' specified multiple times." >&2
+          return 1
+        fi
+        clone_arg="${1#*=}"
+        if [[ -z "${clone_arg}" ]]; then
+          echo "Error: Option '--clone=' cannot be empty." >&2
+          return 1
+        fi
+        shift
+        ;;
+      --clone)
+        echo "Error: Use '--clone=ALIAS_OR_URL' syntax." >&2
+        return 1
+        ;;
+      -*)
+        echo "Error: Unknown option '$1'." >&2
+        return 1
+        ;;
+      *)
+        if [[ "${has_path}" == "true" ]]; then
+          echo "Error: setenv_repo accepts at most 1 directory path argument." >&2
+          return 1
+        fi
+        target_path="$1"
+        has_path=true
+        shift
+        ;;
+    esac
+  done
+
+  # Default to the primary repository alias when '--clone=' is omitted
+  [[ -z "${clone_arg}" ]] && clone_arg="${default_alias}"
+
+  # Resolve '--clone=' against built-in dictionary or validate direct URL
+  local resolved_link=""
+  if [[ -n "${clone_arg}" ]]; then
+    if [[ -n "${REPO_CATALOG[${clone_arg}]+x}" ]]; then
+      resolved_link="${REPO_CATALOG[${clone_arg}]}"
+    else
+      if [[ "${clone_arg}" =~ ^(https?|git|ssh|file)://|^git@ ]]; then
+        resolved_link="${clone_arg}"
+      else
+        echo "Error: Unknown repository alias '${clone_arg}'." >&2
+        echo "Available aliases: ${!REPO_CATALOG[*]}" >&2
+        return 1
+      fi
+    fi
+  fi
+
+  # Resolve target directory path
+  local abs_repo=""
+  if [[ -z "${target_path}" ]]; then
+    # No argument (or empty string) -> use absolute path of current directory
+    abs_repo="$(pwd -P)"
+  else
+    # Expand leading tilde (~) to the user's home directory
+    target_path="${target_path/#\~/${HOME}}"
+    # Resolve relative or absolute path even if trailing components do not exist yet
+    if command -v realpath >/dev/null 2>&1; then
+      abs_repo="$(realpath --canonicalize-missing -- "${target_path}")"
+    else
+      # Fallback if realpath is unavailable
+      if [[ "${target_path}" == /* ]]; then
+        abs_repo="${target_path}"
+      else
+        abs_repo="$(pwd -P)/${target_path}"
+      fi
+    fi
+  fi
+
+  if mkdir -p "${abs_repo}"; then
+    export repo="${abs_repo}"
+    export link="${resolved_link}"
+    export gitmsg="%C(auto)%H %d%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+    export gitmsg2="%C(auto)%H [%D]%n   --> commit date: %cd, author date: %ad%n   --> %an: %s%n%Creset"
+
+    if [[ -n "${link}" ]]; then
+      echo "[Done] : setenv_repo : repo=${repo}, link=${link}" >&2
+    else
+      echo "[Done] : setenv_repo : repo=${repo}, link2=${link}" >&2
+    fi
+    return 0
+  else
+    echo "[Error] : setenv_repo : Failed to create directory '${abs_repo}'." >&2
+    return 1
+  fi
+}
+
+
 # Usage: setenv_repo [PATH]
 #
 # Sets and exports the 'repo' environment variable as an absolute path
@@ -13,7 +164,7 @@
 #
 # Returns:
 #   0 on success, 1 if more than one argument is provided.
-setenv_repo() {
+setenv_repo2() {
   # Validate argument count (0 or 1 argument allowed)
   if [[ $# -gt 1 ]]; then
     echo "[Error] : setenv_repo : accepts at most 1 argument (got $#)." >&2
@@ -106,6 +257,12 @@ setenv_pg() {
     fi
   }
 
+  # Allow -h / --help only as a single standalone argument
+  if [[ $# -eq 1 && ( "$1" == "-h" || "$1" == "--help" ) ]]; then
+    sed -n '/^# Usage: setenv_pg/,/^setenv_pg()/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d; s/^# \{0,1\}//'
+    return 0
+  fi
+
   # Optional first positional argument (if it does not start with '-')
   if [[ $# -gt 0 && "$1" != -* ]]; then
     repo_arg="$1"
@@ -169,8 +326,8 @@ setenv_pg() {
         shift
         ;;
       -h|--help)
-        sed -n '/^# Usage: setenv_pg/,/^setenv_pg()/p' "${BASH_SOURCE[0]}" 2>/dev/null | sed '$d; s/^# \{0,1\}//'
-        return 0
+        echo "Error: Option '$1' cannot be combined with other arguments." >&2
+        return 1
         ;;
       *)
         echo "Error: Unknown or misplaced argument '$1' (positional repo path must come first)." >&2
@@ -218,14 +375,6 @@ setenv_pg() {
 
   export log="${data}/postgresql.log"
   export conf="${data}/postgresql.conf"
-
-  # Create build directory (and install/data only if writable without root)
-  mkdir -p "${build}"
-  if mkdir -p "${install}" 2>/dev/null; then
-    mkdir -p "${data}" 2>/dev/null || true
-  else
-    echo "[Warn] Cannot create '${install}' without elevated privileges (run chown if needed)." >&2
-  fi
 
   cat <<EOF >&2
 [Done] : setenv_pg : Environment exported for child processes
