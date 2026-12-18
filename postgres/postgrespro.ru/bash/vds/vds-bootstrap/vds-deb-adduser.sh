@@ -118,19 +118,20 @@ echo "[Info] User '${ADDUSER}' is configured. Verify SSH login in a new window: 
 
 # Clone the vds-bootstrap repository into the new user's home directory before switching shells
 # (Note: any commands placed after 'exec' would never be executed)
-echo "[Info] Cloning vds-bootstrap repository for '${ADDUSER}'..."
-sudo -iu "${ADDUSER}" bash -c '
-  if [[ ! -d "${HOME}/vds-bootstrap" ]]; then
-    wget -qO- "https://github.com/jomikk/vds-bootstrap/archive/refs/heads/main.tar.gz" | tar -xz -C .
-    cd "${HOME}/vds-bootstrap-main"
-    chmod +x *.sh
-  else
-    echo "[Info] Directory ~/vds-bootstrap already exists, skipping clone."
-  fi
-'
+# echo "[Info] Cloning vds-bootstrap repository for '${ADDUSER}'..."
+# sudo -iu "${ADDUSER}" bash -c '
+#   if [[ ! -d "${HOME}/vds-bootstrap" ]]; then
+#     wget -qO- "https://github.com/jomikk/vds-bootstrap/archive/refs/heads/main.tar.gz" | tar -xz -C .
+#     cd "${HOME}/vds-bootstrap-main"
+#     chmod +x *.sh
+#   else
+#     echo "[Info] Directory ~/vds-bootstrap already exists, skipping clone."
+#   fi
+# '
 
 # Replace current shell with an interactive login shell of the new user inside the cloned repo
 echo "[Info] Switching interactive shell to '${ADDUSER}'..."
-exec sudo -iu "${ADDUSER}" bash -c 'cd "${HOME}/vds-bootstrap" && exec bash -l'
+# exec sudo -iu "${ADDUSER}" bash -c 'cd "${HOME}/vds-bootstrap" && exec bash -l'
+exec sudo -iu "${ADDUSER}" bash -c 'echo pwd : $(pwd)'
 
 

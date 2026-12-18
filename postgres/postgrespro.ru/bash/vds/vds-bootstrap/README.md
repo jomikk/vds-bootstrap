@@ -61,6 +61,10 @@ For convenient management and monitoring of multiple VDS instances on Linux, con
 find ~/.config ~/.local/share -iname "*sshpilot*" -o -iname "*ssh*bak*" 2>/dev/null
 ```
 
+```bash
+ps aux | ps aux | grep [s]shpilot
+```
+
 ### 2. Inspect host environment
 ```bash
 ./vds-info.sh

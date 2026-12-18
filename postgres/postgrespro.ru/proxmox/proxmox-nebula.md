@@ -375,3 +375,71 @@ Ctrl+b + ↓ (стрелка вниз) — перейти в нижнюю пан
 ```
 
 
+
+
+## Open Nebula
+
+```bash
+{
+  # Задайте адрес API OpenNebula (обычно порт 2633)
+  ONE_XMLRPC="http://one.d.postgrespro.ru:2633/RPC2"
+  ONE_USER="i.mikhaylovskiy"
+  ONE_PASS="\$EnterVPN123456"
+  
+  curl -v ${ONE_XMLRPC} \
+       -H "Content-Type: text/xml" \
+       -d '<?xml version="1.0"?>
+<methodCall>
+  <methodName>one.system.version</methodName>
+  <params>
+    <param><value><string>'"$ONE_USER:$ONE_PASS"'</string></value></param>
+  </params>
+</methodCall>'
+}
+
+```
+
+
+
+```bash
+{
+  # Задайте адрес API OpenNebula (обычно порт 2633)
+  ONE_XMLRPC="http://one.d.postgrespro.ru:2633/RPC2"
+  ONE_USER="i.mikhaylovskiy"
+  ONE_PASS="\$EnterVPN123456"
+  
+  curl -v ${ONE_XMLRPC} \
+       -H "Content-Type: text/xml" \
+       -d '<?xml version="1.0"?>
+<methodCall>
+  <methodName>one.vmpool.info</methodName>
+  <params>
+    <param><value><string>'"$ONE_USER:$ONE_PASS"'</string></value></param>
+    <param><value><i4>-2</i4></value></param>
+    <param><value><i4>-1</i4></value></param>
+    <param><value><i4>-1</i4></value></param>
+    <param><value><i4>-1</i4></value></param>
+  </params>
+</methodCall>' -s > /tmp/response.xml
+
+  # Извлечь второе значение (XML-строку) и декодировать
+  xmllint --xpath 'string(//methodResponse/params/param/value/array/data/value[2]/string)' /tmp/response.xml \
+  | sed 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' \
+  | xmllint --format -
+}
+```
+
+```python
+import xmlrpc.client
+import xml.dom.minidom
+
+# Предположим, response — это сырой XML-ответ
+# Извлекаем строку и форматируем
+proxy = xmlrpc.client.ServerProxy("http://one.d.postgrespro.ru:2633/RPC2")
+result = proxy.one.vmpool.info("user:pass", -2, -1, -1, -1)
+# result[1] — это уже декодированная XML-строка
+print(xml.dom.minidom.parseString(result[1]).toprettyxml())
+```
+
+
+
