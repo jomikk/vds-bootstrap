@@ -275,7 +275,6 @@ if command -v apt-get >/dev/null 2>&1; then
   # Extract unique base repository URLs from APT configuration
   mapfile -t REPO_URLS < <(
     apt-get --print-uris -y update -dd 2>/dev/null \
-
       | sed -nE "s|^'(https?://[^/']+).*|\1|p" \
       | sort -u
   )
@@ -339,15 +338,37 @@ traceroute 1.1.1.1 \
 ```
 
 
+```bash
+# Пример запуска на ВМ 
+cat /etc/apt/sources.list
+# Локальные репозитории PostgresPro
+# deb https://dist.l.postgrespro.ru/debian/ trixie main contrib non-free non-free-firmware
+# deb https://dist.l.postgrespro.ru/debian/ trixie-updates main contrib non-free non-free-firmware
+# deb [check-valid-until=no] https://dist.l.postgrespro.ru/debian-security/ trixie-security main
+# deb https://dist.l.postgrespro.ru/debian/ trixie main contrib non-free
+# deb [check-valid-until=no] https://dist.l.postgrespro.ru/debian-security/ trixie-security main
+
+#  От такого списка при apt-get update будут выданы warnings, проверка списка (локально, без сети).
+apt-get --print-uris update 2>&1 >/dev/null | grep -E '^W:' 
+
+# Скрипт удаление дубликатов.
+{
+  sudo cp /etc/apt/sources.list /etc/apt/sources.list.bak
+  sudo awk '
+    /^[[:space:]]*($|#)/ { print; next }
+    {
+      type = $1; idx = 2
+      if ($idx ~ /^\[/) { while (idx <= NF && $idx !~ /\]$/) idx++; idx++ }
+      url = $idx; suite = $(idx + 1)
+      sub(/\/+$/, "", url)
+      key = type " " url " " suite
+      if (!seen[key]++) print
+    }
+  ' /etc/apt/sources.list.bak && cat /etc/apt/sources.list.bak
+}
+```
 
 
-$ cat /etc/apt/sources.list
-# Локальные репозитории corp
-deb http://dist.internal-corp.com/debian/ trixie main contrib non-free non-free-firmware
-deb http://dist.internal-corp.com/debian/ trixie-updates main contrib non-free non-free-firmware
-deb http://dist.internal-corp.com/debian-security/ trixie-security main
-deb http://dist.internal-corp.com/debian/ trixie main contrib non-free
-deb http://dist.internal-corp.com/debian-security/ trixie-security main
 
 
 

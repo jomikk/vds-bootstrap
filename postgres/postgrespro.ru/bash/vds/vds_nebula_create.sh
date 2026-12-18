@@ -1,22 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# --- Параметры подключения к OpenNebula XML-RPC API ---
-ONE_XMLRPC="http://one.d.postgrespro.ru:2633/RPC2"
-ONE_AUTH="i.mikhaylovskiy:\$EnterVPN123456"
+# Название проекта ONE состоит из двух корней: [O]pen + [Ne]bula = ONE, читается как английское слово - one
+# Link - http://one.d.postgrespro.ru
+# OpenNebula: Hotplug CPU и памяти : https://confluence.postgrespro.ru/spaces/INF4DEV/pages/402328361
+# Служба one-context [open nebula] и все стартовые скрипты START_SCRIPT / START_SCRIPT_BASE64) по умолчанию всегда запускается от root,
+# так как нужны права суперпользователя для настройки сети, имени хоста,
+# дисков и создания пользователей в системе.
+# Служба one-context запускает one-start-script из своей временной рабочей директории /var/lib/one-context/tmp/one-context.XXXXXX/,
+# которая может быть удалена, после завершения скрипта.
+# Чтобы скрипты сохранились на ВМ после загрузки, необходимо указать явный путь в командах:
+# mkdir -p "/root/vds-bootstrap", cd "/root/vds-bootstrap".
 
-# --- Параметры создаваемой ВМ ---
+
+
+
+# Параметры создаваемой ВМ
 TEMPLATE_ID="504"
 VM_NAME="test-create-by-api-deb-13"
 CPU_COUNT="2"
 VCPU_COUNT="2"
 MEMORY_MB="8192"
 
+# Данные аутентификации для доступа к api проекта ONE
+ONE_AUTH_FILE="${HOME}/.token_one"
+
 # Публичный ключ доступа для ВМ
 SSH_PUB_KEY_FILE="${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
 
 # Путь к локальной папке с вашими скриптами vds-bootstrap
-BOOTSTRAP_DIR="${BOOTSTRAP_DIR:-${HOME}/vds-bootstrap}"
+BOOTSTRAP_DIR="${ppg}/bash/vds/vds-bootstrap"
+
+if [[ ! -f "${ONE_AUTH_FILE}" ]]; then
+  echo "[Error] File of auth ONE not found." >&2
+  exit 1
+fi
 
 if [[ ! -f "${SSH_PUB_KEY_FILE}" ]]; then
   echo "[Error] SSH public key not found: ${SSH_PUB_KEY_FILE}" >&2
@@ -78,7 +96,11 @@ XML_EXTRA_TEMPLATE="${EXTRA_TEMPLATE//&/&amp;}"
 XML_EXTRA_TEMPLATE="${XML_EXTRA_TEMPLATE//</&lt;}"
 XML_EXTRA_TEMPLATE="${XML_EXTRA_TEMPLATE//>/&gt;}"
 
-# 3. Вызываем метод XML-RPC API: one.template.instantiate
+# Url подключения к ONE XML-RPC API ---
+ONE_XMLRPC="http://one.d.postgrespro.ru:2633/RPC2"
+
+# Вызываем метод XML-RPC API: one.template.instantiate
+
 XML_PAYLOAD=$(cat <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <methodCall>

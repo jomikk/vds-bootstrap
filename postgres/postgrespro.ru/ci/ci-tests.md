@@ -92,7 +92,7 @@ PGPRO-22020 Тест src/test/modules/test_autovacuum/t/001_parallel_autovacuum.
 с правами доступа `600` (только владелец может читать и писать файл токена):
 
 ```bash
-test -f ~/.gitlab_token || install -m 600 /dev/null ~/.gitlab_token
+test -f ~/.token_gitlab || install -m 600 /dev/null ~/.token_gitlab
 ```
 
 На заметку:

@@ -19,11 +19,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="8176cd77-6a7d-4308-8f3d-ae8ee0ad2966" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds_nebula_create.sh" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/cases/python/open-nebula-api.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds-bootstrap/README.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds-bootstrap/README.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds-bootstrap/vds-deb-adduser.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds-bootstrap/vds-deb-adduser.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds-bootstrap.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds-bootstrap.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds_nebula_create.sh" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/bash/vds/vds_nebula_create.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/cases/python/open-nebula-api.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/ci/ci-tests.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/postgres/postgrespro.ru/proxmox/proxmox-nebula.md" beforeDir="false" afterPath="$PROJECT_DIR$/postgres/postgrespro.ru/proxmox/proxmox-nebula.md" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -675,7 +675,7 @@
       <workItem from="1797311874531" duration="25186000" />
       <workItem from="1797397924965" duration="27668000" />
       <workItem from="1797484675263" duration="22611000" />
-      <workItem from="1797570765166" duration="9116000" />
+      <workItem from="1797570765166" duration="16399000" />
     </task>
     <servers />
   </component>
