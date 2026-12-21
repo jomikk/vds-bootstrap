@@ -300,9 +300,11 @@ one_create_vm() {
     return 1
   fi
 
+  local one_auth_file="${HOME}/.token_one"
+
   # Pre-declare local variables so sourced profile settings stay scoped to this function
   local template_id="" vm_name="" cpu_count="" vcpu_count="" memory_mb=""
-  local vds_user="" adduser_script="" one_auth_file="" ssh_pub_key_file="" bootstrap_dir=""
+  local vds_user="" adduser_script="" ssh_pub_key_file="" bootstrap_dir=""
 
   # Load profile overrides
   # shellcheck disable=SC1090
@@ -316,7 +318,6 @@ one_create_vm() {
   memory_mb="${MEMORY_MB:-${memory_mb}}"
   vds_user="${VDS_USER:-${vds_user}}"
   adduser_script="${ADDUSER_SCRIPT:-${adduser_script}}"
-  one_auth_file="${ONE_AUTH_FILE:-${one_auth_file}}"
   ssh_pub_key_file="${SSH_PUB_KEY_FILE:-${ssh_pub_key_file}}"
   bootstrap_dir="${BOOTSTRAP_DIR:-${bootstrap_dir}}"
 
