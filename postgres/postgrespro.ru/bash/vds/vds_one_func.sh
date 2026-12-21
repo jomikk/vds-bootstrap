@@ -1,4 +1,27 @@
 #!/usr/bin/env bash
+# ==============================================================================
+# OpenNebula XML-RPC API Helper Functions
+# ==============================================================================
+#
+# Prerequisites & Security Setup:
+#   Per information security requirements, store your OpenNebula authentication
+#   token (formatted as 'username:token') in a hidden file inside your home
+#   directory with strict '600' permissions (owner read/write only):
+#
+#     test -f ~/.token_one || install -m 600 /dev/null ~/.token_one
+#     printf '%s' 'username:your_opennebula_token' > ~/.token_one
+#
+# Security Note on Token Handling:
+#   - Avoid using 'export ONE_AUTH=...' in your environment: exported variables
+#     are inherited by all child processes and exposed via 'ps e' and
+#     '/proc/<pid>/environ'.
+#   - Instead, functions in this file read '~/.token_one' on demand into a local
+#     shell variable (e.g., local one_auth="$(<"${HOME}/.token_one")") so the
+#     secret stays scoped to the current function call and is never leaked to
+#     child process environments.
+#   - Note that '~/.bashrc' is only loaded for interactive non-login shells;
+#     standalone scripts or cron jobs must read '~/.token_one' directly.
+# ==============================================================================
 
 
 # Usage: _request_raw_one xml_rpc_request
@@ -224,143 +247,156 @@ EOF
 }
 
 
+# Usage: one_create_vm
+#
+# Instantiates a new OpenNebula VM from a template via the one.template.instantiate
+# XML-RPC API, bundling local 'vds-bootstrap' scripts as a base64 payload into
+# START_SCRIPT_BASE64 for offline provisioning.
+one_create_vm() {
+  # Settings of create VM
+  # ------------------------------------------------------------------------------
+  # Target VM parameters
+  local template_id="504"
+  local vm_name="jomikk-deb-13-node-1"
+  local cpu_count="2"
+  local vcpu_count="2"
+  local memory_mb="8192"
+  local vds_user="jomikk"
 
+  # Authentication token file for OpenNebula API access
+  local one_auth_file="${HOME}/.token_one"
 
-# Название проекта ONE состоит из двух корней: [O]pen + [Ne]bula = ONE, читается как английское слово - one
-# Link - http://one.d.postgrespro.ru
-# OpenNebula: Hotplug CPU и памяти : https://confluence.postgrespro.ru/spaces/INF4DEV/pages/402328361
-# Служба one-context [open nebula] и все стартовые скрипты START_SCRIPT / START_SCRIPT_BASE64) по умолчанию всегда запускается от root,
-# так как нужны права суперпользователя для настройки сети, имени хоста,
-# дисков и создания пользователей в системе.
-# Служба one-context запускает one-start-script из своей временной рабочей директории /var/lib/one-context/tmp/one-context.XXXXXX/,
-# которая может быть удалена, после завершения скрипта.
-# Чтобы скрипты сохранились на ВМ после загрузки, необходимо указать явный путь в командах:
-# mkdir -p "/root/vds-bootstrap", cd "/root/vds-bootstrap".
+  # Public SSH key to inject into the VM
+  local ssh_pub_key_file="${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
 
+  # Local path to the vds-bootstrap scripts directory
+  local bootstrap_dir="${ppg}/bash/vds/vds-bootstrap"
 
+  # Create VM
+  # ------------------------------------------------------------------------------
+  if [[ ! -f "${one_auth_file}" ]]; then
+    echo "[Error] File of auth ONE not found: ${one_auth_file}" >&2
+    return 1
+  fi
 
-# Параметры создаваемой ВМ
-TEMPLATE_ID="504"
-VM_NAME="test-create-by-api-deb-13"
-CPU_COUNT="2"
-VCPU_COUNT="2"
-MEMORY_MB="8192"
+  if [[ ! -f "${ssh_pub_key_file}" ]]; then
+    echo "[Error] SSH public key not found: ${ssh_pub_key_file}" >&2
+    return 1
+  fi
 
+  if [[ ! -d "${bootstrap_dir}" ]]; then
+    echo "[Error] Local vds-bootstrap directory not found: ${bootstrap_dir}" >&2
+    return 1
+  fi
 
+  local one_auth
+  one_auth="$(<"${one_auth_file}")"
 
-one_create_vm(){
+  local ssh_pub_key
+  ssh_pub_key="$(<"${ssh_pub_key_file}")"
 
-# Данные аутентификации для доступа к api проекта ONE
-one_auth_file="${HOME}/.token_one"
+  # Archive local repository files into tar.gz and encode as base64 (offline bundle)
+  local bundle_b64
+  bundle_b64="$(tar -czf - --exclude='.git' -C "${bootstrap_dir}" . | base64 -w 0)"
 
-# Публичный ключ доступа для ВМ
-SSH_PUB_KEY_FILE="${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
-
-# Путь к локальной папке с вашими скриптами vds-bootstrap
-BOOTSTRAP_DIR="${ppg}/bash/vds/vds-bootstrap"
-
-if [[ ! -f "${one_auth_file}" ]]; then
-  echo "[Error] File of auth ONE not found." >&2
-  exit 1
-fi
-
-if [[ ! -f "${SSH_PUB_KEY_FILE}" ]]; then
-  echo "[Error] SSH public key not found: ${SSH_PUB_KEY_FILE}" >&2
-  exit 1
-fi
-
-if [[ ! -d "${BOOTSTRAP_DIR}" ]]; then
-  echo "[Error] Local vds-bootstrap directory not found: ${BOOTSTRAP_DIR}" >&2
-  exit 1
-fi
-
-one_auth="$(<"${one_auth_file}")"
-
-SSH_PUB_KEY="$(<"${SSH_PUB_KEY_FILE}")"
-
-# Упаковываем локальные файлы репозитория в tar.gz и кодируем в base64 (без интернета!)
-BUNDLE_B64="$(tar -czf - --exclude='.git' -C "${BOOTSTRAP_DIR}" . | base64 -w 0)"
-
-
-# Формируем стартовый скрипт для выполнения от root при загрузке ВМ
-read -r -d '' STARTUP_SCRIPT <<EOF || true
+  # Build startup script executed as root on first VM boot
+  # Build startup script executed as root on first VM boot
+  local startup_script
+  read -r -d '' startup_script <<EOF || true
 #!/usr/bin/env bash
 set -euo pipefail
 
 exec > /var/log/vds-bootstrap-init.log 2>&1
 
+export HOME="\${HOME:-/root}"
 echo "[Info] Starting automated VDS provisioning ..."
 echo "[Info] username : pwd -> \$(id -un) : \$(pwd)"
 
 mkdir -p "/root/vds-bootstrap"
 cd "/root/vds-bootstrap"
 
-# Распаковываем встроенный архив со скриптами в vds-bootstrap
-echo '${BUNDLE_B64}' | base64 -d | tar -xz -C .
+# Unpack embedded scripts archive into /root/vds-bootstrap
+echo '${bundle_b64}' | base64 -d | tar -xz -C .
 
 chmod +x *.sh
 
-./vds-deb-adduser.sh -U jomikk
+# Create user, configure SSH key access, and harden sshd
+./vds-deb-adduser.sh -U "${vds_user}"
+
+# Verify that the target user exists, then copy vds-bootstrap into their home directory
+if id -u "${vds_user}" >/dev/null 2>&1; then
+  user_home="\$(getent passwd "${vds_user}" | cut -d: -f6)"
+  target_dir="\${user_home}/vds-bootstrap"
+
+  echo "[Info] Copying vds-bootstrap scripts to \${target_dir} ..."
+  mkdir -p "\${target_dir}"
+  cp -a /root/vds-bootstrap/. "\${target_dir}/"
+
+  # Set recursive ownership to the target user and ensure all shell scripts are executable
+  chown -R "${vds_user}:${vds_user}" "\${target_dir}"
+  chmod +x "\${target_dir}"/*.sh
+else
+  echo "[Error] User '${vds_user}' was not created; skipping copy to user home directory." >&2
+  exit 1
+fi
 
 echo "[Done] VDS provisioning completed successfully."
 EOF
 
-STARTUP_SCRIPT_B64="$(printf '%s' "${STARTUP_SCRIPT}" | base64 -w 0)"
+  local startup_script_b64
+  startup_script_b64="$(printf '%s' "${startup_script}" | base64 -w 0)"
 
-# 2. Формируем дополнительный блок атрибутов шаблона (экранируем XML-спецсимволы)
-EXTRA_TEMPLATE=$(cat <<EOF
-CPU = "${CPU_COUNT}"
-VCPU = "${VCPU_COUNT}"
-MEMORY = "${MEMORY_MB}"
+  # Build extra template attributes block overriding resources and CONTEXT
+  local extra_template
+  extra_template=$(cat <<EOF
+CPU = "${cpu_count}"
+VCPU = "${vcpu_count}"
+MEMORY = "${memory_mb}"
 CONTEXT = [
   NETWORK = "YES",
-  SET_HOSTNAME = "${VM_NAME}",
-  SSH_PUBLIC_KEY = "${SSH_PUB_KEY}",
-  START_SCRIPT_BASE64 = "${STARTUP_SCRIPT_B64}"
+  SET_HOSTNAME = "${vm_name}",
+  SSH_PUBLIC_KEY = "${ssh_pub_key}",
+  START_SCRIPT_BASE64 = "${startup_script_b64}"
 ]
 EOF
 )
 
-# Экранирование &, <, > для вставки внутрь XML-пакета
-XML_EXTRA_TEMPLATE="${EXTRA_TEMPLATE//&/&amp;}"
-XML_EXTRA_TEMPLATE="${XML_EXTRA_TEMPLATE//</&lt;}"
-XML_EXTRA_TEMPLATE="${XML_EXTRA_TEMPLATE//>/&gt;}"
+  # Escape XML special characters (&, <, >) before embedding into XML-RPC payload
+  local xml_extra_template="${extra_template//&/&amp;}"
+  xml_extra_template="${xml_extra_template//</&lt;}"
+  xml_extra_template="${xml_extra_template//>/&gt;}"
 
-# Url подключения к ONE XML-RPC API ---
-ONE_XMLRPC="http://one.d.postgrespro.ru:2633/RPC2"
-
-# Вызываем метод XML-RPC API: one.template.instantiate
-
-XML_PAYLOAD=$(cat <<EOF
+  # Build XML-RPC request payload for one.template.instantiate
+  local xml_rpc_request
+  xml_rpc_request=$(cat <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <methodCall>
   <methodName>one.template.instantiate</methodName>
   <params>
     <param><value><string>${one_auth}</string></value></param>
-    <param><value><int>${TEMPLATE_ID}</int></value></param>
-    <param><value><string>${VM_NAME}</string></value></param>
+    <param><value><int>${template_id}</int></value></param>
+    <param><value><string>${vm_name}</string></value></param>
     <param><value><boolean>0</boolean></value></param>
-    <param><value><string>${XML_EXTRA_TEMPLATE}</string></value></param>
+    <param><value><string>${xml_extra_template}</string></value></param>
     <param><value><boolean>0</boolean></value></param>
   </params>
 </methodCall>
 EOF
 )
 
-echo "[Info] Instantiating template ${TEMPLATE_ID} as '${VM_NAME}'..."
-response="$(curl -fsS -H "Content-Type: text/xml" -d "${XML_PAYLOAD}" "${ONE_XMLRPC}")"
+  echo "[Info] Instantiating template ${template_id} as '${vm_name}'..."
 
-# Проверяем успешность ответа (<boolean>1</boolean>) и извлекаем vm_id
-if ! grep -q '<boolean>1</boolean>' <<< "${response}"; then
-  echo "[Error] OpenNebula API returned an error:" >&2
-  echo "${response}" >&2
-  exit 1
-fi
+  local response=""
+  _request_raw_one "${xml_rpc_request}" || return 1
 
-vm_id="$(sed -nE 's/.*<int>([0-9]+)<\/int>.*/\1/p' <<< "${response}" | head -n 1)"
-echo "[OK] Created VM '${VM_NAME}' with ID: ${vm_id}"
+  # Extract created VM ID from the XML-RPC response
+  # Extract created VM ID from the XML-RPC response (<int> or <i4>)
+  local vm_id
+  vm_id="$(xmllint --xpath 'string(//param/value/array/data/value[2]/*)' - <<< "${response}")"
+  echo "[OK] Created VM '${vm_name}' with ID: ${vm_id}"
+
+  return 0
 }
-
 
 
 one_check_vm() {
@@ -424,3 +460,56 @@ EOF
 }
 
 
+# Usage: one_delete_vm VM_ID [ACTION]
+#
+# Terminates and deletes an OpenNebula VM by its ID via the one.vm.action
+# XML-RPC API.
+#
+# Arguments:
+#   VM_ID            - Numeric ID of the virtual machine to delete.
+#   ACTION (optional)- Termination action passed to one.vm.action
+#                      (default: 'terminate-hard'; alternative: 'terminate').
+#
+# Returns:
+#   0 on success, 1 on missing arguments, auth error, or API failure.
+one_delete_vm() {
+  if [[ -z "${1:-}" ]]; then
+    echo "[Error] : one_delete_vm : VM_ID argument is required." >&2
+    return 1
+  fi
+
+  local vm_id="$1"
+  local action="${2:-terminate-hard}"
+  local one_auth_file="${HOME}/.token_one"
+
+  if [[ ! -f "${one_auth_file}" ]]; then
+    echo "[Error] File of auth ONE not found: ${one_auth_file}" >&2
+    return 1
+  fi
+
+  local one_auth
+  one_auth="$(<"${one_auth_file}")"
+
+  # Build XML-RPC request payload for one.vm.action
+  local xml_rpc_request
+  xml_rpc_request=$(cat <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<methodCall>
+  <methodName>one.vm.action</methodName>
+  <params>
+    <param><value><string>${one_auth}</string></value></param>
+    <param><value><string>${action}</string></value></param>
+    <param><value><int>${vm_id}</int></value></param>
+  </params>
+</methodCall>
+EOF
+)
+
+  echo "[Info] Sending '${action}' action for VM ${vm_id}..."
+
+  local response=""
+  _request_raw_one "${xml_rpc_request}" || return 1
+
+  echo "[OK] VM ${vm_id} scheduled for deletion (${action})."
+  return 0
+}

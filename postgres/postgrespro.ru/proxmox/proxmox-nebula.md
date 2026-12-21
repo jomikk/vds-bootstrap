@@ -437,7 +437,20 @@ test -f ~/.token_one || install -m 600 /dev/null ~/.token_one
 ```
 
 
+```bash
 
+# Название проекта ONE состоит из двух корней: [O]pen + [Ne]bula = ONE, читается как английское слово - one
+# Link - http://one.d.postgrespro.ru
+# OpenNebula: Hotplug CPU и памяти : https://confluence.postgrespro.ru/spaces/INF4DEV/pages/402328361
+# Служба one-context [open nebula] и все стартовые скрипты START_SCRIPT / START_SCRIPT_BASE64) по умолчанию всегда запускается от root,
+# так как нужны права суперпользователя для настройки сети, имени хоста,
+# дисков и создания пользователей в системе.
+# Служба one-context запускает one-start-script из своей временной рабочей директории /var/lib/one-context/tmp/one-context.XXXXXX/,
+# которая может быть удалена, после завершения скрипта.
+# Чтобы скрипты сохранились на ВМ после загрузки, необходимо указать явный путь в командах:
+# mkdir -p "/root/vds-bootstrap", cd "/root/vds-bootstrap".
+
+```
 
 
 2. С подсветкой синтаксиса в консоли (через bat или pygmentize)
