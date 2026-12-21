@@ -9328,6 +9328,54 @@ done
 сохранность пинов и blockNum у ранее закреплённых буферов.
 Аварийных дампов (coredumps) и нарушений Assert не зафиксировано.
 
+## https://jira.postgrespro.ru/browse/PGPRO-21648
+
+
+
+```bash
+{
+  {
+    source "${ppg}/bash/func-pg.sh"
+  }
+  {
+    killall postgres
+  }
+  {
+    ccache --clear --zero-stats
+    wait
+    ccache -s
+  }
+  {
+    branch='origin/21648-ent-master'
+    echo "Ent / branch : ${branch} ... "
+    kill-pg
+    env-pg ~/issues/21648/ent
+    git-pg ${branch}
+    # patch-pg ${ppg}/issue/patch/20249-v-fix-1.patch
+    # cp -f ~/pgpro/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
+    # cp -f ~/sandbox/slonik/20249/009_multixact_64bit_boundary.pl ${repo}/src/bin/pg_upgrade/t/
+    install-pg
+    init-pg
+    start-pg
+    # gdb --args ${install}/bin/postgres -D ${data} -l ${log}
+    # echo "Does it exist - t/009_multixact_64bit_boundary.pl ?"
+    # ls -l ${repo}/src/bin/pg_upgrade/t/009_multixact_64bit_boundary.pl
+    
+    cd ${build} && {
+      make -sj$(nproc) -C contrib/pgpro_gbtree check
+      make -sj$(nproc) -C contrib/pgpro_gbtree installcheck
+      # ${ppg}/issue/bash/19494-test-main.sh
+      # ${ppg}/issue/bash/19494-test-bufmgr-pinned-array-extend.sh
+      # ${ppg}/issue/bash/19494-stress-bufmgr-extend.sh
+      # ${ppg}/issue/bash/19494-repro-buildinht-leak.sh
+    }
+  }
+  coredumpctl --no-pager --since="125 minutes ago"
+  cd ${home}
+}
+```
+
+
 
 
 

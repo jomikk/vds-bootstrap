@@ -300,6 +300,7 @@ install-pg(){
     make -sj$(nproc) -C src/test/modules/injection_points install
     make -sj$(nproc) -C src/test/modules/test_slru install
     make -sj$(nproc) -C contrib/postgres_fdw
+    make -sj$(nproc) -C contrib/pgpro_gbtree
   )
   goto home
 }

@@ -429,8 +429,14 @@ test -f ~/.token_one || install -m 600 /dev/null ~/.token_one
   xmllint --xpath 'string(//methodResponse/params/param/value/array/data/value[2]/string)' /tmp/response.xml \
   | sed 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' \
   | xmllint --format -
+  
+  # Декодируем XML-сущности и выводим таблицу шаблонов
+  # sed -e 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g; s/&quot;/"/g' <<< "${response}"
+  # sed -e 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' <<< "${response}" | xmllint --format -
 }
 ```
+
+
 
 
 
