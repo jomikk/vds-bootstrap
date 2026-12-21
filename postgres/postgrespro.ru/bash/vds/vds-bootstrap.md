@@ -80,7 +80,7 @@ cd "${notes}" && {
     
   # Фиксируем изменения внутри папки vds-bootstrap отдельным коммитом
   git add "${vds_prefix}"
-  git commit -m "Update vds-bootstrap scripts, README"
+  git commit -m "Update vds-bootstrap scripts, renaming"
   
 
   # Отправляем в публичный репозиторий только историю этой подпапки
@@ -568,9 +568,9 @@ echo "[Info] Vim setup completed successfully!"
 
 ```
 
+vds-deb-adduser.sh -> vds_adduser_deb.sh
 
-
-
+vds-net-check.sh -> vds_check_net.sh
 
 
 

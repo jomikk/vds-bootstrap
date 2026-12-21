@@ -5,11 +5,15 @@
 #
 # Prerequisites & Security Setup:
 #   Per information security requirements, store your OpenNebula authentication
-#   token (formatted as 'username:token') in a hidden file inside your home
+#   token (formatted as 'username:pass') in a hidden file inside your home
 #   directory with strict '600' permissions (owner read/write only):
 #
 #     test -f ~/.token_one || install -m 600 /dev/null ~/.token_one
-#     printf '%s' 'username:your_opennebula_token' > ~/.token_one
+#     printf '%s' 'username:your_opennebula_pass' > ~/.token_one
+#
+#   and .one.conf to configure settings OpenNebula XML-RPC API calls
+#
+#     test -f ~/.one.conf || install -m 600 /dev/null ~/.one.conf
 #
 # Security Note on Token Handling:
 #   - Avoid using 'export ONE_AUTH=...' in your environment: exported variables
