@@ -253,24 +253,30 @@ EOF
 # XML-RPC API, bundling local 'vds-bootstrap' scripts as a base64 payload into
 # START_SCRIPT_BASE64 for offline provisioning.
 one_create_vm() {
-  # Settings of create VM
+  # Settings for VM creation
   # ------------------------------------------------------------------------------
-  # Target VM parameters
-  local template_id="504"
-  local vm_name="jomikk-deb-13-node-1"
-  local cpu_count="2"
-  local vcpu_count="2"
-  local memory_mb="8192"
-  local vds_user="jomikk"
 
-  # Authentication token file for OpenNebula API access
-  local one_auth_file="${HOME}/.token_one"
+  # Debian/Ubuntu
+  # --------------
+    # Target VM parameters
+    local template_id="504"
+    local vm_name="jomikk-deb-13-node-1"
+    local cpu_count="2"
+    local vcpu_count="2"
+    local memory_mb="8192"
+    local vds_user="jomikk"
 
-  # Public SSH key to inject into the VM
-  local ssh_pub_key_file="${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
+    # OS-specific user provisioning script inside bootstrap_dir
+    local adduser_script="vds-deb-adduser.sh"
 
-  # Local path to the vds-bootstrap scripts directory
-  local bootstrap_dir="${ppg}/bash/vds/vds-bootstrap"
+    # Authentication token file for OpenNebula API access
+    local one_auth_file="${HOME}/.token_one"
+
+    # Public SSH key to inject into the VM
+    local ssh_pub_key_file="${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
+
+    # Local path to the vds-bootstrap scripts directory
+    local bootstrap_dir="${ppg}/bash/vds/vds-bootstrap"
 
   # Create VM
   # ------------------------------------------------------------------------------
@@ -286,6 +292,11 @@ one_create_vm() {
 
   if [[ ! -d "${bootstrap_dir}" ]]; then
     echo "[Error] Local vds-bootstrap directory not found: ${bootstrap_dir}" >&2
+    return 1
+  fi
+
+  if [[ ! -f "${bootstrap_dir}/${adduser_script}" ]]; then
+    echo "[Error] Provisioning script not found: ${bootstrap_dir}/${adduser_script}" >&2
     return 1
   fi
 
@@ -321,7 +332,7 @@ echo '${bundle_b64}' | base64 -d | tar -xz -C .
 chmod +x *.sh
 
 # Create user, configure SSH key access, and harden sshd
-./vds-deb-adduser.sh -U "${vds_user}"
+./"${adduser_script}" -U "${vds_user}"
 
 # Verify that the target user exists, then copy vds-bootstrap into their home directory
 if id -u "${vds_user}" >/dev/null 2>&1; then
