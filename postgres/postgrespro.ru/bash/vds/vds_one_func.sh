@@ -28,6 +28,21 @@
 # ==============================================================================
 
 
+_load_one_config() {
+  local conf_file="${ONE_CONF_FILE:-${HOME}/.one.conf}"
+
+  # Load user config if present
+  if [[ -f "${conf_file}" && -r "${conf_file}" ]]; then
+    # shellcheck disable=SC1090
+    source "${conf_file}"
+  fi
+
+  # Apply fallback defaults if not set in ~/.one.conf or environment
+  : "${ONE_CONNECT_TIMEOUT:=2}"
+  : "${ONE_MAX_TIME:=10}"
+}
+
+
 # Usage: _request_raw_one xml_rpc_request
 #
 # Transport layer for OpenNebula XML-RPC API calls.
@@ -40,19 +55,24 @@ _request_raw_one() {
     return 1
   fi
 
+  _load_one_config
+
   local payload="$1"
-  local one_xmlrpc="http://one.d.postgrespro.ru:2633/RPC2"
-  local attempt=0
-  local max_attempts=12
+  local one_xmlrpc=${ONE_XMLRPC}
+  local one_connect_timeout=${ONE_CONNECT_TIMEOUT}
+  local one_max_time=${ONE_MAX_TIME}
 
   unset response
+
+  local attempt=0
+  local max_attempts=12
 
   for ((attempt = 1; attempt <= max_attempts; attempt++)); do
     local raw_output=""
     local curl_rc=0
 
     # Execute the HTTP POST request and append the HTTP status code as the last line
-    raw_output="$(curl -sS --connect-timeout 5 --max-time 15 \
+    raw_output="$(curl -sS --connect-timeout ${one_connect_timeout} --max-time ${one_max_time} \
       -H "Content-Type: text/xml" \
       -w '\n%{http_code}' \
       -d "${payload}" \
@@ -60,7 +80,7 @@ _request_raw_one() {
 
     if [[ "${curl_rc}" -ne 0 ]]; then
       echo "[Warn] (attempt ${attempt}/${max_attempts}) curl failed (rc=${curl_rc}): ${raw_output}" >&2
-      sleep 5
+      sleep ${one_connect_timeout}
       continue
     fi
 
@@ -73,6 +93,10 @@ _request_raw_one() {
       echo "${body}" >&2
       return 1
     fi
+
+    # Debug
+    # sed -e 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' <<< "${payload}" | xmllint --format -
+    # sed -e 's/&lt;/</g; s/&gt;/>/g; s/&amp;/\&/g' <<< "${body}" | xmllint --format -
 
     # Validate the OpenNebula XML-RPC status (<boolean>1</boolean> indicates success)
     if ! grep -q '<boolean>1</boolean>' <<< "${body}"; then
