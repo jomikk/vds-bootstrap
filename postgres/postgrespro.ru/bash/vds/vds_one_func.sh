@@ -247,36 +247,84 @@ EOF
 }
 
 
-# Usage: one_create_vm
+# Usage: one_create_vm PROFILE_ENV_FILE
 #
-# Instantiates a new OpenNebula VM from a template via the one.template.instantiate
-# XML-RPC API, bundling local 'vds-bootstrap' scripts as a base64 payload into
-# START_SCRIPT_BASE64 for offline provisioning.
+# Instantiates a new OpenNebula VM from a template using settings loaded from
+# the specified profile (.env) file, bundling local 'vds-bootstrap' scripts as
+# a base64 payload into START_SCRIPT_BASE64 for offline provisioning.
+#
+# Arguments:
+#   PROFILE_ENV_FILE - Path to the .env profile file (e.g., ./profiles/deb13.env).
+#
+# Returns:
+#   0 on success, 1 on missing/invalid profile file or API failure.
 one_create_vm() {
-  # Settings for VM creation
+  # Settings for VM creation by profile
   # ------------------------------------------------------------------------------
+  if [[ -z "${1:-}" ]]; then
+    echo "[Error] : one_create_vm : Path to profile .env file is required (e.g., one_create_vm ./profiles/deb13.env)." >&2
+    return 1
+  fi
 
-  # Debian/Ubuntu
-  # --------------
-    # Target VM parameters
-    local template_id="504"
-    local vm_name="jomikk-deb-13-node-1"
-    local cpu_count="2"
-    local vcpu_count="2"
-    local memory_mb="8192"
-    local vds_user="jomikk"
+  local profile_file="$1"
+  if [[ ! -f "${profile_file}" || ! -r "${profile_file}" ]]; then
+    echo "[Error] : one_create_vm : Profile file not found or unreadable: ${profile_file}" >&2
+    return 1
+  fi
 
-    # OS-specific user provisioning script inside bootstrap_dir
-    local adduser_script="vds-deb-adduser.sh"
+  # Pre-declare local variables so sourced profile settings stay scoped to this function
+  local template_id="" vm_name="" cpu_count="" vcpu_count="" memory_mb=""
+  local vds_user="" adduser_script="" one_auth_file="" ssh_pub_key_file="" bootstrap_dir=""
 
-    # Authentication token file for OpenNebula API access
-    local one_auth_file="${HOME}/.token_one"
+  # Load profile overrides
+  # shellcheck disable=SC1090
+  source "${profile_file}"
 
-    # Public SSH key to inject into the VM
-    local ssh_pub_key_file="${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
+  # Support uppercase variable names if used inside the .env file
+  template_id="${TEMPLATE_ID:-${template_id}}"
+  vm_name="${VM_NAME:-${vm_name}}"
+  cpu_count="${CPU_COUNT:-${cpu_count}}"
+  vcpu_count="${VCPU_COUNT:-${vcpu_count}}"
+  memory_mb="${MEMORY_MB:-${memory_mb}}"
+  vds_user="${VDS_USER:-${vds_user}}"
+  adduser_script="${ADDUSER_SCRIPT:-${adduser_script}}"
+  one_auth_file="${ONE_AUTH_FILE:-${one_auth_file}}"
+  ssh_pub_key_file="${SSH_PUB_KEY_FILE:-${ssh_pub_key_file}}"
+  bootstrap_dir="${BOOTSTRAP_DIR:-${bootstrap_dir}}"
 
-    # Local path to the vds-bootstrap scripts directory
-    local bootstrap_dir="${ppg}/bash/vds/vds-bootstrap"
+  # Apply fail-fast defensive pattern to catch missing required settings
+  : "${template_id:=-1}"
+  : "${vm_name:=noname}"
+  : "${cpu_count:=2}"
+  : "${vcpu_count:=${cpu_count}}"
+  : "${memory_mb:=8192}"
+  : "${vds_user:=noname}"
+  : "${adduser_script:=}"
+  : "${one_auth_file:=}"
+  : "${ssh_pub_key_file:=}"
+  : "${bootstrap_dir:=}"
+
+#  # Debian/Ubuntu
+#  # --------------
+#    # Target VM parameters
+#    local template_id="504"
+#    local vm_name="jomikk-deb-13-node-1"
+#    local cpu_count="2"
+#    local vcpu_count="2"
+#    local memory_mb="8192"
+#    local vds_user="jomikk"
+#
+#    # OS-specific user provisioning script inside bootstrap_dir
+#    local adduser_script="vds-deb-adduser.sh"
+#
+#    # Authentication token file for OpenNebula API access
+#    local one_auth_file="${HOME}/.token_one"
+#
+#    # Public SSH key to inject into the VM
+#    local ssh_pub_key_file="${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
+#
+#    # Local path to the vds-bootstrap scripts directory
+#    local bootstrap_dir="${ppg}/bash/vds/vds-bootstrap"
 
   # Create VM
   # ------------------------------------------------------------------------------
