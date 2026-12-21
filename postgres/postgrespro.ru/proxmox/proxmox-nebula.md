@@ -434,4 +434,9 @@ test -f ~/.token_one || install -m 600 /dev/null ~/.token_one
 
 
 
+2. С подсветкой синтаксиса в консоли (через bat или pygmentize)
+
+Если в системе установлена утилита bat (или batcat в Debian/Ubuntu), она раскрасит отформатированный XML и откроет его в удобном пейджере:
+bash
+echo "${RESPONSE}" | xmllint --format - | bat -l xml
 
