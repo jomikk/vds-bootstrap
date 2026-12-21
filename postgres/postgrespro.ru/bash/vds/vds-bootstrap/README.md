@@ -4,12 +4,12 @@ A collection of lightweight, self-contained Bash scripts for provisioning and co
 
 ## Scripts Overview
 
-| Script | Description |
-| :--- | :--- |
-| **`vds-info.sh`** | Collects system diagnostics: OS/kernel details, CPU/NUMA topology, RAM/swap, disk usage, `ulimit`, kernel `sysctl` parameters, `cgroup v2` limits, and installed compiler versions. |
-| **`vds-net-check.sh`** | Verifies outbound internet connectivity via TCP probes against global/regional DNS and Anycast endpoints (`443`/`53`) with human-readable status output. |
-| **`vds-deb-adduser.sh`** | Creates a non-root user, configures passwordless `sudo`, installs an SSH public key into `authorized_keys`, and hardens `sshd` to enforce key-only authentication. |
-| **`vds-deb-packages.sh`** | Installs GCC/Clang toolchains, LLD linker, sanitizers (`compiler-rt`), `clangd`, PostgreSQL build dependencies, TAP test tools, and CLI utilities (`vim-gtk3`, `tmux`, `mc`, `micro`). |
+| Script                    | Description |
+|:--------------------------| :--- |
+| **`vds_info.sh`**         | Collects system diagnostics: OS/kernel details, CPU/NUMA topology, RAM/swap, disk usage, `ulimit`, kernel `sysctl` parameters, `cgroup v2` limits, and installed compiler versions. |
+| **`vds_check_net.sh`**    | Verifies outbound internet connectivity via TCP probes against global/regional DNS and Anycast endpoints (`443`/`53`) with human-readable status output. |
+| **`vds_adduser_deb.sh`**  | Creates a non-root user, configures passwordless `sudo`, installs an SSH public key into `authorized_keys`, and hardens `sshd` to enforce key-only authentication. |
+| **`vds_packages_deb.sh`** | Installs GCC/Clang toolchains, LLD linker, sanitizers (`compiler-rt`), `clangd`, PostgreSQL build dependencies, TAP test tools, and CLI utilities (`vim-gtk3`, `tmux`, `mc`, `micro`). |
 
 ## Quick Start
 
@@ -98,7 +98,7 @@ The public key is placed on the VDS inside `~/.ssh/authorized_keys`, while the p
 #### Step B: Create the user and install the public key on the VDS
 Paste the printed `.pub` key string into `vds-deb-adduser.sh` (or pass it via environment variable) and run on the VDS:
 ```bash
-./vds-deb-adduser.sh -U devuser
+./vds_adduser_deb.sh -U devuser
 ```
 Verify key-based login in a **new** terminal window before closing your current session:
 ```bash
@@ -107,7 +107,7 @@ ssh -i ~/.ssh/id-ed25519-<local_user>-vds devuser@<vpn_ip>
 
 ### 4. Install development toolchains and dependencies
 ```bash
-./vds-deb-packages.sh
+./vds_packages_deb.sh
 ```
 
 ## Notes
