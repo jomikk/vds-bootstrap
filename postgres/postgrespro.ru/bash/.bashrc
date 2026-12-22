@@ -33,6 +33,18 @@ export PS1='\[\e]0;\u@\h: \w\a\]\[\033[01;32m\]\u@\h\[\033[00m\]:\[\033[01;34m\]
 # Functions
 # ---------------------------------------------------------------------------------------------------------------------
 
+# Usage: jamp
+#
+# Scrolls the terminal buffer down by half the window height and moves the
+# cursor to the vertical center of the screen without clearing scrollback history.
+jamp() {
+  local half=$(( LINES / 2 ))
+  # Scroll the buffer down by half the terminal height
+  printf '\n%.0s' $(seq 1 "${half}")
+  # Move the cursor to the vertical middle of the screen
+  printf '\033[%d;1H' "${half}"
+}
+
 # Export
 # ---------------------------------------------------------------------------------------------------------------------
 # CL=Development/JetBrains/CLion/clion-2025.2/bin

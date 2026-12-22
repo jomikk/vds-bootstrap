@@ -11,7 +11,9 @@
 #     test -f ~/.token_one || install -m 600 /dev/null ~/.token_one
 #     printf '%s' 'username:your_opennebula_pass' > ~/.token_one
 #
-#   and .one.conf to configure settings OpenNebula XML-RPC API calls
+#   Create ~/.one.conf to configure settings for OpenNebula XML-RPC API calls
+#   (the dictionary of required settings is defined in the 'conf_dictionary'
+#   array inside '_load_one_config'):
 #
 #     test -f ~/.one.conf || install -m 600 /dev/null ~/.one.conf
 #
@@ -28,6 +30,14 @@
 # ==============================================================================
 
 
+# Usage: _load_one_config
+#
+# Loads OpenNebula client configuration from ~/.one.conf (or $ONE_CONF_FILE),
+# applies fallback defaults for optional timeouts, and validates that all
+# required configuration variables are set and non-empty.
+#
+# Returns:
+#   0 if all required variables are present, 1 if any required setting is missing.
 _load_one_config() {
   local conf_file="${ONE_CONF_FILE:-${HOME}/.one.conf}"
 
@@ -40,6 +50,28 @@ _load_one_config() {
   # Apply fallback defaults if not set in ~/.one.conf or environment
   : "${ONE_CONNECT_TIMEOUT:=2}"
   : "${ONE_MAX_TIME:=10}"
+
+  # Validate that all required configuration variables are defined and non-empty
+  local -a conf_dictionary=(
+    "ONE_XMLRPC"
+    "ONE_CONNECT_TIMEOUT"
+    "ONE_MAX_TIME"
+  )
+
+  local -a missing_vars=()
+  local var
+  for var in "${conf_dictionary[@]}"; do
+    if [[ -z "${!var:-}" ]]; then
+      missing_vars+=("${var}")
+    fi
+  done
+
+  if [[ ${#missing_vars[@]} -gt 0 ]]; then
+    echo "[Error] : _load_one_config : Missing required setting(s) in '${conf_file}': ${missing_vars[*]}" >&2
+    return 1
+  fi
+
+  return 0
 }
 
 
@@ -55,7 +87,7 @@ _request_raw_one() {
     return 1
   fi
 
-  _load_one_config
+  _load_one_config || return 1
 
   local payload="$1"
   local one_xmlrpc=${ONE_XMLRPC}
