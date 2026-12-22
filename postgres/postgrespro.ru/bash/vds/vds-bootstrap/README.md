@@ -10,6 +10,7 @@ A collection of lightweight, self-contained Bash scripts for provisioning and co
 | **`vds_check_net.sh`**    | Verifies outbound internet connectivity via TCP probes against global/regional DNS and Anycast endpoints (`443`/`53`) with human-readable status output. |
 | **`vds_adduser_deb.sh`**  | Creates a non-root user, configures passwordless `sudo`, installs an SSH public key into `authorized_keys`, and hardens `sshd` to enforce key-only authentication. |
 | **`vds_packages_deb.sh`** | Installs GCC/Clang toolchains, LLD linker, sanitizers (`compiler-rt`), `clangd`, PostgreSQL build dependencies, TAP test tools, and CLI utilities (`vim-gtk3`, `tmux`, `mc`, `micro`). |
+| **`vds_one_func.sh`**     | Provides `curl`-based OpenNebula XML-RPC API helper functions (VM creation with offline `vds-bootstrap` provisioning, status polling, listing, and deletion) for OS distributions where official `opennebula-tools` packages are unsupported or unavailable. |
 
 ## Quick Start
 

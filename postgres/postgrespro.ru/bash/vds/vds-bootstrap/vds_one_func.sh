@@ -365,28 +365,6 @@ one_create_vm() {
   : "${ssh_pub_key_file:=}"
   : "${bootstrap_dir:=}"
 
-#  # Debian/Ubuntu
-#  # --------------
-#    # Target VM parameters
-#    local template_id="504"
-#    local vm_name="jomikk-deb-13-node-1"
-#    local cpu_count="2"
-#    local vcpu_count="2"
-#    local memory_mb="8192"
-#    local vds_user="jomikk"
-#
-#    # OS-specific user provisioning script inside bootstrap_dir
-#    local adduser_script="vds-deb-adduser.sh"
-#
-#    # Authentication token file for OpenNebula API access
-#    local one_auth_file="${HOME}/.token_one"
-#
-#    # Public SSH key to inject into the VM
-#    local ssh_pub_key_file="${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
-#
-#    # Local path to the vds-bootstrap scripts directory
-#    local bootstrap_dir="${ppg}/bash/vds/vds-bootstrap"
-
   # Create VM
   # ------------------------------------------------------------------------------
   if [[ ! -f "${one_auth_file}" ]]; then
