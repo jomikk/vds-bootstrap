@@ -2,14 +2,14 @@
 
 ```bash
 {
-  mkdir -p ent
+  mkdir -p ${HOME}/pgpro
   cd ent && {
     pwd
-    git clone git@github.com:postgres/postgres.git .
+    git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git .
     echo "configure ..."
     CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
     CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1" \
-    ./configure --prefix="tmp_install2" \
+    ./configure --prefix="/dev/shm/tmp_install" \
       --enable-debug --enable-cassert --enable-tap-tests --enable-injection-points --quiet
     echo "install ..."
     make -sj$(nproc) install-world-bin
