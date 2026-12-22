@@ -126,7 +126,10 @@ sudo rm -f "/etc/sudoers.d/<username>-nopasswd"
 
 ## OpenNebula Provisioning (`vds_one_func.sh`)
 
-`vds_one_func.sh` provides a lightweight, `curl`- and `xmllint`-based client for the OpenNebula XML-RPC API. It is designed for workstation distributions (such as recent Fedora releases) where official `opennebula-tools` packages are unsupported or unavailable, and supports fully offline guest VM provisioning via `START_SCRIPT_BASE64`.
+`vds_one_func.sh` provides a lightweight, `curl`- and `xmllint`-based client for the OpenNebula XML-RPC API. 
+It is designed for workstation distributions (such as recent Fedora releases) 
+where official `opennebula-tools` packages are unsupported or unavailable, 
+and supports fully offline guest VM provisioning via `START_SCRIPT_BASE64`.
 
 ### 1. Security & Client Configuration
 
@@ -135,36 +138,29 @@ Store your OpenNebula credentials and endpoint configuration in hidden files wit
 ```bash
 # 1. Store OpenNebula credentials (formatted as 'username:password_or_token')
 install -m 600 /dev/null ~/.token_one
-printf '%s' 'username:your_opennebula_token' > ~/.token_one
+printf '%s' 'username:your_opennebula_pass' > ~/.token_one
 
 # 2. Configure API endpoint and workstation defaults
 install -m 600 /dev/null ~/.one.conf
 cat <<'EOF' > ~/.one.conf
-ONE_XMLRPC="http://example.com"
-ONE_AUTH_FILE="\${HOME}/.token_one"
-SSH_PUB_KEY_FILE="\${HOME}/.ssh/id-ed25519-jomikk-vds.pub"
-BOOTSTRAP_DIR="\${HOME}/vds-bootstrap"
-VDS_USER="jomikk"
+# ==============================================================================
+# OpenNebula Client Configuration (~/.one.conf)
+# ==============================================================================
+
+# --- API Endpoint & Network ---
+ONE_XMLRPC="http://your_opennebula.com"
+ONE_CONNECT_TIMEOUT="5"
+ONE_MAX_TIME="15"
 EOF
 ```
 
 ### 2. Create a VM Profile (`.env`)
 
-Define target VM parameters in a profile file (e.g., `profiles/deb13.env`):
-
-```bash
-TEMPLATE_ID="504"
-VM_NAME="jomikk-deb-13-node-1"
-CPU_COUNT="2"
-VCPU_COUNT="2"
-MEMORY_MB="8192"
-VDS_USER="jomikk"
-ADDUSER_SCRIPT="vds_adduser_deb.sh"
-```
+Define target VM parameters in a profile file (e.g., `./profiles/deb13.env`).
 
 ### 3. Usage Examples
 
-Source the helper library into your shell session and manage VMs directly from the terminal:
+Source the helper library into your shell session (on local OS) and manage VMs directly from the terminal:
 
 ```bash
 source ./vds_one_func.sh

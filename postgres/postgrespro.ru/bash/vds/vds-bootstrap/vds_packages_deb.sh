@@ -135,4 +135,13 @@ EOF
 
 echo "[Info] Basic Vim setup completed!"
 
+#Tmux
+echo "[Info] Writing ~/.tmux.conf..."
+cat <<'EOF' > "${HOME}/.tmux.conf"
+cat > ~/.tmux.conf << EOF
+set -g history-limit 5000000  # Number of history lines to keep
+set -g mouse on               # Enable mouse for scrolling
+EOF
+
+echo "[Info] Basic Tmux setup completed!"
 
