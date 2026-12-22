@@ -1,6 +1,26 @@
 
 
-
+```bash
+{
+  mkdir -p ent
+  cd ent && {
+    pwd
+    git clone git@github.com:postgres/postgres.git .
+    echo "configure ..."
+    CFLAGS="-std=gnu17 -ggdb -O0 -Wall -Wno-discarded-qualifiers -Wno-attributes" \
+    CPPFLAGS="-DUSE_VALGRIND -DTRACE_BGFREEZER=1" \
+    ./configure --prefix="tmp_install2" \
+      --enable-debug --enable-cassert --enable-tap-tests --enable-injection-points --quiet
+    echo "install ..."
+    make -sj$(nproc) install-world-bin
+    make -sj$(nproc) -C contrib/pageinspect install
+    make -sj$(nproc) -C src/test/modules/injection_points install
+    make -sj$(nproc) -C src/test/modules/test_slru install
+    make -sj$(nproc) -C contrib/postgres_fdw
+    make -sj$(nproc) -C contrib/pgpro_gbtree
+  }
+}
+```
 
 
 

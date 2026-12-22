@@ -163,6 +163,87 @@ cd "${notes}" && {
 }
 ```
 
+### Предварительная подготовка доступа к Gitlab/GitHub
+
+Необходим отдельный ключ для систем управления репозиториями так как требуется на VDS передавать приватный ключ
+с размещением публичого ключа в системе управления репозиториями - Gitlab/GitHub.
+
+```bash
+{
+  SSH_KEY_NAME="id-ed25519-gitlab-vds"
+  SSH_KEY_PATH="${HOME}/.ssh/${SSH_KEY_NAME}"
+
+  mkdir -p "${HOME}/.ssh" && chmod 700 "${HOME}/.ssh"
+
+  if [[ ! -f "${SSH_KEY_PATH}" ]]; then
+    ssh-keygen -t ed25519 -C "${SSH_KEY_NAME}" -f "${SSH_KEY_PATH}" -N ""
+  fi
+
+  # The key fingerprint is:
+  ssh-keygen -lf "${SSH_KEY_PATH}.pub"
+  cat "${SSH_KEY_PATH}.pub"
+}
+```
+
+Разместить публичный ключ `~/.ssh/id-ed25519-gitlab-vds.pub` на
+https://git.postgrespro.ru/-/user_settings/ssh_keys по кнопке [Add new key] и выполнив необходимые действия.
+Действие выполняется как правило один раз, далее необходимо разместить приватный ключ на тех ВМ,
+которым хотим выдать разрешение для работы с приватными репозиториями.
+
+Приватный ключ необходимо будет скопировать на ВМ в домашний каталог пользователя `~/.ssh/id-ed25519-gitlab-vds`
+и создать файл конфигурации (**~/.ssh/config**):
+
+```bash
+sudo chown "$(id -un):$(id -gn)" "${HOME}/.ssh/id-ed25519-gitlab-vds"
+chmod 600 "${HOME}/.ssh/id-ed25519-gitlab-vds"
+
+(test -f ~/.ssh/config || touch ~/.ssh/config) && (
+{
+  echo 'Host git.postgrespro.ru';
+  echo '  Hostname git.postgrespro.ru';
+  echo '  IdentityFile ~/.ssh/id-ed25519-gitlab-vds';
+  echo '  IdentitiesOnly yes';
+} >>  ~/.ssh/config
+)
+```
+
+Проверка на ВМ, когда файл конфигуррации нее создан и требуется указать ключ доступа:
+
+```bash
+ssh -i ~/.ssh/id-ed25519-gitlab-vds -T git@git.postgrespro.ru
+# Welcome to GitLab, @i.mikhaylovskiy!
+```
+
+
+
+Если возникает ошибка:
+
+```
+$ git clone git@git.postgrespro.ru:pgpro-dev/postgrespro.git
+
+loning into 'postgrespro'...
+(git@git.postgrespro.ru) Password: 
+```
+
+Скорее всего репозиторий был клонирован по HTTPS, а не SSH. SSH-ключ работает, но remote URL указан как HTTPS.
+
+Шаблон исправления:
+```bash
+# Посмотреть текущий URL
+git remote -v
+
+# Если https://git.org/... → заменить на SSH
+git remote set-url origin git@git.org:username/repo.git
+
+# Проверить
+git remote -v
+# origin  git@git.org:username/repo.git (fetch)
+# origin  git@git.org:username/repo.git (push)
+
+# Теперь заработает
+git fetch --all
+```
+
 
 ### Hosting
 
