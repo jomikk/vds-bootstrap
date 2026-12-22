@@ -135,6 +135,85 @@ cd "${notes}" && {
 }
 ```
 
+### Обрезать историю публичного репозитория
+
+Как безопасно обрезать историю публичного репозитория через отдельный клон
+
+
+```text
+1. Squash all commits into a single commit (самый популярный и понятный термин — «сжать все коммиты в один»):
+"You can squash the entire commit history into a single commit on GitHub."
+2. Truncate commit history (если акцент именно на «обрезании» старой истории):
+"You can truncate the Git history to the latest commit."
+```
+
+1. Клонируем, только публичный репозиторий в изолированную временную папку:
+```bash
+{
+  vbt="${HOME}/sandbox/vds-bootstrap-trunc"
+  mkdir -p ${vbt}
+  cd ${vbt} && {
+    git clone git@github.com:jomikk/vds-bootstrap.git .
+  }
+}
+```   
+
+2. Обрезка истории до одного коммита:
+```bash
+{
+  vbt="${HOME}/sandbox/vds-bootstrap-trunc"
+  cd ${vbt} && {
+      git config user.name "John"
+      git config user.email "jomikk2706@gmail.com"
+      
+      # 1. Создаём новую ветку без истории коммитов, но с текущими файлами
+      git checkout --orphan latest_branch
+      
+      # 2. Добавляем все текущие файлы в индекс
+      git add -A
+      
+      # 3. Делаем единственный коммит (он станет новым начальным коммитом)
+      git commit -m "Initial commit"
+      
+      # 4. Удаляем старую ветку main со всей историей
+      git branch -D main
+      
+      # 5. Переименовываем текущую ветку в main
+      git branch -m main
+      
+      # 6. Принудительно перезаписываем ветку на GitHub
+      git push -f origin main  
+      
+      # 7. Удаляем все теги на сервере GitLab (origin)
+      git tag -l | xargs -r git push --delete origin  
+  }
+}
+```
+
+3. В привватном репозитории выполнить:
+```bash
+  cd "${ppg}" && {
+    vds_prefix="bash/vds/vds-bootstrap"
+    git rm -rf "${vds_prefix}"
+    git config user.name "John"
+    git config user.email "jomikk2706@gmail.com"
+    git commit -m "chore: reset subtree ${vds_prefix} before re-adding squashed history"
+    git subtree add --prefix="${vds_prefix}" vds-bootstrap main --squash
+}
+```
+
+4. Отправить в приватный репозиторий:
+```bash
+cd ${notes} && {
+  git add -A
+  git config user.name "John"
+  git config user.email "jomikk2706@gmail.com"
+  git commit -am  "Add or update me notes" 
+  git push origin
+}
+```
+
+
 
 ### Предварительная подготовка
 
