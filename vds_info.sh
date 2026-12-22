@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Display current UTC/local timestamps, hostname, and active user identity
+echo "[Info] Timestamp and host"
+echo "UTC: $(date -u '+%Y-%m-%d %H:%M:%S UTC') | Local: $(date '+%Y-%m-%d %H:%M:%S %Z')"
+echo "Host: $(hostname -f 2>/dev/null || hostname) | User: $(id)"
+
+# Display kernel version, OS release metadata, and virtualization/container type
+echo -e "\n[Info] System and kernel information"
+uname -a
+if [[ -f /etc/os-release ]]; then
+  grep -E '^(NAME|VERSION|PRETTY_NAME)=' /etc/os-release
+fi
+if command -v systemd-detect-virt >/dev/null 2>&1; then
+  echo "Virtualization / Container: $(systemd-detect-virt || true)"
+fi
+
+# Display system uptime, load averages, and CPU core/NUMA topology
+echo -e "\n[Info] CPU topology and load average"
+uptime
+command -v lscpu >/dev/null 2>&1 && lscpu | grep -E '^(Architecture|Model name|CPU\(s\)|Thread|Core|Socket|NUMA)' || nproc
+
+# Display physical RAM and swap utilization
+echo -e "\n[Info] RAM and swap usage"
+free -h
+
+# Display disk space usage; awk deduplicates lines if /tmp or build dir share the root filesystem
+echo -e "\n[Info] Filesystems disk usage (/, /tmp, /dev/shm, build dir)"
+df -hP / /tmp /dev/shm "${build:-.}" 2>/dev/null | awk '!seen[$0]++'
+
+# Display shell/process resource limits (open files, max processes, core dump size, etc.)
+echo -e "\n[Info] Process resource limits (ulimit)"
+ulimit -a
+
+# Read kernel parameters directly from /proc/sys to avoid PATH issues or permission errors in containers
+echo -e "\n[Info] Kernel sysctl parameters (memory, shm, semaphores, core dumps, fs)"
+sysctl_params=(
+  vm.overcommit_memory
+  vm.overcommit_ratio
+  vm.swappiness
+  vm.max_map_count
+  kernel.shmmax
+  kernel.shmall
+  kernel.sem
+  kernel.core_pattern
+  fs.file-max
+  fs.aio-max-nr
+)
+for param in "${sysctl_params[@]}"; do
+  proc_file="/proc/sys/${param//.//}"
+  if [[ -r "${proc_file}" ]]; then
+    # Replace tab delimiters with spaces for single-line formatting (e.g., multi-value kernel.sem)
+    printf "%-22s = %s\n" "${param}" "$(tr '\t' ' ' < "${proc_file}")"
+  else
+    printf "%-22s = (unavailable)\n" "${param}"
+  fi
+done
+
+# Check hard container/runner resource quotas (cgroup v2), which are often not reflected in 'free -h'
+if [[ -r /sys/fs/cgroup/memory.max || -r /sys/fs/cgroup/cpu.max ]]; then
+  echo -e "\n[Info] Container / cgroup v2 limits"
+  [[ -r /sys/fs/cgroup/memory.max ]] && echo "cgroup memory.max: $(cat /sys/fs/cgroup/memory.max)"
+  [[ -r /sys/fs/cgroup/memory.swap.max ]] && echo "cgroup memory.swap.max: $(cat /sys/fs/cgroup/memory.swap.max)"
+  [[ -r /sys/fs/cgroup/cpu.max ]] && echo "cgroup cpu.max: $(cat /sys/fs/cgroup/cpu.max)"
+fi
+
+# Display versions of installed compilers, linkers, build tools, and ccache hit/miss statistics
+echo -e "\n[Info] Compiler, build tools and sanitizers"
+command -v gcc >/dev/null 2>&1 && gcc --version | head -n 1
+command -v clang >/dev/null 2>&1 && clang --version | head -n 1
+command -v ld >/dev/null 2>&1 && ld --version | head -n 1
+command -v meson >/dev/null 2>&1 && echo "meson: $(meson --version)"
+command -v perl >/dev/null 2>&1 && perl -v | grep -m1 'This is perl'
+if command -v ccache >/dev/null 2>&1; then
+  echo -e "\n[Info] ccache statistics"
+  ccache -s
+fi
+
+# Display relevant compiler flags, sanitizer options, and PostgreSQL environment variables
+echo -e "\n[Info] Relevant build and runtime environment variables"
+env | grep -E '^(CC|CXX|CFLAGS|CPPFLAGS|LDFLAGS|ASAN_OPTIONS|UBSAN_OPTIONS|PG|FI_|LD_LIBRARY_PATH)=' | sort || echo "(none set)"
+
+# Pause execution until user confirmation only when running in an interactive terminal
+# if [[ -t 0 ]]; then
+#  read -r -p "Press [Enter] to continue..."
+# fi
