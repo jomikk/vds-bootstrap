@@ -87,7 +87,7 @@ repo() {
 
   local default_branch
   default_branch="$(git symbolic-ref --short "refs/remotes/${origin}/HEAD" 2>/dev/null || true)"
-  default_branch="${default_branch#${origin}/}"
+  # default_branch="${default_branch#${origin}/}"
 
   local checkout_ref="${CHECKOUT:-${default_branch}}"
 
@@ -112,21 +112,44 @@ repo() {
 }
 
 
-repo_pg() {
-
-  URL="https://github.com/postgres/postgres.git"
-  REPO="${HOME}/pg"
-
-  repo "$@"
-}
-
-repo_pg_here(){
-
+repo_here(){
   [[ "${PWD}" != "${HOME}" ]] \
-    || { echo "Error: Home directory cannot be used as a repository." >&2; return 1; }
+    || { echo "[Error] Home directory cannot be used as a repository." >&2; return 1; }
 
-  URL="https://github.com/postgres/postgres.git"
   REPO="${PWD}"
-
   repo "$@" || return 1
 }
+
+
+# Set PostgreSQL repository URL and verify its network availability
+url_pg() {
+  URL="https://github.com/postgres/postgres.git"
+
+  local timeout_sec=15
+  GIT_TERMINAL_PROMPT=0 timeout "${timeout_sec}" \
+  git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime="${timeout_sec}" \
+    ls-remote --exit-code "${URL}" HEAD >/dev/null 2>&1 \
+      || { echo "[Error] Repository URL is unreachable : ${URL}" >&2; unset URL; return 1; }
+
+  echo "[Info] Repository is reachable. Set URL=${URL}"
+}
+
+
+#repo_pg() {
+#
+#  URL="https://github.com/postgres/postgres.git"
+#  REPO="${HOME}/pg"
+#
+#  repo "$@"
+#}
+#
+#repo_pg_here(){
+#
+#  [[ "${PWD}" != "${HOME}" ]] \
+#    || { echo "[Error] Home directory cannot be used as a repository." >&2; return 1; }
+#
+#  URL="https://github.com/postgres/postgres.git"
+#  REPO="${PWD}"
+#
+#  repo "$@" || return 1
+#}
