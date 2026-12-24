@@ -113,19 +113,20 @@ repo() {
 
 
 repo_pg() {
-  local URL="https://github.com/postgres/postgres.git"
-  local REPO="${HOME}/pg"
+
+  URL="https://github.com/postgres/postgres.git"
+  REPO="${HOME}/pg"
 
   repo "$@"
 }
 
-this_pg(){
+repo_pg_here(){
 
   [[ "${PWD}" != "${HOME}" ]] \
     || { echo "Error: Home directory cannot be used as a repository." >&2; return 1; }
 
-  local URL="https://github.com/postgres/postgres.git"
-  local REPO="${PWD}"
+  URL="https://github.com/postgres/postgres.git"
+  REPO="${PWD}"
 
   repo "$@" || return 1
 }
