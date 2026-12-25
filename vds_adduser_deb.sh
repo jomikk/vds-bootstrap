@@ -118,6 +118,7 @@ echo "[Info] User '${ADDUSER}' is configured. Verify SSH login in a new window: 
 
 # Replace current shell with an interactive login shell of the new user inside the cloned repo
 echo "[Info] Switching interactive shell to '${ADDUSER}'..."
+
 # exec sudo -iu "${ADDUSER}" bash -c 'cd "${HOME}/vds-bootstrap" && exec bash -l'
 exec sudo -iu "${ADDUSER}" bash -c 'echo pwd : $(pwd)'
 
